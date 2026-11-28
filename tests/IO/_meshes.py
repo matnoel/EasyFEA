@@ -54,9 +54,9 @@ def check_tags(mesh1: Mesh, mesh2: Mesh):
         ), f"elements of {tag} differ"
 
 
-def frames_of(mesh: Mesh, nFrames: int = 3) -> list[np.ndarray]:
-    """Rigid translations along x, one per frame."""
-    return [np.tile([0.1 * i, 0, 0], (mesh.Nn, 1)) for i in range(nFrames)]
+def frames_of(mesh: Mesh) -> list[np.ndarray]:
+    """Three rigid translations along x, one per frame."""
+    return [np.tile([0.1 * i, 0, 0], (mesh.Nn, 1)) for i in range(3)]
 
 
 def main_group_only(mesh: Mesh) -> Mesh:
