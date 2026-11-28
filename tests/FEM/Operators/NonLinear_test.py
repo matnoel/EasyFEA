@@ -420,12 +420,7 @@ def test_MixedIncompressibility_blocks_match_fd(subtests):
             u = rng.standard_normal(assembly_u.max() + 1) * 0.02
             p = rng.standard_normal(assembly_p.max() + 1)
 
-            evaluate = functools.partial(
-                _incompressibility,
-                uGroup,
-                pGroup,
-                assembly_p,
-            )
+            evaluate = functools.partial(_incompressibility, uGroup, pGroup, assembly_p)
             K_uu, _, K_up, K_pu, _ = evaluate(u, p)
 
             assert_tangent_matches_fd(

@@ -8,6 +8,8 @@ from typing import Callable
 import numpy as np
 from scipy import sparse
 
+from EasyFEA.FEM import _GroupElem
+
 
 def rel_error(actual, expected, scale: float | None = None) -> float:
     """Largest |actual - expected| over `scale` (default: largest |expected|); pass `scale` where `expected` may vanish. Shapes must match unless `expected` is a scalar."""
@@ -128,7 +130,7 @@ def quadratic_form(groupElem, K_e: np.ndarray, u: np.ndarray) -> float:
 def assert_operator_tangent_matches_fd(
     operator: Callable[[np.ndarray], tuple],
     u: np.ndarray,
-    groupElem,
+    groupElem: _GroupElem,
     tol: float = FD_TOL,
 ) -> None:
     """`operator(u)` returns `(K, R, …)`: `K` is ∂R/∂u at `u`, by `assert_tangent_matches_fd`."""

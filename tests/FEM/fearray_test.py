@@ -117,8 +117,7 @@ def test_FeArray_a_field_is_never_re_read_from_a_shape_coincidence():
     assert (scalar * matrix).shape == (N, N, N, N)
     assert (
         rel_error(
-            scalar * matrix,
-            np.asarray(matrix) * np.asarray(scalar)[..., None, None],
+            scalar * matrix, np.asarray(matrix) * np.asarray(scalar)[..., None, None]
         )
         < 1e-12
     )
@@ -296,8 +295,7 @@ def test_FeArray__align_pads_field_ranks_and_right_aligns_constants():
     # value, not just shape: the vector scales each row of the matrix
     assert (
         rel_error(
-            matrix * vector,
-            np.asarray(matrix) * np.asarray(vector)[:, :, None, :],
+            matrix * vector, np.asarray(matrix) * np.asarray(vector)[:, :, None, :]
         )
         < 1e-12
     )
@@ -703,10 +701,7 @@ def test_TensorProd_with_a_plain_operand(subtests):
             assert isinstance(au, FeArray) and au.shape == (5, nPg, 3, 3)
             assert rel_error(au, np.einsum("i,epj->epij", a, np.asarray(u))) < 1e-12
             assert (
-                rel_error(
-                    TensorProd(u, a),
-                    np.einsum("epi,j->epij", np.asarray(u), a),
-                )
+                rel_error(TensorProd(u, a), np.einsum("epi,j->epij", np.asarray(u), a))
                 < 1e-12
             )
 

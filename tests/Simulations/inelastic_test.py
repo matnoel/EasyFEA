@@ -91,11 +91,7 @@ def _pull(simu, mesh: Mesh, u: float = 1.0) -> None:
 
 
 def _relax(mesh: Mesh, nstep: int, planeStress: bool = True):
-    behavior = Maxwell(
-        _isotropic2D(planeStress),
-        G,
-        TAU,
-    )
+    behavior = Maxwell(_isotropic2D(planeStress), G, TAU)
     simu = Simulations.InElastic(mesh, behavior)
     simu.dt = DT
     for _ in range(nstep):
@@ -104,7 +100,9 @@ def _relax(mesh: Mesh, nstep: int, planeStress: bool = True):
     return simu
 
 
-def _linear_and_elastic(elastic: Isotropic, mesh: Mesh):
+def _linear_and_elastic(
+    elastic: Isotropic, mesh: Mesh
+) -> tuple[Simulations.InElastic, Simulations.Elastic]:
     """`Linear` on InElastic and `elastic` on Elastic, both pulled."""
     simu = Simulations.InElastic(mesh, Linear(elastic))
     ref = Simulations.Elastic(mesh, elastic)
@@ -227,10 +225,7 @@ def test_InElastic_writing_into_the_live_state_leaves_the_saved_iteration_alone(
 
 def test_InElastic_without_internal_variables_saves_none(mesh2D: Mesh):
     """Plane strain, since plane stress keeps eps_zz."""
-    simu = Simulations.InElastic(
-        mesh2D,
-        Linear(_isotropic2D()),
-    )
+    simu = Simulations.InElastic(mesh2D, Linear(_isotropic2D()))
     _pull(simu, mesh2D)
     simu.Save_Iter()
 
@@ -332,10 +327,7 @@ def test_InElastic_a_second_solve_under_the_same_load_is_one_more_step(mesh3D: M
 
 def test_InElastic_an_unconverged_solve_commits_nothing(mesh2D: Mesh):
     """On the clamped plate: the uniaxial bar converges in one iteration whatever the load."""
-    simu = Simulations.InElastic(
-        mesh2D,
-        _plastic(_isotropic2D()),
-    )
+    simu = Simulations.InElastic(mesh2D, _plastic(_isotropic2D()))
     _pull(simu, mesh2D, 0.5)
     p = simu.Result("p", nodeValues=False)
     simu.Solver_Set_Nonlinear_Strategy(
@@ -374,10 +366,7 @@ def test_InElastic_internal_variables_do_not_follow_a_mesh_change(
 
 
 def test_InElastic_internal_variables_follow_the_same_mesh(mesh2D: Mesh):
-    simu = Simulations.InElastic(
-        mesh2D,
-        _plastic(_isotropic2D()),
-    )
+    simu = Simulations.InElastic(mesh2D, _plastic(_isotropic2D()))
     _pull(simu, mesh2D, 0.5)
     p = simu.Result("p", nodeValues=False)
     simu.mesh = mesh2D
@@ -433,10 +422,7 @@ def test_InElastic_every_assembly_integrates_from_the_last_committed_state(
 
 
 def _thermo(mesh: Mesh, planeStress: bool = False):
-    return Simulations.InElastic(
-        mesh,
-        ThermoElastic(_isotropic2D(planeStress)),
-    )
+    return Simulations.InElastic(mesh, ThermoElastic(_isotropic2D(planeStress)))
 
 
 def _heat(simu) -> None:

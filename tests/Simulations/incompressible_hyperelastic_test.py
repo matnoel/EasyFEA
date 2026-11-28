@@ -11,7 +11,13 @@ import pytest
 from scipy import linalg, sparse
 
 from EasyFEA import ElemType, Mesh, Models, Simulations
-from EasyFEA.FEM import GroupElemFactory, Kinematics, MatrixType, Operators
+from EasyFEA.FEM import (
+    GroupElemFactory,
+    Kinematics,
+    MatrixType,
+    Operators,
+    _GroupElem,
+)
 from EasyFEA.Geoms import Domain, Points
 
 from _builders import element_mesh
@@ -21,7 +27,6 @@ from ._simus import (
     PRESSURE,
     incompressible,
     measure,
-    incompressible_square,
     stretch_square,
 )
 
@@ -837,7 +842,7 @@ def test_IncompressibleHyperElastic__Calc_J_of_the_stretch_is_one(subtests):
             assert np.abs(simu._Calc_J(MatrixType.rigi) - 1).max() < 1e-10
 
 
-def _assert_sampled_at_the_rule(calc: Callable, groupElem) -> None:
+def _assert_sampled_at_the_rule(calc: Callable, groupElem: _GroupElem) -> None:
     """`calc(matrixType)` holds one value per Gauss point of the rule."""
     for matrixType in (MatrixType.rigi, MatrixType.mass):
         nPg = groupElem.Get_gauss(matrixType).nPg
@@ -889,8 +894,8 @@ def test_IncompressibleHyperElastic__Calc_SecondPiolaKirchhoff_of_the_stretch(su
 
 
 def _stretched_square() -> Simulations.IncompressibleHyperElastic:
-    """`incompressible_square` pulled to `STRETCH`, not solved."""
-    simu = incompressible_square()
+    """2 × 2 QUAD9 square pulled to `STRETCH`, not solved."""
+    simu = incompressible(_square(ElemType.QUAD9), K_LAW)
     stretch_square(simu, STRETCH)
     return simu
 

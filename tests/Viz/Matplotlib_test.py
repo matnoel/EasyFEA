@@ -3,6 +3,8 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
+from typing import Callable
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pytest
@@ -362,7 +364,7 @@ def test_Plot_Mesh_folder_saves_mesh_pdf(bar_simu, tmp_path):
     assert (tmp_path / "mesh.pdf").is_file()
 
 
-def _assert_view_covers_both(draw) -> None:
+def _assert_view_covers_both(draw: Callable) -> None:
     """`draw` on the axes of a far mesh widens the view to both."""
     meshBig, meshSmall = far_meshes()
 
