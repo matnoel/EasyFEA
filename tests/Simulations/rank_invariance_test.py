@@ -138,10 +138,10 @@ def _pinned() -> Simulations.IncompressibleHyperElastic:
 
 def _exact(simu) -> None:
     """Every problem solved by a direct LU, so that a gap to the serial solve is not an iterative tolerance."""
-    from EasyFEA.Simulations._simu import _PETSc_Has
-
-    package = "superlu_dist" if _PETSc_Has("superlu_dist") else "mumps"
-    simu._Solver_Set_PETSc4Py_Options("preonly", "lu", package)
+    try:
+        simu._Solver_Set_PETSc4Py_Options("preonly", "lu", "superlu_dist")
+    except ValueError:  # this PETSc build has no superlu_dist
+        simu._Solver_Set_PETSc4Py_Options("preonly", "lu", "mumps")
 
 
 def _phasefield(folder: str = "") -> Simulations.PhaseField:

@@ -22,7 +22,6 @@ from EasyFEA.FEM import (
 )
 from EasyFEA.Geoms import Line, Domain, Circle, Points
 from _owned import owned_elements
-from EasyFEA.Utilities._mpi import Sum_owned
 
 from _numerics import affine, mandel, rel_error
 
@@ -275,8 +274,6 @@ def test_GroupElem__Set_partition_owns_the_elements_of_its_rank():
     assert groupElem.rank == 1
     assert np.array_equal(groupElem._globalElements, [1, 2, 3, 5])
     assert np.array_equal(owned_elements(groupElem), [0, 2, 3])
-    values = np.array([1.0, 10.0, 100.0, 1000.0])
-    assert Sum_owned(values, groupElem._elementOwners, groupElem.rank, None) == 1101
 
 
 def test_GroupElem__Set_partition_locks_the_node_arrays():

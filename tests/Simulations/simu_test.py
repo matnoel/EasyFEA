@@ -28,9 +28,8 @@ from EasyFEA import (
 from EasyFEA.FEM import Field, LagrangeCondition
 from EasyFEA.Geoms import Domain, Line
 from EasyFEA.Simulations import Integrate_terms
-from EasyFEA.Solvers import Newton
-from EasyFEA.Solvers._backends import CAN_USE_PYPARDISO, Backend, _Get_PETSc
-from EasyFEA.Solvers._problem_protocol import _Problem
+from EasyFEA.Simulations.Problem import Problem
+from EasyFEA.Solvers import Backend, Newton
 from EasyFEA.Utilities import MPI_SIZE
 
 from _numerics import rel_error
@@ -1435,7 +1434,7 @@ class _RecordingNewton:
         self.norms: list[float] = []
 
     def __call__(
-        self, problem: _Problem, backend: Backend, x0: np.ndarray
+        self, problem: Problem, backend: Backend, x0: np.ndarray
     ) -> tuple[np.ndarray, list[float]]:
         self.fields.append(problem.problemTypes)
         self.x, self.norms = self.newton(problem, backend, x0)
@@ -1705,11 +1704,16 @@ def _stretch(simu: Simulations.HyperElastic, stretch: float) -> None:
 def _direct_solvers() -> list[SolverType]:
     """The solvers a saddle point accepts that this environment has."""
     solvers = [SolverType.scipy]
-    if CAN_USE_PYPARDISO:
+    if importlib.util.find_spec("pypardiso"):
         solvers.append(SolverType.pypardiso)
-    PETSc = _Get_PETSc()
-    if PETSc is not None and PETSc.Sys.hasExternalPackage("mumps"):
-        solvers.append(SolverType.petsc)
+    if importlib.util.find_spec("petsc4py"):
+        try:
+            _incompressible_square()._Solver_Set_PETSc4Py_Options(
+                "preonly", "lu", "mumps"
+            )
+            solvers.append(SolverType.petsc)
+        except ValueError:  # this PETSc build has no mumps
+            pass
     return solvers
 
 
@@ -1852,7 +1856,7 @@ def test_Simu_Solve_of_a_saddle_point_rejects_an_iterative_solver(subtests):
             with pytest.raises(ValueError, match="saddle point"):
                 simu.Solve()
 
-    if _Get_PETSc() is not None:
+    if importlib.util.find_spec("petsc4py"):
         with subtests.test("petsc cg"):
             simu = _incompressible_square()
             simu.solver = SolverType.petsc
