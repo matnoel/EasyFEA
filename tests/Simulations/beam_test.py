@@ -499,6 +499,16 @@ def test_Beam_displacement_holds_every_dof_of_every_node(subtests):
 A_JOINT = L_EB / 2
 
 
+@pytest.mark.mpi
+def test_Beam_refuses_a_connection_over_the_ranks():
+    pytest.importorskip("petsc4py")
+    simu = _beam(ElemType.SEG3, 2, L_EB)
+    nodesConnected = simu.mesh.Nodes_Conditions(lambda x, y, z: x == L_EB / 2)
+
+    with pytest.raises(NotImplementedError, match="Lagrange condition"):
+        simu.add_connection_fixed(nodesConnected)
+
+
 def _two_beams(beamDim: int) -> tuple[Simulations.Beam, np.ndarray]:
     """Two collinear beams meeting at x = a = `A_JOINT`, clamped at x=0 and x=2a, and the joint's nodes."""
     a = A_JOINT

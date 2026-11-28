@@ -63,6 +63,19 @@ def test_PhaseField_bounded_damage_refuses_a_nonlinear_strategy(make_mesh_2D):
         simu.Solve()
 
 
+@pytest.mark.mpi
+def test_PhaseField_refuses_BoundConstrain_over_the_ranks(make_mesh_2D):
+    pytest.importorskip("petsc4py")
+    mesh = _quad4(make_mesh_2D)
+    simu = _simu(mesh)
+    simu.phaseFieldModel.solver = Models.PhaseField.SolverType.BoundConstrain
+    nodesClamped = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
+    simu.add_dirichlet(nodesClamped, [0, 0], ["x", "y"])
+
+    with pytest.raises(NotImplementedError, match="BoundConstrain"):
+        simu.Solve()
+
+
 def _quad4(make_mesh_2D) -> Mesh:
     return make_mesh_2D(elemType=ElemType.QUAD4, isOrganised=True)
 

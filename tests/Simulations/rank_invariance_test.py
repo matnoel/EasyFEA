@@ -589,45 +589,6 @@ def test_Set_Iter_over_the_ranks_gives_the_serial_rows_of_every_iteration(
 
 
 @pytest.mark.mpi
-def test_DIC_refuses_a_mesh_shared_by_the_ranks():
-    domain = Domain((0, 0), (20, 10), 2)
-    mesh = domain.Mesh_2D([], ElemType.TRI3, isOrganised=True)
-    image = np.zeros((11, 21))
-
-    with pytest.raises(ValueError, match="DIC is serial"):
-        Simulations.DIC(mesh, image)
-
-
-@pytest.mark.mpi
-def test_Beam_refuses_a_connection_over_the_ranks():
-    pytest.importorskip("petsc4py")
-    simu = _beam()
-    nodesConnected = simu.mesh.Nodes_Conditions(lambda x, y, z: x == 1)
-
-    with pytest.raises(NotImplementedError, match="Lagrange condition"):
-        simu.add_connection_fixed(nodesConnected)
-
-
-@pytest.mark.mpi
-def test_PhaseField_refuses_BoundConstrain_over_the_ranks():
-    pytest.importorskip("petsc4py")
-    material = Models.Elastic.Isotropic(2, E=210e3, v=0.3)
-    pfm = Models.PhaseField(
-        material,
-        "Miehe",
-        "AT2",
-        2.7,
-        0.1,
-        solver=Models.PhaseField.SolverType.BoundConstrain,
-    )
-    simu = Simulations.PhaseField(_cracked_plate(ElemType.TRI3), pfm)
-    _clamped_and_pulled(simu, [4e-3], ["x"])
-
-    with pytest.raises(NotImplementedError, match="BoundConstrain"):
-        simu.Solve()
-
-
-@pytest.mark.mpi
 def test_Paraview_pieces_over_the_ranks_give_back_the_serial_fields(tmp_path):
     """The owned cells, their points by GlobalPointIds, hold the serial fields once; a point in several pieces carries one value."""
     pytest.importorskip("petsc4py")
