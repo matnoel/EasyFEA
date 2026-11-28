@@ -5,13 +5,15 @@
 
 import functools
 import os
+from pathlib import Path
 from typing import Callable
 
 import pytest
 
 from EasyFEA import ElemType, Mesh
-from EasyFEA.Utilities import MPI_SIZE
+from EasyFEA.Utilities import MPI_SIZE, Bcast
 from EasyFEA.Geoms import Domain, Points, Line
+from EasyFEA.Utilities._mpi import MPI_COMM
 
 # no figure window: matplotlib and pyvista read these on first use
 os.environ["MPLBACKEND"] = "Agg"
@@ -34,12 +36,21 @@ def pytest_runtest_makereport(item: pytest.Item, call):
     outcome = yield
     report = outcome.get_result()
     if MPI_SIZE > 1 and report.failed:
-        from EasyFEA.Utilities._mpi import MPI_COMM
-
         # pytest's global capture would swallow the report, and Abort never flushes it
         item.config.pluginmanager.getplugin("capturemanager").suspend_global_capture()
         print(f"\n{report.nodeid} FAILED\n{report.longreprtext}", flush=True)
         MPI_COMM.Abort(1)
+
+
+@pytest.fixture
+def petsc() -> None:
+    pytest.importorskip("petsc4py")
+
+
+@pytest.fixture(name="folder")
+def _shared_folder(petsc: None, tmp_path: Path) -> str:
+    """Rank 0's `tmp_path`, on every rank."""
+    return Bcast(str(tmp_path), MPI_COMM)
 
 
 L = 2
