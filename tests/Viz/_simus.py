@@ -4,6 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 from EasyFEA import ElemType, Mesh
+from EasyFEA.FEM import GroupElemFactory
 from EasyFEA.Geoms import Domain
 
 L = 2
@@ -17,6 +18,15 @@ def far_meshes() -> tuple[Mesh, Mesh]:
     meshBig = big.Mesh_Extrude([], [0, 0, 10], [2], ElemType.TETRA4)
     meshSmall = small.Mesh_Extrude([], [0, 0, 1], [1], ElemType.TETRA4)
     return meshBig, meshSmall
+
+
+def untagged(mesh: Mesh) -> Mesh:
+    """`mesh`'s main group alone, rebuilt without any tag."""
+    groupElem = mesh.groupElem
+    rebuilt = GroupElemFactory.Create(
+        groupElem.elemType, groupElem.connect, groupElem.coord
+    )
+    return Mesh({rebuilt.elemType: rebuilt})
 
 
 def element_tags(mesh: Mesh) -> list[str]:

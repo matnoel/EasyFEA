@@ -26,7 +26,7 @@ from EasyFEA.Models.InElastic import (
 from EasyFEA.Models.InElastic.IsotropicHardening import Linear as LinearHardening
 from EasyFEA.Models.InElastic.Yield import VonMises
 
-from _numerics import rel_error
+from _numerics import rel_error, nearest_rows
 from . import _reference
 from ._fields import bar_mesh, component
 
@@ -719,8 +719,7 @@ def test_InElastic_on_a_space_is_the_straight_mesh(subtests):
             mesh = _one_element(elemType)._With_FunctionSpace(U, order)
             simu, iso = _past_yield(mesh), _past_yield(_one_element(elemTypeIso))
             coord = mesh._Get_FunctionSpace(U).Get_mesh().coord
-            rows = np.linalg.norm(coord[:, None] - iso.mesh.coord, axis=2)
-            rows = np.argmin(rows, axis=1)
+            rows = nearest_rows(coord, iso.mesh.coord)
 
             u = simu.displacement.reshape(-1, 2)
             p = simu.Result("p", nodeValues=False)

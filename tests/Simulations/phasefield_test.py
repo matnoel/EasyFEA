@@ -10,9 +10,10 @@ import numpy as np
 import pytest
 
 from EasyFEA import ElemType, Mesh, Models, Simulations
+from EasyFEA.Solvers import Newton
 
-from _numerics import rel_error
-from ._simus import measure
+from _numerics import nearest_rows, rel_error
+from ._simus import he_at1_model, measure
 from . import _reference
 from ._fields import bar_mesh, component
 
@@ -53,8 +54,6 @@ def _simu(
 
 
 def test_PhaseField_bounded_damage_refuses_a_nonlinear_strategy(make_mesh_2D):
-    from EasyFEA.Solvers import Newton
-
     mesh = _quad4(make_mesh_2D)
     simu = _simu(mesh)
     simu.phaseFieldModel.solver = Models.PhaseField.SolverType.BoundConstrain
@@ -128,7 +127,7 @@ def test_PhaseField_Save_Iter_before_any_solve_saves_no_convergence(make_mesh_2D
 
 
 def test_PhaseField_phaseFieldModel_is_the_given_model(make_mesh_2D):
-    pfm = Models.PhaseField(Models.Elastic.Isotropic(2), "He", "AT1", 1, 0.01)
+    pfm = he_at1_model()
 
     assert Simulations.PhaseField(make_mesh_2D(), pfm).phaseFieldModel is pfm
 
@@ -151,21 +150,14 @@ def test_PhaseField_phaseFieldModel_change_flags_reassembly(
     mesh = make_mesh_2D()
     for name, change in CHANGES.items():
         with subtests.test(change=name):
-            pfm = Models.PhaseField(
-                Models.Elastic.Isotropic(2),
-                "He",
-                "AT1",
-                1,
-                0.01,
-            )
+            pfm = he_at1_model()
             simu = Simulations.PhaseField(mesh, pfm)
 
             assert_change_flags_reassembly(simu, lambda: change(pfm))
 
 
 def test_PhaseField_needUpdate_until_both_problems_are_assembled(make_mesh_2D):
-    pfm = Models.PhaseField(Models.Elastic.Isotropic(2), "He", "AT1", 1, 0.01)
-    simu = Simulations.PhaseField(make_mesh_2D(), pfm)
+    simu = Simulations.PhaseField(make_mesh_2D(), he_at1_model())
 
     simu.Assembly("displacement")
     assert simu.needUpdate
@@ -251,7 +243,7 @@ def test_PhaseField_Q2_on_QUAD4_is_the_straight_QUAD9(make_mesh_2D):
     simu = varying(_one_order(_quad4(make_mesh_2D), 2))
     iso = varying(make_mesh_2D(elemType=ElemType.QUAD9, isOrganised=True))
     coord = simu.mesh._Get_FunctionSpace(simu.D).Get_mesh().coord
-    rows = np.argmin(np.linalg.norm(coord[:, None] - iso.mesh.coord, axis=2), axis=1)
+    rows = nearest_rows(coord, iso.mesh.coord)
 
     Kd, _, _, Fd = simu.Assembly(simu.D)
     Kd_iso, _, _, Fd_iso = iso.Assembly(iso.D)

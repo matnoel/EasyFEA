@@ -6,6 +6,7 @@
 from typing import Callable
 
 import numpy as np
+from scipy import sparse
 
 
 def rel_error(actual, expected, scale: float | None = None) -> float:
@@ -90,6 +91,25 @@ def affine(coord: np.ndarray, G) -> np.ndarray:
     if G.ndim == 1:
         return coord[:, : G.size] @ G
     return (coord[:, : G.shape[1]] @ G.T).ravel()
+
+
+def nearest_rows(coord: np.ndarray, points: np.ndarray) -> np.ndarray:
+    """Row of `points` nearest to each row of `coord`."""
+    return np.argmin(np.linalg.norm(coord[:, None] - points, axis=2), axis=1)
+
+
+def node_dofs(rows: np.ndarray, dof_n: int) -> np.ndarray:
+    """DOFs of the nodes `rows`, node by node."""
+    return (rows[:, None] * dof_n + np.arange(dof_n)).ravel()
+
+
+def scatter(
+    A_e: np.ndarray, rows_e: np.ndarray, cols_e: np.ndarray, shape: tuple[int, int]
+) -> sparse.csr_matrix:
+    """Element matrices (Ne, nRows, nCols) summed at their global rows and columns."""
+    rows = np.repeat(rows_e, cols_e.shape[1], axis=1).ravel()
+    cols = np.tile(cols_e, (1, rows_e.shape[1])).ravel()
+    return sparse.csr_matrix((np.ravel(A_e), (rows, cols)), shape=shape)
 
 
 def element_dot(groupElem, R_e: np.ndarray, u: np.ndarray) -> float:

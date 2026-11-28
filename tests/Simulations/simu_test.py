@@ -14,7 +14,6 @@ from typing import Callable
 
 import numpy as np
 import pytest
-from scipy import sparse
 
 from EasyFEA import (
     ElemType,
@@ -32,14 +31,20 @@ from EasyFEA.Simulations.Problem import Problem
 from EasyFEA.Solvers import Backend, Newton
 from EasyFEA.Utilities import MPI_SIZE
 
-from _numerics import rel_error
+from _builders import element_mesh
+from _numerics import rel_error, scatter
 from _owned import owned_nodes
 from . import _reference
+from ._fields import bar_mesh
 from ._simus import (
     PRESSURE,
+    assert_same_state,
+    dofs_of_iso,
+    every_result,
+    incompressible_square,
+    stretch_square,
     coupled_phasefield,
     coupling,
-    incompressible,
     laplacian,
     laplacian_form,
 )
@@ -94,8 +99,6 @@ def _hyperelastic(dynamic: bool) -> Simulations.HyperElastic:
 
 
 def test_Simu_Solve_with_a_silent_Newton_prints_no_iteration(capsys):
-    from EasyFEA.Solvers import Newton
-
     simu = _hyperelastic(False)
     simu.Solver_Set_Nonlinear_Strategy(Newton(verbosity=False))
 
@@ -203,10 +206,10 @@ def _smooth(simu: Simulations._Simu, problemType: str, scale: float) -> np.ndarr
     return scale * np.outer(1 + x, np.arange(1, dof_n + 1)).ravel()
 
 
-def _inject(simu: Simulations._Simu) -> Simulations._Simu:
-    """A smooth u, 2u, 3u on every problem, damage in [0.1, 0.2]: a state no solve gave."""
+def _inject(simu: Simulations._Simu, scale: float = 1.0) -> Simulations._Simu:
+    """`scale` times a smooth u, 2u, 3u on every problem, damage in [0.1, 0.2]: a state no solve gave."""
     for problemType in simu.problemTypes:
-        u = _smooth(simu, problemType, 0.1 if problemType == "damage" else 1e-3)
+        u = scale * _smooth(simu, problemType, 0.1 if problemType == "damage" else 1e-3)
         simu._Set_solutions(problemType, u, 2 * u, 3 * u)
     return simu
 
@@ -422,8 +425,7 @@ def test_Simu_Get_terms_of_Elastic_are_its_stiffness_mass_and_damping():
 
 
 def test_Simu_Get_terms_integrates_to_one_contribution_per_group():
-    domain = Domain((0, 0), (120, 13), 6.5)
-    mesh = domain.Mesh_2D([], ElemType.QUAD4)
+    mesh = bar_mesh("QUAD4+TRI3")
     simu = Simulations.Elastic(mesh, Models.Elastic.Isotropic(2))
 
     pt = simu.problemType
@@ -654,7 +656,7 @@ SAVED_KEYS = {
 EVERY_SIMULATION = {
     **SIMULATIONS,
     "WeakForms hyperbolic": lambda: _weakforms(hyperbolic=True),
-    "IncompressibleHyperElastic": lambda: _incompressible_square(),
+    "IncompressibleHyperElastic": lambda: incompressible_square(),
 }
 
 
@@ -776,36 +778,16 @@ def test_Simu_Result_at_an_iteration_reads_that_iteration():
 def _saved_twice(name: str) -> Simulations._Simu:
     """Iterations 0 and 1 saved with the injected state times 1 and 2, then times 3 live, unsaved."""
     simu = SIMULATIONS[name]()
-    for scale in (1, 2, 3):
-        for problemType in simu.problemTypes:
-            u = scale * _smooth(
-                simu, problemType, 0.1 if problemType == "damage" else 1e-3
-            )
-            simu._Set_solutions(problemType, u, 2 * u, 3 * u)
-        if scale < 3:
-            simu.Save_Iter()
-    return simu
-
-
-def _every_result(simu: Simulations._Simu) -> dict[tuple[str, bool], np.ndarray]:
-    return {
-        (result, nodeValues): np.asarray(simu.Result(result, nodeValues))
-        for result in simu.Results_Available()
-        for nodeValues in (True, False)
-    }
-
-
-def _assert_same_results(actual: dict, expected: dict) -> None:
-    assert actual.keys() == expected.keys()
-    for key, value in expected.items():
-        assert np.array_equal(actual[key], value, equal_nan=True), key
+    for scale in (1, 2):
+        _inject(simu, scale).Save_Iter()
+    return _inject(simu, 3)
 
 
 def test_Simu_Result_at_an_iteration_leaves_the_simulation_where_it_is(subtests):
     for name in SIMULATIONS:
         with subtests.test(simulation=name):
             simu = _saved_twice(name)
-            live, liveResults = _u_v_a(simu), _every_result(simu)
+            live, liveResults = _u_v_a(simu), every_result(simu)
 
             read = [
                 {key: np.asarray(simu.Result(*key, iter=i)) for key in liveResults}
@@ -815,10 +797,10 @@ def test_Simu_Result_at_an_iteration_leaves_the_simulation_where_it_is(subtests)
             for problemType, roles in live.items():
                 for before, after in zip(roles, _u_v_a(simu)[problemType]):
                     assert np.array_equal(before, after)
-            _assert_same_results(_every_result(simu), liveResults)
+            assert_same_state(every_result(simu), liveResults)
             for i, values in enumerate(read):
                 simu.Set_Iter(i)
-                _assert_same_results(values, _every_result(simu))
+                assert_same_state(values, every_result(simu))
 
 
 def test_Simu_Result_at_two_iterations_subtract():
@@ -1131,12 +1113,11 @@ def test_Simu_Assembly_over_two_fields_places_each_block_at_its_offsets():
 
     K, C, M, F = simu.Assembly((U, D))
 
-    rows = np.broadcast_to(
-        groupElem.Get_assembly_e(1)[:, :, None], coupling(groupElem).shape
-    )
-    cols = np.broadcast_to(groupElem.Get_assembly_e(2)[:, None, :], rows.shape)
-    K_du = sparse.coo_matrix(
-        (coupling(groupElem).ravel(), (rows.ravel(), cols.ravel())), shape=(Nd, Nu)
+    K_du = scatter(
+        coupling(groupElem),
+        groupElem.Get_assembly_e(1),
+        groupElem.Get_assembly_e(2),
+        (Nd, Nu),
     )
     dense = K.toarray()
     assert K.shape == C.shape == M.shape == (Nu + Nd, Nu + Nd)
@@ -1683,24 +1664,6 @@ def test_Simu_Get_dofs_are_every_dof_in_serial():
 # ----------------------------------------------
 
 
-def _incompressible_square() -> Simulations.HyperElastic:
-    """u/p on a 2×2 organised QUAD9 unit square."""
-    contour = Domain((0, 0), (1, 1), 0.5)
-    mesh = contour.Mesh_2D([], ElemType.QUAD9, isOrganised=True)
-    return incompressible(mesh)
-
-
-def _stretch(simu: Simulations.HyperElastic, stretch: float) -> None:
-    """Rollers on the left and bottom, the right side pulled to x = `stretch`, the top free."""
-    mesh = simu.mesh
-    nodesLeft = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-    nodesBottom = mesh.Nodes_Conditions(lambda x, y, z: y == 0)
-    nodesRight = mesh.Nodes_Conditions(lambda x, y, z: x == 1)
-    simu.add_dirichlet(nodesLeft, [0], ["x"])
-    simu.add_dirichlet(nodesBottom, [0], ["y"])
-    simu.add_dirichlet(nodesRight, [stretch - 1], ["x"])
-
-
 def _direct_solvers() -> list[SolverType]:
     """The solvers a saddle point accepts that this environment has."""
     solvers = [SolverType.scipy]
@@ -1708,7 +1671,7 @@ def _direct_solvers() -> list[SolverType]:
         solvers.append(SolverType.pypardiso)
     if importlib.util.find_spec("petsc4py"):
         try:
-            _incompressible_square()._Solver_Set_PETSc4Py_Options(
+            incompressible_square()._Solver_Set_PETSc4Py_Options(
                 "preonly", "lu", "mumps"
             )
             solvers.append(SolverType.petsc)
@@ -1718,7 +1681,7 @@ def _direct_solvers() -> list[SolverType]:
 
 
 def test_Simu__Get_FunctionSpace_is_the_space_of_the_problem_type():
-    simu = _incompressible_square()
+    simu = incompressible_square()
     mesh = simu.mesh
 
     assert simu._Get_FunctionSpace(PRESSURE) is mesh._Get_FunctionSpace(PRESSURE)
@@ -1744,7 +1707,7 @@ def test_Simu_dofFields_are_the_saved_dof_vectors(subtests):
         ("Elastic", _elastic_bar()),
         ("Thermal", _thermal()),
         ("PhaseField", _phasefield()),
-        ("u/p", _incompressible_square()),
+        ("u/p", incompressible_square()),
     ):
         with subtests.test(name):
             simu.Save_Iter()
@@ -1767,7 +1730,7 @@ def test_Simu__Get_monolithic_problems_is_one_per_problem_type(subtests):
 
 
 def test_Simu__Get_monolithic_problemTypes_holds_the_problem_type():
-    simu = _incompressible_square()
+    simu = incompressible_square()
     U = simu.problemType
 
     assert simu._Get_monolithic_problemTypes() == (U, PRESSURE)
@@ -1806,9 +1769,9 @@ def test_Simu_Solve_runs_one_newton_over_coupled_fields(subtests):
     I1 = stretch**2 + stretch**-2 + 1
     for solver in _direct_solvers():
         with subtests.test(str(solver)):
-            simu = _incompressible_square()
+            simu = incompressible_square()
             simu.solver = solver
-            _stretch(simu, stretch)
+            stretch_square(simu, stretch)
 
             u = simu.Solve()
 
@@ -1828,7 +1791,7 @@ def test_Simu_Solve_pins_a_field_left_free_up_to_a_constant(subtests):
     g = 2.0
     for solver in _direct_solvers():
         with subtests.test(str(solver)):
-            simu = _incompressible_square()
+            simu = incompressible_square()
             simu.solver = solver
             mesh = simu.mesh
             nodesBoundary = mesh.Nodes_Conditions(
@@ -1850,25 +1813,25 @@ def test_Simu_Solve_of_a_saddle_point_rejects_an_iterative_solver(subtests):
     iterative = [SolverType.cg, SolverType.bicg, SolverType.gmres, SolverType.lgmres]
     for solver in iterative:
         with subtests.test(str(solver)):
-            simu = _incompressible_square()
+            simu = incompressible_square()
             simu.solver = solver
-            _stretch(simu, 1.1)
+            stretch_square(simu, 1.1)
             with pytest.raises(ValueError, match="saddle point"):
                 simu.Solve()
 
     if importlib.util.find_spec("petsc4py"):
         with subtests.test("petsc cg"):
-            simu = _incompressible_square()
+            simu = incompressible_square()
             simu.solver = SolverType.petsc
             simu._Solver_Set_PETSc4Py_Options("cg", "gamg")
-            _stretch(simu, 1.1)
+            stretch_square(simu, 1.1)
             with pytest.raises(ValueError, match="saddle point"):
                 simu.Solve()
 
 
 def test_Simu_Solve_of_coupled_fields_requires_the_elliptic_algorithm():
-    simu = _incompressible_square()
-    _stretch(simu, 1.1)
+    simu = incompressible_square()
+    stretch_square(simu, 1.1)
     simu.Solver_Set_Hyperbolic_Algorithm(0.1)
 
     with pytest.raises(NotImplementedError, match="elliptic"):
@@ -1876,8 +1839,8 @@ def test_Simu_Solve_of_coupled_fields_requires_the_elliptic_algorithm():
 
 
 def test_Simu_Solve_of_coupled_fields_rejects_lagrange_conditions():
-    simu = _incompressible_square()
-    _stretch(simu, 1.1)
+    simu = incompressible_square()
+    stretch_square(simu, 1.1)
     nodesTied = simu.mesh.Nodes_Conditions(lambda x, y, z: (y == 1) & (x != 0.5))
     simu._Bc_Add_Lagrange(_tie(simu, nodesTied[:2], "y"))
 
@@ -1895,14 +1858,7 @@ ELASTIC = Simulations.Elastic.problemType
 
 def _elastic_box(elemType: ElemType, order: int | None = None) -> Simulations.Elastic:
     """Elastic unit box of 2 × 2 × 2 cells, P`order` u if given."""
-    contour = Domain((0, 0, 0), (1, 1, 0), 0.5)
-    mesh = contour.Mesh_Extrude(
-        [],
-        (0, 0, 1),
-        [2],
-        elemType,
-        isOrganised=True,
-    )
+    mesh = element_mesh(3, elemType, layers=2)
     if order is not None:
         mesh = mesh._With_FunctionSpace(ELASTIC, order)
     return Simulations.Elastic(mesh, Models.Elastic.Isotropic(3))
@@ -1915,13 +1871,6 @@ def _load_vector(simu: Simulations._Simu) -> np.ndarray:
         simu.Bc_values_Neumann(simu.problemType),
         minlength=simu.displacement.size,
     )
-
-
-def _dofs_of_iso(simu: Simulations._Simu, iso: Simulations._Simu) -> np.ndarray:
-    """DOFs of `iso` at the points of `simu`'s space, in `simu`'s order."""
-    coord = simu.mesh._Get_FunctionSpace(simu.problemType).Get_mesh().coord
-    rows = np.argmin(np.linalg.norm(coord[:, None] - iso.mesh.coord, axis=2), axis=1)
-    return (rows[:, None] * 3 + np.arange(3)).ravel()
 
 
 def test_Simu_loads_integrate_with_the_space_of_the_field(subtests):
@@ -1955,7 +1904,7 @@ def test_Simu_loads_integrate_with_the_space_of_the_field(subtests):
             load(simu, simu.mesh.Nodes_Conditions(select))
             load(iso, iso.mesh.Nodes_Conditions(select))
 
-            F, F_iso = _load_vector(simu), _load_vector(iso)[_dofs_of_iso(simu, iso)]
+            F, F_iso = _load_vector(simu), _load_vector(iso)[dofs_of_iso(simu, iso)]
 
             assert np.abs(F_iso).max() > 0
             assert rel_error(F, F_iso) < 1e-12
@@ -1974,7 +1923,7 @@ def test_Simu_a_node_wise_load_is_interpolated_onto_the_points_of_the_space():
     simu.add_surfLoad(nodes, [1 + simu.mesh.coord[nodes, 1]], ["y"])
     iso.add_surfLoad(nodesIso, [1 + iso.mesh.coord[nodesIso, 1]], ["y"])
 
-    F, F_iso = _load_vector(simu), _load_vector(iso)[_dofs_of_iso(simu, iso)]
+    F, F_iso = _load_vector(simu), _load_vector(iso)[dofs_of_iso(simu, iso)]
     assert rel_error(F, F_iso) < 1e-12
 
 
@@ -2016,7 +1965,7 @@ def test_Simu_loads_of_P1_on_a_straight_TETRA10_are_the_TETRA4():
     simu.add_surfLoad(nodesRight, [2.0], ["y"])
     iso.add_surfLoad(nodesRightIso, [2.0], ["y"])
 
-    F, F_iso = _load_vector(simu), _load_vector(iso)[_dofs_of_iso(simu, iso)]
+    F, F_iso = _load_vector(simu), _load_vector(iso)[dofs_of_iso(simu, iso)]
     assert rel_error(F, F_iso) < 1e-12
 
 
@@ -2249,13 +2198,22 @@ def test_Simu_Bc_dofs_nodes_numbers_node_by_node():
     assert simu.Bc_dofs_nodes(np.array([], dtype=int), ["y"]).size == 0
 
 
-def _box_simu(elemType: ElemType, thickness: float = 3.0) -> Simulations.Elastic:
+THICKNESS = 3.0
+"""of the plane `_box_simu`"""
+
+
+def _depth(simu: Simulations._Simu) -> float:
+    """Out-of-plane length of a `_box_simu`."""
+    return THICKNESS if simu.dim == 2 else B
+
+
+def _box_simu(elemType: ElemType) -> Simulations.Elastic:
     domain = Domain((0, 0), (L, H), H)
     if elemType in ElemType.Get_2D():
         mesh = domain.Mesh_2D([], elemType)
     else:
         mesh = domain.Mesh_Extrude([], [0, 0, B], [2], elemType)
-    material = Models.Elastic.Isotropic(mesh.dim, E, v, thickness=thickness)
+    material = Models.Elastic.Isotropic(mesh.dim, E, v, thickness=THICKNESS)
     simu = Simulations.Elastic(mesh, material)
     simu.solver = SolverType.scipy
     return simu
@@ -2364,9 +2322,9 @@ def test_Simu_add_lineLoad_interpolates_nodal_values():
 def test_Simu_add_surfLoad_sums_to_the_pressure_times_the_area(subtests):
     for elemType in ElemType.Get_2D() + ElemType.Get_3D():
         with subtests.test(elemType=str(elemType)):
-            simu = _box_simu(elemType, thickness=3.0)
+            simu = _box_simu(elemType)
             nodes = _end_face(simu)
-            area = H * (3.0 if simu.dim == 2 else B)
+            area = H * _depth(simu)
 
             simu.add_surfLoad(nodes, [4.0], ["x"])
 
@@ -2378,9 +2336,9 @@ def test_Simu_add_pressureLoad_sums_to_the_pressure_times_the_area_along_the_nor
 ):
     for elemType in ElemType.Get_2D() + ElemType.Get_3D():
         with subtests.test(elemType=str(elemType)):
-            simu = _box_simu(elemType, thickness=3.0)
+            simu = _box_simu(elemType)
             nodes = _end_face(simu)
-            area = H * (3.0 if simu.dim == 2 else B)
+            area = H * _depth(simu)
 
             simu.add_pressureLoad(nodes, 4.0)
 
@@ -2415,8 +2373,8 @@ def test_Simu_add_pressureLoad_ignores_a_zero_pressure_and_a_1d_simulation():
 def test_Simu_add_volumeLoad_sums_to_the_force_times_the_volume(subtests):
     for elemType in ElemType.Get_2D() + ElemType.Get_3D():
         with subtests.test(elemType=str(elemType)):
-            simu = _box_simu(elemType, thickness=3.0)
-            volume = L * H * (3.0 if simu.dim == 2 else B)
+            simu = _box_simu(elemType)
+            volume = L * H * _depth(simu)
 
             simu.add_volumeLoad(simu.mesh.nodes, [-2.0], ["y"])
 

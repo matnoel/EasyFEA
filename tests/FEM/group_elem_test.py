@@ -23,6 +23,7 @@ from EasyFEA.FEM import (
 from EasyFEA.Geoms import Line, Domain, Circle, Points
 from _owned import owned_elements
 
+from _builders import element_mesh
 from _numerics import affine, mandel, rel_error
 
 from ._reference import MEASURES, REFERENCE_MEASURES, MeshOf, reference_element
@@ -501,8 +502,7 @@ def test_GroupElem_Get_normals_e_pg_follow_the_displacement(subtests):
     """Stretching x by 2 doubles the enclosed volume, read on the deformed configuration."""
     for elemType in ElemType.Get_3D():
         with subtests.test(elemType=str(elemType)):
-            contour = Domain((0, 0), (1, 1), 0.5)
-            mesh = contour.Mesh_Extrude([], (0, 0, 1), [2], elemType, isOrganised=True)
+            mesh = element_mesh(3, elemType, layers=2)
             displacement = np.zeros_like(mesh.coord)
             displacement[:, 0] = mesh.coord[:, 0]
 
@@ -1315,13 +1315,6 @@ def test_GroupElem_Get_Gradient_e_pg_rejects_a_field_of_the_wrong_size():
 # ----------------------------------------------------------------------------
 
 
-@pytest.fixture(scope="module")
-def grid() -> Mesh:
-    """4 × 3 QUAD4 grid of unit squares."""
-    contour = Domain((0, 0), (4, 3), 1.0)
-    return contour.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
-
-
 def test_GroupElem_Get_Elements_Nodes_exclusively_or_not(grid: Mesh):
     groupElem = grid.groupElem
     corner = groupElem.Get_Nodes_Conditions(lambda x, y, z: (x <= 1) & (y <= 1))
@@ -1396,13 +1389,6 @@ def test_GroupElem_Get_Nodes_Circle_selects_in_or_on_the_circle(grid: Mesh, subt
             nodes = grid.groupElem.Get_Nodes_Circle(circle, onlyOnEdge)
 
             assert nodes.size == count
-
-
-@pytest.fixture(scope="module")
-def slab() -> Mesh:
-    """4 × 3 × 2 HEXA8 grid of unit cubes."""
-    contour = Domain((0, 0), (4, 3), 1.0)
-    return contour.Mesh_Extrude([], (0, 0, 2), [2], ElemType.HEXA8, isOrganised=True)
 
 
 def test_GroupElem_Get_Nodes_Cylinder_selects_through_the_thickness(

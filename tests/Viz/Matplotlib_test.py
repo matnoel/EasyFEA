@@ -12,8 +12,7 @@ from matplotlib.quiver import Quiver
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 from PIL import Image
 
-from EasyFEA import ElemType, Matplotlib, Mesh, Mesher, Models, Simulations, Tic
-from EasyFEA.FEM import GroupElemFactory
+from EasyFEA import ElemType, Matplotlib, Mesher, Models, Simulations, Tic
 from EasyFEA.Geoms import Circle, CircleArc, Domain, Line, Point
 from _owned import owned_nodes
 
@@ -22,12 +21,12 @@ from Simulations._simus import (
     LOADS,
     PRESSURE,
     assert_same_state,
-    incompressible,
+    incompressible_square,
     live_state,
     moved_on,
 )
 
-from ._simus import L, H, element_tags, far_meshes
+from ._simus import L, H, element_tags, far_meshes, untagged
 
 
 def _drawn(ax, kind) -> list:
@@ -84,9 +83,7 @@ def test_Plot_contours_a_nodal_result_over_its_whole_range(bar_simu):
 
 
 def test_Plot_contours_the_pressure_on_the_cells_of_a_compact_space():
-    contour = Domain((0, 0), (1, 1), 0.5)
-    mesh = contour.Mesh_2D([], ElemType.TRI6, isOrganised=True)
-    simu = incompressible(mesh)
+    simu = incompressible_square(ElemType.TRI6)
     space = simu._Get_FunctionSpace(PRESSURE)
     simu._Set_solutions(PRESSURE, space.coord[owned_nodes(space), 0])
 
@@ -704,12 +701,7 @@ def test_Plot_Tags_useColorCycler_colors_the_surfaces_from_tab10(make_mesh_2D):
 
 
 def test_Plot_Tags_returns_none_withoutelement_tags(bar_simu):
-    groupElem = bar_simu.mesh.groupElem
-    untagged = GroupElemFactory.Create(
-        groupElem.elemType, groupElem.connect, groupElem.coord
-    )
-
-    assert Matplotlib.Plot_Tags(Mesh({untagged.elemType: untagged})) is None
+    assert Matplotlib.Plot_Tags(untagged(bar_simu.mesh)) is None
 
 
 def test_Plot_Tags_folder_saves_geom_pdf(bar_simu, tmp_path):

@@ -14,6 +14,7 @@ from EasyFEA.Geoms import Circle
 # the operators integrate a hyperelastic law, and laws live in Models (rule 7 exception)
 from EasyFEA.Models.HyperElastic import NeoHookean
 
+from _builders import element_mesh
 from _numerics import (
     G3,
     H3,
@@ -27,7 +28,6 @@ from _numerics import (
 from ._reference import (
     assembled,
     assert_restricts,
-    element_mesh,
     p2_faces,
     up_groups,
 )

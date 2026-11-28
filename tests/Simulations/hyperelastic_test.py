@@ -11,8 +11,9 @@ from EasyFEA.FEM import FeArray, Kinematics, MatrixType, Operators
 from EasyFEA.Geoms import Domain
 from EasyFEA.Simulations import Integrate_terms
 
+from _builders import element_mesh
 from _numerics import rel_error
-from ._simus import measure
+from ._simus import dofs_of_iso, inject_uneven_stretch, measure
 from ._fields import BAR_MESHES, bar_mesh, component
 
 L, H = 120.0, 13.0
@@ -273,31 +274,18 @@ HYPERELASTIC = Simulations.HyperElastic.problemType
 
 def _stretched_box(elemType: ElemType, order: int | None = None):
     """NeoHookean unit box of 2 × 2 × 2 cells stretched unevenly along x, injected: never solved, P`order` u if given."""
-    contour = Domain((0, 0, 0), (1, 1, 0), 0.5)
-    mesh = contour.Mesh_Extrude(
-        [],
-        (0, 0, 1),
-        [2],
-        elemType,
-        isOrganised=True,
-    )
+    mesh = element_mesh(3, elemType, layers=2)
     if order is not None:
         mesh = mesh._With_FunctionSpace(HYPERELASTIC, order)
     simu = Simulations.HyperElastic(mesh, Models.HyperElastic.NeoHookean(3, K=1.0))
-    x, y, z = mesh._Get_FunctionSpace(HYPERELASTIC).Get_mesh().coord.T
-    u = np.zeros((x.size, 3))
-    u[:, 0] = 0.05 * x * (1 + y * z)
-    simu._Set_solutions(simu.problemType, u.ravel())
+    inject_uneven_stretch(simu, 0.05)
     return simu
 
 
 def test_HyperElastic_P2_on_TETRA4_is_the_straight_TETRA10():
     simu = _stretched_box(ElemType.TETRA4, 2)
     iso = _stretched_box(ElemType.TETRA10)
-    # DOFs of iso at the points of simu's space, in simu's order
-    coord = simu.mesh._Get_FunctionSpace(HYPERELASTIC).Get_mesh().coord
-    rows = np.argmin(np.linalg.norm(coord[:, None] - iso.mesh.coord, axis=2), axis=1)
-    dofs = (rows[:, None] * 3 + np.arange(3)).ravel()
+    dofs = dofs_of_iso(simu, iso)
 
     K, K_iso = simu.Assembly()[0], iso.Assembly()[0][dofs][:, dofs]
 
