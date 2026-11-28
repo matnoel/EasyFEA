@@ -19,6 +19,9 @@ from EasyFEA.Utilities._mpi import MPI_COMM
 os.environ["MPLBACKEND"] = "Agg"
 os.environ["PYVISTA_OFF_SCREEN"] = "true"
 
+# not a test file, yet it holds assertions
+pytest.register_assert_rewrite("Simulations._ranks")
+
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """`mpi` tests run only under `mpirun` (`make test-mpi`)."""

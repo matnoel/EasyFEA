@@ -503,7 +503,11 @@ def assert_held_equal(
     for name, values in held_rows(simu).items():
         atol = rtol * np.abs(expected[name]).max()
         np.testing.assert_allclose(
-            values, expected[name], rtol=0, atol=atol, err_msg=f"{label} {name}"
+            values,
+            expected[name],
+            rtol=0,
+            atol=atol,
+            err_msg=f"{label} {name}",
         )
 
 
