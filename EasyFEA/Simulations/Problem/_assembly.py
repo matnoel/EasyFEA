@@ -140,7 +140,7 @@ class Assembly:
     def Get_load(self, list_contribution: list[_Contribution]) -> _types.FloatArray:
         """The F contributions, summed: the load the terms declare."""
         pieces = [
-            (contribution, contribution.coef * contribution.array)
+            (contribution, contribution.Scaled())
             for contribution in list_contribution
             if contribution.slot == "F"
         ]
@@ -180,12 +180,8 @@ class Assembly:
         for contribution in list_contribution:
             if contribution.slot == "R":
                 if forB:
-                    pieces.append(
-                        (contribution, -contribution.coef * contribution.array)
-                    )
-            elif contribution.slot in "KCM" and not (
-                forB and "R" in contribution.term.slots
-            ):
+                    pieces.append((contribution, contribution.Scaled()))
+            elif contribution.slot in "KCM" and not (forB and contribution.hasResidual):
                 field = fields["KCM".index(contribution.slot)]
                 if field is None:
                     continue

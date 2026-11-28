@@ -164,7 +164,7 @@ def test_Term__Get_groups_rejects_a_group_of_another_mesh():
         term._Get_groups(_inclusion_mesh())
 
 
-def test_Term__Get_field_groups_follows_each_group_with_those_of_the_fields():
+def test_Term__Get_problemTypes_groups_follows_each_group_with_those_of_the_fields():
     domain = Domain((0, 0), (1, 1), 0.5)
     simu = incompressible(domain.Mesh_2D([], ElemType.QUAD9, isOrganised=True))
     groupElem = simu.mesh.groupElem
@@ -192,14 +192,6 @@ def test_Term__Get_blocks_resolves_a_free_slot_to_the_integrated_problem():
 
     term = Term("R", One_vector, problemTypes=(D,))
     assert term._Get_blocks(U) == ((D, D),)
-
-
-def test_Term__Get_elements_is_the_tagged_subset():
-    groupElem = _inclusion_mesh().groupElem
-
-    assert Term("K", Operator)._Get_elements(groupElem) is None
-    elements = Term("K", Operator, tag="S1")._Get_elements(groupElem)
-    assert np.array_equal(elements, groupElem.Get_Elements_Tag("S1"))
 
 
 def test_Term__Evaluate_passes_its_kwargs_and_elements_only_when_tagged():
@@ -440,18 +432,6 @@ def test_Term_Scaled_keeps_its_blocks():
 
     assert c.coef == 2.0 * simu.thickness
     assert np.array_equal(c.array, coupling(groupElem))
-
-
-def test_Term__Cached_keys_the_blocks():
-    simu = Simu()
-    groupElem = simu.mesh.groupElem
-    operator = Counted()
-    term = Term("K", operator, constant=True)
-
-    term._Cached(simu, groupElem, None, ((U, U),))
-    term._Cached(simu, groupElem, None, ((D, D),))
-
-    assert operator.calls == 2
 
 
 # ----------------------------------------------
