@@ -254,8 +254,8 @@ def test_GroupElem_connect_is_a_copy():
 
 
 def _partitioned(rank: int = 1):
-    """Four segments, rows of global elements [1, 2, 3, 5] owned by ranks [1, 0, 1, 1], on rank `rank`."""
-    groupElem = _segments([(i, 0, 0) for i in range(5)])
+    """Segments of length 1, 10, 100, 1000, rows of global elements [1, 2, 3, 5] owned by ranks [1, 0, 1, 1], on rank `rank`."""
+    groupElem = _segments([(x, 0, 0) for x in (0, 1, 11, 111, 1111)])
     globalNodes = np.array([2, 3, 4, 6, 7])
     groupElem._Set_partition(
         np.array([1, 2, 3, 5]),
@@ -283,6 +283,8 @@ def test_GroupElem__Set_partition_owns_the_elements_of_its_rank():
     assert groupElem.rank == 1
     assert np.array_equal(groupElem._globalElements, [1, 2, 3, 5])
     assert np.array_equal(owned_elements(groupElem), [0, 2, 3])
+    mesh = Mesh({ElemType.SEG2: groupElem})
+    assert mesh.length == pytest.approx(1101)
 
 
 def test_GroupElem__Set_partition_locks_the_node_arrays():
