@@ -20,11 +20,12 @@ from EasyFEA.FEM import (
     Mesh_Optim,
 )
 from EasyFEA.Geoms import Points, Circle, Domain, Line, Rotate
-from EasyFEA.Utilities import _IObserver, Allgather, MPI_RANK, Observable
+from EasyFEA.Utilities import _IObserver, Allgather, MPI_RANK, Observable, Reduce_max
 from _owned import owned_elements, owned_nodes, held_nodes
 
 from _builders import grid_mesh, quads_beside_tris, slab_mesh
 from _numerics import rel_error
+from Simulations import _ranks
 
 L = 2
 H = 1
@@ -1398,6 +1399,24 @@ def test_Mesh_under_mpi_space_groups_take_their_group_partition():
         assert np.array_equal(owned_elements(spaceGroup), owned_elements(groupElem))
         owned = np.flatnonzero(spaceGroup._nodeOwners == spaceGroup.rank)
         assert np.array_equal(owned, owned_nodes(space))
+
+
+@pytest.mark.mpi
+@pytest.mark.parametrize("order", [2, 3])
+def test_Mesh__With_FunctionSpace_over_the_ranks_have_the_serial_ids(order):
+    mesh = _ranks.order_mesh(order)
+    space = mesh._Get_FunctionSpace(Simulations.Elastic.problemType)
+    held = held_nodes(space)
+    globalNodes = space.globalNodes
+
+    serial = _ranks.serial_run("space", str(order))["coord"]
+
+    assert Reduce_max(int(globalNodes.max()), mesh.comm) + 1 == serial.shape[0]
+    np.testing.assert_allclose(
+        space.coord[held], serial[globalNodes[held]], rtol=0, atol=1e-12
+    )
+    owned = np.concatenate(Allgather(globalNodes[owned_nodes(space)], mesh.comm))
+    assert np.array_equal(np.sort(owned), np.arange(serial.shape[0]))
 
 
 def test_Mesh_Optim_refuses_a_criterion_that_is_not_callable_before_meshing():

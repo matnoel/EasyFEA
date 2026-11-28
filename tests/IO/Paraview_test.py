@@ -12,6 +12,8 @@ import pyvista as pv
 
 from EasyFEA import ElemType, Simulations, IO
 
+from _numerics import rel_error
+from Simulations import _ranks
 from Simulations._simus import LOADS, incompressible_square
 
 
@@ -124,3 +126,36 @@ def test_Save_simu_exports_the_pressure_on_the_cells_of_a_compact_space(tmp_path
     assert vtu.point_data["pressure"].shape == (simu.mesh.Nn,)
     np.testing.assert_allclose(vtu.point_data["pressure"], simu.Result("pressure"))
     assert np.isfinite(vtu.cell_data["Piola-Kirchhoff"]).all()
+
+
+@pytest.mark.mpi
+def test_Save_simu_pieces_over_the_ranks_give_back_the_serial_fields(folder):
+    """The owned cells, their points by GlobalPointIds, hold the serial fields once; a point in several pieces carries one value."""
+    simu = _ranks.elastic()
+    simu.Save_Iter()
+    comm = simu.mesh.comm
+    pvdFile = IO.Paraview.Save_simu(simu, folder, results=["Svm"])
+    serial = _ranks.serial_run("solve", "elastic")
+    comm.Barrier()
+    if comm.Get_rank() != 0:
+        return
+
+    u = serial["displacement"].reshape(-1, 2)
+    svm_n = serial["Svm"]
+    cellsSerial = {tuple(sorted(c)): e for e, c in enumerate(serial["connect"])}
+    pieces = sorted(Path(pvdFile).parent.glob("Rank*/solution_0.vtu"))
+    assert len(pieces) == comm.Get_size()
+    svm = np.full(len(cellsSerial), np.nan)
+    for piece in pieces:
+        grid = pv.read(piece)
+        gids = grid.point_data["GlobalPointIds"].astype(int)
+        np.testing.assert_allclose(grid.points[:, :2], serial["nodes"][gids, :2])
+        displacement = grid.point_data["displacement"][:, :2]
+        assert rel_error(displacement, u[gids], np.abs(u).max()) < 1e-6
+        assert rel_error(grid.point_data["Svm"], svm_n[gids], svm_n.max()) < 1e-6
+        owned = grid.cell_data["vtkGhostType"] == 0
+        for c in np.flatnonzero(owned):
+            e = cellsSerial[tuple(sorted(gids[grid.get_cell(c).point_ids]))]
+            assert np.isnan(svm[e]), "an owned cell in two pieces"
+            svm[e] = grid.cell_data["Svm"][c]
+    assert rel_error(svm, serial["Svm_e"]) < 1e-6

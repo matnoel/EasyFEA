@@ -11,10 +11,10 @@ import numpy as np
 import pytest
 
 from EasyFEA import Simulations
-from EasyFEA.Utilities import Allgather, Reduce_max, Reduce_sum
+from EasyFEA.Utilities import Allgather, Reduce_sum
 
 from _numerics import rel_error
-from _owned import held_nodes, owned_nodes
+from _owned import owned_nodes
 from Simulations import _ranks
 
 pytestmark = pytest.mark.mpi
@@ -23,23 +23,6 @@ pytestmark = pytest.mark.mpi
 _memory_or_folder = pytest.mark.parametrize(
     "inFolder", [False, True], ids=["memory", "folder"]
 )
-
-
-@pytest.mark.parametrize("order", [2, 3])
-def test_added_nodes_over_the_ranks_have_the_serial_ids(order):
-    mesh = _ranks.order_mesh(order)
-    space = mesh._Get_FunctionSpace(Simulations.Elastic.problemType)
-    held = held_nodes(space)
-    globalNodes = space.globalNodes
-
-    serial = _ranks.serial_run("space", str(order))["coord"]
-
-    assert Reduce_max(int(globalNodes.max()), mesh.comm) + 1 == serial.shape[0]
-    np.testing.assert_allclose(
-        space.coord[held], serial[globalNodes[held]], rtol=0, atol=1e-12
-    )
-    owned = np.concatenate(Allgather(globalNodes[owned_nodes(space)], mesh.comm))
-    assert np.array_equal(np.sort(owned), np.arange(serial.shape[0]))
 
 
 @pytest.mark.usefixtures("petsc")
@@ -127,41 +110,6 @@ def test_Set_Iter_over_the_ranks_gives_the_serial_rows_of_every_iteration(
     for i in reversed(range(simu.Niter)):
         simu.Set_Iter(i)
         _ranks.assert_rank_rows(simu, _ranks.results_of(simu, case), serial, f"@{i}")
-
-
-def test_Paraview_pieces_over_the_ranks_give_back_the_serial_fields(folder):
-    """The owned cells, their points by GlobalPointIds, hold the serial fields once; a point in several pieces carries one value."""
-    pv = pytest.importorskip("pyvista")
-    from EasyFEA import IO
-
-    simu = _ranks.elastic()
-    simu.Save_Iter()
-    comm = simu.mesh.comm
-    pvdFile = IO.Paraview.Save_simu(simu, folder, results=["Svm"])
-    serial = _ranks.serial_run("solve", "elastic")
-    comm.Barrier()
-    if comm.Get_rank() != 0:
-        return
-
-    u = serial["displacement"].reshape(-1, 2)
-    svm_n = serial["Svm"]
-    cellsSerial = {tuple(sorted(c)): e for e, c in enumerate(serial["connect"])}
-    pieces = sorted(Path(pvdFile).parent.glob("Rank*/solution_0.vtu"))
-    assert len(pieces) == comm.Get_size()
-    svm = np.full(len(cellsSerial), np.nan)
-    for piece in pieces:
-        grid = pv.read(piece)
-        gids = grid.point_data["GlobalPointIds"].astype(int)
-        np.testing.assert_allclose(grid.points[:, :2], serial["nodes"][gids, :2])
-        displacement = grid.point_data["displacement"][:, :2]
-        assert rel_error(displacement, u[gids], np.abs(u).max()) < 1e-6
-        assert rel_error(grid.point_data["Svm"], svm_n[gids], svm_n.max()) < 1e-6
-        owned = grid.cell_data["vtkGhostType"] == 0
-        for c in np.flatnonzero(owned):
-            e = cellsSerial[tuple(sorted(gids[grid.get_cell(c).point_ids]))]
-            assert np.isnan(svm[e]), "an owned cell in two pieces"
-            svm[e] = grid.cell_data["Svm"][c]
-    assert rel_error(svm, serial["Svm_e"]) < 1e-6
 
 
 @pytest.mark.parametrize("case", _ranks.HISTORIES)
