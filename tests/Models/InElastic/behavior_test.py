@@ -16,7 +16,6 @@ import pytest
 from EasyFEA.FEM import FeArray
 from EasyFEA.Models.Elastic import Anisotropic, Isotropic, _Elastic
 from EasyFEA.Models.InElastic import (
-    ONE,
     PointUpdate,
     ZERO_SCALAR,
     ZERO_TENSOR,
@@ -31,14 +30,13 @@ from EasyFEA.Models.InElastic import (
 from EasyFEA.Models.InElastic.IsotropicHardening import Linear as LinearIsotropic
 from EasyFEA.Models.InElastic.Yield import VonMises
 
-from ..conftest import affine_kinematics
+from .._reference import ALPHA, ThermoElastic, affine_kinematics
 
 jax = pytest.importorskip("jax")
 jnp = jax.numpy
 jax.config.update("jax_enable_x64", True)
 
 E, nu = 210000.0, 0.3
-ALPHA = 1e-5
 EPS = np.array([1e-3, -2e-4, 3e-4, 1e-4, -5e-5, 2e-4])
 C = Isotropic(3, E=E, v=nu).C
 
@@ -101,19 +99,6 @@ class NoRoot(_Behavior):
 
     def Stress(self, eps, z, **external):
         return self.C @ eps
-
-
-class ThermoElastic(_Behavior):
-    """Reads the temperature change T."""
-
-    class Externals(NamedTuple):
-        T: float
-
-    def Update(self, eps, z, dt, T):
-        return self.Stress(eps, z, T=T), z
-
-    def Stress(self, eps, z, T):
-        return self.C @ (eps - ALPHA * T * ONE)
 
 
 def test_Behavior_importing_easyfea_does_not_pull_jax():

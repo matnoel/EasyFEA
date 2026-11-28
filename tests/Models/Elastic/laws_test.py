@@ -16,7 +16,7 @@ from EasyFEA.Models.Elastic import (
 from EasyFEA.FEM import Apply_Pmat, Get_Pmat
 
 from _numerics import rel_error
-from ..conftest import affine_kinematics
+from .._reference import affine_kinematics
 
 
 def _voigt_scale(dim: int) -> np.ndarray:

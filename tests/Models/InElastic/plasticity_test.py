@@ -14,7 +14,7 @@ from EasyFEA.Models.InElastic import Chaboche, MaterialPoint, Norton, Plasticity
 from EasyFEA.Models.InElastic.IsotropicHardening import Linear, Perfect, Swift, Voce
 from EasyFEA.Models.InElastic.Yield import DruckerPrager, Hill, VonMises
 
-from ..conftest import assert_point_tangent_matches_fd
+from .._reference import assert_point_tangent_matches_fd
 
 jax = pytest.importorskip("jax")
 jax.config.update("jax_enable_x64", True)

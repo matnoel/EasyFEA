@@ -5,8 +5,6 @@
 
 """Simulations.InElastic, driven by behaviors written on the contract. Skipped whole when jax is absent."""
 
-from typing import NamedTuple
-
 import numpy as np
 import pytest
 
@@ -16,7 +14,6 @@ from EasyFEA.Solvers import Newton
 from EasyFEA.Geoms import Domain
 from EasyFEA.Models.Elastic import Isotropic
 from EasyFEA.Models.InElastic import (
-    ONE,
     _Behavior,
     MaterialPoint,
     Maxwell,
@@ -27,6 +24,7 @@ from EasyFEA.Models.InElastic.IsotropicHardening import Linear as LinearHardenin
 from EasyFEA.Models.InElastic.Yield import VonMises
 
 from _numerics import rel_error, nearest_rows
+from Models._reference import ALPHA, ThermoElastic
 from . import _reference
 from ._fields import bar_mesh, component
 
@@ -36,7 +34,6 @@ L, H = 120.0, 13.0
 E, nu = 210000.0, 0.3
 ELASTIC = Isotropic(3, E=E, v=nu)
 G, TAU, DT = [0.3, 0.2], [1.0, 10.0], 0.5
-ALPHA = 1e-5
 
 
 class Linear(_Behavior):
@@ -73,6 +70,16 @@ def mesh3D():
     return domain.Mesh_Extrude([], [0, 0, H], [1], ElemType.HEXA8)
 
 
+def _isotropic2D(planeStress: bool = False) -> Isotropic:
+    return Isotropic(
+        2,
+        E=E,
+        v=nu,
+        planeStress=planeStress,
+        thickness=H,
+    )
+
+
 def _pull(simu, mesh: Mesh, u: float = 1.0) -> None:
     """Clamped at x=0, pulled at x=L."""
     simu.Bc_Init()
@@ -85,13 +92,7 @@ def _pull(simu, mesh: Mesh, u: float = 1.0) -> None:
 
 def _relax(mesh: Mesh, nstep: int, planeStress: bool = True):
     behavior = Maxwell(
-        Isotropic(
-            2,
-            E=E,
-            v=nu,
-            planeStress=planeStress,
-            thickness=H,
-        ),
+        _isotropic2D(planeStress),
         G,
         TAU,
     )
@@ -103,20 +104,20 @@ def _relax(mesh: Mesh, nstep: int, planeStress: bool = True):
     return simu
 
 
+def _linear_and_elastic(elastic: Isotropic, mesh: Mesh):
+    """`Linear` on InElastic and `elastic` on Elastic, both pulled."""
+    simu = Simulations.InElastic(mesh, Linear(elastic))
+    ref = Simulations.Elastic(mesh, elastic)
+    _pull(simu, mesh)
+    _pull(ref, mesh)
+    return simu, ref
+
+
 def test_InElastic_linear_behavior_matches_Elastic_in_2D(subtests, mesh2D: Mesh):
     for planeStress in (False, True):
         with subtests.test(planeStress=planeStress):
-            elastic = Isotropic(
-                2,
-                E=E,
-                v=nu,
-                planeStress=planeStress,
-                thickness=H,
-            )
-            simu = Simulations.InElastic(mesh2D, Linear(elastic))
-            ref = Simulations.Elastic(mesh2D, elastic)
-            _pull(simu, mesh2D)
-            _pull(ref, mesh2D)
+            elastic = _isotropic2D(planeStress)
+            simu, ref = _linear_and_elastic(elastic, mesh2D)
 
             assert rel_error(simu.displacement, ref.displacement) < 1e-12
             assert rel_error(simu.Result("Svm"), ref.Result("Svm")) < 1e-12
@@ -128,20 +129,15 @@ def test_InElastic_heterogeneous_linear_behavior_matches_Elastic():
     mesh = domain.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
     group = mesh.groupElem
     E_e = np.where(group.coord[group.connect].mean(1)[:, 0] < L / 2, E / 3, E)
-    simu = Simulations.InElastic(mesh, Linear(Isotropic(2, E=E_e, v=nu, thickness=H)))
-    ref = Simulations.Elastic(mesh, Isotropic(2, E=E_e, v=nu, thickness=H))
-    _pull(simu, mesh)
-    _pull(ref, mesh)
+    elastic = Isotropic(2, E=E_e, v=nu, thickness=H)
+    simu, ref = _linear_and_elastic(elastic, mesh)
 
     assert rel_error(simu.displacement, ref.displacement) < 1e-12
     assert rel_error(simu.Result("Svm"), ref.Result("Svm")) < 1e-12
 
 
 def test_InElastic_linear_behavior_matches_Elastic_in_3D(mesh3D: Mesh):
-    simu = Simulations.InElastic(mesh3D, Linear(ELASTIC))
-    ref = Simulations.Elastic(mesh3D, ELASTIC)
-    _pull(simu, mesh3D)
-    _pull(ref, mesh3D)
+    simu, ref = _linear_and_elastic(ELASTIC, mesh3D)
 
     assert rel_error(simu.displacement, ref.displacement) < 1e-12
 
@@ -233,15 +229,7 @@ def test_InElastic_without_internal_variables_saves_none(mesh2D: Mesh):
     """Plane strain, since plane stress keeps eps_zz."""
     simu = Simulations.InElastic(
         mesh2D,
-        Linear(
-            Isotropic(
-                2,
-                E=E,
-                v=nu,
-                planeStress=False,
-                thickness=H,
-            )
-        ),
+        Linear(_isotropic2D()),
     )
     _pull(simu, mesh2D)
     simu.Save_Iter()
@@ -346,15 +334,7 @@ def test_InElastic_an_unconverged_solve_commits_nothing(mesh2D: Mesh):
     """On the clamped plate: the uniaxial bar converges in one iteration whatever the load."""
     simu = Simulations.InElastic(
         mesh2D,
-        _plastic(
-            Isotropic(
-                2,
-                E=E,
-                v=nu,
-                planeStress=False,
-                thickness=H,
-            )
-        ),
+        _plastic(_isotropic2D()),
     )
     _pull(simu, mesh2D, 0.5)
     p = simu.Result("p", nodeValues=False)
@@ -378,13 +358,7 @@ NEW_MESHES = {
 def test_InElastic_internal_variables_do_not_follow_a_mesh_change(
     subtests, mesh2D: Mesh
 ):
-    elastic = Isotropic(
-        2,
-        E=E,
-        v=nu,
-        planeStress=False,
-        thickness=H,
-    )
+    elastic = _isotropic2D()
     for name, (size, elemType) in NEW_MESHES.items():
         with subtests.test(newMesh=name):
             simu = Simulations.InElastic(mesh2D, _plastic(elastic))
@@ -402,15 +376,7 @@ def test_InElastic_internal_variables_do_not_follow_a_mesh_change(
 def test_InElastic_internal_variables_follow_the_same_mesh(mesh2D: Mesh):
     simu = Simulations.InElastic(
         mesh2D,
-        _plastic(
-            Isotropic(
-                2,
-                E=E,
-                v=nu,
-                planeStress=False,
-                thickness=H,
-            )
-        ),
+        _plastic(_isotropic2D()),
     )
     _pull(simu, mesh2D, 0.5)
     p = simu.Result("p", nodeValues=False)
@@ -425,15 +391,7 @@ def test_InElastic_every_assembly_integrates_from_the_last_committed_state(
     mesh2D: Mesh, monkeypatch
 ):
     """The internal state z handed to the behavior is the one the last Solve committed, never a Newton iterate's."""
-    behavior = _plastic(
-        Isotropic(
-            2,
-            E=E,
-            v=nu,
-            planeStress=False,
-            thickness=H,
-        )
-    )
+    behavior = _plastic(_isotropic2D())
     simu = Simulations.InElastic(mesh2D, behavior)
     nGroups = len(mesh2D.Get_list_groupElem(2))
 
@@ -474,31 +432,10 @@ def test_InElastic_every_assembly_integrates_from_the_last_committed_state(
 # ----------------------------------------------
 
 
-class ThermoElastic(_Behavior):
-    """Reads the temperature change T."""
-
-    class Externals(NamedTuple):
-        T: float
-
-    def Update(self, eps, z, dt, T):
-        return self.Stress(eps, z, T=T), z
-
-    def Stress(self, eps, z, T):
-        return self.C @ (eps - ALPHA * T * ONE)
-
-
 def _thermo(mesh: Mesh, planeStress: bool = False):
     return Simulations.InElastic(
         mesh,
-        ThermoElastic(
-            Isotropic(
-                2,
-                E=E,
-                v=nu,
-                planeStress=planeStress,
-                thickness=H,
-            )
-        ),
+        ThermoElastic(_isotropic2D(planeStress)),
     )
 
 
