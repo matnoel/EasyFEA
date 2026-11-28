@@ -13,7 +13,7 @@ from EasyFEA.FEM import Operators
 from EasyFEA.Geoms import Circle, Domain
 from EasyFEA.Simulations import Integrate_terms, ProblemType, Term, UnknownValues
 
-from ._simus import PRESSURE, coupled_phasefield, coupling, incompressible
+from .._simus import PRESSURE, coupled_phasefield, coupling, incompressible
 
 U = Simulations.PhaseField.U
 D = Simulations.PhaseField.D

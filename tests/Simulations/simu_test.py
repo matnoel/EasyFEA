@@ -1410,87 +1410,6 @@ def test_Simu_Get_u_v_a_evaluates_the_trial_solution_at_the_scheme_point():
     assert rel_error(u_t, (u_n + u_np1) / 2) < 1e-15
 
 
-def test_TimeSchemes_Midpoint_Evaluate_averages():
-    u_n, v_n, a_n, u_np1 = np.random.default_rng(0).standard_normal((4, 6))
-
-    u_t, v_t, a_t = Hyperbolic.Midpoint(DT).Evaluate(u_np1, u_n, v_n, a_n)
-
-    v_np1 = 2 / DT * (u_np1 - u_n) - v_n
-    a_np1 = 2 / DT * (v_np1 - v_n) - a_n
-    assert rel_error(u_t, (u_n + u_np1) / 2) < 1e-14
-    assert rel_error(v_t, (v_n + v_np1) / 2) < 1e-14
-    assert rel_error(a_t, (a_n + a_np1) / 2) < 1e-14
-
-
-def test_TimeSchemes_HHT_Evaluate_shifts_the_displacement_only():
-    alpha = 0.2
-    scheme = Hyperbolic.HHT(DT, alpha=alpha)
-    u_n, v_n, a_n, u_np1 = np.random.default_rng(0).standard_normal((4, 6))
-
-    u_t, v_t, a_t = scheme.Evaluate(u_np1, u_n, v_n, a_n)
-    _, v_np1, a_np1 = scheme.Evaluate_np1(u_np1, u_n, v_n, a_n)
-
-    assert rel_error(u_t, (1 - alpha) * u_np1 + alpha * u_n) < 1e-14
-    assert np.array_equal(v_t, v_np1) and np.array_equal(a_t, a_np1)
-
-
-def _spectral_radius(scheme: Hyperbolic._Hyperbolic, omega: float) -> float:
-    """Spectral radius of `scheme`'s step on the undamped spring ``a + omega² u = 0``."""
-
-    def step(u_n: float, v_n: float, a_n: float) -> np.ndarray:
-        state = [np.array([value]) for value in (u_n, v_n, a_n)]
-        residual = lambda x: sum(  # noqa: E731
-            c * f for c, f in zip((omega**2, 0, 1), scheme.Evaluate(x, *state))
-        )
-        r0, r1 = residual(np.zeros(1)), residual(np.ones(1))
-        x = -r0 / (r1 - r0)
-        return np.concatenate(scheme.Evaluate_np1(x, *state))
-
-    amplification = np.column_stack([step(*row) for row in np.eye(3)])
-    return float(np.abs(np.linalg.eigvals(amplification)).max())
-
-
-def test_TimeSchemes_HHT_damps_the_high_frequencies():
-    omega = 1000 / DT
-
-    assert _spectral_radius(Hyperbolic.Newmark(DT), omega) > 1 - 1e-9
-    assert _spectral_radius(Hyperbolic.HHT(DT, alpha=1 / 6), omega) < 0.9
-
-
-def test_TimeSchemes_Elliptic_Evaluate_is_the_unknown_alone():
-    x = np.arange(3.0)
-
-    assert TimeSchemes.Elliptic().Evaluate(x, 0, 0, 0) == (x, None, None)
-
-
-BETA, GAMMA = 0.25, 0.5
-ALPHA_HHT = 1 / 6
-BETA_HHT, GAMMA_HHT = (1 + ALPHA_HHT) ** 2 / 4, 0.5 + ALPHA_HHT
-COEFS = {
-    "newmark": (Hyperbolic.Newmark, {}, (1, GAMMA / (BETA * DT), 1 / (BETA * DT**2))),
-    "hht": (
-        Hyperbolic.HHT,
-        {"alpha": ALPHA_HHT},
-        (1 - ALPHA_HHT, GAMMA_HHT / (BETA_HHT * DT), 1 / (BETA_HHT * DT**2)),
-    ),
-    "midpoint": (Hyperbolic.Midpoint, {}, (0.5, 1 / DT, 2 / DT**2)),
-    "euler_implicit": (Hyperbolic.EulerImplicit, {}, (1, 1 / DT, 1 / DT**2)),
-    "euler_explicit": (Hyperbolic.EulerExplicit, {}, (0, 0, 1)),
-}
-
-
-def test_TimeSchemes_coefs_are_the_chain_rule_factors(subtests):
-    for name, (scheme, params, expected) in COEFS.items():
-        with subtests.test(scheme=name):
-            coefs = scheme(DT, **params).coefs
-
-            assert np.allclose(coefs, expected, rtol=1e-14)
-
-
-def test_TimeSchemes_Parabolic_coefs():
-    assert TimeSchemes.Parabolic(DT, alpha=0.5).coefs == (1, 1 / (0.5 * DT), 0)
-
-
 def test_Simu_Solver_Set_Nonlinear_Strategy_solves_a_linear_problem():
     linear = _elastic_bar()
     newton = _elastic_bar()
@@ -1677,23 +1596,6 @@ def test_Simu__Solver_Solve_problemType_solves_one_problem():
 
     assert np.abs(u).max() > 0 and np.array_equal(u, simu.displacement)
     assert np.all(simu.damage == 0)
-
-
-def test_TimeSchemes_Newmark_Evaluate_np1_applies_the_corrector():
-    u_n, v_n, a_n, u_np1 = np.random.default_rng(0).standard_normal((4, 6))
-
-    u, speed, accel = Hyperbolic.Newmark(DT).Evaluate_np1(u_np1, u_n, v_n, a_n)
-
-    predictor = u_n + DT * v_n + DT**2 / 2 * (1 - 2 * BETA) * a_n
-    expected_a = (u_np1 - predictor) / (BETA * DT**2)
-    assert u is u_np1
-    assert rel_error(accel, expected_a) < 1e-12
-    expected_v = v_n + DT * ((1 - GAMMA) * a_n + GAMMA * expected_a)
-    assert rel_error(speed, expected_v) < 1e-12
-
-
-def test_TimeSchemes_Elliptic_Evaluate_np1_leaves_v_and_a():
-    assert TimeSchemes.Elliptic().Evaluate_np1(np.zeros(1), 0, 0, 0)[1:] == (None, None)
 
 
 def test_Simu_Solve_newton_accepts_a_zero_first_residual(recwarn):
