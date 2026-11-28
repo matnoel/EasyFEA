@@ -314,8 +314,8 @@ def _assert_iterations_equal(read: dict, serial: dict) -> None:
         assert np.abs(read[name] - expected).max(initial=0) < 1e-6 * scale, name
 
 
-def _two_meshes(folder: str = "") -> Simulations.Elastic:
-    """An order 2 displacement on a TRI3 mesh, then on another, each solved and saved."""
+def _two_meshes(folder: str = "", lives: list | None = None) -> Simulations.Elastic:
+    """An order 2 displacement on a TRI3 mesh, then on another, each solved and saved; `lives` collects each saved displacement."""
     problemType = Simulations.Elastic.problemType
     meshes = [
         _cracked_plate(ElemType.TRI3)._With_FunctionSpace(problemType, 2)
@@ -329,6 +329,8 @@ def _two_meshes(folder: str = "") -> Simulations.Elastic:
         _clamped_and_pulled(simu, [1e-3 * (i + 1)], ["x"])
         simu.Solve()
         simu.Save_Iter()
+        if lives is not None:
+            lives.append(simu.displacement)
     return simu
 
 
@@ -447,7 +449,7 @@ def test_added_nodes_over_the_ranks_have_the_serial_ids(order):
     held = held_nodes(space)
     globalNodes = space.globalNodes
 
-    serial = _serial(f"space{order}")["coord"]
+    serial = _serial(f"space:{order}")["coord"]
 
     assert Reduce_max(int(globalNodes.max()), mesh.comm) + 1 == serial.shape[0]
     np.testing.assert_allclose(
@@ -725,22 +727,8 @@ def test_Set_Iter_over_the_ranks_reads_an_earlier_mesh_of_an_order_2_space(
     tmp_path,
 ):
     pytest.importorskip("petsc4py")
-    folder = _shared_folder(tmp_path)
-    problemType = Simulations.Elastic.problemType
-    meshes = [
-        _cracked_plate(ElemType.TRI3)._With_FunctionSpace(problemType, 2)
-        for _ in range(2)
-    ]
-    material = Models.Elastic.Isotropic(2, E=210e3, v=0.3)
-    simu = Simulations.Elastic(meshes[0], material, folder=folder)
-    lives = []
-    for i, mesh in enumerate(meshes):
-        if i > 0:
-            simu.mesh = mesh
-        _clamped_and_pulled(simu, [1e-3 * (i + 1)], ["x"])
-        simu.Solve()
-        simu.Save_Iter()
-        lives.append(simu.displacement)
+    lives: list = []
+    simu = _two_meshes(_shared_folder(tmp_path), lives)
 
     for i, live in enumerate(lives):
         simu.Set_Iter(i)
@@ -919,11 +907,12 @@ def test_Set_Iter_after_Gather_gives_the_serial_iterations(case, tmp_path):
 
 if __name__ == "__main__":
     case, path = sys.argv[1:]
-    if case.startswith("space"):
-        np.savez(path, coord=_space_coord(int(case[5:])))
+    kind, _, name = case.partition(":")
+    if kind == "space":
+        np.savez(path, coord=_space_coord(int(name)))
         sys.exit()
-    if case.startswith("history:"):
-        simu = _history(case[8:])
+    if kind == "history":
+        simu = _history(name)
         iterations = {}
         for i in range(simu.Niter):
             simu.Set_Iter(i)
@@ -931,18 +920,18 @@ if __name__ == "__main__":
             iterations[f"Svm_e{i}"] = simu.Result("Svm", nodeValues=False)
         np.savez(path, **iterations)
         sys.exit()
-    if case.startswith("iterations:"):
-        np.savez(path, **_iterations_of(_saved(case[11:]), case[11:]))
+    if kind == "iterations":
+        np.savez(path, **_iterations_of(_saved(name), name))
         sys.exit()
-    if case.startswith("load:"):
+    if kind == "load":
         # `_Heated` unpickles from this module as pytest imported it
         sys.path.insert(0, str(Path(__file__).parents[1]))
-        case, folder = case[5:].split(":", 1)
-        np.savez(path, **_iterations_of(Simulations.Load_Simu(folder), case))
+        name, folder = name.split(":", 1)
+        np.savez(path, **_iterations_of(Simulations.Load_Simu(folder), name))
         sys.exit()
-    if case.startswith("saved:"):
+    if kind == "saved":
         folder = os.path.dirname(path)
-        _history(case[6:], folder)
+        _history(name, folder)
         files = Path(folder, "Results").glob("*.pickle")
         np.savez(path, bytes=sum(f.stat().st_size for f in files))
         sys.exit()

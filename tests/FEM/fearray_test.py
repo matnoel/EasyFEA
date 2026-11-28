@@ -91,7 +91,7 @@ def test_FeArray_elementwise_operators_pad_the_field_ranks(subtests):
                         (op(b, a), op(b, _padded(a, rank))),
                     ]:
                         assert isinstance(res, FeArray)
-                        assert rel_error(np.asarray(res), expected) < 1e-12
+                        assert rel_error(res, expected) < 1e-12
 
 
 def test_FeArray_a_plain_array_is_always_a_constant_tensor():
@@ -117,7 +117,7 @@ def test_FeArray_a_field_is_never_re_read_from_a_shape_coincidence():
     assert (scalar * matrix).shape == (N, N, N, N)
     assert (
         rel_error(
-            np.asarray(scalar * matrix),
+            scalar * matrix,
             np.asarray(matrix) * np.asarray(scalar)[..., None, None],
         )
         < 1e-12
@@ -132,7 +132,7 @@ def test_FeArray_the_rank_rule_holds_even_when_every_dimension_collides():
     assert (scalar * np.ones((N, N))).shape == (N, N, N, N)
     assert (
         rel_error(
-            np.asarray(scalar * np.ones((N, N))),
+            scalar * np.ones((N, N)),
             np.asarray(scalar)[..., None, None] * np.ones((N, N)),
         )
         < 1e-12
@@ -190,7 +190,7 @@ def test_FeArray_out_and_where_do_not_recurse():
     got = np.zeros_like(matrix)
     np.multiply(matrix, scalar, out=got)
     expected = np.asarray(matrix) * np.asarray(scalar)[:, :, None, None]
-    assert rel_error(np.asarray(got), expected) < 1e-12
+    assert rel_error(got, expected) < 1e-12
 
     safe = np.divide(1.0, scalar, out=np.zeros_like(scalar), where=scalar > 0.5)
     assert isinstance(safe, FeArray) and safe.shape == (N, N)
@@ -199,11 +199,8 @@ def test_FeArray_out_and_where_do_not_recurse():
 def test_FeArray_reflected_operands_agree():
     scalar, _, matrix = _fields()
 
-    assert (
-        rel_error(np.asarray(np.eye(N) * matrix), np.asarray(matrix * np.eye(N)))
-        < 1e-12
-    )
-    assert rel_error(np.asarray(2.0 * scalar), np.asarray(scalar * 2.0)) < 1e-12
+    assert rel_error(np.eye(N) * matrix, matrix * np.eye(N)) < 1e-12
+    assert rel_error(2.0 * scalar, scalar * 2.0) < 1e-12
 
 
 def test_FeArray_an_integer_on_a_fe_axis_gives_a_plain_array():
@@ -246,7 +243,7 @@ def test_FeArray_matmul_contracts_the_inner_index(subtests):
             res = a @ b
 
             assert isinstance(res, FeArray)
-            assert rel_error(np.asarray(res), np.einsum(subscripts, a, b)) < 1e-12
+            assert rel_error(res, np.einsum(subscripts, a, b)) < 1e-12
 
 
 def test_FeArray_matmul_applies_a_plain_matrix_at_every_point(subtests):
@@ -260,20 +257,11 @@ def test_FeArray_matmul_applies_a_plain_matrix_at_every_point(subtests):
 
             Ru = R @ u
             assert isinstance(Ru, FeArray) and Ru.shape == (5, nPg, 3)
+            assert rel_error(Ru, np.einsum("ij,epj->epi", R, np.asarray(u))) < 1e-12
             assert (
-                rel_error(np.asarray(Ru), np.einsum("ij,epj->epi", R, np.asarray(u)))
-                < 1e-12
+                rel_error(R @ M, np.einsum("ij,epjk->epik", R, np.asarray(M))) < 1e-12
             )
-            assert (
-                rel_error(
-                    np.asarray(R @ M), np.einsum("ij,epjk->epik", R, np.asarray(M))
-                )
-                < 1e-12
-            )
-            assert (
-                rel_error(np.asarray(u @ R), np.einsum("epi,ij->epj", np.asarray(u), R))
-                < 1e-12
-            )
+            assert rel_error(u @ R, np.einsum("epi,ij->epj", np.asarray(u), R)) < 1e-12
 
 
 def test_FeArray_matmul_rejects_a_non_array():
@@ -308,7 +296,7 @@ def test_FeArray__align_pads_field_ranks_and_right_aligns_constants():
     # value, not just shape: the vector scales each row of the matrix
     assert (
         rel_error(
-            np.asarray(matrix * vector),
+            matrix * vector,
             np.asarray(matrix) * np.asarray(vector)[:, :, None, :],
         )
         < 1e-12
@@ -354,7 +342,7 @@ def test_FeArray_dot_contracts_the_inner_index(subtests):
         with subtests.test(subscripts=name):
             a, b = _field(left), _field(right)
 
-            assert rel_error(np.asarray(a.dot(b)), np.einsum(subscripts, a, b)) < 1e-12
+            assert rel_error(a.dot(b), np.einsum(subscripts, a, b)) < 1e-12
 
 
 def test_FeArray_dot_holds_a_plain_operand_constant(subtests):
@@ -363,7 +351,7 @@ def test_FeArray_dot_holds_a_plain_operand_constant(subtests):
             a, b = _field(left), _plain(right)
 
             expected = np.einsum(subscripts, a, np.broadcast_to(b, (5, 4, *b.shape)))
-            assert rel_error(np.asarray(a.dot(b)), expected) < 1e-12
+            assert rel_error(a.dot(b), expected) < 1e-12
 
 
 def test_FeArray_dot_needs_two_tensors():
@@ -392,9 +380,9 @@ def test_FeArray_ddot_contracts_the_two_inner_indices(subtests):
 
             plain = _plain(right)
 
-            assert rel_error(np.asarray(a.ddot(b)), np.einsum(subscripts, a, b)) < 1e-12
+            assert rel_error(a.ddot(b), np.einsum(subscripts, a, b)) < 1e-12
             expected = np.einsum(subscripts, a, np.broadcast_to(plain, b.shape))
-            assert rel_error(np.asarray(a.ddot(plain)), expected) < 1e-12
+            assert rel_error(a.ddot(plain), expected) < 1e-12
 
 
 def test_FeArray_ddot_needs_two_matrices_at_least(subtests):
@@ -679,7 +667,7 @@ def test_TensorProd_of_vectors_is_the_outer_product():
     res = TensorProd(a, b)
 
     assert isinstance(res, FeArray)
-    assert rel_error(np.asarray(res), np.einsum("...i,...j->...ij", a, b)) < 1e-12
+    assert rel_error(res, np.einsum("...i,...j->...ij", a, b)) < 1e-12
     assert np.array_equal(
         TensorProd(np.ones(3), np.arange(3.0)), np.ones((3, 1)) * np.arange(3.0)
     )
@@ -690,7 +678,7 @@ def test_TensorProd_of_matrices_is_the_fourth_order_product():
 
     res = TensorProd(A, B)
 
-    assert rel_error(np.asarray(res), np.einsum("...ij,...kl->...ijkl", A, B)) < 1e-12
+    assert rel_error(res, np.einsum("...ij,...kl->...ijkl", A, B)) < 1e-12
 
 
 def test_TensorProd_symmetric_of_identities_maps_a_symmetric_matrix_to_itself():
@@ -713,13 +701,10 @@ def test_TensorProd_with_a_plain_operand(subtests):
 
             au = TensorProd(a, u)
             assert isinstance(au, FeArray) and au.shape == (5, nPg, 3, 3)
-            assert (
-                rel_error(np.asarray(au), np.einsum("i,epj->epij", a, np.asarray(u)))
-                < 1e-12
-            )
+            assert rel_error(au, np.einsum("i,epj->epij", a, np.asarray(u))) < 1e-12
             assert (
                 rel_error(
-                    np.asarray(TensorProd(u, a)),
+                    TensorProd(u, a),
                     np.einsum("epi,j->epij", np.asarray(u), a),
                 )
                 < 1e-12
@@ -742,23 +727,18 @@ def test_Norm_reduces_over_tensor_axes_only():
         res = Norm(x)
         assert isinstance(res, FeArray) and res.shape == (5, 4), t
         expected = np.sqrt((np.asarray(x) ** 2).reshape(5, 4, -1).sum(-1))
-        assert rel_error(np.asarray(res), expected) < 1e-12
+        assert rel_error(res, expected) < 1e-12
     scalar = FeArray.asfearray(-rng.random((5, 4)))
-    assert (
-        rel_error(np.asarray(Norm(scalar, ord=2)), np.abs(np.asarray(scalar))) < 1e-12
-    )
+    assert rel_error(Norm(scalar, ord=2), np.abs(np.asarray(scalar))) < 1e-12
 
 
 def test_Norm_passes_ord_and_axis_to_numpy():
     vector, matrix = _field("vector"), _field("matrix")
 
-    assert (
-        rel_error(np.asarray(Norm(vector, ord=1)), np.abs(np.asarray(vector)).sum(-1))
-        < 1e-12
-    )
+    assert rel_error(Norm(vector, ord=1), np.abs(np.asarray(vector)).sum(-1)) < 1e-12
     assert (
         rel_error(
-            np.asarray(Norm(matrix, ord=np.inf)),
+            Norm(matrix, ord=np.inf),
             np.linalg.norm(np.asarray(matrix), ord=np.inf, axis=(-2, -1)),
         )
         < 1e-12

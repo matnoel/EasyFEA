@@ -277,7 +277,14 @@ def _Axes(axes: str) -> tuple[np.ndarray, np.ndarray]:
     return R[..., 0], R[..., 1]
 
 
-def _Law(law: type, dim: int, planeStress: bool, axes: str, E) -> _Elastic:
+def _Law(
+    law: type,
+    axes: str = "none",
+    dim: int = 3,
+    planeStress: bool = False,
+    E: float | np.ndarray = 1.0,
+) -> _Elastic:
+    """`law` of `dim` on the `_Axes` named `axes`, its Young modulus scaled by `E`."""
     if law is Isotropic:
         return Isotropic(dim, E=210e3 * E, v=0.3, planeStress=planeStress)
     axis1, axis2 = _Axes(axes)
@@ -330,9 +337,9 @@ def test_Elastic__Get_C_3D_rebuilds_the_law_as_anisotropic(subtests):
             for E in MODULI.values():
                 material = _Law(
                     law,
+                    axes,
                     dim,
                     planeStress,
-                    axes,
                     E,
                 )
                 aniso = Anisotropic(dim, material._Get_C_3D() / np.outer(w, w), True)
@@ -349,9 +356,9 @@ def test_Elastic_C_in_2d_rebuilds_the_law_as_anisotropic(subtests):
             for E in MODULI.values():
                 material = _Law(
                     law,
+                    axes,
                     dim,
                     planeStress,
-                    axes,
                     E,
                 )
                 aniso = Anisotropic(2, material.C / np.outer(w, w), True)
@@ -423,13 +430,7 @@ def test_TransverselyIsotropic_with_isotropic_moduli_is_isotropic_under_any_axes
 def test_Elastic_Walpole_Decomposition_sums_to_C_at_every_point(subtests):
     for law in (TransverselyIsotropic, Orthotropic):
         with subtests.test(law=law.__name__):
-            material = _Law(
-                law,
-                3,
-                False,
-                "(Ne,3)",
-                1.0,
-            )
+            material = _Law(law, "(Ne,3)")
             ci, Ei = material.Walpole_Decomposition()
             assert Ei.shape == (len(ci), NE, 6, 6)
             C = material._Get_C_3D()
@@ -439,13 +440,7 @@ def test_Elastic_Walpole_Decomposition_sums_to_C_at_every_point(subtests):
 def test_Elastic_Walpole_Decomposition_with_heterogeneous_moduli(subtests):
     for law in (TransverselyIsotropic, Orthotropic):
         with subtests.test(law=law.__name__):
-            material = _Law(
-                law,
-                3,
-                False,
-                "none",
-                np.linspace(1, 2, NE),
-            )
+            material = _Law(law, E=np.linspace(1, 2, NE))
             ci, Ei = material.Walpole_Decomposition()
             C = material._Get_C_3D()
             assert rel_error(np.tensordot(ci, Ei, axes=(0, 0)), C) <= 1e-12
@@ -517,20 +512,8 @@ def test_Elastic_simplification_names_the_hypothesis():
 def test_Elastic__Material_C_is_C_in_the_material_frame(subtests):
     for law in (TransverselyIsotropic, Orthotropic):
         with subtests.test(law=law.__name__):
-            material = _Law(
-                law,
-                3,
-                False,
-                "out-of-plane",
-                1.0,
-            )
-            aligned = _Law(
-                law,
-                3,
-                False,
-                "none",
-                1.0,
-            )
+            material = _Law(law, "out-of-plane")
+            aligned = _Law(law)
 
             assert rel_error(material._Material_C(), aligned.C) <= 1e-12
 
@@ -538,13 +521,7 @@ def test_Elastic__Material_C_is_C_in_the_material_frame(subtests):
 def test_Elastic_S_is_the_inverse_of_C(subtests):
     for dim, planeStress in HYPOTHESES:
         with subtests.test(dim=dim, planeStress=planeStress):
-            material = _Law(
-                Orthotropic,
-                dim,
-                planeStress,
-                "out-of-plane",
-                1.0,
-            )
+            material = _Law(Orthotropic, "out-of-plane", dim, planeStress)
             identity = np.eye(material.C.shape[-1])
             assert rel_error(material.C @ material.S, identity) <= 1e-12
 
@@ -578,17 +555,11 @@ def test_Elastic__Unit_axes_are_an_orthonormal_right_handed_frame():
     assert e1.shape == (NE, 1, 3)
     assert rel_error(np.asarray(e1)[:, 0], axis1) <= 1e-12
     assert rel_error(np.einsum("...i,...i", e1, e2), 0.0, 1.0) <= 1e-12
-    assert rel_error(np.asarray(e3), np.cross(e1, e2), 1.0) <= 1e-12
+    assert rel_error(e3, np.cross(e1, e2), 1.0) <= 1e-12
 
 
 def test_Elastic__Walpole_rejects_moduli_that_do_not_sum_to_C():
-    material = _Law(
-        TransverselyIsotropic,
-        3,
-        False,
-        "none",
-        1.0,
-    )
+    material = _Law(TransverselyIsotropic)
     ci, Ei = material.Walpole_Decomposition()
 
     assert (

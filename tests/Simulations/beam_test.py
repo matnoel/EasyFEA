@@ -496,57 +496,55 @@ def test_Beam_displacement_holds_every_dof_of_every_node(subtests):
             assert np.array_equal(displacement[:, 0], simu.Result("ux"))
 
 
-def _two_beams(beamDim: int, a: float = L_EB / 2) -> Simulations.Beam:
-    """Two collinear beams meeting at x=a, clamped at x=0 and x=2a, loaded by F at x=a."""
+A_JOINT = L_EB / 2
+
+
+def _two_beams(beamDim: int) -> tuple[Simulations.Beam, np.ndarray]:
+    """Two collinear beams meeting at x = a = `A_JOINT`, clamped at x=0 and x=2a, and the joint's nodes."""
+    a = A_JOINT
     lines = [Line((0, 0), (a, 0), a / 10), Line((a, 0), (2 * a, 0), a / 10)]
     beams = [Models.Beam.Isotropic(beamDim, line, _section(), E, v) for line in lines]
     mesh = Mesher().Mesh_Beams(beams, elemType=ElemType.SEG3)
     simu = Simulations.Beam(mesh, Models.Beam.BeamStructure(beams))
     _clamp(simu, 0.0)
     _clamp(simu, 2 * a)
-    return simu
+    return simu, mesh.Nodes_Point((a, 0))
 
 
-def _load_the_joint(simu: Simulations.Beam, a: float = L_EB / 2) -> np.ndarray:
-    nodesJoint = simu.mesh.Nodes_Point((a, 0))
+def _load_the_joint(simu: Simulations.Beam, nodesJoint: np.ndarray) -> None:
+    """Solves under F at the joint."""
     assert nodesJoint.size == 2
     simu.add_neumann(nodesJoint, [F], ["y"])
     simu.Solve()
-    return nodesJoint
 
 
 def test_Beam_add_connection_hinged_lets_the_joint_rotate(subtests):
     """Each half is a cantilever under F/2, so the two sides turn opposite ways."""
-    a = L_EB / 2
-    half = _reference.cantilever_tip(a, F / 2, EI)
+    half = _reference.cantilever_tip(A_JOINT, F / 2, EI)
     for beamDim, free in ((2, [""]), (3, ["rz"])):
         with subtests.test(beamDim=beamDim):
-            simu = _two_beams(beamDim)
-            nodesJoint = simu.mesh.Nodes_Point((a, 0))
+            simu, nodesJoint = _two_beams(beamDim)
 
             simu.add_connection_hinged(nodesJoint, free)
-            _load_the_joint(simu)
+            _load_the_joint(simu, nodesJoint)
 
-            assert rel_error(simu.Result("uy")[nodesJoint], half.uy(a)) < 1e-9
+            assert rel_error(simu.Result("uy")[nodesJoint], half.uy(A_JOINT)) < 1e-9
             rz = simu.Result("urz")[nodesJoint]
-            assert rel_error(rz, half.rz(a) * np.array([1, -1])) < 1e-9
+            assert rel_error(rz, half.rz(A_JOINT) * np.array([1, -1])) < 1e-9
 
 
 def test_Beam_add_connection_hinged_in_3d_shares_the_rotations_not_freed():
-    a = L_EB / 2
-    simu = _two_beams(3)
-    nodesJoint = simu.mesh.Nodes_Point((a, 0))
+    simu, nodesJoint = _two_beams(3)
 
     simu.add_connection_hinged(nodesJoint)
-    _load_the_joint(simu)
+    _load_the_joint(simu, nodesJoint)
 
-    welded = _reference.fixed_fixed(2 * a, a, F, EI)
-    assert rel_error(simu.Result("uy")[nodesJoint], welded.uy(a)) < 1e-9
+    welded = _reference.fixed_fixed(2 * A_JOINT, A_JOINT, F, EI)
+    assert rel_error(simu.Result("uy")[nodesJoint], welded.uy(A_JOINT)) < 1e-9
 
 
 def test_Beam_add_connection_hinged_in_1d_adds_nothing():
-    simu = _two_beams(1)
-    nodesJoint = simu.mesh.Nodes_Point((L_EB / 2, 0))
+    simu, nodesJoint = _two_beams(1)
 
     simu.add_connection_hinged(nodesJoint)
 
@@ -554,31 +552,27 @@ def test_Beam_add_connection_hinged_in_1d_adds_nothing():
 
 
 def test_Beam_add_connection_fixed_welds_two_collinear_beams():
-    a = L_EB / 2
-    simu = _two_beams(2)
-    nodesJoint = simu.mesh.Nodes_Point((a, 0))
+    simu, nodesJoint = _two_beams(2)
 
     simu.add_connection_fixed(nodesJoint)
-    _load_the_joint(simu)
+    _load_the_joint(simu, nodesJoint)
 
-    welded = _reference.fixed_fixed(2 * a, a, F, EI)
-    assert rel_error(simu.Result("uy")[nodesJoint], welded.uy(a)) < 1e-9
+    welded = _reference.fixed_fixed(2 * A_JOINT, A_JOINT, F, EI)
+    assert rel_error(simu.Result("uy")[nodesJoint], welded.uy(A_JOINT)) < 1e-9
     assert rel_error(simu.Result("urz")[nodesJoint], 0.0, scale=1e-3) < 1e-9
 
 
 def test_Beam_add_connection_ties_only_the_given_unknowns():
     """Tied in y alone, the joint shares its deflection but not its rotation, as a hinge."""
-    a = L_EB / 2
-    simu = _two_beams(2)
-    nodesJoint = simu.mesh.Nodes_Point((a, 0))
+    simu, nodesJoint = _two_beams(2)
 
     simu.add_connection(nodesJoint, ["x", "y"], "tied")
-    _load_the_joint(simu)
+    _load_the_joint(simu, nodesJoint)
 
     assert len(simu.Bc_Lagrange) == 2
     assert simu.Bc_Display[-1].description == "tied"
-    half = _reference.cantilever_tip(a, F / 2, EI)
-    assert rel_error(simu.Result("uy")[nodesJoint], half.uy(a)) < 1e-9
+    half = _reference.cantilever_tip(A_JOINT, F / 2, EI)
+    assert rel_error(simu.Result("uy")[nodesJoint], half.uy(A_JOINT)) < 1e-9
 
 
 def test_Beam_add_connection_on_one_node_holds_it():

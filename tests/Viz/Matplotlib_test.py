@@ -362,14 +362,19 @@ def test_Plot_Mesh_folder_saves_mesh_pdf(bar_simu, tmp_path):
     assert (tmp_path / "mesh.pdf").is_file()
 
 
-def test_Plot_Mesh_3D_view_covers_every_mesh_drawn():
+def _assert_view_covers_both(draw) -> None:
+    """`draw` on the axes of a far mesh widens the view to both."""
     meshBig, meshSmall = far_meshes()
 
     ax = Matplotlib.Plot_Mesh(meshBig)
-    Matplotlib.Plot_Mesh(meshSmall, ax=ax)
+    draw(meshSmall, ax=ax)
 
     xmin, xmax = ax.get_xlim()
     assert xmin <= 0 and xmax >= 21
+
+
+def test_Plot_Mesh_3D_view_covers_every_mesh_drawn():
+    _assert_view_covers_both(Matplotlib.Plot_Mesh)
 
 
 def test_Plot_Mesh_bounds_fix_the_3D_view():
@@ -444,13 +449,7 @@ def test_Plot_Nodes_on_3D_axes_marks_the_nodes_in_3D(bar_simu):
 
 
 def test_Plot_Nodes_3D_view_covers_every_mesh_drawn():
-    meshBig, meshSmall = far_meshes()
-
-    ax = Matplotlib.Plot_Mesh(meshBig)
-    Matplotlib.Plot_Nodes(meshSmall, ax=ax)
-
-    xmin, xmax = ax.get_xlim()
-    assert xmin <= 0 and xmax >= 21
+    _assert_view_covers_both(Matplotlib.Plot_Nodes)
 
 
 # ----------------------------------------------
@@ -492,13 +491,7 @@ def test_Plot_Elements_draws_nothing_when_no_element_is_made_of_the_nodes(bar_si
 
 
 def test_Plot_Elements_3D_view_covers_every_mesh_drawn():
-    meshBig, meshSmall = far_meshes()
-
-    ax = Matplotlib.Plot_Mesh(meshBig)
-    Matplotlib.Plot_Elements(meshSmall, ax=ax)
-
-    xmin, xmax = ax.get_xlim()
-    assert xmin <= 0 and xmax >= 21
+    _assert_view_covers_both(Matplotlib.Plot_Elements)
 
 
 # ----------------------------------------------

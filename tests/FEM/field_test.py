@@ -67,8 +67,8 @@ def test_Field_arithmetic_acts_on_its_value_in_either_order(mesh: Mesh, op):
     field = Field(mesh.groupElem, 1)
     N = np.asarray(field())
 
-    assert rel_error(np.asarray(op(field, 2.0)), op(N, 2.0)) < 1e-12
-    assert rel_error(np.asarray(op(2.0, field)), op(2.0, N)) < 1e-12
+    assert rel_error(op(field, 2.0), op(N, 2.0)) < 1e-12
+    assert rel_error(op(2.0, field), op(2.0, N)) < 1e-12
 
 
 def test_Field_matmul_acts_on_its_value_in_either_order(mesh: Mesh):
@@ -77,8 +77,8 @@ def test_Field_matmul_acts_on_its_value_in_either_order(mesh: Mesh):
     A = np.array([[1.0, 2.0], [3.0, 4.0]])
     value = np.asarray(field())
 
-    assert rel_error(np.asarray(field @ A), value @ A, scale=1.0) < 1e-12
-    assert rel_error(np.asarray(A @ field), value @ A.T, scale=1.0) < 1e-12
+    assert rel_error(field @ A, value @ A, scale=1.0) < 1e-12
+    assert rel_error(A @ field, value @ A.T, scale=1.0) < 1e-12
 
 
 def test_Field_groupElem_is_the_given_group(mesh: Mesh):
@@ -166,7 +166,7 @@ def test_Field_dot_contracts_the_values(mesh: Mesh):
     u, v = Field(mesh.groupElem, 2), Field(mesh.groupElem, 2)
     v._Set_current_active_dof(1)
 
-    assert rel_error(np.asarray(u.dot(u)), _shape_function(u) ** 2) < 1e-12
+    assert rel_error(u.dot(u), _shape_function(u) ** 2) < 1e-12
     assert not np.any(u.dot(v))
 
 
@@ -174,7 +174,7 @@ def test_Field_ddot_contracts_the_gradients(mesh: Mesh):
     u = Field(mesh.groupElem, 2)
     dN = np.asarray(mesh.groupElem.Get_dN_e_pg(MatrixType.mass))[..., 0]
 
-    assert rel_error(np.asarray(u.grad.ddot(u.grad)), (dN**2).sum(-1)) < 1e-12
+    assert rel_error(u.grad.ddot(u.grad), (dN**2).sum(-1)) < 1e-12
     with pytest.raises(ValueError):
         u.ddot(u)
 
@@ -213,7 +213,7 @@ def test_Field_Evaluate_e_gives_element_means_or_gauss_values(mesh: Mesh):
     values_e = field.Evaluate_e(lambda u: u() * 1.0, affine(mesh.coord, G))
     values_e_pg = field.Evaluate_e(lambda u: u() * 1.0, affine(mesh.coord, G), False)
 
-    assert rel_error(np.asarray(values_e_pg), x_e_pg @ G.T) < 1e-12
+    assert rel_error(values_e_pg, x_e_pg @ G.T) < 1e-12
     assert rel_error(values_e, (x_e_pg @ G.T).mean(1)) < 1e-12
 
 
@@ -242,7 +242,7 @@ def test_Field_Interpolate_is_exact_on_an_affine_field(mesh: Mesh, dof_n: int):
     values_e_pg = field.Interpolate(values)
 
     assert isinstance(values_e_pg, FeArray)
-    assert rel_error(np.asarray(values_e_pg), (x_e_pg @ G.T)[..., :dof_n]) < 1e-12
+    assert rel_error(values_e_pg, (x_e_pg @ G.T)[..., :dof_n]) < 1e-12
 
 
 def test_Sym_Grad_is_the_symmetric_gradient(mesh: Mesh):
