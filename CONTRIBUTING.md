@@ -102,7 +102,8 @@ test of its own: it is tested through the names that use it.
    Use `test_<Name>_<behaviour>`, or `test_<Class>_<member>_<behaviour>` for a method or
    a property; drop the class's leading `_`, keep the member's. A method several classes
    inherit is tested once, in its defining module's file, looping over the subclasses
-   that override it. Shared meshes go in `tests/conftest.py`.
+   that override it. Shared meshes go in `tests/conftest.py` (fixtures) or
+   `tests/_builders.py` (functions); one package's own stay in it.
 
 2. **Loop with `subtests` over `parametrize`.** When the same check applies to several
    cases, write one test that loops over them. Each case still passes or fails on its
