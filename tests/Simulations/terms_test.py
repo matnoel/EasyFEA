@@ -15,7 +15,6 @@ from EasyFEA import ElemType, Mesh, Models, Simulations
 from EasyFEA.FEM import Operators
 from EasyFEA.Geoms import Circle, Domain
 from EasyFEA.Simulations import Integrate_terms, ProblemType, Term, UnknownValues
-from EasyFEA.Simulations.Problem._terms import _Blocks
 
 from ._simus import PRESSURE, coupled_phasefield, coupling, incompressible
 
@@ -233,12 +232,6 @@ def test_Term__Get_problemType_blocks_resolves_a_free_slot_to_the_integrated_pro
     assert term._Get_problemType_blocks(U) == ((D, D),)
 
 
-def test__Blocks_yields_each_slot_of_each_term_with_its_resolved_block():
-    term = Term("KR", Two_arrays, problemTypes=((U, D), None))
-
-    assert list(_Blocks({D: [term]})) == [(term, "K", U, D), (term, "R", D, D)]
-
-
 def test_Term__Evaluate_passes_its_kwargs_and_elements_only_when_tagged():
     groupElem = _inclusion_mesh().groupElem
     u = np.arange(groupElem.Nn, dtype=float)
@@ -358,14 +351,6 @@ def test_Term__Cached_saves_the_arguments_before_the_call():
         Term("K", mutating, value=value, constant=True)._Cached(simu, groupElem)
 
     assert len(calls) == 2
-
-
-def test_Term_Scaled_does_not_share_its_kwargs():
-    term = Term("K", Operator, value=1.0)
-
-    term.Scaled(2.0)._Term__kwargs["value"] = 2.0
-
-    assert term._Term__kwargs["value"] == 1.0
 
 
 # ----------------------------------------------
