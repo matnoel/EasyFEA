@@ -117,10 +117,6 @@ class Term:
     A term spanning several fields is handed one group per field, in the order its blocks name them.
 
     The operator gets exactly the kwargs given here, plus ``elements`` when ``tag`` is set: the iterate it reads is passed explicitly, e.g. ``Term("KR", self.__Stress, u=u)`` with ``u`` the node values from :py:meth:`_Simu.Get_u_v_a`.
-
-    ``dim`` picks the dimension of the groups integrated over (``groupElem``'s, else ``mesh.dim``); ``tag`` restricts it to a tagged element subset, skipping groups without it; ``groupElem`` to one group of the simulation's mesh, so a mixed mesh can carry one model per group.
-
-    ``constant=True`` builds the contribution once and reuses it while its arguments are unchanged: ``fn`` must read nothing but its kwargs, so it cannot be a bound method, and its kwargs must be arrays, scalars or tuples of scalars.
     """
 
     def __init__(
@@ -136,6 +132,28 @@ class Term:
         problemTypes: tuple["_Block | ProblemType | None", ...] | None = None,
         **kwargs,
     ):
+        """Declares one term.
+
+        Parameters
+        ----------
+        slots : str
+            Where ``fn``'s returned arrays go, one letter of ``KCMFR`` per returned array — see :py:data:`_SLOTS`.
+        fn : Callable
+            The operator, called as ``fn(groupElem, **kwargs)``, so its first positional parameter must be a :py:class:`~EasyFEA.FEM._GroupElem`.
+        dim : int, optional
+            Dimension of the element groups this term integrates over, `groupElem`'s or ``mesh.dim`` by default.
+        tag : str, optional
+            Restricts the term to a tagged element subset; groups without the tag are skipped.
+        groupElem : _GroupElem, optional
+            Restricts the term to this element group of the simulation's mesh, so a mixed mesh can carry one model per group.
+        constant : bool, optional
+            Declares the contribution independent of the solution, so it is built once and reused across Newton iterations and time steps while its arguments are unchanged. `fn` must then read nothing but its arguments, so it cannot be a bound method, and `kwargs` must be arrays, scalars or tuples of scalars. Defaults to False.
+        problemTypes : tuple, optional
+            Block of each returned array, one entry per slot: ``(rows, cols)`` for a matrix, ``rows`` for a vector, None for the integrated problem's diagonal. Defaults to the diagonal for every slot.
+        **kwargs
+            Passed on to ``fn`` as given; ``elements`` is added when `tag` is set.
+        """
+
         self.__Set_slots(slots, problemTypes)
 
         if tag is not None and "elements" not in inspect.signature(fn).parameters:
