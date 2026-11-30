@@ -298,14 +298,14 @@ class Term:
             self.__tag is None or self.__tag in groupElem.elementTags
         )
 
-    def _Get_groups(self, mesh: "Mesh") -> list["_GroupElem"]:
+    def _Get_list_groupElem(self, mesh: "Mesh") -> list["_GroupElem"]:
         """Element groups this term integrates over, restricted to its group and tag-filtered."""
         return [g for g in self.__Get_mesh_groups(mesh) if self.__Selects(g)]
 
     def _Get_problemTypes_groups(
         self, simu: "_Simu", problemTypes: tuple["ProblemType", ...]
     ) -> list[tuple["_GroupElem", ...]]:
-        """Each of :py:meth:`_Get_groups`, followed by the group of each of `problemTypes` on its elements."""
+        """Each of :py:meth:`_Get_list_groupElem`, followed by the group of each of `problemTypes` on its elements."""
         lists = [
             simu._Get_FunctionSpace(problemType).Get_list_groupElem(self.__dim)
             for problemType in problemTypes
