@@ -397,6 +397,13 @@ def _Check_shape(
 ) -> None:
     """Rejects a contribution not shaped by its block's spaces on `groupElem`: ``(Ne, n_rows, n_cols)`` for a matrix, ``(Ne, n_rows)`` for a vector."""
     isMatrix = slot in _MATRICES
+    if np.ndim(contribution) != (3 if isMatrix else 2):
+        raise ValueError(
+            f"{term!r} sent a {np.ndim(contribution)}-D {np.shape(contribution)} array to "
+            f"slot {slot!r}, which takes a {'matrix' if isMatrix else 'vector'}. Slot "
+            "letters are positional — one per returned array, in the order the operator "
+            "returns them."
+        )
     shape = (
         groupElem.Ne,
         *(
@@ -407,14 +414,6 @@ def _Check_shape(
     )
     if np.shape(contribution) == shape:
         return
-    if np.ndim(contribution) != len(shape):
-        # almost always slot letters written in the wrong order
-        raise ValueError(
-            f"{term!r} sent a {np.ndim(contribution)}-D {np.shape(contribution)} array to "
-            f"slot {slot!r}, which takes a {'matrix' if isMatrix else 'vector'}. Slot "
-            "letters are positional — one per returned array, in the order the operator "
-            "returns them."
-        )
     raise ValueError(
         f"{term!r} sent a {np.shape(contribution)} array to slot {slot!r} of block "
         f"{block}, which takes {shape}: rows from {block[0]}'s space, columns from "
