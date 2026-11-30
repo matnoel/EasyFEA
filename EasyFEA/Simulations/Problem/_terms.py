@@ -185,6 +185,16 @@ class Term:
         self.__tag = tag
         self.__groupElem = groupElem
         self.__constant = constant
+        # set once: a Scaled copy, re-slotted or not, keeps it and so shares the cache entry
+        self.__declaration = (
+            fn,
+            self.__slots,
+            self.__dim,
+            tag,
+            groupElem,
+            self.__problemTypes,
+            tuple(sorted(kwargs)),
+        )
 
     def __Set_slots(
         self, slots: str, problemTypes: tuple["_Block | ProblemType | None", ...] | None
@@ -263,15 +273,9 @@ class Term:
         groupElem: "_GroupElem",
         spaceGroups: list["_GroupElem"] | None = None,
     ) -> Any:
-        """Unscaled arrays of a ``constant=True`` term on one group, kept in `simu`'s cached computed values (so a mesh change drops them) and reused by any term making the same call with the same argument values."""
+        """Unscaled arrays of a ``constant=True`` term on one group, kept in `simu`'s cached computed values (so a mesh change drops them) and reused by any term declared the same, its Scaled copies included, while its argument values are unchanged; `spaceGroups` tell apart the problem types a None block resolves to."""
         kwargs = self.__kwargs
-        key = (
-            self.__fn,
-            self.__tag,
-            groupElem,
-            tuple(spaceGroups or (groupElem,)),
-            tuple(sorted(kwargs)),
-        )
+        key = (self.__declaration, groupElem, tuple(spaceGroups or (groupElem,)))
         entries: list = cached_computed_values(simu).setdefault(key, [])
         for i, (saved, arrays) in enumerate(entries):
             if all(_Same(saved[n], v) for n, v in kwargs.items()):
