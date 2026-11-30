@@ -20,6 +20,7 @@ from ..__about__ import __version__
 # utilities
 from ..Utilities import Folder, Terminal, Tic, _params, _types
 from ..Utilities._cache import (
+    CACH_NAME,
     clear_cached_computed_values,
 )
 from ..Utilities._observers import Observable, _IObserver
@@ -1212,8 +1213,10 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         )
 
     def __getstate__(self) -> dict:
-        # PETSc objects do not pickle, and a problem is bound to its simulation: a copy rebuilds its own
-        return {**self.__dict__, "_Simu__dict_problem": {}}
+        # PETSc objects do not pickle, and a problem is bound to its simulation: a copy rebuilds its own; computed values are rebuilt on demand
+        state = {**self.__dict__, "_Simu__dict_problem": {}}
+        state.pop(CACH_NAME, None)
+        return state
 
     def __setstate__(self, state: dict) -> None:
         # files saved before the settings were keyed by tuples key them by a problem type alone
