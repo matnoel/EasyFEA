@@ -66,7 +66,7 @@ class _Contribution:
         return (-self.coef if self.slot == "R" else self.coef) * self.array
 
 
-def _Name(fn: Callable) -> str:
+def _Fn_name(fn: Callable) -> str:
     return getattr(fn, "__name__", repr(fn))
 
 
@@ -79,7 +79,7 @@ def _Check_comparable(fn: Callable, name: str, value: Any) -> None:
         isData = all(isinstance(item, _SCALARS) for item in items)
     if not isData:
         raise TypeError(
-            f"{_Name(fn)}: argument {name!r} ({type(value).__name__}) cannot be "
+            f"{_Fn_name(fn)}: argument {name!r} ({type(value).__name__}) cannot be "
             "constant=True: only arrays, scalars and tuples of scalars are compared. "
             "Pass the values the operator reads instead."
         )
@@ -117,6 +117,10 @@ class Term:
     A term spanning several fields is handed one group per field, in the order its blocks name them.
 
     The operator gets exactly the kwargs given here, plus ``elements`` when ``tag`` is set: the iterate it reads is passed explicitly, e.g. ``Term("KR", self.__Stress, u=u)`` with ``u`` the node values from :py:meth:`_Simu.Get_u_v_a`.
+
+    ``dim`` picks the dimension of the groups integrated over (``groupElem``'s, else ``mesh.dim``); ``tag`` restricts it to a tagged element subset, skipping groups without it; ``groupElem`` to one group of the simulation's mesh, so a mixed mesh can carry one model per group.
+
+    ``constant=True`` builds the contribution once and reuses it while its arguments are unchanged: ``fn`` must read nothing but its kwargs, so it cannot be a bound method, and its kwargs must be arrays, scalars or tuples of scalars.
     """
 
     def __init__(
@@ -132,25 +136,11 @@ class Term:
         problemTypes: tuple["_Block | ProblemType | None", ...] | None = None,
         **kwargs,
     ):
-        """Declares one term.
-
-        Parameters
-        ----------
-        dim : int, optional
-            Dimension of the element groups integrated over, `groupElem`'s or ``mesh.dim`` by default.
-        tag : str, optional
-            Restricts the term to a tagged element subset; groups without the tag are skipped.
-        groupElem : _GroupElem, optional
-            Restricts the term to this element group of the simulation's mesh, so a mixed mesh can carry one model per group.
-        constant : bool, optional
-            The contribution is independent of the solution: built once, reused while its arguments are unchanged. `fn` must read nothing but its arguments, so it cannot be a bound method.
-        """
-
         self.__Set_slots(slots, problemTypes)
 
         if tag is not None and "elements" not in inspect.signature(fn).parameters:
             raise ValueError(
-                f"{_Name(fn)} takes no `elements` argument, so tag={tag!r} would be "
+                f"{_Fn_name(fn)} takes no `elements` argument, so tag={tag!r} would be "
                 "silently ignored on the elements it selects."
             )
 
@@ -218,9 +208,7 @@ class Term:
             if all(b is None for b in self.__problemTypes)
             else f", problemTypes={self.__problemTypes}"
         )
-        return (
-            f"Term({''.join(self.__slots)!r}, {_Name(self.__fn)}{tag}{group}{blocks})"
-        )
+        return f"Term({''.join(self.__slots)!r}, {_Fn_name(self.__fn)}{tag}{group}{blocks})"
 
     @property
     def slots(self) -> tuple[str, ...]:
@@ -284,7 +272,7 @@ class Term:
         """Every group of `mesh` in this term's dimension, refusing a term group not among them."""
         groups = mesh.Get_list_groupElem(self.__dim)
         if self.__groupElem is not None and not any(
-            g is self.__groupElem for g in groups
+            groupElem is self.__groupElem for groupElem in groups
         ):
             raise ValueError(
                 f"{self!r}: its {self.__groupElem.elemType} group is not a group of the "
@@ -300,7 +288,11 @@ class Term:
 
     def _Get_list_groupElem(self, mesh: "Mesh") -> list["_GroupElem"]:
         """Element groups this term integrates over, restricted to its group and tag-filtered."""
-        return [g for g in self.__Get_mesh_groups(mesh) if self.__Selects(g)]
+        return [
+            groupElem
+            for groupElem in self.__Get_mesh_groups(mesh)
+            if self.__Selects(groupElem)
+        ]
 
     def _Get_problemTypes_groups(
         self, simu: "_Simu", problemTypes: tuple["ProblemType", ...]

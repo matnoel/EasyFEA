@@ -199,7 +199,7 @@ def test_Term__Get_list_groupElem_rejects_a_group_of_another_mesh():
         term._Get_list_groupElem(_inclusion_mesh())
 
 
-def test_Term__Get_problemTypes_groups_follows_each_group_with_those_of_the_fields():
+def test_Term__Get_problemTypes_groups_follows_each_group_with_those_of_its_problemTypes():
     domain = Domain((0, 0), (1, 1), 0.5)
     simu = incompressible(domain.Mesh_2D([], ElemType.QUAD9, isOrganised=True))
     groupElem = simu.mesh.groupElem
@@ -712,11 +712,11 @@ class MixedElastic(Simulations.Elastic):
             Term(
                 "K",
                 Operators.Bilinear.LinearizedElasticity,
-                groupElem=g,
-                C=m.C,
+                groupElem=groupElem,
+                C=material.C,
                 constant=True,
             )
-            for g, m in self.materials.items()
+            for groupElem, material in self.materials.items()
         ]
 
 
@@ -737,7 +737,7 @@ def _K(simu) -> np.ndarray:
 
 def test_Term_groupElem_terms_with_one_model_equal_one_term():
     mesh = _quad4_tri3()
-    materials = {g: _material() for g in mesh.Get_list_groupElem(2)}
+    materials = {groupElem: _material() for groupElem in mesh.Get_list_groupElem(2)}
 
     K_groups = _K(MixedElastic(mesh, materials))
     K_whole = _K(Simulations.Elastic(mesh, _material()))
