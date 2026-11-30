@@ -41,6 +41,9 @@ _MATRICES = "KCM"
 _SCALARS = (type(None), str, Number, np.generic, Enum)
 """Types a ``constant=True`` argument may hold, alone or in a tuple: compared by value, never by address."""
 
+_CACHE_DEPTH = 4
+"""Argument values kept per call, so constant terms making one call with different values do not evict each other."""
+
 
 @dataclass(frozen=True, slots=True, eq=False)
 class _Contribution:
@@ -83,8 +86,16 @@ def _Check_comparable(fn: Callable, name: str, value: Any) -> None:
 
 
 def _Same(a: Any, b: Any) -> bool:
-    """Whether a ``constant=True`` argument is unchanged since the contribution was built."""
-    return a is b or np.array_equal(a, b)
+    """Whether a ``constant=True`` argument is unchanged since the contribution was built: same type, same values, NaN equal to NaN."""
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, np.ndarray):
+        return a.dtype == b.dtype and np.array_equal(
+            a, b, equal_nan=a.dtype.kind in "fc"
+        )
+    if isinstance(a, tuple):
+        return len(a) == len(b) and all(_Same(x, y) for x, y in zip(a, b))
+    return bool(a == b) or (a != a and b != b)
 
 
 class Term:
@@ -244,20 +255,24 @@ class Term:
         groupElem: "_GroupElem",
         spaceGroups: list["_GroupElem"] | None = None,
     ) -> Any:
-        """Unscaled arrays of a ``constant=True`` term on one group, kept in `simu`'s cached computed values (so a mesh change drops them) and reused by any term making the same call while its argument values are unchanged."""
+        """Unscaled arrays of a ``constant=True`` term on one group, kept in `simu`'s cached computed values (so a mesh change drops them) and reused by any term making the same call with the same argument values."""
         kwargs = self.__kwargs
         key = (
             self.__fn,
             self.__tag,
             groupElem,
-            tuple(spaceGroups or ()),
+            tuple(spaceGroups or (groupElem,)),
             tuple(sorted(kwargs)),
         )
-        cache = cached_computed_values(simu)
-        saved, arrays = cache.get(key, (None, None))
-        if saved is None or not all(_Same(saved[n], v) for n, v in kwargs.items()):
-            arrays = self._Evaluate(groupElem, spaceGroups)
-            cache[key] = (copy.deepcopy(kwargs), arrays)
+        entries: list = cached_computed_values(simu).setdefault(key, [])
+        for i, (saved, arrays) in enumerate(entries):
+            if all(_Same(saved[n], v) for n, v in kwargs.items()):
+                entries.insert(0, entries.pop(i))
+                return arrays
+        saved = copy.deepcopy(kwargs)
+        arrays = self._Evaluate(groupElem, spaceGroups)
+        entries.insert(0, (saved, arrays))
+        del entries[_CACHE_DEPTH:]
         return arrays
 
     # ----------------------------------------------

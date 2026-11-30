@@ -269,6 +269,85 @@ def test_Term__Cached_integrates_once_while_the_arguments_are_unchanged():
     assert np.allclose(changed, 2 * first)
 
 
+def test_Term__Cached_keeps_each_term_making_the_call_with_other_values():
+    simu = Simu()
+    groupElem = simu.mesh.groupElem
+    operator = Counted()
+    stiffness = Term("K", operator, coef=1.0, constant=True)
+    damping = Term("C", operator, coef=2.0, constant=True)
+
+    for _ in range(2):
+        stiffness._Cached(simu, groupElem)
+        damping._Cached(simu, groupElem)
+
+    assert operator.calls == 2
+
+
+def test_Term__Cached_shares_a_call_on_the_group_itself():
+    simu = Simu()
+    groupElem = simu.mesh.groupElem
+    operator = Counted()
+    term = Term("K", operator, constant=True)
+
+    term._Cached(simu, groupElem)
+    term._Cached(simu, groupElem, [groupElem])
+
+    assert operator.calls == 1
+
+
+def test_Term__Cached_compares_arguments_by_type_and_value(subtests):
+    pairs = (
+        (1, True),
+        (("a", 1), ("a", "1")),
+        (np.ones(2), np.ones(2, dtype=int)),
+    )
+    for first, second in pairs:
+        with subtests.test(first=first, second=second):
+            simu = Simu()
+            groupElem = simu.mesh.groupElem
+            calls = []
+
+            def operator(groupElem, value):
+                calls.append(value)
+
+            Term("K", operator, value=first, constant=True)._Cached(simu, groupElem)
+            Term("K", operator, value=second, constant=True)._Cached(simu, groupElem)
+
+            assert len(calls) == 2
+
+
+def test_Term__Cached_hits_on_an_argument_holding_nan(subtests):
+    for value in (np.array([1.0, np.nan]), float("nan"), (np.nan, 1.0)):
+        with subtests.test(value=value):
+            simu = Simu()
+            groupElem = simu.mesh.groupElem
+            calls = []
+
+            def operator(groupElem, value):
+                calls.append(value)
+
+            for _ in range(2):
+                Term("K", operator, value=value, constant=True)._Cached(simu, groupElem)
+
+            assert len(calls) == 1
+
+
+def test_Term__Cached_saves_the_arguments_before_the_call():
+    simu = Simu()
+    groupElem = simu.mesh.groupElem
+    calls = []
+
+    def mutating(groupElem, value):
+        calls.append(None)
+        value[0] += 1.0
+
+    value = np.zeros(1)
+    for _ in range(2):
+        Term("K", mutating, value=value, constant=True)._Cached(simu, groupElem)
+
+    assert len(calls) == 2
+
+
 # ----------------------------------------------
 # Integrate_terms
 # ----------------------------------------------
