@@ -67,6 +67,7 @@ class _Contribution:
 
 
 def _Fn_name(fn: Callable) -> str:
+    """`fn`'s name for an error message, its repr when it has none (a callable object)."""
     return getattr(fn, "__name__", repr(fn))
 
 
