@@ -5,8 +5,11 @@
 
 """Each guard catches a failure that is otherwise silent: an unknown slot letter would surface deep inside the integration, a ``tag`` on an operator that takes no ``elements`` would assemble the whole group, and a slot count that does not match what the operator returns would drop an array or fabricate one."""
 
+from dataclasses import dataclass
+
 import numpy as np
 import pytest
+from scipy import sparse
 
 from EasyFEA import ElemType, Mesh, Models, Simulations
 from EasyFEA.FEM import Operators
@@ -114,10 +117,40 @@ def test_Term_rejects_a_constant_bound_method():
 
 
 def test_Term_rejects_a_constant_argument_it_cannot_compare(subtests):
-    for value in ([1.0], {"k": 1.0}, object()):
+    @dataclass
+    class Holder:
+        array: np.ndarray
+
+    refused = (
+        [1.0],
+        {"k": 1.0},
+        object(),
+        Holder,
+        Holder(np.ones(2)),
+        np.array([object()]),
+        sparse.eye(2),
+        (object(),),
+    )
+    for value in refused:
         with subtests.test(value=type(value).__name__):
             with pytest.raises(TypeError, match="constant=True"):
                 Term("K", Operator, constant=True, value=value)
+
+
+def test_Term_accepts_a_constant_argument_of_data_only(subtests):
+    accepted = (
+        None,
+        "S1",
+        1,
+        1.0,
+        np.float64(1.0),
+        ElemType.TRI3,
+        np.ones((2, 2)),
+        ("a", 1, None),
+    )
+    for value in accepted:
+        with subtests.test(value=type(value).__name__):
+            Term("K", Operator, constant=True, value=value)
 
 
 def test_Term_slots_are_the_declared_letters():

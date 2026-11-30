@@ -8,6 +8,8 @@ r"""Declarative description of a simulation's local matrix system: a list of :cl
 import copy
 import inspect
 from dataclasses import dataclass
+from enum import Enum
+from numbers import Number
 from typing import Any, Callable, TYPE_CHECKING
 
 import numpy as np
@@ -36,6 +38,9 @@ _SLOTS = "KCMFR"
 _MATRICES = "KCM"
 """Slots taking an ``(Ne, n, n)`` matrix; ``F``/``R`` take an ``(Ne, n)`` vector."""
 
+_SCALARS = (type(None), str, Number, np.generic, Enum)
+"""Types a ``constant=True`` argument may hold, alone or in a tuple: compared by value, never by address."""
+
 
 @dataclass(frozen=True, slots=True, eq=False)
 class _Contribution:
@@ -63,16 +68,17 @@ def _Name(fn: Callable) -> str:
 
 
 def _Check_comparable(fn: Callable, name: str, value: Any) -> None:
-    """Refuses a ``constant=True`` argument that no value check can see change."""
-    if isinstance(value, (list, dict, set)) or (
-        value is not None
-        and not isinstance(value, np.ndarray)
-        and type(value).__eq__ is object.__eq__
-    ):
+    """Refuses a ``constant=True`` argument other than an array, a scalar or a tuple of scalars."""
+    if isinstance(value, np.ndarray):
+        isData = value.dtype != object
+    else:
+        items = value if isinstance(value, tuple) else (value,)
+        isData = all(isinstance(item, _SCALARS) for item in items)
+    if not isData:
         raise TypeError(
-            f"{_Name(fn)}: argument {name!r} ({type(value).__name__}) can change without "
-            "the term seeing it, so it cannot be constant=True. Pass the values the "
-            "operator reads instead."
+            f"{_Name(fn)}: argument {name!r} ({type(value).__name__}) cannot be "
+            "constant=True: only arrays, scalars and tuples of scalars are compared. "
+            "Pass the values the operator reads instead."
         )
 
 
