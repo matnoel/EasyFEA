@@ -19,10 +19,11 @@ from ...Utilities._mpi import Reduce_max, Reduce_sum
 from ._assembly import Assembly
 from ._dof_layout import DofLayout
 from ._problem_type import ProblemType
-from ._terms import _MATRICES, _Slot_blocks, _Contribution
+from ._terms import _MATRICES, Term, _Slot_blocks, _Contribution
 from ..TimeSchemes import Elliptic
 
 if TYPE_CHECKING:
+    from ...FEM import _GroupElem
     from .._simu import _Simu, UnknownValues
 
 
@@ -290,10 +291,17 @@ class Problem(_Problem):
                 problemType: simu.Get_terms(committed, problemType)
                 for problemType in self.problemTypes
             }
+            groups: dict[Term, list[_GroupElem]] = {}
             for term, slot, rows, _ in _Slot_blocks(terms):
-                if slot in _MATRICES:
-                    for (groupElem,) in term._Get_problemTypes_groups(simu):
-                        termRows[self.assembly.Dofs_e(rows, groupElem)] = True
+                if slot not in _MATRICES:
+                    continue
+                if term not in groups:
+                    groups[term] = [
+                        groupElem
+                        for (groupElem,) in term._Get_problemTypes_groups(simu)
+                    ]
+                for groupElem in groups[term]:
+                    termRows[self.assembly.Dofs_e(rows, groupElem)] = True
             self.__termRows = termRows
         lagrange = self.dofLayout.Concatenate_dofs(
             lambda problemType: BoundaryCondition.Get_dofs(
