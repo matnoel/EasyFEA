@@ -41,9 +41,6 @@ _MATRICES = "KCM"
 _SCALARS = (type(None), str, Number, np.generic, Enum)
 """Types a ``constant=True`` argument may hold, alone or in a tuple: compared by value, never by address."""
 
-_CACHE_DEPTH = 4
-"""Argument values kept per call, so constant terms making one call with different values do not evict each other."""
-
 
 @dataclass(frozen=True, slots=True, eq=False)
 class _Contribution:
@@ -276,15 +273,12 @@ class Term:
         """Unscaled arrays of a ``constant=True`` term on one group, kept in `simu`'s cached computed values (so a mesh change drops them) and reused by any term declared the same, its Scaled copies included, while its argument values are unchanged; `spaceGroups` tell apart the problem types a None block resolves to."""
         kwargs = self.__kwargs
         key = (self.__declaration, groupElem, tuple(spaceGroups or (groupElem,)))
-        entries: list = cached_computed_values(simu).setdefault(key, [])
-        for i, (saved, arrays) in enumerate(entries):
-            if all(_Same(saved[n], v) for n, v in kwargs.items()):
-                entries.insert(0, entries.pop(i))
-                return arrays
-        saved = copy.deepcopy(kwargs)
-        arrays = self._Evaluate(groupElem, spaceGroups)
-        entries.insert(0, (saved, arrays))
-        del entries[_CACHE_DEPTH:]
+        cache = cached_computed_values(simu)
+        saved, arrays = cache.get(key, (None, None))
+        if saved is None or not all(_Same(saved[n], v) for n, v in kwargs.items()):
+            saved = copy.deepcopy(kwargs)
+            arrays = self._Evaluate(groupElem, spaceGroups)
+            cache[key] = (saved, arrays)
         return arrays
 
     # ----------------------------------------------
@@ -295,9 +289,9 @@ class Term:
         self, simu: "_Simu", problemTypes: tuple["ProblemType", ...]
     ) -> list[tuple["_GroupElem", ...]]:
         """Each mesh group this term integrates over (its group, its tag), followed by the group of each of `problemTypes` on its elements."""
-        groups = simu.mesh.Get_list_groupElem(self.__dim)
+        list_groupElem = simu.mesh.Get_list_groupElem(self.__dim)
         if self.__groupElem is not None and not any(
-            groupElem is self.__groupElem for groupElem in groups
+            groupElem is self.__groupElem for groupElem in list_groupElem
         ):
             raise ValueError(
                 f"{self!r}: its {self.__groupElem.elemType} group is not a group of the "
@@ -311,7 +305,7 @@ class Term:
         ]
         return [
             (groupElem, *spaceGroups)
-            for groupElem, *spaceGroups in zip(groups, *lists)
+            for groupElem, *spaceGroups in zip(list_groupElem, *lists)
             if (self.__groupElem is None or groupElem is self.__groupElem)
             and (self.__tag is None or self.__tag in groupElem.elementTags)
         ]
