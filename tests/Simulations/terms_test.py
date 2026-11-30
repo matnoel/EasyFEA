@@ -292,7 +292,7 @@ def test_Term__Cached_integrates_once_while_the_arguments_are_unchanged():
     assert np.allclose(changed, 2 * first)
 
 
-def test_Term__Cached_keeps_each_term_making_the_call_with_other_values():
+def test_Term__Cached_keeps_terms_of_other_slots_apart():
     simu = Simu()
     groupElem = simu.mesh.groupElem
     operator = Counted()
