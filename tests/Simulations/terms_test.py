@@ -260,6 +260,24 @@ class Counted:
         return Operators.Bilinear.UV(groupElem, coef=coef, elements=elements)
 
 
+class Recorded:
+    """An operator recording the `value` of each call: an object, so a constant term accepts it."""
+
+    def __init__(self):
+        self.calls = []
+
+    def __call__(self, groupElem, value):
+        self.calls.append(value)
+
+
+class Mutating(Recorded):
+    """`Recorded`, writing into its argument as it reads it."""
+
+    def __call__(self, groupElem, value):
+        super().__call__(groupElem, value)
+        value[0] += 1.0
+
+
 def test_Term__Cached_integrates_once_while_the_arguments_are_unchanged():
     simu = Simu()
     groupElem = simu.mesh.groupElem
@@ -310,15 +328,12 @@ def test_Term__Cached_compares_arguments_by_type_and_value(subtests):
         with subtests.test(first=first, second=second):
             simu = Simu()
             groupElem = simu.mesh.groupElem
-            calls = []
-
-            def operator(groupElem, value):
-                calls.append(value)
+            operator = Recorded()
 
             Term("K", operator, value=first, constant=True)._Cached(simu, groupElem)
             Term("K", operator, value=second, constant=True)._Cached(simu, groupElem)
 
-            assert len(calls) == 2
+            assert len(operator.calls) == 2
 
 
 def test_Term__Cached_hits_on_an_argument_holding_nan(subtests):
@@ -326,31 +341,24 @@ def test_Term__Cached_hits_on_an_argument_holding_nan(subtests):
         with subtests.test(value=value):
             simu = Simu()
             groupElem = simu.mesh.groupElem
-            calls = []
-
-            def operator(groupElem, value):
-                calls.append(value)
+            operator = Recorded()
 
             for _ in range(2):
                 Term("K", operator, value=value, constant=True)._Cached(simu, groupElem)
 
-            assert len(calls) == 1
+            assert len(operator.calls) == 1
 
 
 def test_Term__Cached_saves_the_arguments_before_the_call():
     simu = Simu()
     groupElem = simu.mesh.groupElem
-    calls = []
-
-    def mutating(groupElem, value):
-        calls.append(None)
-        value[0] += 1.0
+    operator = Mutating()
 
     value = np.zeros(1)
     for _ in range(2):
-        Term("K", mutating, value=value, constant=True)._Cached(simu, groupElem)
+        Term("K", operator, value=value, constant=True)._Cached(simu, groupElem)
 
-    assert len(calls) == 2
+    assert len(operator.calls) == 2
 
 
 # ----------------------------------------------
