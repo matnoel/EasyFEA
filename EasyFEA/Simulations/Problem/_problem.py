@@ -298,7 +298,7 @@ class Problem(_Problem):
                 if term not in groups:
                     groups[term] = [
                         groupElem
-                        for (groupElem,) in term._Get_problemTypes_groups(simu)
+                        for (groupElem,) in term._Get_problemTypes_groups(simu, ())
                     ]
                 for groupElem in groups[term]:
                     termRows[self.assembly.Dofs_e(rows, groupElem)] = True

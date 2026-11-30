@@ -288,7 +288,7 @@ class Term:
     # ----------------------------------------------
 
     def _Get_problemTypes_groups(
-        self, simu: "_Simu", problemTypes: tuple["ProblemType", ...] = ()
+        self, simu: "_Simu", problemTypes: tuple["ProblemType", ...]
     ) -> list[tuple["_GroupElem", ...]]:
         """Each mesh group this term integrates over (its group, its tag), followed by the group of each of `problemTypes` on its elements."""
         groups = simu.mesh.Get_list_groupElem(self.__dim)
