@@ -23,7 +23,6 @@ from ._terms import _MATRICES, Term, _Slot_blocks, _Contribution
 from ..TimeSchemes import Elliptic
 
 if TYPE_CHECKING:
-    from ...FEM import _GroupElem
     from .._simu import _Simu, UnknownValues
 
 
@@ -291,17 +290,14 @@ class Problem(_Problem):
                 problemType: simu.Get_terms(committed, problemType)
                 for problemType in self.problemTypes
             }
-            groups: dict[Term, list[_GroupElem]] = {}
+            matrixRows: dict[Term, set[ProblemType]] = {}
             for term, slot, rows, _ in _Slot_blocks(terms):
-                if slot not in _MATRICES:
-                    continue
-                if term not in groups:
-                    groups[term] = [
-                        groupElem
-                        for (groupElem,) in term._Get_problemTypes_groups(simu, ())
-                    ]
-                for groupElem in groups[term]:
-                    termRows[self.assembly.Dofs_e(rows, groupElem)] = True
+                if slot in _MATRICES:
+                    matrixRows.setdefault(term, set()).add(rows)
+            for term, problemTypes in matrixRows.items():
+                for (groupElem,) in term._Get_problemTypes_groups(simu, ()):
+                    for rows in problemTypes:
+                        termRows[self.assembly.Dofs_e(rows, groupElem)] = True
             self.__termRows = termRows
         lagrange = self.dofLayout.Concatenate_dofs(
             lambda problemType: BoundaryCondition.Get_dofs(
