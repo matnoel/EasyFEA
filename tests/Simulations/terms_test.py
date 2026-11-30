@@ -219,14 +219,14 @@ def test_Term__Get_problemTypes_groups_follows_each_group_with_those_of_its_prob
     )
 
 
-def test_Term__Get_blocks_resolves_a_free_slot_to_the_integrated_problem():
-    assert Term("KR", Two_arrays)._Get_blocks(U) == ((U, U), (U, U))
+def test_Term__Get_problemType_blocks_resolves_a_free_slot_to_the_integrated_problem():
+    assert Term("KR", Two_arrays)._Get_problemType_blocks(U) == ((U, U), (U, U))
 
     term = Term("KR", Two_arrays, problemTypes=((U, D), None))
-    assert term._Get_blocks(D) == ((U, D), (D, D))
+    assert term._Get_problemType_blocks(D) == ((U, D), (D, D))
 
     term = Term("R", One_vector, problemTypes=(D,))
-    assert term._Get_blocks(U) == ((D, D),)
+    assert term._Get_problemType_blocks(U) == ((D, D),)
 
 
 def test_Term__Evaluate_passes_its_kwargs_and_elements_only_when_tagged():

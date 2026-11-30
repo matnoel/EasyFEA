@@ -289,7 +289,9 @@ class Problem(_Problem):
             for problemType in self.problemTypes:
                 for term in simu.Get_terms(committed, problemType):
                     groups = term._Get_list_groupElem(simu.mesh)
-                    for slot, block in zip(term.slots, term._Get_blocks(problemType)):
+                    for slot, block in zip(
+                        term.slots, term._Get_problemType_blocks(problemType)
+                    ):
                         if slot in _MATRICES:
                             for group in groups:
                                 rows[self.assembly.Dofs_e(block[0], group)] = True

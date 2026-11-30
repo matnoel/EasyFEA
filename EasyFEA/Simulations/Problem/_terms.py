@@ -328,7 +328,7 @@ class Term:
             if self.__Selects(groupElem)
         ]
 
-    def _Get_blocks(self, problemType: "ProblemType") -> tuple[_Block, ...]:
+    def _Get_problemType_blocks(self, problemType: "ProblemType") -> tuple[_Block, ...]:
         """``(rows, cols)`` of each slot in `problemType`'s contributions, a vector's cols being its rows."""
         return tuple(
             (problemType, problemType) if block is None else block
@@ -364,7 +364,7 @@ def Integrate_terms(
     out: list[_Contribution] = []
 
     for term in terms:
-        blocks = term._Get_blocks(problemType)
+        blocks = term._Get_problemType_blocks(problemType)
         problemTypes = tuple(dict.fromkeys(pt for block in blocks for pt in block))
         coef = thickness * term.scale
         hasResidual = "R" in term.slots

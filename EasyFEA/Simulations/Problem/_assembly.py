@@ -291,5 +291,7 @@ def _Blocks(
     """`(slot, rows, cols)` of each array the terms declare, a vector's `cols` its rows."""
     for problemType, fieldTerms in terms.items():
         for term in fieldTerms:
-            for slot, (rows, cols) in zip(term.slots, term._Get_blocks(problemType)):
+            for slot, (rows, cols) in zip(
+                term.slots, term._Get_problemType_blocks(problemType)
+            ):
                 yield slot, rows, cols
