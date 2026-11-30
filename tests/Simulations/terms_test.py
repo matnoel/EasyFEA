@@ -239,9 +239,9 @@ def test_Term__Evaluate_passes_its_kwargs_and_elements_only_when_tagged():
     def Echo(groupElem, u=None, elements=None, coef=1.0):
         return u, elements, coef
 
-    bare = Term("K", Echo)._Evaluate(groupElem)
-    untagged = Term("K", Echo, u=u, coef=2.0)._Evaluate(groupElem)
-    tagged = Term("K", Echo, tag="S1", u=u)._Evaluate(groupElem)
+    bare = Term("K", Echo)._Evaluate(groupElem, [groupElem])
+    untagged = Term("K", Echo, u=u, coef=2.0)._Evaluate(groupElem, [groupElem])
+    tagged = Term("K", Echo, tag="S1", u=u)._Evaluate(groupElem, [groupElem])
 
     assert bare == (None, None, 1.0)
     assert untagged[0] is u and untagged[1] is None and untagged[2] == 2.0
@@ -283,9 +283,15 @@ def test_Term__Cached_integrates_once_while_the_arguments_are_unchanged():
     groupElem = simu.mesh.groupElem
     operator = Counted()
 
-    first = Term("K", operator, coef=1.0, constant=True)._Cached(simu, groupElem)
-    again = Term("K", operator, coef=1.0, constant=True)._Cached(simu, groupElem)
-    changed = Term("K", operator, coef=2.0, constant=True)._Cached(simu, groupElem)
+    first = Term("K", operator, coef=1.0, constant=True)._Cached(
+        simu, groupElem, [groupElem]
+    )
+    again = Term("K", operator, coef=1.0, constant=True)._Cached(
+        simu, groupElem, [groupElem]
+    )
+    changed = Term("K", operator, coef=2.0, constant=True)._Cached(
+        simu, groupElem, [groupElem]
+    )
 
     assert again is first
     assert operator.calls == 2
@@ -300,22 +306,10 @@ def test_Term__Cached_keeps_terms_of_other_slots_apart():
     damping = Term("C", operator, coef=2.0, constant=True)
 
     for _ in range(2):
-        stiffness._Cached(simu, groupElem)
-        damping._Cached(simu, groupElem)
+        stiffness._Cached(simu, groupElem, [groupElem])
+        damping._Cached(simu, groupElem, [groupElem])
 
     assert operator.calls == 2
-
-
-def test_Term__Cached_shares_a_call_on_the_group_itself():
-    simu = Simu()
-    groupElem = simu.mesh.groupElem
-    operator = Counted()
-    term = Term("K", operator, constant=True)
-
-    term._Cached(simu, groupElem)
-    term._Cached(simu, groupElem, [groupElem])
-
-    assert operator.calls == 1
 
 
 def test_Term__Cached_compares_arguments_by_type_and_value(subtests):
@@ -330,8 +324,12 @@ def test_Term__Cached_compares_arguments_by_type_and_value(subtests):
             groupElem = simu.mesh.groupElem
             operator = Recorded()
 
-            Term("K", operator, value=first, constant=True)._Cached(simu, groupElem)
-            Term("K", operator, value=second, constant=True)._Cached(simu, groupElem)
+            Term("K", operator, value=first, constant=True)._Cached(
+                simu, groupElem, [groupElem]
+            )
+            Term("K", operator, value=second, constant=True)._Cached(
+                simu, groupElem, [groupElem]
+            )
 
             assert len(operator.calls) == 2
 
@@ -344,7 +342,9 @@ def test_Term__Cached_hits_on_an_argument_holding_nan(subtests):
             operator = Recorded()
 
             for _ in range(2):
-                Term("K", operator, value=value, constant=True)._Cached(simu, groupElem)
+                Term("K", operator, value=value, constant=True)._Cached(
+                    simu, groupElem, [groupElem]
+                )
 
             assert len(operator.calls) == 1
 
@@ -356,7 +356,9 @@ def test_Term__Cached_saves_the_arguments_before_the_call():
 
     value = np.zeros(1)
     for _ in range(2):
-        Term("K", operator, value=value, constant=True)._Cached(simu, groupElem)
+        Term("K", operator, value=value, constant=True)._Cached(
+            simu, groupElem, [groupElem]
+        )
 
     assert len(operator.calls) == 2
 

@@ -268,11 +268,11 @@ class Term:
         self,
         simu: "_Simu",
         groupElem: "_GroupElem",
-        spaceGroups: list["_GroupElem"] | None = None,
+        spaceGroups: list["_GroupElem"],
     ) -> Any:
         """Unscaled arrays of a ``constant=True`` term on one group, kept in `simu`'s cached computed values (so a mesh change drops them) and reused by any term declared the same, its Scaled copies included, while its argument values are unchanged; `spaceGroups` tell apart the problem types a None block resolves to."""
         kwargs = self.__kwargs
-        key = (self.__declaration, groupElem, tuple(spaceGroups or (groupElem,)))
+        key = (self.__declaration, groupElem, tuple(spaceGroups))
         cache = cached_computed_values(simu)
         saved, arrays = cache.get(key, (None, None))
         if saved is None or not all(_Same(saved[n], v) for n, v in kwargs.items()):
@@ -320,13 +320,13 @@ class Term:
     def _Evaluate(
         self,
         groupElem: "_GroupElem",
-        spaceGroups: list["_GroupElem"] | None = None,
+        spaceGroups: list["_GroupElem"],
     ) -> Any:
-        """Calls the operator on `spaceGroups` (`groupElem` itself by default) with its kwargs and, when tagged, ``elements``."""
+        """Calls the operator on `spaceGroups`, the group of each problem type on `groupElem`'s elements, with its kwargs and, when tagged, ``elements``."""
         kwargs = self.__kwargs
         if self.__tag is not None:
             kwargs = {**kwargs, "elements": groupElem.Get_Elements_Tag(self.__tag)}
-        return self.__fn(*(spaceGroups or (groupElem,)), **kwargs)
+        return self.__fn(*spaceGroups, **kwargs)
 
 
 def Integrate_terms(
