@@ -19,7 +19,7 @@ from ...Utilities._mpi import Reduce_max, Reduce_sum
 from ._assembly import Assembly
 from ._dof_layout import DofLayout
 from ._problem_type import ProblemType
-from ._terms import _MATRICES, _Blocks, _Contribution
+from ._terms import _MATRICES, _Slot_blocks, _Contribution
 from ..TimeSchemes import Elliptic
 
 if TYPE_CHECKING:
@@ -290,7 +290,7 @@ class Problem(_Problem):
                 problemType: simu.Get_terms(committed, problemType)
                 for problemType in self.problemTypes
             }
-            for term, slot, rows, _ in _Blocks(terms):
+            for term, slot, rows, _ in _Slot_blocks(terms):
                 if slot in _MATRICES:
                     for (groupElem,) in term._Get_problemTypes_groups(simu):
                         termRows[self.assembly.Dofs_e(rows, groupElem)] = True
@@ -351,7 +351,7 @@ class Problem(_Problem):
         }
         diagonal = {
             rows
-            for _, slot, rows, cols in _Blocks(terms)
+            for _, slot, rows, cols in _Slot_blocks(terms)
             if slot in _MATRICES and rows == cols
         }
         A = self.__Get_A()

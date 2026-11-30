@@ -380,7 +380,7 @@ def Integrate_terms(
     return out
 
 
-def _Blocks(
+def _Slot_blocks(
     terms: dict["ProblemType", list[Term]],
 ) -> Iterator[tuple[Term, str, "ProblemType", "ProblemType"]]:
     """`(term, slot, rows, cols)` of each array the terms declare, a vector's `cols` its rows."""
