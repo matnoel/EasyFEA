@@ -348,6 +348,14 @@ def test_Term__Cached_saves_the_arguments_before_the_call():
     assert len(calls) == 2
 
 
+def test_Term_Scaled_does_not_share_its_kwargs():
+    term = Term("K", Operator, value=1.0)
+
+    term.Scaled(2.0)._Term__kwargs["value"] = 2.0
+
+    assert term._Term__kwargs["value"] == 1.0
+
+
 # ----------------------------------------------
 # Integrate_terms
 # ----------------------------------------------

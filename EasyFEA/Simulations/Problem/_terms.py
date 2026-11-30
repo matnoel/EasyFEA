@@ -240,6 +240,7 @@ class Term:
     def Scaled(self, coef: float, slots: str | None = None) -> "Term":
         """A copy of this term with its arrays multiplied by `coef`, routed to `slots` if given. Applied outside the cache, so a constant term and its scaled copies integrate once."""
         term = copy.copy(self)
+        term.__kwargs = dict(self.__kwargs)
         term.__scale = self.__scale * coef
         if slots:
             term.__Set_slots(slots, self.__problemTypes)
