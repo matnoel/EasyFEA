@@ -1114,8 +1114,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def _Get_list_contribution(
         self, problemTypes: tuple[ProblemType, ...], x: UnknownValues
     ) -> list[_Contribution]:
-        """The contributions of every field's terms at `x`; raises on a block coupling to a field outside `problemTypes`, or on a field no term fills."""
-        fields = ", ".join(problemTypes)
+        """The contributions of every problem type's terms at `x`; raises on a block coupling to a problem type outside `problemTypes`, or on one no term fills."""
+        assembled = ", ".join(problemTypes)
 
         tic = Tic()
 
@@ -1126,11 +1126,11 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         for _, slot, rows, cols in _Slot_blocks(terms):
             if slot in _MATRICES and cols not in problemTypes:
                 raise ValueError(
-                    f"{rows}'s equation couples to {cols}: assemble ({fields}, {cols})."
+                    f"{rows}'s equation couples to {cols}: assemble ({assembled}, {cols})."
                 )
             if rows not in problemTypes:
                 raise ValueError(
-                    f"A term fills {rows}'s equation: assemble ({fields}, {rows})."
+                    f"A term fills {rows}'s equation: assemble ({assembled}, {rows})."
                 )
             filled.add(rows)
         for problemType in problemTypes:
@@ -1143,7 +1143,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         for problemType in problemTypes:
             list_contribution += Integrate_terms(self, terms[problemType], problemType)
 
-        tic.Tac("Matrix", f"Contributions ({fields}).", self._verbosity)
+        tic.Tac("Matrix", f"Contributions ({assembled}).", self._verbosity)
 
         return list_contribution
 
@@ -1152,7 +1152,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     ) -> tuple[
         sparse.csr_matrix, sparse.csr_matrix, sparse.csr_matrix, _types.FloatArray
     ]:
-        r"""K, C, M (csr, one pattern) and F (1-D, the terms' load) of :math:`\Krm \, \mathrm{u} + \Crm \, \vrm + \Mrm \, \arm = \Frm`, of one or several fields ``[u | p]``, no Lagrange rows; built on each call, never read by a solve."""
+        r"""K, C, M (csr, one pattern) and F (1-D, the terms' load) of :math:`\Krm \, \mathrm{u} + \Crm \, \vrm + \Mrm \, \arm = \Frm`, of one or several problem types ``[u | p]``, no Lagrange rows; built on each call, never read by a solve."""
         problem = self.__Get_problem(
             None if problemType is None else _As_problemTypes(problemType)
         )

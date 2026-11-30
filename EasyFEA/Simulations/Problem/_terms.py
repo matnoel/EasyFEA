@@ -30,7 +30,7 @@ else:
     _Operator = Callable[..., Any]
 
 _Block = tuple["ProblemType", "ProblemType"]
-"""``(rows, cols)``: the field a contribution tests, and the field it is differentiated by."""
+"""``(rows, cols)``: the problem type a contribution tests, and the one it is differentiated by."""
 
 _SLOTS = "KCMFR"
 """Slot letters: ``K``/``C``/``M`` matrices, ``F`` an external load, ``R`` an internal force (the residual of ``A·Δu = -R(u)``) reaching ``F`` negated."""
@@ -110,11 +110,11 @@ class Term:
 
     ``fn`` is called as ``fn(groupElem, **kwargs)``, so any operator whose first positional argument is a ``_GroupElem`` can be named directly. Anything needing per-group work — a hyperelastic state, a contact projection — is a named method of the simulation with the same shape.
 
-    ``problemTypes`` places each array in a block of a system over several fields, one entry per slot: a ``(rows, cols)`` pair for a matrix, the rows alone for a vector, None for the integrated problem's own diagonal (the default)::
+    ``problemTypes`` places each array in a block of a system over several problem types, one entry per slot: a ``(rows, cols)`` pair for a matrix, the rows alone for a vector, None for the integrated problem's own diagonal (the default)::
 
         Term("KRKKR", self.__MixedIncompressibility, problemTypes=((u, u), u, (u, p), (p, u), p))
 
-    A term spanning several fields is handed one group per field, in the order its blocks name them.
+    A term spanning several problem types is handed one group per problem type, in the order its blocks name them.
 
     The operator gets exactly the kwargs given here, plus ``elements`` when ``tag`` is set: the iterate it reads is passed explicitly, e.g. ``Term("KR", self.__Stress, u=u)`` with ``u`` the node values from :py:meth:`_Simu.Get_u_v_a`.
     """
@@ -348,11 +348,15 @@ def Integrate_terms(
 
     for term in terms:
         blocks = term._Get_problemType_blocks(problemType)
-        problemTypes = tuple(dict.fromkeys(pt for block in blocks for pt in block))
+        problemTypes = tuple(
+            dict.fromkeys(
+                blockProblemType for block in blocks for blockProblemType in block
+            )
+        )
         coef = thickness * term.scale
         hasResidual = "R" in term.slots
 
-        # operators see each field's own group: P2 u on TETRA4 integrates on TETRA10
+        # operators see each problem type's own group: P2 u on TETRA4 integrates on TETRA10
         for groupElem, *spaceGroups in term._Get_problemTypes_groups(
             simu, problemTypes
         ):
