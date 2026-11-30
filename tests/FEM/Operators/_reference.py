@@ -3,27 +3,19 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-"""Small meshes and the element-restriction check of the operator tests."""
+"""Meshes and checks of the operator tests."""
 
 from typing import Callable
 
 import numpy as np
 
-from EasyFEA.FEM import ElemType, Mesh, _GroupElem
-from EasyFEA.Geoms import Domain
+from EasyFEA.FEM import ElemType, _GroupElem
 
 # a field's space is chosen per problem type, which only Simulations names (rule 7 exception)
 from EasyFEA import Simulations
 
-from _numerics import rel_error
-
-
-def element_mesh(dim: int, elemType: ElemType, layers: int = 1) -> Mesh:
-    """Organised unit square or cube in `layers`² or `layers`³ cells, few elements to keep finite differences cheap."""
-    contour = Domain((0, 0), (1, 1), 1 / layers)
-    if dim == 2:
-        return contour.Mesh_2D([], elemType, isOrganised=True)
-    return contour.Mesh_Extrude([], [0, 0, 1], [layers], elemType, isOrganised=True)
+from _builders import element_mesh
+from _numerics import nearest_rows, node_dofs, rel_error
 
 
 def assert_restricts(operator: Callable, elements: np.ndarray) -> None:
@@ -43,13 +35,8 @@ def p2_faces() -> tuple[_GroupElem, _GroupElem, np.ndarray]:
     space = meshP2._Get_FunctionSpace(HYPERELASTIC)
     faces = space.Get_list_groupElem(2)[0]
     iso = element_mesh(3, ElemType.TETRA10, layers=2)
-    distance = np.linalg.norm(space.coord[:, None] - iso.coord, axis=2)
-    rows = np.argmin(distance, axis=1)
-    return (
-        faces,
-        iso.Get_list_groupElem(2)[0],
-        (rows[:, None] * 3 + np.arange(3)).ravel(),
-    )
+    rows = nearest_rows(space.coord, iso.coord)
+    return faces, iso.Get_list_groupElem(2)[0], node_dofs(rows, 3)
 
 
 def assembled(groupElem: _GroupElem, A_e: np.ndarray, size: int) -> np.ndarray:

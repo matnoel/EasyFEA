@@ -13,7 +13,8 @@ from EasyFEA.FEM import Operators
 from EasyFEA.Geoms import Circle, Domain
 from EasyFEA.Simulations import Integrate_terms, ProblemType, Term, UnknownValues
 
-from ._simus import PRESSURE, coupled_phasefield, coupling, incompressible
+from .._fields import bar_mesh
+from .._simus import PRESSURE, coupled_phasefield, coupling, incompressible_square
 
 U = Simulations.PhaseField.U
 D = Simulations.PhaseField.D
@@ -165,8 +166,7 @@ def test_Term__Get_groups_rejects_a_group_of_another_mesh():
 
 
 def test_Term__Get_field_groups_follows_each_group_with_those_of_the_fields():
-    domain = Domain((0, 0), (1, 1), 0.5)
-    simu = incompressible(domain.Mesh_2D([], ElemType.QUAD9, isOrganised=True))
+    simu = incompressible_square()
     groupElem = simu.mesh.groupElem
 
     [(group, pGroup)] = Term("K", Operator)._Get_problemTypes_groups(simu, (PRESSURE,))
@@ -618,13 +618,6 @@ class MixedElastic(Simulations.Elastic):
         ]
 
 
-def _quad4_tri3() -> Mesh:
-    domain = Domain((0, 0), (120, 13), 6.5)
-    mesh = domain.Mesh_2D([], ElemType.QUAD4)
-    assert len(mesh.Get_list_groupElem(2)) == 2
-    return mesh
-
-
 def _material(E: float = 210000.0) -> Models.Elastic.Isotropic:
     return Models.Elastic.Isotropic(2, E=E, v=0.3, planeStress=True)
 
@@ -634,7 +627,8 @@ def _K(simu) -> np.ndarray:
 
 
 def test_Term_groupElem_terms_with_one_model_equal_one_term():
-    mesh = _quad4_tri3()
+    mesh = bar_mesh("QUAD4+TRI3")
+    assert len(mesh.Get_list_groupElem(2)) == 2
     materials = {g: _material() for g in mesh.Get_list_groupElem(2)}
 
     K_groups = _K(MixedElastic(mesh, materials))
@@ -644,7 +638,8 @@ def test_Term_groupElem_terms_with_one_model_equal_one_term():
 
 
 def test_Term_groupElem_gives_each_group_its_own_model():
-    mesh = _quad4_tri3()
+    mesh = bar_mesh("QUAD4+TRI3")
+    assert len(mesh.Get_list_groupElem(2)) == 2
     quad, tri = mesh.Get_list_groupElem(2)
     K = _K(MixedElastic(mesh, {quad: _material(), tri: _material(2e5)}))
 

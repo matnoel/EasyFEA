@@ -26,7 +26,7 @@ from EasyFEA.Models.HyperElastic import (
 
 from _numerics import mandel, rel_error
 
-from ..conftest import F_3D, affine_kinematics, at_every_point
+from .._reference import F_3D, affine_kinematics, at_every_point
 
 jax = pytest.importorskip("jax")
 jnp = jax.numpy

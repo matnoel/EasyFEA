@@ -5,8 +5,10 @@
 
 """A wrong tangent only slows Newton, never shows as a wrong answer: each one is checked against finite differences of the residual it linearizes."""
 
-import pytest
+import functools
+
 import numpy as np
+import pytest
 
 from EasyFEA.FEM import ElemType, MatrixType, FeArray, Kinematics, Operators
 from EasyFEA.Geoms import Circle
@@ -14,6 +16,7 @@ from EasyFEA.Geoms import Circle
 # the operators integrate a hyperelastic law, and laws live in Models (rule 7 exception)
 from EasyFEA.Models.HyperElastic import NeoHookean
 
+from _builders import element_mesh
 from _numerics import (
     G3,
     H3,
@@ -27,7 +30,6 @@ from _numerics import (
 from ._reference import (
     assembled,
     assert_restricts,
-    element_mesh,
     p2_faces,
     up_groups,
 )
@@ -418,48 +420,25 @@ def test_MixedIncompressibility_blocks_match_fd(subtests):
             u = rng.standard_normal(assembly_u.max() + 1) * 0.02
             p = rng.standard_normal(assembly_p.max() + 1)
 
-            K_uu, _, K_up, K_pu, _ = _incompressibility(
-                uGroup,
-                pGroup,
-                assembly_p,
-                u,
-                p,
-            )
-
-            def R_u(u_, p_):
-                return _incompressibility(
-                    uGroup,
-                    pGroup,
-                    assembly_p,
-                    u_,
-                    p_,
-                )[1]
-
-            def R_p(u_):
-                return _incompressibility(
-                    uGroup,
-                    pGroup,
-                    assembly_p,
-                    u_,
-                    p,
-                )[4]
+            evaluate = functools.partial(_incompressibility, uGroup, pGroup, assembly_p)
+            K_uu, _, K_up, K_pu, _ = evaluate(u, p)
 
             assert_tangent_matches_fd(
-                lambda u_: R_u(u_, p),
+                lambda u_: evaluate(u_, p)[1],
                 u,
                 K_uu,
                 assembly_u,
                 tol=1e-7,
             )
             assert_tangent_matches_fd(
-                lambda p_: R_u(u, p_),
+                lambda p_: evaluate(u, p_)[1],
                 p,
                 K_up,
                 assembly_p,
                 tol=1e-7,
             )
             assert_tangent_matches_fd(
-                R_p,
+                lambda u_: evaluate(u_, p)[4],
                 u,
                 K_pu,
                 assembly_u,

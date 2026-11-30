@@ -3,6 +3,8 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
+from typing import Callable
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pytest
@@ -12,8 +14,7 @@ from matplotlib.quiver import Quiver
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 from PIL import Image
 
-from EasyFEA import ElemType, Matplotlib, Mesh, Mesher, Models, Simulations, Tic
-from EasyFEA.FEM import GroupElemFactory
+from EasyFEA import ElemType, Matplotlib, Mesher, Models, Simulations, Tic
 from EasyFEA.Geoms import Circle, CircleArc, Domain, Line, Point
 from _owned import owned_nodes
 
@@ -22,12 +23,12 @@ from Simulations._simus import (
     LOADS,
     PRESSURE,
     assert_same_state,
-    incompressible,
+    incompressible_square,
     live_state,
     moved_on,
 )
 
-from ._simus import L, H, element_tags, far_meshes
+from ._simus import L, H, element_tags, far_meshes, untagged
 
 
 def _drawn(ax, kind) -> list:
@@ -84,9 +85,7 @@ def test_Plot_contours_a_nodal_result_over_its_whole_range(bar_simu):
 
 
 def test_Plot_contours_the_pressure_on_the_cells_of_a_compact_space():
-    contour = Domain((0, 0), (1, 1), 0.5)
-    mesh = contour.Mesh_2D([], ElemType.TRI6, isOrganised=True)
-    simu = incompressible(mesh)
+    simu = incompressible_square(ElemType.TRI6)
     space = simu._Get_FunctionSpace(PRESSURE)
     simu._Set_solutions(PRESSURE, space.coord[owned_nodes(space), 0])
 
@@ -365,14 +364,19 @@ def test_Plot_Mesh_folder_saves_mesh_pdf(bar_simu, tmp_path):
     assert (tmp_path / "mesh.pdf").is_file()
 
 
-def test_Plot_Mesh_3D_view_covers_every_mesh_drawn():
+def _assert_view_covers_both(draw: Callable) -> None:
+    """`draw` on the axes of a far mesh widens the view to both."""
     meshBig, meshSmall = far_meshes()
 
     ax = Matplotlib.Plot_Mesh(meshBig)
-    Matplotlib.Plot_Mesh(meshSmall, ax=ax)
+    draw(meshSmall, ax=ax)
 
     xmin, xmax = ax.get_xlim()
     assert xmin <= 0 and xmax >= 21
+
+
+def test_Plot_Mesh_3D_view_covers_every_mesh_drawn():
+    _assert_view_covers_both(Matplotlib.Plot_Mesh)
 
 
 def test_Plot_Mesh_bounds_fix_the_3D_view():
@@ -447,13 +451,7 @@ def test_Plot_Nodes_on_3D_axes_marks_the_nodes_in_3D(bar_simu):
 
 
 def test_Plot_Nodes_3D_view_covers_every_mesh_drawn():
-    meshBig, meshSmall = far_meshes()
-
-    ax = Matplotlib.Plot_Mesh(meshBig)
-    Matplotlib.Plot_Nodes(meshSmall, ax=ax)
-
-    xmin, xmax = ax.get_xlim()
-    assert xmin <= 0 and xmax >= 21
+    _assert_view_covers_both(Matplotlib.Plot_Nodes)
 
 
 # ----------------------------------------------
@@ -495,13 +493,7 @@ def test_Plot_Elements_draws_nothing_when_no_element_is_made_of_the_nodes(bar_si
 
 
 def test_Plot_Elements_3D_view_covers_every_mesh_drawn():
-    meshBig, meshSmall = far_meshes()
-
-    ax = Matplotlib.Plot_Mesh(meshBig)
-    Matplotlib.Plot_Elements(meshSmall, ax=ax)
-
-    xmin, xmax = ax.get_xlim()
-    assert xmin <= 0 and xmax >= 21
+    _assert_view_covers_both(Matplotlib.Plot_Elements)
 
 
 # ----------------------------------------------
@@ -704,12 +696,7 @@ def test_Plot_Tags_useColorCycler_colors_the_surfaces_from_tab10(make_mesh_2D):
 
 
 def test_Plot_Tags_returns_none_withoutelement_tags(bar_simu):
-    groupElem = bar_simu.mesh.groupElem
-    untagged = GroupElemFactory.Create(
-        groupElem.elemType, groupElem.connect, groupElem.coord
-    )
-
-    assert Matplotlib.Plot_Tags(Mesh({untagged.elemType: untagged})) is None
+    assert Matplotlib.Plot_Tags(untagged(bar_simu.mesh)) is None
 
 
 def test_Plot_Tags_folder_saves_geom_pdf(bar_simu, tmp_path):

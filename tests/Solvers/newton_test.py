@@ -5,12 +5,7 @@
 
 import pytest
 
-from EasyFEA import SolverType
 from EasyFEA.Solvers import Newton
-
-
-def test_SolverType_prints_its_name():
-    assert [str(solver) for solver in SolverType] == [s.value for s in SolverType]
 
 
 def test_Newton_checks_its_parameters():

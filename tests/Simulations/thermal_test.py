@@ -133,7 +133,8 @@ def test_Thermal_thermalModel_change_flags_reassembly(
 
 def test_Thermal_every_solver_gives_the_slab_temperature(subtests):
     """Direct solvers to round-off, iterative ones to their default tolerance. On 2 QUAD4."""
-    mesh = Domain((0, 0), (L, H), H).Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+    domain = Domain((0, 0), (L, H), H)
+    mesh = domain.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
     nodesX0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
     nodesXL = mesh.Nodes_Conditions(lambda x, y, z: x == L)
     expected = _reference.slab_temperature(mesh.coord[:, 0], L, T0, TL)

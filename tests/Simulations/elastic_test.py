@@ -14,7 +14,7 @@ from EasyFEA.Geoms import Circle
 from _numerics import rel_error
 from . import _reference
 from ._fields import BAR_MESHES, bar_mesh, component
-from ._simus import measure, pulled_bar
+from ._simus import dofs_of_iso, inject_uneven_stretch, measure, pulled_bar
 
 E, v = 210e3, 0.3
 UD = 1e-3
@@ -301,19 +301,8 @@ def _cylinder(elemType: ElemType) -> Mesh:
 def _stretched(mesh: Mesh) -> Simulations.Elastic:
     """Stretched unevenly along x, injected: never solved."""
     simu = Simulations.Elastic(mesh, Models.Elastic.Isotropic(3, E=1.0, v=0.3))
-    x, y, z = mesh._Get_FunctionSpace(ELASTIC).Get_mesh().coord.T
-    u = np.zeros((x.size, 3))
-    u[:, 0] = 0.02 * x * (1 + y * z)
-    simu._Set_solutions(simu.problemType, u.ravel())
+    inject_uneven_stretch(simu, 0.02)
     return simu
-
-
-def _dofs_at(simu: Simulations.Elastic, other: Simulations.Elastic) -> np.ndarray:
-    """DOFs of `other` at the points of `simu`'s space, in `simu`'s DOF order."""
-    coord = simu.mesh._Get_FunctionSpace(ELASTIC).Get_mesh().coord
-    otherCoord = other.mesh._Get_FunctionSpace(ELASTIC).Get_mesh().coord
-    rows = np.argmin(np.linalg.norm(coord[:, None] - otherCoord, axis=2), axis=1)
-    return (rows[:, None] * 3 + np.arange(3)).ravel()
 
 
 def _patch_error(mesh: Mesh, isBoundary: Callable) -> float:
@@ -340,7 +329,7 @@ def _on_cylinder(x, y, z):
 def test_Elastic_P2_on_TETRA4_is_the_straight_TETRA10(unit_box):
     simu = _stretched(unit_box(ElemType.TETRA4)._With_FunctionSpace(ELASTIC, 2))
     iso = _stretched(unit_box(ElemType.TETRA10))
-    dofs = _dofs_at(simu, iso)
+    dofs = dofs_of_iso(simu, iso)
 
     K, K_iso = simu.Assembly()[0], iso.Assembly()[0][dofs][:, dofs]
 
@@ -352,7 +341,7 @@ def test_Elastic_P2_on_TETRA4_is_the_straight_TETRA10(unit_box):
 def test_Elastic_P1_on_a_straight_TETRA10_is_the_TETRA4(unit_box):
     simu = _stretched(unit_box(ElemType.TETRA10)._With_FunctionSpace(ELASTIC, 1))
     iso = _stretched(unit_box(ElemType.TETRA4))
-    dofs = _dofs_at(simu, iso)
+    dofs = dofs_of_iso(simu, iso)
 
     K, K_iso = simu.Assembly()[0], iso.Assembly()[0][dofs][:, dofs]
 

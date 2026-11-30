@@ -4,6 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 from types import SimpleNamespace
+from typing import NamedTuple
 
 import gmsh
 import numpy as np
@@ -936,8 +937,18 @@ def Get_partitions(elemType: ElemType, Nproc: int) -> list[Mesh]:
     return mesher._Mesh_Get_Meshes(Nproc)
 
 
-def Get_partitioned_data(meshes: list[Mesh]) -> list[tuple]:
-    """(rank, owned elements, ghost elements, owned nodes, ghost nodes) of the main group of each partition, in global ids."""
+class Partition(NamedTuple):
+    """Global ids of a piece's main group."""
+
+    elements: np.ndarray
+    """owned elements"""
+    ghosts: np.ndarray
+    """ghost elements"""
+    nodes: np.ndarray
+    """owned nodes"""
+
+
+def Get_partitioned_data(meshes: list[Mesh]) -> list[Partition]:
     data = []
     for mesh in meshes:
         groupElem = mesh.groupElem
@@ -945,10 +956,7 @@ def Get_partitioned_data(meshes: list[Mesh]) -> list[tuple]:
         owned[owned_elements(groupElem)] = True
         elements = groupElem._globalElements
         ownedNodes = mesh.globalNodes[owned_nodes(mesh._Get_FunctionSpace())]
-        ghostNodes = np.setdiff1d(mesh.globalNodes, ownedNodes)
-        data.append(
-            (groupElem.rank, elements[owned], elements[~owned], ownedNodes, ghostNodes)
-        )
+        data.append(Partition(elements[owned], elements[~owned], ownedNodes))
     return data
 
 
@@ -968,7 +976,7 @@ def test_Mesher__Mesh_Get_Meshes_owned_elements_partition_the_mesh(
 ):
     for elemType, (whole, pieces) in partitions.items():
         with subtests.test(elemType=str(elemType)):
-            owned = [set(e.tolist()) for _, e, _, _, _ in Get_partitioned_data(pieces)]
+            owned = [set(p.elements.tolist()) for p in Get_partitioned_data(pieces)]
 
             assert sum(len(elements) for elements in owned) == len(set().union(*owned))
             assert set().union(*owned) == set(range(whole.groupElem.Ne))
@@ -977,7 +985,7 @@ def test_Mesher__Mesh_Get_Meshes_owned_elements_partition_the_mesh(
 def test_Mesher__Mesh_Get_Meshes_owned_nodes_partition_the_mesh(partitions, subtests):
     for elemType, (whole, pieces) in partitions.items():
         with subtests.test(elemType=str(elemType)):
-            owned = [set(n.tolist()) for _, _, _, n, _ in Get_partitioned_data(pieces)]
+            owned = [set(p.nodes.tolist()) for p in Get_partitioned_data(pieces)]
 
             assert sum(len(nodes) for nodes in owned) == len(set().union(*owned))
             assert set().union(*owned) == set(range(whole.Nn))
@@ -1013,20 +1021,21 @@ def test_Mesher__Mesh_Get_Meshes_ghost_elements_are_owned_elsewhere(
     for elemType, (_, pieces) in partitions.items():
         with subtests.test(elemType=str(elemType)):
             data = Get_partitioned_data(pieces)
-            owned = [set(elements.tolist()) for _, elements, _, _, _ in data]
+            owned = [set(p.elements.tolist()) for p in data]
 
-            for rank, (_, _, ghostElements, _, _) in enumerate(data):
+            for rank, partition in enumerate(data):
                 others = set().union(*(owned[r] for r in range(NPROC) if r != rank))
-                assert set(ghostElements.tolist()) <= others
+                assert set(partition.ghosts.tolist()) <= others
 
 
 def test_Mesher__Mesh_Get_Meshes_holds_owned_plus_ghost(partitions, subtests):
     for elemType, (_, pieces) in partitions.items():
         with subtests.test(elemType=str(elemType)):
             data = Get_partitioned_data(pieces)
-            for mesh, (_, elements, ghosts, _, _) in zip(pieces, data):
-                assert mesh.groupElem.Ne == elements.size + ghosts.size
-                assert elements.size > 0
+            for mesh, partition in zip(pieces, data):
+                nElements = partition.elements.size + partition.ghosts.size
+                assert mesh.groupElem.Ne == nElements
+                assert partition.elements.size > 0
 
 
 def test_Mesher__Mesh_Get_Meshes_is_reproducible(partitions, subtests):
@@ -1035,10 +1044,9 @@ def test_Mesher__Mesh_Get_Meshes_is_reproducible(partitions, subtests):
             data = Get_partitioned_data(pieces)
             again = Get_partitioned_data(Get_partitions(elemType, NPROC))
 
-            for (_, e1, g1, n1, _), (_, e2, g2, n2, _) in zip(data, again):
-                assert np.array_equal(np.sort(e1), np.sort(e2))
-                assert np.array_equal(np.sort(g1), np.sort(g2))
-                assert np.array_equal(np.sort(n1), np.sort(n2))
+            for partition, other in zip(data, again):
+                for ids, otherIds in zip(partition, other):
+                    assert np.array_equal(np.sort(ids), np.sort(otherIds))
 
 
 def test_Mesher__Mesh_Get_Meshes_pieces_are_detached(partitions, subtests):

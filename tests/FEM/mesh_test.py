@@ -20,30 +20,15 @@ from EasyFEA.FEM import (
     Mesh_Optim,
 )
 from EasyFEA.Geoms import Points, Circle, Domain, Line, Rotate
-from EasyFEA.Utilities import _IObserver, Allgather, MPI_RANK, Observable
+from EasyFEA.Utilities import _IObserver, Allgather, MPI_RANK, Observable, Reduce_max
 from _owned import owned_elements, owned_nodes, held_nodes
 
+from _builders import grid_mesh, quads_beside_tris, slab_mesh
 from _numerics import rel_error
+from Simulations import _ranks
 
 L = 2
 H = 1
-
-
-def _grid(elemType: ElemType = ElemType.QUAD4) -> Mesh:
-    """4 × 3 rectangle of unit cells."""
-    contour = Domain((0, 0), (4, 3), 1.0)
-    return contour.Mesh_2D([], elemType, isOrganised=True)
-
-
-def _slab() -> Mesh:
-    """4 × 3 × 2 box of unit HEXA8 cells."""
-    contour = Domain((0, 0), (4, 3), 1.0)
-    return contour.Mesh_Extrude([], (0, 0, 2), [2], ElemType.HEXA8, isOrganised=True)
-
-
-@pytest.fixture(scope="module")
-def grid() -> Mesh:
-    return _grid()
 
 
 @pytest.fixture
@@ -117,7 +102,7 @@ def test_Mesh_Nn_counts_the_coordinates(grid: Mesh):
 
 
 def test_Mesh_dim_is_the_largest_element_dimension(grid: Mesh):
-    assert grid.dim == 2 and _slab().dim == 3
+    assert grid.dim == 2 and slab_mesh().dim == 3
 
 
 def test_Mesh_inDim_follows_the_embedding(grid: Mesh):
@@ -277,7 +262,7 @@ def test_Mesh_area_of_a_moved_rectangle_or_box_surface(boxes: list[Mesh], subtes
             expected = L * H if mesh.dim == 2 else 2 * (L * H + L + H)
 
             assert rel_error(_moved(mesh).area, expected) < 1e-10
-    edges = Mesh({ElemType.SEG2: _grid().Get_list_groupElem(1)[0]})
+    edges = Mesh({ElemType.SEG2: grid_mesh().Get_list_groupElem(1)[0]})
     assert edges.area is None
 
 
@@ -355,7 +340,7 @@ def test_Mesh_Nodes_Circle_selects_on_or_in_the_circles(grid: Mesh, subtests):
 
 
 def test_Mesh_Nodes_Cylinder_selects_through_the_thickness():
-    slab = _slab()
+    slab = slab_mesh()
 
     nodes = slab.Nodes_Cylinder(Circle((2, 1), 2), [Circle((0, 0), 0.1)])
 
@@ -486,7 +471,7 @@ def test_Mesh_Get_Paired_Nodes_from_corner_nodes(grid: Mesh):
 def test_Mesh_Get_meshSize_is_the_cell_size(grid: Mesh, mixed: Mesh):
     assert np.allclose(grid.Get_meshSize(), 1)
     assert np.allclose(grid.Get_meshSize(doMean=False), np.ones((grid.Ne, 4)))
-    assert np.allclose(_grid(ElemType.QUAD9).Get_meshSize(), 1)
+    assert np.allclose(grid_mesh(ElemType.QUAD9).Get_meshSize(), 1)
     assert mixed.Get_meshSize().size == mixed.Ne
     with pytest.raises(Exception, match="several groups|ragged"):
         mixed.Get_meshSize(doMean=False)
@@ -502,16 +487,16 @@ def test_Mesh_Get_Quality_of_squares_is_perfect(grid: Mesh, subtests):
 
 def test_Mesh_Get_Quality_gamma_of_right_isosceles_triangles():
     """2 r_inscribed / r_circumscribed = 2(√2 - 1)."""
-    mesh = _grid(ElemType.TRI3)
+    mesh = grid_mesh(ElemType.TRI3)
 
     assert rel_error(mesh.Get_Quality("gamma"), 2 * (np.sqrt(2) - 1)) < 1e-12
 
 
 def test_Mesh_Get_Quality_of_an_unavailable_criterion_is_none(capsys, subtests):
     for name, make, criteria in [
-        ("gamma on quads", _grid, "gamma"),
-        ("angular in 3D", _slab, "angular"),
-        ("unknown", _grid, "unknown"),
+        ("gamma on quads", grid_mesh, "gamma"),
+        ("angular in 3D", slab_mesh, "angular"),
+        ("unknown", grid_mesh, "unknown"),
     ]:
         with subtests.test(name):
             capsys.readouterr()
@@ -564,8 +549,7 @@ def test_Calc_projector_carries_affine_fields_exactly(subtests):
     a = np.array([1.0, -2.0, 0])
     for elemType in [ElemType.TRI3, ElemType.QUAD4, ElemType.TRI6]:
         with subtests.test(elemType=str(elemType)):
-            contour = Domain((0, 0), (4, 3), 1.0)
-            old = contour.Mesh_2D([], elemType, isOrganised=True)
+            old = grid_mesh(elemType)
 
             projector = Calc_projector(old, new)
 
@@ -576,7 +560,7 @@ def test_Calc_projector_carries_affine_fields_exactly(subtests):
 
 def test_Calc_projector_needs_meshes_of_one_dimension(grid: Mesh):
     with pytest.raises(AssertionError):
-        Calc_projector(grid, _slab())
+        Calc_projector(grid, slab_mesh())
 
 
 def test_Calc_projector_carries_affine_fields_through_distorted_elements(grid: Mesh):
@@ -836,14 +820,6 @@ def _tets_under_prisms(unit_box, tetra: ElemType, prism: ElemType) -> Mesh:
     return Mesh.Merge([unit_box(tetra), unit_box(prism, 1.0)])
 
 
-def _quads_beside_tris(quad: ElemType, tri: ElemType) -> Mesh:
-    left = Domain((0, 0), (1, 1), 0.25)
-    right = Domain((1, 0), (2, 1), 0.25)
-    quads = left.Mesh_2D([], quad, isOrganised=True)
-    tris = right.Mesh_2D([], tri)
-    return Mesh.Merge([quads, tris])
-
-
 def _elastic(mesh: Mesh) -> Simulations.Elastic:
     return Simulations.Elastic(mesh, Models.Elastic.Isotropic(3))
 
@@ -906,18 +882,18 @@ def test_Mesh__With_FunctionSpace_is_the_complete_partner_of_each_group(
         ),
         "HEXA8": (unit_box(ElemType.HEXA8), unit_box(ElemType.HEXA27), 2),
         "QUAD4+TRI3": (
-            _quads_beside_tris(ElemType.QUAD4, ElemType.TRI3),
-            _quads_beside_tris(ElemType.QUAD9, ElemType.TRI6),
+            quads_beside_tris(ElemType.QUAD4, ElemType.TRI3),
+            quads_beside_tris(ElemType.QUAD9, ElemType.TRI6),
             2,
         ),
         "QUAD9+TRI3": (
-            _quads_beside_tris(ElemType.QUAD9, ElemType.TRI3),
-            _quads_beside_tris(ElemType.QUAD9, ElemType.TRI6),
+            quads_beside_tris(ElemType.QUAD9, ElemType.TRI3),
+            quads_beside_tris(ElemType.QUAD9, ElemType.TRI6),
             2,
         ),
-        "QUAD8": (_grid(ElemType.QUAD8), _grid(ElemType.QUAD9), 2),
-        "TRI3 order 3": (_grid(ElemType.TRI3), _grid(ElemType.TRI10), 3),
-        "TRI3 order 4": (_grid(ElemType.TRI3), _grid(ElemType.TRI15), 4),
+        "QUAD8": (grid_mesh(ElemType.QUAD8), grid_mesh(ElemType.QUAD9), 2),
+        "TRI3 order 3": (grid_mesh(ElemType.TRI3), grid_mesh(ElemType.TRI10), 3),
+        "TRI3 order 4": (grid_mesh(ElemType.TRI3), grid_mesh(ElemType.TRI15), 4),
     }
     for name, (mesh, raised, order) in cases.items():
         with subtests.test(mesh=name):
@@ -949,7 +925,7 @@ def test_Mesh__With_FunctionSpace_is_the_complete_partner_of_each_group(
 
 def test_Mesh__With_FunctionSpace_keeps_the_geometry_nodes_it_holds(unit_box, subtests):
     """A partner node at a geometry node's place is that node: QUAD8, 2 appends the centres only; TETRA10, 1 keeps the vertices only."""
-    quad8 = _grid(ElemType.QUAD8)
+    quad8 = grid_mesh(ElemType.QUAD8)
     cases = {
         "QUAD8, 2": (quad8, 2, quad8.Nn + quad8.Ne),
         "TETRA10, 1": (unit_box(ElemType.TETRA10), 1, unit_box(ElemType.TETRA4).Nn),
@@ -1423,6 +1399,24 @@ def test_Mesh_under_mpi_space_groups_take_their_group_partition():
         assert np.array_equal(owned_elements(spaceGroup), owned_elements(groupElem))
         owned = np.flatnonzero(spaceGroup._nodeOwners == spaceGroup.rank)
         assert np.array_equal(owned, owned_nodes(space))
+
+
+@pytest.mark.mpi
+@pytest.mark.parametrize("order", [2, 3])
+def test_Mesh__With_FunctionSpace_over_the_ranks_have_the_serial_ids(order):
+    mesh = _ranks.order_mesh(order)
+    space = mesh._Get_FunctionSpace(Simulations.Elastic.problemType)
+    held = held_nodes(space)
+    globalNodes = space.globalNodes
+
+    serial = _ranks.serial_run("space", str(order))["coord"]
+
+    assert Reduce_max(int(globalNodes.max()), mesh.comm) + 1 == serial.shape[0]
+    np.testing.assert_allclose(
+        space.coord[held], serial[globalNodes[held]], rtol=0, atol=1e-12
+    )
+    owned = np.concatenate(Allgather(globalNodes[owned_nodes(space)], mesh.comm))
+    assert np.array_equal(np.sort(owned), np.arange(serial.shape[0]))
 
 
 def test_Mesh_Optim_refuses_a_criterion_that_is_not_callable_before_meshing():

@@ -61,6 +61,16 @@ def test_DIC_rejects_a_mesh_change():
         dic.mesh.Translate(dx=1)
 
 
+@pytest.mark.mpi
+def test_DIC_refuses_a_mesh_shared_by_the_ranks():
+    domain = Domain((0, 0), (20, 10), 2)
+    mesh = domain.Mesh_2D([], ElemType.TRI3, isOrganised=True)
+    image = np.zeros((11, 21))
+
+    with pytest.raises(ValueError, match="DIC is serial"):
+        Simulations.DIC(mesh, image)
+
+
 def test_DIC_mesh_is_the_given_mesh():
     mesh = _mesh()
 

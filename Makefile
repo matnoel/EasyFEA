@@ -13,7 +13,7 @@ lint:
 	lint-imports
 	mdformat --check $(MD)
 
-MPI_TESTS = tests/Utilities tests/FEM/mesh_test.py tests/Simulations/incompressible_hyperelastic_test.py tests/Simulations/rank_invariance_test.py
+MPI_TESTS = $(shell grep -rlF "mark.mpi" tests --include="*_test.py" | sort)
 
 test-mpi:
 	mpirun -n 2 pytest -m mpi -n0 -p no:cacheprovider $(MPI_TESTS)

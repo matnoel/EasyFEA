@@ -6,6 +6,9 @@
 from typing import Callable
 
 import numpy as np
+from scipy import sparse
+
+from EasyFEA.FEM import _GroupElem
 
 
 def rel_error(actual, expected, scale: float | None = None) -> float:
@@ -28,10 +31,10 @@ def assert_tangent_matches_fd(
     u: np.ndarray,
     tangent: np.ndarray,
     assembly: np.ndarray,
-    eps: float = 1e-6,
     tol: float = FD_TOL,
 ) -> None:
     """`tangent` (Ne, ndof, ndof) is ∂residual/∂u by central differences, to `tol`; `residual(u)` gives (Ne, ndof), `assembly` (Ne, ndof) the global dof of each element column."""
+    eps = 1e-6
     fd = np.zeros_like(tangent, dtype=float)
     for dof in np.unique(assembly):
         du = np.zeros_like(u, dtype=float)
@@ -75,10 +78,9 @@ def unmandel(vector) -> np.ndarray:
     return S
 
 
-def isotropic_stiffness(
-    dim: int = 3, lmbda: float = 1.2, mu: float = 0.8
-) -> np.ndarray:
-    """Kelvin–Mandel λ I⊗I + 2μ 𝕀: (3, 3) in 2D, plane strain, or (6, 6) in 3D."""
+def isotropic_stiffness(dim: int = 3) -> np.ndarray:
+    """Kelvin–Mandel λ I⊗I + 2μ 𝕀 (λ = 1.2, μ = 0.8): (3, 3) in 2D, plane strain, or (6, 6) in 3D."""
+    lmbda, mu = 1.2, 0.8
     n = 3 if dim == 2 else 6
     C = 2 * mu * np.eye(n)
     C[:dim, :dim] += lmbda
@@ -91,6 +93,25 @@ def affine(coord: np.ndarray, G) -> np.ndarray:
     if G.ndim == 1:
         return coord[:, : G.size] @ G
     return (coord[:, : G.shape[1]] @ G.T).ravel()
+
+
+def nearest_rows(coord: np.ndarray, points: np.ndarray) -> np.ndarray:
+    """Row of `points` nearest to each row of `coord`."""
+    return np.argmin(np.linalg.norm(coord[:, None] - points, axis=2), axis=1)
+
+
+def node_dofs(rows: np.ndarray, dof_n: int) -> np.ndarray:
+    """DOFs of the nodes `rows`, node by node."""
+    return (rows[:, None] * dof_n + np.arange(dof_n)).ravel()
+
+
+def scatter(
+    A_e: np.ndarray, rows_e: np.ndarray, cols_e: np.ndarray, shape: tuple[int, int]
+) -> sparse.csr_matrix:
+    """Element matrices (Ne, nRows, nCols) summed at their global rows and columns."""
+    rows = np.repeat(rows_e, cols_e.shape[1], axis=1).ravel()
+    cols = np.tile(cols_e, (1, rows_e.shape[1])).ravel()
+    return sparse.csr_matrix((np.ravel(A_e), (rows, cols)), shape=shape)
 
 
 def element_dot(groupElem, R_e: np.ndarray, u: np.ndarray) -> float:
@@ -109,17 +130,16 @@ def quadratic_form(groupElem, K_e: np.ndarray, u: np.ndarray) -> float:
 def assert_operator_tangent_matches_fd(
     operator: Callable[[np.ndarray], tuple],
     u: np.ndarray,
-    groupElem,
-    coefK: float = 1.0,
+    groupElem: _GroupElem,
     tol: float = FD_TOL,
 ) -> None:
-    """`operator(u)` returns `(K, R, …)`: `coefK · K` is ∂R/∂u at `u`, by `assert_tangent_matches_fd`."""
+    """`operator(u)` returns `(K, R, …)`: `K` is ∂R/∂u at `u`, by `assert_tangent_matches_fd`."""
     K = operator(u)[0]
     assembly = groupElem.Get_assembly_e(K.shape[-1] // groupElem.nPe)
     assert_tangent_matches_fd(
         lambda u_: operator(u_)[1],
         u,
-        coefK * K,
+        K,
         assembly,
         tol=tol,
     )

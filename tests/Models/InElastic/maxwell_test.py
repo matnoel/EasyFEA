@@ -11,7 +11,7 @@ import pytest
 from EasyFEA.Models.Elastic import Isotropic
 from EasyFEA.Models.InElastic import MaterialPoint, Maxwell
 
-from ..conftest import assert_point_tangent_matches_fd
+from .._reference import assert_point_tangent_matches_fd
 
 jax = pytest.importorskip("jax")
 jax.config.update("jax_enable_x64", True)

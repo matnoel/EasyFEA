@@ -10,7 +10,12 @@ import numpy as np
 from EasyFEA import ElemType
 from EasyFEA.FEM import Kinematics
 from EasyFEA.Geoms import Domain
-from EasyFEA.Models.InElastic import MaterialPoint, PointUpdate
+from EasyFEA.Models.InElastic import (
+    ONE,
+    MaterialPoint,
+    PointUpdate,
+    _Behavior,
+)
 
 from _numerics import affine, assert_tangent_matches_fd, mandel, rel_error
 
@@ -18,6 +23,23 @@ from _numerics import affine, assert_tangent_matches_fd, mandel, rel_error
 GRAD_U = np.array([[0.02, -0.01, 0.03], [0.015, -0.025, 0.01], [-0.02, 0.005, 0.04]])
 F_3D = np.eye(3) + GRAD_U
 """F of the 3D `affine_kinematics`."""
+
+
+ALPHA = 1e-5
+"""Thermal expansion of `ThermoElastic`."""
+
+
+class ThermoElastic(_Behavior):
+    """Reads the temperature change T."""
+
+    class Externals(NamedTuple):
+        T: float
+
+    def Update(self, eps, z, dt, T):
+        return self.Stress(eps, z, T=T), z
+
+    def Stress(self, eps, z, T):
+        return self.C @ (eps - ALPHA * T * ONE)
 
 
 def at_every_point(actual, expected: np.ndarray) -> float:

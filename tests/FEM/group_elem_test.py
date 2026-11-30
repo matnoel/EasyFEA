@@ -22,8 +22,8 @@ from EasyFEA.FEM import (
 )
 from EasyFEA.Geoms import Line, Domain, Circle, Points
 from _owned import owned_elements
-from EasyFEA.Utilities._mpi import Sum_owned
 
+from _builders import element_mesh
 from _numerics import affine, mandel, rel_error
 
 from ._reference import MEASURES, REFERENCE_MEASURES, MeshOf, reference_element
@@ -39,6 +39,16 @@ def _segments(coord: list, elemType: ElemType = ElemType.SEG2) -> _GroupElem:
     coord = np.asarray(coord, dtype=float)
     connect = np.array([[i, i + 1] for i in range(len(coord) - 1)])
     return GroupElemFactory.Create(elemType, connect, coord)
+
+
+def _point() -> _GroupElem:
+    return GroupElemFactory.Create(ElemType.POINT, np.array([[0]]), np.ones((1, 3)))
+
+
+def _empty_tri3() -> _GroupElem:
+    return GroupElemFactory.Create(
+        ElemType.TRI3, np.empty((0, 3), dtype=int), np.empty((0, 3))
+    )
 
 
 def _main(mesh: Mesh) -> _GroupElem:
@@ -133,9 +143,7 @@ def test_GroupElem_inDim_reads_the_coordinates(subtests):
 
 
 def test_GroupElem_inDim_of_a_volume_or_an_empty_group():
-    empty = GroupElemFactory.Create(
-        ElemType.TRI3, np.empty((0, 3), dtype=int), np.empty((0, 3))
-    )
+    empty = _empty_tri3()
 
     assert reference_element(ElemType.TETRA4, b=(0, 0, 0)).inDim == 3
     assert empty.inDim == 2
@@ -246,8 +254,8 @@ def test_GroupElem_connect_is_a_copy():
 
 
 def _partitioned(rank: int = 1):
-    """Four segments, rows of global elements [1, 2, 3, 5] owned by ranks [1, 0, 1, 1], on rank `rank`."""
-    groupElem = _segments([(i, 0, 0) for i in range(5)])
+    """Segments of length 1, 10, 100, 1000, rows of global elements [1, 2, 3, 5] owned by ranks [1, 0, 1, 1], on rank `rank`."""
+    groupElem = _segments([(x, 0, 0) for x in (0, 1, 11, 111, 1111)])
     globalNodes = np.array([2, 3, 4, 6, 7])
     groupElem._Set_partition(
         np.array([1, 2, 3, 5]),
@@ -275,8 +283,8 @@ def test_GroupElem__Set_partition_owns_the_elements_of_its_rank():
     assert groupElem.rank == 1
     assert np.array_equal(groupElem._globalElements, [1, 2, 3, 5])
     assert np.array_equal(owned_elements(groupElem), [0, 2, 3])
-    values = np.array([1.0, 10.0, 100.0, 1000.0])
-    assert Sum_owned(values, groupElem._elementOwners, groupElem.rank, None) == 1101
+    mesh = Mesh({ElemType.SEG2: groupElem})
+    assert mesh.length == pytest.approx(1101)
 
 
 def test_GroupElem__Set_partition_locks_the_node_arrays():
@@ -296,9 +304,7 @@ def test_GroupElem__Set_partition_needs_sorted_global_ids():
 
 
 def test_GroupElem__globalElements_of_an_empty_group_stays_int():
-    groupElem = GroupElemFactory.Create(
-        ElemType.TRI3, np.empty((0, 3), dtype=int), np.empty((0, 3))
-    )
+    groupElem = _empty_tri3()
 
     globalElements = groupElem._globalElements
 
@@ -390,9 +396,7 @@ def test_GroupElem_Get_columns_e_repeats_the_dofs_down_the_column(
 
 
 def test_GroupElem_Get_rows_e_and_Get_columns_e_of_an_empty_group():
-    groupElem = GroupElemFactory.Create(
-        ElemType.TRI3, np.empty((0, 3), dtype=int), np.empty((0, 3))
-    )
+    groupElem = _empty_tri3()
 
     assert groupElem.Get_rows_e(2).shape == groupElem.Get_columns_e(2).shape == (0, 36)
 
@@ -504,8 +508,7 @@ def test_GroupElem_Get_normals_e_pg_follow_the_displacement(subtests):
     """Stretching x by 2 doubles the enclosed volume, read on the deformed configuration."""
     for elemType in ElemType.Get_3D():
         with subtests.test(elemType=str(elemType)):
-            contour = Domain((0, 0), (1, 1), 0.5)
-            mesh = contour.Mesh_Extrude([], (0, 0, 1), [2], elemType, isOrganised=True)
+            mesh = element_mesh(3, elemType, layers=2)
             displacement = np.zeros_like(mesh.coord)
             displacement[:, 0] = mesh.coord[:, 0]
 
@@ -540,7 +543,7 @@ def test_GroupElem__Get_gap_and_normal_measures_along_the_outward_normal(subtest
                     x_e_pg, coord=np.array([1, 2, 0])
                 )
 
-                assert rel_error(np.asarray(gap_e_pg), t) < 1e-12
+                assert rel_error(gap_e_pg, t) < 1e-12
             # the normals point away from the center
             assert np.all(np.einsum("epi,epi->ep", normal_e_pg, outward_e_pg) > 0.9)
 
@@ -554,10 +557,8 @@ def test_GroupElem__Get_gap_and_normal_on_a_patch():
 
     gap_e_pg, normal_e_pg = surface._Get_gap_and_normal(x_e_pg, bottom)
 
-    assert rel_error(np.asarray(gap_e_pg), 0.3) < 1e-12
-    assert (
-        rel_error(np.asarray(normal_e_pg), np.array([[[0, -1, 0]]]), scale=1.0) < 1e-12
-    )
+    assert rel_error(gap_e_pg, 0.3) < 1e-12
+    assert rel_error(normal_e_pg, np.array([[[0, -1, 0]]]), scale=1.0) < 1e-12
 
 
 def test_GroupElem_Integrate_e_integrates_x_over_the_mesh(mesh_of: MeshOf, subtests):
@@ -639,10 +640,6 @@ def test_GroupElem_center_is_the_barycenter(mesh_of: MeshOf, subtests):
             assert rel_error(groupElem.center, center, scale=1.0) < 1e-12
 
 
-def _point() -> _GroupElem:
-    return GroupElemFactory.Create(ElemType.POINT, np.array([[0]]), np.ones((1, 3)))
-
-
 def test_GroupElem_origin_is_the_first_node(subtests):
     """POINT overrides it."""
     for groupElem in [reference_element(ElemType.QUAD9), _point()]:
@@ -686,9 +683,7 @@ def test_GroupElem_segments_join_two_vertices_through_the_edge_nodes(subtests):
 
 
 def test_GroupElem_segments_of_a_point_is_none():
-    groupElem = GroupElemFactory.Create(
-        ElemType.POINT, np.array([[0]]), np.zeros((1, 3))
-    )
+    groupElem = _point()
 
     assert groupElem.segments is None
 
@@ -824,7 +819,7 @@ def test_GroupElem_Get_GaussCoordinates_e_pg_maps_the_rule_affinely(subtests):
             )
 
             assert rel_error(np.asarray(x_e_pg)[0], xi_pg @ A.T + b) < 1e-12
-            assert rel_error(np.asarray(moved_e_pg - x_e_pg), 1.0) < 1e-12
+            assert rel_error(moved_e_pg - x_e_pg, 1.0) < 1e-12
             assert np.array_equal(first_e_pg, x_e_pg)
 
 
@@ -841,7 +836,7 @@ def test_GroupElem_Interpolate_e_pg_is_exact_on_an_affine_field(
             scalar_e_pg = groupElem.Interpolate_e_pg(1 + coord @ [1, 2, 3])
             vector_e_pg = groupElem.Interpolate_e_pg(coord[:, :2].ravel())
 
-            assert rel_error(np.asarray(scalar_e_pg), 1 + x_e_pg @ [1, 2, 3]) < 1e-12
+            assert rel_error(scalar_e_pg, 1 + x_e_pg @ [1, 2, 3]) < 1e-12
             vector = np.asarray(vector_e_pg)
             assert rel_error(vector, x_e_pg[..., :2], scale=1.0) < 1e-12
 
@@ -871,7 +866,7 @@ def test_GroupElem__Get_J_e_pg_is_the_transposed_affine_map(subtests):
             J_e_pg = groupElem._Get_J_e_pg(MatrixType.rigi)
 
             expected = np.broadcast_to(A.T, J_e_pg.shape)
-            assert rel_error(np.asarray(J_e_pg), expected) < 1e-12
+            assert rel_error(J_e_pg, expected) < 1e-12
 
 
 def test_GroupElem__Get_J_e_pg_of_a_face_in_space_keeps_its_area(subtests):
@@ -885,13 +880,11 @@ def test_GroupElem__Get_J_e_pg_of_a_face_in_space_keeps_its_area(subtests):
             jacobian_e_pg = groupElem.Get_jacobian_e_pg(MatrixType.rigi)
 
             assert groupElem.inDim == 3
-            assert rel_error(np.asarray(jacobian_e_pg), 1.0) < 1e-12
+            assert rel_error(jacobian_e_pg, 1.0) < 1e-12
 
 
 def test_GroupElem__Get_J_e_pg_of_a_point_is_none():
-    groupElem = GroupElemFactory.Create(
-        ElemType.POINT, np.array([[0]]), np.zeros((1, 3))
-    )
+    groupElem = _point()
 
     assert groupElem._Get_J_e_pg(MatrixType.rigi) is None
     assert groupElem.Get_jacobian_e_pg(MatrixType.rigi) is None
@@ -910,8 +903,8 @@ def test_GroupElem_Get_jacobian_e_pg_is_the_determinant_of_the_map(subtests):
                 MatrixType.rigi, absoluteValues=False
             )
 
-            assert rel_error(np.asarray(jacobian_e_pg), abs(det)) < 1e-12
-            assert rel_error(np.asarray(signed_e_pg), det) < 1e-12
+            assert rel_error(jacobian_e_pg, abs(det)) < 1e-12
+            assert rel_error(signed_e_pg, det) < 1e-12
 
 
 def test_GroupElem_Get_weightedJacobian_e_pg_sums_to_the_measure(
@@ -934,7 +927,7 @@ def test_GroupElem__Get_invJ_e_pg_inverts_J(subtests):
             invJ_e_pg = groupElem._Get_invJ_e_pg(MatrixType.rigi)
 
             expected = np.broadcast_to(np.linalg.inv(A.T), invJ_e_pg.shape)
-            assert rel_error(np.asarray(invJ_e_pg), expected) < 1e-12
+            assert rel_error(invJ_e_pg, expected) < 1e-12
 
 
 def _curved(elemType: ElemType, phi: Callable) -> _GroupElem:
@@ -1049,9 +1042,7 @@ def test_GroupElem_Get_N_pg_rep_is_block_diagonal(subtests):
 
 
 def test_GroupElem_Get_N_pg_rep_of_a_point_is_none():
-    groupElem = GroupElemFactory.Create(
-        ElemType.POINT, np.array([[0]]), np.zeros((1, 3))
-    )
+    groupElem = _point()
 
     assert groupElem.Get_N_pg_rep(MatrixType.mass, 2) is None
 
@@ -1101,21 +1092,26 @@ def test_GroupElem_Get_ddN_pg_sums_to_zero():
     assert np.abs(ddN_pg.sum(-1)).max() < 1e-10
 
 
+def _assert_second_derivative_of_x2(groupElem: _GroupElem) -> None:
+    """∂²(x²)/∂x² = 2 at every point, 0 in the other second derivatives."""
+    x_n = groupElem.coord[:, 0]
+
+    values = groupElem.Get_ddN_e_pg(MatrixType.mass) @ x_n**2
+
+    expected = np.zeros(groupElem.dim)
+    expected[0] = 2
+    expected = np.broadcast_to(expected, values.shape)
+    assert rel_error(values, expected, scale=2.0) < 1e-10
+
+
 def test_GroupElem_Get_ddN_e_pg_differentiates_a_square_twice(subtests):
     """∂²(x²)/∂x² = 2 on an axis-aligned element twice the reference size; x² needs order ≥ 2."""
     for elemType in [e for e in ALL if reference_element(e).order >= 2]:
         with subtests.test(elemType=str(elemType)):
             dim = reference_element(elemType).dim
             groupElem = reference_element(elemType, 2 * np.eye(3)[:, :dim], (1, 2, 3))
-            x_n = groupElem.coord[:, 0]
 
-            ddN_e_pg = groupElem.Get_ddN_e_pg(MatrixType.mass)
-
-            values = ddN_e_pg @ x_n**2
-            expected = np.zeros(dim)
-            expected[0] = 2
-            expected = np.broadcast_to(expected, values.shape)
-            assert rel_error(values, expected, scale=2.0) < 1e-10
+            _assert_second_derivative_of_x2(groupElem)
 
 
 def test_GroupElem_Get_ddN_e_pg_differentiates_a_square_on_a_rotated_element(subtests):
@@ -1128,15 +1124,8 @@ def test_GroupElem_Get_ddN_e_pg_differentiates_a_square_on_a_rotated_element(sub
             cos, sin = np.cos(0.5), np.sin(0.5)
             R = np.array([[cos, -sin, 0], [sin, cos, 0], [0, 0, 1]])
             groupElem = reference_element(elemType, 2 * R[:, :dim], (1, 2, 0))
-            x_n = groupElem.coord[:, 0]
 
-            ddN_e_pg = groupElem.Get_ddN_e_pg(MatrixType.mass)
-
-            values = ddN_e_pg @ x_n**2
-            expected = np.zeros(dim)
-            expected[0] = 2
-            expected = np.broadcast_to(expected, values.shape)
-            assert rel_error(values, expected, scale=2.0) < 1e-10
+            _assert_second_derivative_of_x2(groupElem)
 
 
 def test_GroupElem_Get_ddN_e_pg_of_the_coordinates_vanishes_on_a_curved_element(
@@ -1303,7 +1292,7 @@ def test_GroupElem_Get_Gradient_e_pg_of_an_affine_displacement_is_its_matrix(
             expected = np.zeros((3, 3))
             expected[:dim, :dim] = G[:dim, :dim]
             expected = np.broadcast_to(expected, grad_e_pg.shape)
-            assert rel_error(np.asarray(grad_e_pg), expected) < 1e-10
+            assert rel_error(grad_e_pg, expected) < 1e-10
 
 
 def test_GroupElem_Get_Gradient_e_pg_rejects_a_field_of_the_wrong_size():
@@ -1316,13 +1305,6 @@ def test_GroupElem_Get_Gradient_e_pg_rejects_a_field_of_the_wrong_size():
 # ----------------------------------------------------------------------------
 # nodes and elements
 # ----------------------------------------------------------------------------
-
-
-@pytest.fixture(scope="module")
-def grid() -> Mesh:
-    """4 × 3 QUAD4 grid of unit squares."""
-    contour = Domain((0, 0), (4, 3), 1.0)
-    return contour.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
 
 
 def test_GroupElem_Get_Elements_Nodes_exclusively_or_not(grid: Mesh):
@@ -1399,13 +1381,6 @@ def test_GroupElem_Get_Nodes_Circle_selects_in_or_on_the_circle(grid: Mesh, subt
             nodes = grid.groupElem.Get_Nodes_Circle(circle, onlyOnEdge)
 
             assert nodes.size == count
-
-
-@pytest.fixture(scope="module")
-def slab() -> Mesh:
-    """4 × 3 × 2 HEXA8 grid of unit cubes."""
-    contour = Domain((0, 0), (4, 3), 1.0)
-    return contour.Mesh_Extrude([], (0, 0, 2), [2], ElemType.HEXA8, isOrganised=True)
 
 
 def test_GroupElem_Get_Nodes_Cylinder_selects_through_the_thickness(

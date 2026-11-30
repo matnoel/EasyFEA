@@ -12,6 +12,7 @@ from EasyFEA import ElemType, Mesh, Models, Simulations, SolverType
 from EasyFEA.FEM import BiLinearForm, FeArray, Field, LinearForm, Sym_Grad, Trace
 from EasyFEA.Geoms import Domain
 
+from _builders import quads_beside_tris
 from _numerics import rel_error
 from ._simus import laplacian_form
 
@@ -51,11 +52,7 @@ def test_WeakForms_poisson1_is_Thermal_under_a_unit_source(unit_square):
 
 
 def test_WeakForms_on_one_group_of_two_leaves_the_other_group_known():
-    domainQuads = Domain((0, 0), (1, 1), 0.25)
-    quads = domainQuads.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
-    domainTris = Domain((1, 0), (2, 1), 0.25)
-    tris = domainTris.Mesh_2D([], ElemType.TRI3)
-    mesh = Mesh.Merge([quads, tris])
+    mesh = quads_beside_tris(ElemType.QUAD4, ElemType.TRI3)
     field = Field(mesh.dict_groupElem[ElemType.QUAD4], 1)
     weakForms = Models.WeakForms(field, computeK=laplacian_form())
     simu = Simulations.WeakForms(mesh, weakForms)

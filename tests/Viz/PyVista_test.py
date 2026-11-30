@@ -12,7 +12,7 @@ from EasyFEA import ElemType, Mesh, Models, PyVista, Simulations
 from EasyFEA.FEM import GroupElemFactory
 from EasyFEA.Geoms import Circle, CircleArc, Domain, Line, Point, Points
 
-from ._simus import L, H, element_tags, far_meshes
+from ._simus import L, H, element_tags, far_meshes, untagged
 
 
 def _meshes(plotter: pv.Plotter, kind=pv.DataSet) -> list:
@@ -455,12 +455,7 @@ def test_Plot_Tags_useColorCycler_colors_each_tag_from_tab10(make_mesh_2D):
 
 
 def test_Plot_Tags_returns_none_withoutelement_tags(bar_simu):
-    groupElem = bar_simu.mesh.groupElem
-    untagged = GroupElemFactory.Create(
-        groupElem.elemType, groupElem.connect, groupElem.coord
-    )
-
-    assert PyVista.Plot_Tags(Mesh({untagged.elemType: untagged})) is None
+    assert PyVista.Plot_Tags(untagged(bar_simu.mesh)) is None
 
 
 # ----------------------------------------------

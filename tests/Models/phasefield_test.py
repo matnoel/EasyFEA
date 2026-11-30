@@ -18,7 +18,7 @@ from EasyFEA.Models.Elastic import (
 from EasyFEA.Models import PhaseField
 
 from _numerics import rel_error
-from .conftest import affine_kinematics
+from ._reference import affine_kinematics
 
 TOL = 1e-12
 
