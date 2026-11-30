@@ -15,6 +15,7 @@ from EasyFEA import ElemType, Mesh, Models, Simulations
 from EasyFEA.FEM import Operators
 from EasyFEA.Geoms import Circle, Domain
 from EasyFEA.Simulations import Integrate_terms, ProblemType, Term, UnknownValues
+from EasyFEA.Simulations.Problem._terms import _Blocks
 
 from ._simus import PRESSURE, coupled_phasefield, coupling, incompressible
 
@@ -230,6 +231,12 @@ def test_Term__Get_problemType_blocks_resolves_a_free_slot_to_the_integrated_pro
 
     term = Term("R", One_vector, problemTypes=(D,))
     assert term._Get_problemType_blocks(U) == ((D, D),)
+
+
+def test__Blocks_yields_each_slot_of_each_term_with_its_resolved_block():
+    term = Term("KR", Two_arrays, problemTypes=((U, D), None))
+
+    assert list(_Blocks({D: [term]})) == [(term, "K", U, D), (term, "R", D, D)]
 
 
 def test_Term__Evaluate_passes_its_kwargs_and_elements_only_when_tagged():

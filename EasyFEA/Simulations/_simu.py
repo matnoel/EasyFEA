@@ -54,8 +54,7 @@ from ..Models import _IModel
 # simu
 from .Problem._problem_type import ProblemType, _As_problemTypes
 from . import _iterations
-from .Problem._terms import _MATRICES, Term, Integrate_terms, _Contribution
-from .Problem._assembly import _Blocks
+from .Problem._terms import _MATRICES, Term, Integrate_terms, _Blocks, _Contribution
 from .Problem._dof_layout import DofLayout, _Field_size
 from .Problem._problem import Problem
 from .TimeSchemes import _TimeScheme, Elliptic, Parabolic, Hyperbolic
@@ -1118,7 +1117,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             problemType: self.Get_terms(x, problemType) for problemType in problemTypes
         }
         filled = set()
-        for slot, rows, cols in _Blocks(terms):
+        for _, slot, rows, cols in _Blocks(terms):
             if slot in _MATRICES and cols not in problemTypes:
                 raise ValueError(
                     f"{rows}'s equation couples to {cols}: assemble ({fields}, {cols})."

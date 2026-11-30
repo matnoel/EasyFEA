@@ -4,7 +4,7 @@
 
 """Assembly of one problem's contributions into A and b."""
 
-from typing import TYPE_CHECKING, Callable, Iterator
+from typing import TYPE_CHECKING, Callable
 
 import numpy as np
 from scipy import sparse
@@ -14,7 +14,7 @@ from ...FEM._function_space import _FunctionSpace
 from ...Utilities import _types
 from ._dof_layout import DofLayout
 from ._problem_type import ProblemType
-from ._terms import _MATRICES, Term, _Contribution
+from ._terms import _MATRICES, _Contribution
 
 if TYPE_CHECKING:
     from ...FEM import _GroupElem
@@ -283,15 +283,3 @@ def _Sum(
     # canonical by construction: no sort before the backends
     A.has_canonical_format = True
     return A
-
-
-def _Blocks(
-    terms: dict[ProblemType, list[Term]],
-) -> Iterator[tuple[str, ProblemType, ProblemType]]:
-    """`(slot, rows, cols)` of each array the terms declare, a vector's `cols` its rows."""
-    for problemType, fieldTerms in terms.items():
-        for term in fieldTerms:
-            for slot, (rows, cols) in zip(
-                term.slots, term._Get_problemType_blocks(problemType)
-            ):
-                yield slot, rows, cols

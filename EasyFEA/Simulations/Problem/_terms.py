@@ -10,7 +10,7 @@ import inspect
 from dataclasses import dataclass
 from enum import Enum
 from numbers import Number
-from typing import Any, Callable, TYPE_CHECKING
+from typing import Any, Callable, Iterator, TYPE_CHECKING
 
 import numpy as np
 
@@ -378,6 +378,18 @@ def Integrate_terms(
                 )
 
     return out
+
+
+def _Blocks(
+    terms: dict["ProblemType", list[Term]],
+) -> Iterator[tuple[Term, str, "ProblemType", "ProblemType"]]:
+    """`(term, slot, rows, cols)` of each array the terms declare, a vector's `cols` its rows."""
+    for problemType, problemTypeTerms in terms.items():
+        for term in problemTypeTerms:
+            for slot, (rows, cols) in zip(
+                term.slots, term._Get_problemType_blocks(problemType)
+            ):
+                yield term, slot, rows, cols
 
 
 def _Check_shape(

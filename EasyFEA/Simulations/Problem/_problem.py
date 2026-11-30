@@ -16,10 +16,10 @@ from ...Solvers._backends import Backend
 from ...Solvers._problem_protocol import _Problem
 from ...Utilities import Terminal, Tic, _types
 from ...Utilities._mpi import Reduce_max, Reduce_sum
-from ._assembly import Assembly, _Blocks
+from ._assembly import Assembly
 from ._dof_layout import DofLayout
 from ._problem_type import ProblemType
-from ._terms import _MATRICES, _Contribution
+from ._terms import _MATRICES, _Blocks, _Contribution
 from ..TimeSchemes import Elliptic
 
 if TYPE_CHECKING:
@@ -285,20 +285,16 @@ class Problem(_Problem):
         if self.__termRows is None:
             simu = self.simu
             committed = simu._Get_committed_unknown_values()
-            rows = np.zeros(self.dofLayout.Ndof, dtype=bool)
-            for problemType in self.problemTypes:
-                for term in simu.Get_terms(committed, problemType):
-                    groups = [
-                        groupElem
-                        for (groupElem,) in term._Get_problemTypes_groups(simu)
-                    ]
-                    for slot, block in zip(
-                        term.slots, term._Get_problemType_blocks(problemType)
-                    ):
-                        if slot in _MATRICES:
-                            for group in groups:
-                                rows[self.assembly.Dofs_e(block[0], group)] = True
-            self.__termRows = rows
+            termRows = np.zeros(self.dofLayout.Ndof, dtype=bool)
+            terms = {
+                problemType: simu.Get_terms(committed, problemType)
+                for problemType in self.problemTypes
+            }
+            for term, slot, rows, _ in _Blocks(terms):
+                if slot in _MATRICES:
+                    for (groupElem,) in term._Get_problemTypes_groups(simu):
+                        termRows[self.assembly.Dofs_e(rows, groupElem)] = True
+            self.__termRows = termRows
         lagrange = self.dofLayout.Concatenate_dofs(
             lambda problemType: BoundaryCondition.Get_dofs(
                 problemType,
@@ -355,7 +351,7 @@ class Problem(_Problem):
         }
         diagonal = {
             rows
-            for slot, rows, cols in _Blocks(terms)
+            for _, slot, rows, cols in _Blocks(terms)
             if slot in _MATRICES and rows == cols
         }
         A = self.__Get_A()
