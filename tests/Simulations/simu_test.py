@@ -32,6 +32,7 @@ from EasyFEA.Simulations import Integrate_terms
 from EasyFEA.Simulations.Problem import Problem
 from EasyFEA.Solvers import Backend, Newton
 from EasyFEA.Utilities import MPI_SIZE, Allgather, Reduce_sum
+from EasyFEA.Utilities._cache import CACH_NAME, cached_computed_values
 
 from _builders import element_mesh
 from _numerics import rel_error, scatter
@@ -1763,6 +1764,18 @@ def test_Simu_loads_settings_saved_keyed_by_a_problem_type():
     assert loaded._Solver_Get_Nonlinear_Strategy(simu.U) is not None
     assert loaded._Solver_Get_Nonlinear_Strategy(simu.D) is None
     assert loaded._Solver_Get_PETSc4Py_Options(simu.D)[:2] == ("preonly", "lu")
+
+
+def test_Simu_pickles_without_its_computed_values():
+    simu = _elastic_bar()
+    K = simu.Assembly()[0].toarray()
+    assert cached_computed_values(simu)
+
+    loaded = pickle.loads(pickle.dumps(simu))
+
+    assert CACH_NAME not in loaded.__dict__
+    assert cached_computed_values(simu)
+    np.testing.assert_allclose(loaded.Assembly()[0].toarray(), K)
 
 
 def test_Simu_Solve_runs_one_newton_over_coupled_fields(subtests):
