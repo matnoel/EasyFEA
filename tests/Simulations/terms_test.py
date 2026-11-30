@@ -179,24 +179,27 @@ def test_Term_Scaled_routes_a_copy_to_other_slots():
     assert term.slots == ("K",) and term.scale == 1.0
 
 
-def test_Term__Get_list_groupElem_restricts_to_the_term_group_and_tag():
-    mesh = _inclusion_mesh()
+def test_Term__Get_problemTypes_groups_restricts_to_the_term_group_and_tag():
+    simu = Simulations.Thermal(_inclusion_mesh(), Models.Thermal(1, 1))
+    mesh = simu.mesh
     groupElem = mesh.groupElem
 
-    assert Term("K", Operator)._Get_list_groupElem(mesh) == [groupElem]
-    assert Term("K", Operator, dim=1)._Get_list_groupElem(
-        mesh
-    ) == mesh.Get_list_groupElem(1)
-    assert Term("K", Operator, tag="S1")._Get_list_groupElem(mesh) == [groupElem]
-    assert Term("K", Operator, tag="missing")._Get_list_groupElem(mesh) == []
+    def Groups(term: Term) -> list:
+        return [group for (group,) in term._Get_problemTypes_groups(simu)]
+
+    assert Groups(Term("K", Operator)) == [groupElem]
+    assert Groups(Term("K", Operator, dim=1)) == mesh.Get_list_groupElem(1)
+    assert Groups(Term("K", Operator, tag="S1")) == [groupElem]
+    assert Groups(Term("K", Operator, tag="missing")) == []
 
 
-def test_Term__Get_list_groupElem_rejects_a_group_of_another_mesh():
+def test_Term__Get_problemTypes_groups_rejects_a_group_of_another_mesh():
     groupElem = _inclusion_mesh().groupElem
     term = Term("K", Operator, groupElem=groupElem)
+    simu = Simulations.Thermal(_inclusion_mesh(), Models.Thermal(1, 1))
 
     with pytest.raises(ValueError, match="not a group"):
-        term._Get_list_groupElem(_inclusion_mesh())
+        term._Get_problemTypes_groups(simu)
 
 
 def test_Term__Get_problemTypes_groups_follows_each_group_with_those_of_its_problemTypes():
@@ -212,7 +215,7 @@ def test_Term__Get_problemTypes_groups_follows_each_group_with_those_of_its_prob
     )
     assert group.elemType == ElemType.SEG3 and pGroup.elemType == ElemType.SEG2
 
-    assert Term("K", Operator)._Get_problemTypes_groups(simu, ()) == [(groupElem,)]
+    assert Term("K", Operator)._Get_problemTypes_groups(simu) == [(groupElem,)]
     assert (
         Term("K", Operator, tag="missing")._Get_problemTypes_groups(simu, (PRESSURE,))
         == []

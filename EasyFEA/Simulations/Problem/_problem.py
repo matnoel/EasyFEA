@@ -288,7 +288,10 @@ class Problem(_Problem):
             rows = np.zeros(self.dofLayout.Ndof, dtype=bool)
             for problemType in self.problemTypes:
                 for term in simu.Get_terms(committed, problemType):
-                    groups = term._Get_list_groupElem(simu.mesh)
+                    groups = [
+                        groupElem
+                        for (groupElem,) in term._Get_problemTypes_groups(simu)
+                    ]
                     for slot, block in zip(
                         term.slots, term._Get_problemType_blocks(problemType)
                     ):

@@ -19,7 +19,7 @@ from ...Utilities._cache import cached_computed_values
 if TYPE_CHECKING:
     from typing import Concatenate
 
-    from ...FEM import Mesh, _GroupElem
+    from ...FEM import _GroupElem
     from .._simu import _Simu
     from ._problem_type import ProblemType
 
@@ -286,9 +286,11 @@ class Term:
     # Evaluation
     # ----------------------------------------------
 
-    def __Get_mesh_groups(self, mesh: "Mesh") -> list["_GroupElem"]:
-        """Every group of `mesh` in this term's dimension, refusing a term group not among them."""
-        groups = mesh.Get_list_groupElem(self.__dim)
+    def _Get_problemTypes_groups(
+        self, simu: "_Simu", problemTypes: tuple["ProblemType", ...] = ()
+    ) -> list[tuple["_GroupElem", ...]]:
+        """Each mesh group this term integrates over (its group, its tag), followed by the group of each of `problemTypes` on its elements."""
+        groups = simu.mesh.Get_list_groupElem(self.__dim)
         if self.__groupElem is not None and not any(
             groupElem is self.__groupElem for groupElem in groups
         ):
@@ -297,35 +299,16 @@ class Term:
                 f"simulation's mesh in dimension {self.__dim}, e.g. a group of another mesh "
                 "or of a mesh replaced since."
             )
-        return groups
-
-    def __Selects(self, groupElem: "_GroupElem") -> bool:
-        return (self.__groupElem is None or groupElem is self.__groupElem) and (
-            self.__tag is None or self.__tag in groupElem.elementTags
-        )
-
-    def _Get_list_groupElem(self, mesh: "Mesh") -> list["_GroupElem"]:
-        """Element groups this term integrates over, restricted to its group and tag-filtered."""
-        return [
-            groupElem
-            for groupElem in self.__Get_mesh_groups(mesh)
-            if self.__Selects(groupElem)
-        ]
-
-    def _Get_problemTypes_groups(
-        self, simu: "_Simu", problemTypes: tuple["ProblemType", ...]
-    ) -> list[tuple["_GroupElem", ...]]:
-        """Each of :py:meth:`_Get_list_groupElem`, followed by the group of each of `problemTypes` on its elements."""
+        # matched by position: a space has no lookup from a mesh group to its own
         lists = [
             simu._Get_FunctionSpace(problemType).Get_list_groupElem(self.__dim)
             for problemType in problemTypes
         ]
         return [
             (groupElem, *spaceGroups)
-            for groupElem, *spaceGroups in zip(
-                self.__Get_mesh_groups(simu.mesh), *lists
-            )
-            if self.__Selects(groupElem)
+            for groupElem, *spaceGroups in zip(groups, *lists)
+            if (self.__groupElem is None or groupElem is self.__groupElem)
+            and (self.__tag is None or self.__tag in groupElem.elementTags)
         ]
 
     def _Get_problemType_blocks(self, problemType: "ProblemType") -> tuple[_Block, ...]:
