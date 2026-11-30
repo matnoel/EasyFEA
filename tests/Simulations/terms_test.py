@@ -5,6 +5,7 @@
 
 """Each guard catches a failure that is otherwise silent: an unknown slot letter would surface deep inside the integration, a ``tag`` on an operator that takes no ``elements`` would assemble the whole group, and a slot count that does not match what the operator returns would drop an array or fabricate one."""
 
+import functools
 from dataclasses import dataclass
 
 import numpy as np
@@ -114,6 +115,27 @@ def test_Term_rejects_a_constant_bound_method():
     simu = Simu()
     with pytest.raises(TypeError, match="bound method"):
         Term("K", simu.Get_unknowns, constant=True)
+
+
+def test_Term_rejects_a_constant_operator_it_cannot_key(subtests):
+    @dataclass
+    class Unhashable:
+        def __call__(self, groupElem):
+            return None
+
+    def nested(groupElem):
+        return None
+
+    operators = {
+        "lambda": lambda groupElem: None,
+        "nested": nested,
+        "partial": functools.partial(Operator, elements=None),
+        "unhashable": Unhashable(),
+    }
+    for name, operator in operators.items():
+        with subtests.test(operator=name):
+            with pytest.raises(TypeError, match="constant=True"):
+                Term("K", operator, constant=True)
 
 
 def test_Term_rejects_a_constant_argument_it_cannot_compare(subtests):

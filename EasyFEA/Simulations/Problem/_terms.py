@@ -6,6 +6,7 @@
 r"""Declarative description of a simulation's local matrix system: a list of :class:`Term`, integrated into a flat list of :class:`_Contribution` by :func:`Integrate_terms`."""
 
 import copy
+import functools
 import inspect
 from dataclasses import dataclass
 from enum import Enum
@@ -172,6 +173,24 @@ class Term:
                     "so constant=True could not see it change. Pass what it reads as arguments "
                     "of a plain function, or drop constant=True."
                 )
+            if (
+                isinstance(fn, functools.partial)
+                or "<locals>" in getattr(fn, "__qualname__", "")
+                or getattr(fn, "__name__", "") == "<lambda>"
+            ):
+                raise TypeError(
+                    f"{_Fn_name(fn)} is a lambda, a nested function or a partial: a new object "
+                    "at each Get_terms, it would key a new cache entry every assembly, and what "
+                    "it captures no argument carries. Pass that as arguments of a module-level "
+                    "function, or drop constant=True."
+                )
+            try:
+                hash(fn)
+            except TypeError:
+                raise TypeError(
+                    f"{_Fn_name(fn)} is not hashable, so constant=True cannot key its cache "
+                    "entry. Give its class a __hash__, or drop constant=True."
+                ) from None
             for n, v in kwargs.items():
                 _Check_comparable(fn, n, v)
 
