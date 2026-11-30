@@ -6,19 +6,21 @@
 r"""Declarative description of a simulation's local matrix system: a list of :class:`Term`, integrated into a flat list of :class:`_Contribution` by :func:`Integrate_terms`."""
 
 import copy
+import functools
 import inspect
 from dataclasses import dataclass
-from typing import Any, Callable, TYPE_CHECKING
+from enum import Enum
+from numbers import Number
+from typing import Any, Callable, Iterator, TYPE_CHECKING
 
 import numpy as np
 
-from ...Utilities import _types
 from ...Utilities._cache import cached_computed_values
 
 if TYPE_CHECKING:
     from typing import Concatenate
 
-    from ...FEM import Mesh, _GroupElem
+    from ...FEM import _GroupElem
     from .._simu import _Simu
     from ._problem_type import ProblemType
 
@@ -29,7 +31,16 @@ else:
     _Operator = Callable[..., Any]
 
 _Block = tuple["ProblemType", "ProblemType"]
-"""``(rows, cols)``: the field a contribution tests, and the field it is differentiated by."""
+"""``(rows, cols)``: the problem type a contribution tests, and the one it is differentiated by."""
+
+_SLOTS = "KCMFR"
+"""Slot letters: ``K``/``C``/``M`` matrices, ``F`` an external load, ``R`` an internal force (the residual of ``A·Δu = -R(u)``) reaching ``F`` negated."""
+
+_MATRICES = "KCM"
+"""Slots taking an ``(Ne, n, n)`` matrix, in the ``K, C, M`` order callers unpack; ``F``/``R`` take an ``(Ne, n)`` vector."""
+
+_SCALARS = (type(None), str, Number, np.generic, Enum)
+"""Types a ``constant=True`` argument may hold, alone or in a tuple: compared by value, never by address."""
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -45,34 +56,45 @@ class _Contribution:
     """the operator's own, a cached one by reference: never written into"""
     coef: float
     """thickness·scale, applied by the reader"""
-    term: "Term"
+    hasResidual: bool
+    """its term also returns an ``R``, so ``b`` reads that residual, not ``X_e·field``"""
 
     def Scaled(self) -> np.ndarray:
         """``coef·array``, negated for an ``R``: an internal force opposes the load. Always a new array."""
         return (-self.coef if self.slot == "R" else self.coef) * self.array
 
 
-_SLOTS = "KCMFR"
-"""Slot letters, one per array the operator returns. ``K``/``C``/``M`` are the stiffness, damping and mass matrices; ``F`` is an external load, added to the right-hand side as-is; ``R`` is an **internal** force, so it reaches ``F`` negated. Every nonlinear operator returns an ``R`` — it is the residual of ``A·Δu = -R(u)`` — and ``F`` is reserved for genuine loads such as a phase-field source."""
+def _Fn_name(fn: Callable) -> str:
+    """`fn`'s name for an error message, its repr when it has none (a callable object)."""
+    return getattr(fn, "__name__", repr(fn))
 
 
 def _Check_comparable(fn: Callable, name: str, value: Any) -> None:
-    """Refuses a ``constant=True`` argument that no value check can see change."""
-    if isinstance(value, (list, dict, set)) or (
-        value is not None
-        and not isinstance(value, np.ndarray)
-        and type(value).__eq__ is object.__eq__
-    ):
+    """Refuses a ``constant=True`` argument other than an array, a scalar or a tuple of scalars."""
+    if isinstance(value, np.ndarray):
+        isData = value.dtype != object
+    else:
+        items = value if isinstance(value, tuple) else (value,)
+        isData = all(isinstance(item, _SCALARS) for item in items)
+    if not isData:
         raise TypeError(
-            f"{getattr(fn, '__name__', fn)}: argument {name!r} ({type(value).__name__}) can "
-            "change without the term seeing it, so it cannot be constant=True. Pass the "
-            "values the operator reads instead."
+            f"{_Fn_name(fn)}: argument {name!r} ({type(value).__name__}) cannot be "
+            "constant=True: only arrays, scalars and tuples of scalars are compared. "
+            "Pass the values the operator reads instead."
         )
 
 
 def _Same(a: Any, b: Any) -> bool:
-    """Whether a ``constant=True`` argument is unchanged since the contribution was built."""
-    return a is b or np.array_equal(a, b)
+    """Whether a ``constant=True`` argument is unchanged since the contribution was built: same type, same values, NaN equal to NaN."""
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, np.ndarray):
+        return a.dtype == b.dtype and np.array_equal(
+            a, b, equal_nan=a.dtype.kind in "fc"
+        )
+    if isinstance(a, tuple):
+        return len(a) == len(b) and all(_Same(x, y) for x, y in zip(a, b))
+    return bool(a == b) or (a != a and b != b)
 
 
 class Term:
@@ -87,11 +109,11 @@ class Term:
 
     ``fn`` is called as ``fn(groupElem, **kwargs)``, so any operator whose first positional argument is a ``_GroupElem`` can be named directly. Anything needing per-group work — a hyperelastic state, a contact projection — is a named method of the simulation with the same shape.
 
-    ``problemTypes`` places each array in a block of a system over several fields, one entry per slot: a ``(rows, cols)`` pair for a matrix, the rows alone for a vector, None for the integrated problem's own diagonal (the default)::
+    ``problemTypes`` places each array in a block of a system over several problem types, one entry per slot: a ``(rows, cols)`` pair for a matrix, the rows alone for a vector, None for the integrated problem's own diagonal (the default)::
 
         Term("KRKKR", self.__MixedIncompressibility, problemTypes=((u, u), u, (u, p), (p, u), p))
 
-    A term spanning several fields is handed one group per field, in the order its blocks name them.
+    A term spanning several problem types is handed one group per problem type, in the order its blocks name them.
 
     The operator gets exactly the kwargs given here, plus ``elements`` when ``tag`` is set: the iterate it reads is passed explicitly, e.g. ``Term("KR", self.__Stress, u=u)`` with ``u`` the node values from :py:meth:`_Simu.Get_u_v_a`.
     """
@@ -124,63 +146,25 @@ class Term:
         groupElem : _GroupElem, optional
             Restricts the term to this element group of the simulation's mesh, so a mixed mesh can carry one model per group.
         constant : bool, optional
-            Declares the contribution independent of the solution, so it is built once and reused across Newton iterations and time steps while its arguments are unchanged. `fn` must then read nothing but its arguments, so it cannot be a bound method. Defaults to False.
+            Declares the contribution independent of the solution, so it is built once and reused across Newton iterations and time steps while its arguments are unchanged. `fn` must then read nothing but its arguments, so it cannot be a bound method, and `kwargs` must be arrays, scalars or tuples of scalars. Defaults to False.
         problemTypes : tuple, optional
             Block of each returned array, one entry per slot: ``(rows, cols)`` for a matrix, ``rows`` for a vector, None for the integrated problem's diagonal. Defaults to the diagonal for every slot.
         **kwargs
             Passed on to ``fn`` as given; ``elements`` is added when `tag` is set.
         """
 
-        if not slots or not set(slots) <= set(_SLOTS):
-            raise ValueError(
-                f"slots must be one or more letters of '{_SLOTS}', got {slots!r}."
-            )
+        self.__Set_slots(slots, problemTypes)
 
-        parameters = list(inspect.signature(fn).parameters)
-
-        if tag is not None and "elements" not in parameters:
+        if tag is not None and "elements" not in inspect.signature(fn).parameters:
             raise ValueError(
-                f"{getattr(fn, '__name__', fn)} takes no `elements` argument, so tag={tag!r} "
-                "would be silently ignored on the elements it selects."
+                f"{_Fn_name(fn)} takes no `elements` argument, so tag={tag!r} would be "
+                "silently ignored on the elements it selects."
             )
-
-        if problemTypes is None:
-            problemTypes = (None,) * len(slots)
-        if len(problemTypes) != len(slots):
-            raise ValueError(
-                f"problemTypes must give one per slot: {len(slots)} for {slots!r}, got "
-                f"{len(problemTypes)}."
-            )
-        # None stays the integrated problem's diagonal, resolved per integration
-        blocks: list[_Block | None] = []
-        for slot, block in zip(slots, problemTypes):
-            if block is not None and not isinstance(block, tuple):
-                block = (block, block)
-            if block is not None and _SLOT_RANK[slot] != 3 and block[0] != block[1]:
-                raise ValueError(
-                    f"slot {slot!r} takes a vector: give it its rows' problem type, not the "
-                    f"pair {block}."
-                )
-            blocks.append(block)
 
         if groupElem is not None and dim not in (None, groupElem.dim):
             raise ValueError(
                 f"dim={dim} contradicts groupElem={groupElem.elemType}, of dimension {groupElem.dim}."
             )
-
-        # written only here: a `constant=True` term's cache is keyed and checked on these
-        self.__slots = tuple(slots)
-        self.__fn = fn
-        self.__kwargs: dict[str, Any] = kwargs
-        self.__scale: float = 1.0
-        self.__declared = (
-            self.__slots
-        )  # a scaled copy keeps its source's, to share its cache entry
-        self.__dim = groupElem.dim if dim is None and groupElem is not None else dim
-        self.__tag = tag
-        self.__groupElem = groupElem
-        self.__constant = constant
-        self.__problemTypes = tuple(blocks)
 
         if constant:
             if inspect.ismethod(fn):
@@ -189,11 +173,75 @@ class Term:
                     "so constant=True could not see it change. Pass what it reads as arguments "
                     "of a plain function, or drop constant=True."
                 )
+            if (
+                isinstance(fn, functools.partial)
+                or "<locals>" in getattr(fn, "__qualname__", "")
+                or getattr(fn, "__name__", "") == "<lambda>"
+            ):
+                raise TypeError(
+                    f"{_Fn_name(fn)} is a lambda, a nested function or a partial: a new object "
+                    "at each Get_terms, it would key a new cache entry every assembly, and what "
+                    "it captures no argument carries. Pass that as arguments of a module-level "
+                    "function, or drop constant=True."
+                )
+            try:
+                hash(fn)
+            except TypeError:
+                raise TypeError(
+                    f"{_Fn_name(fn)} is not hashable, so constant=True cannot key its cache "
+                    "entry. Give its class a __hash__, or drop constant=True."
+                ) from None
             for n, v in kwargs.items():
                 _Check_comparable(fn, n, v)
 
+        self.__fn = fn
+        self.__kwargs: dict[str, Any] = kwargs
+        self.__scale: float = 1.0
+        self.__dim = groupElem.dim if dim is None and groupElem is not None else dim
+        self.__tag = tag
+        self.__groupElem = groupElem
+        self.__constant = constant
+        # set once: a Scaled copy, re-slotted or not, keeps it and so shares the cache entry
+        self.__declaration = (
+            fn,
+            self.__slots,
+            self.__dim,
+            tag,
+            groupElem,
+            self.__problemTypes,
+            tuple(sorted(kwargs)),
+        )
+
+    def __Set_slots(
+        self, slots: str, problemTypes: tuple["_Block | ProblemType | None", ...] | None
+    ) -> None:
+        """Validates and sets the slots and their blocks; a None block stays the integrated problem's diagonal."""
+        if not slots or not set(slots) <= set(_SLOTS):
+            raise ValueError(
+                f"slots must be one or more letters of '{_SLOTS}', got {slots!r}."
+            )
+        if problemTypes is None:
+            problemTypes = (None,) * len(slots)
+        if len(problemTypes) != len(slots):
+            raise ValueError(
+                f"problemTypes must give one per slot: {len(slots)} for {slots!r}, got "
+                f"{len(problemTypes)}."
+            )
+        blocks: list[_Block | None] = []
+        for slot, block in zip(slots, problemTypes):
+            if block is not None:
+                if not isinstance(block, tuple):
+                    block = (block, block)
+                if slot not in _MATRICES and block[0] != block[1]:
+                    raise ValueError(
+                        f"slot {slot!r} takes a vector: give it its rows' problem type, "
+                        f"not the pair {block}."
+                    )
+            blocks.append(block)
+        self.__slots = tuple(slots)
+        self.__problemTypes = tuple(blocks)
+
     def __repr__(self) -> str:
-        name = getattr(self.__fn, "__name__", repr(self.__fn))
         tag = "" if self.__tag is None else f", tag={self.__tag!r}"
         group = (
             ""
@@ -205,7 +253,7 @@ class Term:
             if all(b is None for b in self.__problemTypes)
             else f", problemTypes={self.__problemTypes}"
         )
-        return f"Term({''.join(self.__slots)!r}, {name}{tag}{group}{blocks})"
+        return f"Term({''.join(self.__slots)!r}, {_Fn_name(self.__fn)}{tag}{group}{blocks})"
 
     @property
     def slots(self) -> tuple[str, ...]:
@@ -224,18 +272,11 @@ class Term:
 
     def Scaled(self, coef: float, slots: str | None = None) -> "Term":
         """A copy of this term with its arrays multiplied by `coef`, routed to `slots` if given. Applied outside the cache, so a constant term and its scaled copies integrate once."""
-        term = Term(
-            slots or "".join(self.__slots),
-            self.__fn,
-            dim=self.__dim,
-            tag=self.__tag,
-            groupElem=self.__groupElem,
-            constant=self.__constant,
-            problemTypes=self.__problemTypes,
-            **self.__kwargs,
-        )
+        term = copy.copy(self)
+        term.__kwargs = dict(self.__kwargs)
         term.__scale = self.__scale * coef
-        term.__declared = self.__declared
+        if slots:
+            term.__Set_slots(slots, self.__problemTypes)
         return term
 
     # ----------------------------------------------
@@ -246,90 +287,65 @@ class Term:
         self,
         simu: "_Simu",
         groupElem: "_GroupElem",
-        spaceGroups: list["_GroupElem"] | None = None,
-        blocks: tuple[_Block, ...] | None = None,
+        spaceGroups: list["_GroupElem"],
     ) -> Any:
-        """Unscaled contribution of a ``constant=True`` term on one group and `blocks`, kept with `simu`'s cached computed values (so a mesh change drops it) and reused by the term declared the same way, and by its :py:meth:`Scaled` copies, while the argument values are unchanged."""
-        key = (
-            self.__fn,
-            self.__declared,
-            self.__dim,
-            self.__tag,
-            self.__groupElem,
-            groupElem,
-            blocks,
-        )
+        """Unscaled arrays of a ``constant=True`` term on one group, kept in `simu`'s cached computed values (so a mesh change drops them) and reused by any term declared the same, its Scaled copies included, while its argument values are unchanged; `spaceGroups` tell apart the problem types a None block resolves to."""
         kwargs = self.__kwargs
+        key = (self.__declaration, groupElem, tuple(spaceGroups))
         cache = cached_computed_values(simu)
-        hit = cache.get(key)
-        if (
-            hit is None
-            or hit[0].keys() != kwargs.keys()
-            or not all(_Same(v, kwargs[n]) for n, v in hit[0].items())
-        ):
-            hit = cache[key] = (
-                copy.deepcopy(kwargs),
-                self._Evaluate(groupElem, spaceGroups=spaceGroups),
-            )
-        return hit[1]
+        saved, arrays = cache.get(key, (None, None))
+        if saved is None or not all(_Same(saved[n], v) for n, v in kwargs.items()):
+            saved = copy.deepcopy(kwargs)
+            arrays = self._Evaluate(groupElem, spaceGroups)
+            cache[key] = (saved, arrays)
+        return arrays
 
     # ----------------------------------------------
     # Evaluation
     # ----------------------------------------------
 
-    def _Get_groups(self, mesh: "Mesh") -> list["_GroupElem"]:
-        """Element groups this term integrates over, restricted to its group and tag-filtered."""
-        groups = mesh.Get_list_groupElem(self.__dim)
-        if self.__groupElem is not None:
-            if not any(g is self.__groupElem for g in groups):
-                raise ValueError(
-                    f"{self!r}: its {self.__groupElem.elemType} group is not a group of the "
-                    f"simulation's mesh in dimension {self.__dim}, e.g. a group of another mesh "
-                    "or of a mesh replaced since."
-                )
-            groups = [self.__groupElem]
-        if self.__tag is None:
-            return groups
-        return [g for g in groups if self.__tag in g.elementTags]
-
     def _Get_problemTypes_groups(
         self, simu: "_Simu", problemTypes: tuple["ProblemType", ...]
     ) -> list[tuple["_GroupElem", ...]]:
-        """Each of :py:meth:`_Get_groups`, followed by the group of each of `fields` on its elements."""
-        groups = self._Get_groups(simu.mesh)
+        """Each mesh group this term integrates over (its group, its tag), followed by the group of each of `problemTypes` on its elements."""
+        list_groupElem = simu.mesh.Get_list_groupElem(self.__dim)
+        if self.__groupElem is not None and not any(
+            groupElem is self.__groupElem for groupElem in list_groupElem
+        ):
+            raise ValueError(
+                f"{self!r}: its {self.__groupElem.elemType} group is not a group of the "
+                f"simulation's mesh in dimension {self.__dim}, e.g. a group of another mesh "
+                "or of a mesh replaced since."
+            )
+        # matched by position: a space has no lookup from a mesh group to its own
         lists = [
             simu._Get_FunctionSpace(problemType).Get_list_groupElem(self.__dim)
             for problemType in problemTypes
         ]
         return [
             (groupElem, *spaceGroups)
-            for groupElem, *spaceGroups in zip(
-                simu.mesh.Get_list_groupElem(self.__dim), *lists
-            )
-            if any(groupElem is group for group in groups)
+            for groupElem, *spaceGroups in zip(list_groupElem, *lists)
+            if (self.__groupElem is None or groupElem is self.__groupElem)
+            and (self.__tag is None or self.__tag in groupElem.elementTags)
         ]
 
-    def _Get_blocks(self, problemType: "ProblemType") -> tuple[_Block, ...]:
+    def _Get_problemType_blocks(self, problemType: "ProblemType") -> tuple[_Block, ...]:
         """``(rows, cols)`` of each slot in `problemType`'s contributions, a vector's cols being its rows."""
         return tuple(
             (problemType, problemType) if block is None else block
             for block in self.__problemTypes
         )
 
-    def _Get_elements(self, groupElem: "_GroupElem") -> _types.IntArray | None:
-        """Element indices this term is restricted to within `groupElem`, or None."""
-        return None if self.__tag is None else groupElem.Get_Elements_Tag(self.__tag)
-
     def _Evaluate(
         self,
         groupElem: "_GroupElem",
-        spaceGroups: list["_GroupElem"] | None = None,
+        spaceGroups: list["_GroupElem"],
     ) -> Any:
-        """Calls the operator on `spaceGroups`, the group of each field on `groupElem`'s elements (`groupElem` itself by default), with its kwargs and, when tagged, ``elements``."""
+        """Calls the operator on `spaceGroups`, the group of each problem type on `groupElem`'s elements, with its kwargs and, when tagged, ``elements``."""
         kwargs = self.__kwargs
         if self.__tag is not None:
-            kwargs = {**kwargs, "elements": self._Get_elements(groupElem)}
-        return self.__fn(*(spaceGroups or (groupElem,)), **kwargs)
+            kwargs = {**kwargs, "elements": groupElem.Get_Elements_Tag(self.__tag)}
+        return self.__fn(*spaceGroups, **kwargs)
 
 
 def Integrate_terms(
@@ -349,18 +365,21 @@ def Integrate_terms(
     out: list[_Contribution] = []
 
     for term in terms:
-        blocks = term._Get_blocks(problemType)
+        blocks = term._Get_problemType_blocks(problemType)
         problemTypes = tuple(
-            dict.fromkeys(problemType for block in blocks for problemType in block)
+            dict.fromkeys(
+                blockProblemType for block in blocks for blockProblemType in block
+            )
         )
         coef = thickness * term.scale
+        hasResidual = "R" in term.slots
 
-        # operators see each field's own group: P2 u on TETRA4 integrates on TETRA10
+        # operators see each problem type's own group: P2 u on TETRA4 integrates on TETRA10
         for groupElem, *spaceGroups in term._Get_problemTypes_groups(
             simu, problemTypes
         ):
             if term.constant:
-                arrays = term._Cached(simu, groupElem, spaceGroups, blocks)
+                arrays = term._Cached(simu, groupElem, spaceGroups)
             else:
                 arrays = term._Evaluate(groupElem, spaceGroups)
             if not isinstance(arrays, tuple):
@@ -375,31 +394,24 @@ def Integrate_terms(
             for slot, block, array in zip(term.slots, blocks, arrays):
                 if array is None:
                     continue
-                _Check_rank(term, slot, array)
                 _Check_shape(term, slot, block, array, groupElem, simu)
-                out.append(_Contribution(slot, block, groupElem, array, coef, term))
-
-            # not held through the next term's evaluation
-            del arrays
+                out.append(
+                    _Contribution(slot, block, groupElem, array, coef, hasResidual)
+                )
 
     return out
 
 
-_SLOT_RANK = {"K": 3, "C": 3, "M": 3, "F": 2, "R": 2}
-"""Rank a slot's contribution must have: ``K``/``C``/``M`` take an ``(Ne, n, n)`` matrix, ``F``/``R`` an ``(Ne, n)`` vector."""
-
-
-def _Check_rank(term: Term, slot: str, contribution: Any) -> None:
-    """Rejects a contribution whose rank does not match its slot — almost always slot letters written in the wrong order, since they are positional."""
-    rank = _SLOT_RANK[slot]
-    if np.ndim(contribution) == rank:
-        return
-    kind = "matrix" if rank == 3 else "vector"
-    raise ValueError(
-        f"{term!r} sent a {np.ndim(contribution)}-D {np.shape(contribution)} array to slot "
-        f"{slot!r}, which takes a {kind}. Slot letters are positional — one per returned array, "
-        "in the order the operator returns them."
-    )
+def _Slot_blocks(
+    terms: dict["ProblemType", list[Term]],
+) -> Iterator[tuple[Term, str, "ProblemType", "ProblemType"]]:
+    """`(term, slot, rows, cols)` of each array the terms declare, a vector's `cols` its rows."""
+    for problemType, problemTypeTerms in terms.items():
+        for term in problemTypeTerms:
+            for slot, (rows, cols) in zip(
+                term.slots, term._Get_problemType_blocks(problemType)
+            ):
+                yield term, slot, rows, cols
 
 
 def _Check_shape(
@@ -410,14 +422,21 @@ def _Check_shape(
     groupElem: "_GroupElem",
     simu: "_Simu",
 ) -> None:
-    """Rejects a contribution not shaped by its block's spaces on `groupElem`: ``(Ne, n_rows, n_cols)`` for a matrix, ``(Ne, n_rows)`` for a vector — a swapped ``(rows, cols)`` pair fails here."""
-    problemTypes = block[: _SLOT_RANK[slot] - 1]
+    """Rejects a contribution not shaped by its block's spaces on `groupElem`: ``(Ne, n_rows, n_cols)`` for a matrix, ``(Ne, n_rows)`` for a vector."""
+    isMatrix = slot in _MATRICES
+    if np.ndim(contribution) != (3 if isMatrix else 2):
+        raise ValueError(
+            f"{term!r} sent a {np.ndim(contribution)}-D {np.shape(contribution)} array to "
+            f"slot {slot!r}, which takes a {'matrix' if isMatrix else 'vector'}. Slot "
+            "letters are positional — one per returned array, in the order the operator "
+            "returns them."
+        )
     shape = (
         groupElem.Ne,
         *(
             simu._Get_FunctionSpace(problemType).Get_connect(groupElem).shape[1]
             * simu.Get_dof_n(problemType)
-            for problemType in problemTypes
+            for problemType in (block if isMatrix else block[:1])
         ),
     )
     if np.shape(contribution) == shape:

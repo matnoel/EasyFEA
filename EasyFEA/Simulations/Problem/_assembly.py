@@ -4,7 +4,7 @@
 
 """Assembly of one problem's contributions into A and b."""
 
-from typing import TYPE_CHECKING, Callable, Iterator
+from typing import TYPE_CHECKING, Callable
 
 import numpy as np
 from scipy import sparse
@@ -14,7 +14,7 @@ from ...FEM._function_space import _FunctionSpace
 from ...Utilities import _types
 from ._dof_layout import DofLayout
 from ._problem_type import ProblemType
-from ._terms import Term, _Contribution
+from ._terms import _MATRICES, _Contribution
 
 if TYPE_CHECKING:
     from ...FEM import _GroupElem
@@ -44,7 +44,7 @@ class Assembly:
         matrices = [
             contribution
             for contribution in list_contribution
-            if contribution.slot in "KCM"
+            if contribution.slot in _MATRICES
         ]
         A = _Sum(matrices, coefs, self.Ndof, self.__Get_map)
         A.data.flags.writeable = False
@@ -132,15 +132,15 @@ class Assembly:
         matrices = [
             contribution
             for contribution in list_contribution
-            if contribution.slot in "KCM"
+            if contribution.slot in _MATRICES
         ]
-        coefK, coefC, coefM = (float(s == slot) for s in "KCM")
+        coefK, coefC, coefM = (float(s == slot) for s in _MATRICES)
         return _Sum(matrices, (coefK, coefC, coefM), self.Ndof, self.__Get_map)
 
     def Get_load(self, list_contribution: list[_Contribution]) -> _types.FloatArray:
         """The F contributions, summed: the load the terms declare."""
         pieces = [
-            (contribution, contribution.coef * contribution.array)
+            (contribution, contribution.Scaled())
             for contribution in list_contribution
             if contribution.slot == "F"
         ]
@@ -180,13 +180,11 @@ class Assembly:
         for contribution in list_contribution:
             if contribution.slot == "R":
                 if forB:
-                    pieces.append(
-                        (contribution, -contribution.coef * contribution.array)
-                    )
-            elif contribution.slot in "KCM" and not (
-                forB and "R" in contribution.term.slots
+                    pieces.append((contribution, contribution.Scaled()))
+            elif contribution.slot in _MATRICES and not (
+                forB and contribution.hasResidual
             ):
-                field = fields["KCM".index(contribution.slot)]
+                field = fields[_MATRICES.index(contribution.slot)]
                 if field is None:
                     continue
                 coef = -contribution.coef if forB else contribution.coef
@@ -254,7 +252,7 @@ def _Sum(
         for group, n in groups.items():
             spans[block, group] = size
             size += n
-    active = [c for c in list_contribution if coefs["KCM".index(c.slot)] != 0]
+    active = [c for c in list_contribution if coefs[_MATRICES.index(c.slot)] != 0]
     if any(np.iscomplexobj(c.array) for c in active):
         raise TypeError("Complex systems are not supported.")
     # an MPI rank may own no element of any contributing group
@@ -267,7 +265,7 @@ def _Sum(
         # each contribution scatters on its span of the map, scaled after the sum
         data = np.zeros(nnz)
         for contribution in active:
-            weight = coefs["KCM".index(contribution.slot)] * contribution.coef
+            weight = coefs[_MATRICES.index(contribution.slot)] * contribution.coef
             start = spans[contribution.block, contribution.group]
             values = np.ascontiguousarray(contribution.array, dtype=float).ravel()
             piece = np.zeros(nnz)
@@ -285,13 +283,3 @@ def _Sum(
     # canonical by construction: no sort before the backends
     A.has_canonical_format = True
     return A
-
-
-def _Blocks(
-    terms: dict[ProblemType, list[Term]],
-) -> Iterator[tuple[str, ProblemType, ProblemType]]:
-    """`(slot, rows, cols)` of each array the terms declare, a vector's `cols` its rows."""
-    for problemType, fieldTerms in terms.items():
-        for term in fieldTerms:
-            for slot, (rows, cols) in zip(term.slots, term._Get_blocks(problemType)):
-                yield slot, rows, cols

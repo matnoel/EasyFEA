@@ -54,8 +54,13 @@ from ..Models import _IModel
 # simu
 from .Problem._problem_type import ProblemType, _As_problemTypes
 from . import _iterations
-from .Problem._terms import Term, Integrate_terms, _Contribution
-from .Problem._assembly import _Blocks
+from .Problem._terms import (
+    _MATRICES,
+    Term,
+    Integrate_terms,
+    _Slot_blocks,
+    _Contribution,
+)
 from .Problem._dof_layout import DofLayout, _Field_size
 from .Problem._problem import Problem
 from .TimeSchemes import _TimeScheme, Elliptic, Parabolic, Hyperbolic
@@ -248,7 +253,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         problem = self.__Get_problem(problemType)
         if dofs is None:
             dofs = self.Get_dofs(problem.problemTypes)
-        fields = tuple(x if s == slot else None for s in "KCM")
+        fields = tuple(x if s == slot else None for s in _MATRICES)
         product = problem.Get_product(fields)
         energy = 0.5 * x[dofs] @ product[dofs]
         return Reduce_sum(energy, self.mesh.comm)
@@ -1109,8 +1114,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def _Get_list_contribution(
         self, problemTypes: tuple[ProblemType, ...], x: UnknownValues
     ) -> list[_Contribution]:
-        """The contributions of every field's terms at `x`; raises on a block coupling to a field outside `problemTypes`, or on a field no term fills."""
-        fields = ", ".join(problemTypes)
+        """The contributions of every problem type's terms at `x`; raises on a block coupling to a problem type outside `problemTypes`, or on one no term fills."""
+        assembled = ", ".join(problemTypes)
 
         tic = Tic()
 
@@ -1118,14 +1123,14 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             problemType: self.Get_terms(x, problemType) for problemType in problemTypes
         }
         filled = set()
-        for slot, rows, cols in _Blocks(terms):
-            if slot in "KCM" and cols not in problemTypes:
+        for _, slot, rows, cols in _Slot_blocks(terms):
+            if slot in _MATRICES and cols not in problemTypes:
                 raise ValueError(
-                    f"{rows}'s equation couples to {cols}: assemble ({fields}, {cols})."
+                    f"{rows}'s equation couples to {cols}: assemble ({assembled}, {cols})."
                 )
             if rows not in problemTypes:
                 raise ValueError(
-                    f"A term fills {rows}'s equation: assemble ({fields}, {rows})."
+                    f"A term fills {rows}'s equation: assemble ({assembled}, {rows})."
                 )
             filled.add(rows)
         for problemType in problemTypes:
@@ -1138,7 +1143,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         for problemType in problemTypes:
             list_contribution += Integrate_terms(self, terms[problemType], problemType)
 
-        tic.Tac("Matrix", f"Contributions ({fields}).", self._verbosity)
+        tic.Tac("Matrix", f"Contributions ({assembled}).", self._verbosity)
 
         return list_contribution
 
@@ -1147,14 +1152,14 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     ) -> tuple[
         sparse.csr_matrix, sparse.csr_matrix, sparse.csr_matrix, _types.FloatArray
     ]:
-        r"""K, C, M (csr, one pattern) and F (1-D, the terms' load) of :math:`\Krm \, \mathrm{u} + \Crm \, \vrm + \Mrm \, \arm = \Frm`, of one or several fields ``[u | p]``, no Lagrange rows; built on each call, never read by a solve."""
+        r"""K, C, M (csr, one pattern) and F (1-D, the terms' load) of :math:`\Krm \, \mathrm{u} + \Crm \, \vrm + \Mrm \, \arm = \Frm`, of one or several problem types ``[u | p]``, no Lagrange rows; built on each call, never read by a solve."""
         problem = self.__Get_problem(
             None if problemType is None else _As_problemTypes(problemType)
         )
 
         assembly = problem.assembly
         list_contribution = problem.Get_contributions()
-        K, C, M = (assembly.Get_operator(list_contribution, slot) for slot in "KCM")
+        K, C, M = (assembly.Get_operator(list_contribution, slot) for slot in _MATRICES)
         F = assembly.Get_load(list_contribution)
         return K, C, M, F
 
