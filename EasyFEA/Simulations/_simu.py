@@ -54,7 +54,7 @@ from ..Models import _IModel
 # simu
 from .Problem._problem_type import ProblemType, _As_problemTypes
 from . import _iterations
-from .Problem._terms import Term, Integrate_terms, _Contribution
+from .Problem._terms import _MATRICES, Term, Integrate_terms, _Contribution
 from .Problem._assembly import _Blocks
 from .Problem._dof_layout import DofLayout, _Field_size
 from .Problem._problem import Problem
@@ -248,7 +248,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         problem = self.__Get_problem(problemType)
         if dofs is None:
             dofs = self.Get_dofs(problem.problemTypes)
-        fields = tuple(x if s == slot else None for s in "KCM")
+        fields = tuple(x if s == slot else None for s in _MATRICES)
         product = problem.Get_product(fields)
         energy = 0.5 * x[dofs] @ product[dofs]
         return Reduce_sum(energy, self.mesh.comm)
@@ -1119,7 +1119,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         }
         filled = set()
         for slot, rows, cols in _Blocks(terms):
-            if slot in "KCM" and cols not in problemTypes:
+            if slot in _MATRICES and cols not in problemTypes:
                 raise ValueError(
                     f"{rows}'s equation couples to {cols}: assemble ({fields}, {cols})."
                 )
@@ -1154,7 +1154,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         assembly = problem.assembly
         list_contribution = problem.Get_contributions()
-        K, C, M = (assembly.Get_operator(list_contribution, slot) for slot in "KCM")
+        K, C, M = (assembly.Get_operator(list_contribution, slot) for slot in _MATRICES)
         F = assembly.Get_load(list_contribution)
         return K, C, M, F
 

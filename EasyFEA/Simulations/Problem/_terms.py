@@ -36,7 +36,7 @@ _SLOTS = "KCMFR"
 """Slot letters: ``K``/``C``/``M`` matrices, ``F`` an external load, ``R`` an internal force (the residual of ``A·Δu = -R(u)``) reaching ``F`` negated."""
 
 _MATRICES = "KCM"
-"""Slots taking an ``(Ne, n, n)`` matrix; ``F``/``R`` take an ``(Ne, n)`` vector."""
+"""Slots taking an ``(Ne, n, n)`` matrix, in the ``K, C, M`` order callers unpack; ``F``/``R`` take an ``(Ne, n)`` vector."""
 
 _SCALARS = (type(None), str, Number, np.generic, Enum)
 """Types a ``constant=True`` argument may hold, alone or in a tuple: compared by value, never by address."""
