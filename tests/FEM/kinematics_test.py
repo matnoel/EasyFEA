@@ -258,6 +258,15 @@ def test_Kinematics_Compute_Epsilon_is_the_mandel_symmetric_gradient(
             assert case.kinematics.Compute_Epsilon() is epsilon
 
 
+def test_Kinematics_Compute_Epsilon_3D_pads_the_strain(cases: list[Case], subtests):
+    for case in cases[1:]:
+        with subtests.test(dim=case.dim):
+            epsilon = case.kinematics.Compute_Epsilon_3D()
+
+            assert epsilon.shape[-1] == 6
+            case.assert_everywhere(epsilon, mandel(case.G, 3))
+
+
 def test_Kinematics_Compute_Edot_vec_is_sym_Ft_gradv(cases: list[Case], subtests):
     for case in cases:
         with subtests.test(dim=case.dim):

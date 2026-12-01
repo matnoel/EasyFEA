@@ -3,6 +3,8 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
+from functools import partial
+
 import pytest
 import numpy as np
 
@@ -14,6 +16,7 @@ from EasyFEA.Models.Elastic import (
     Anisotropic,
 )
 from EasyFEA.FEM import Apply_Pmat, Get_Pmat
+from EasyFEA.FEM._kelvin_mandel import IDX, Reduce_vector
 
 from _numerics import rel_error
 from .._reference import affine_kinematics
@@ -635,3 +638,126 @@ def test_Anisotropic_Set_C_rejects_a_bad_matrix():
         Anisotropic(3, np.eye(4), False)
     with pytest.raises(ValueError, match="symmetric"):
         Anisotropic(3, np.triu(np.ones((6, 6))), False)
+
+
+def _C3_epsilon(C3: np.ndarray, epsilon: np.ndarray) -> np.ndarray:
+    """C3 (6, 6) or (Ne, 6, 6) applied to ε (Ne, nPg, 6) at every point."""
+    C3 = C3 if C3.ndim == 2 else C3[:, np.newaxis]
+    return np.einsum("...ij,...j->...i", C3, epsilon)
+
+
+def _Cases_3D(dims=(2, 3)):
+    """(id, dim, planeStress, law of the modulus scale E): `_Cases` and a (6, 6) Anisotropic."""
+    for name, law, dim, planeStress, axes in _Cases(dims):
+        yield name, dim, planeStress, partial(_Law, law, axes, dim, planeStress)
+    for dim in dims:
+        for planeStress in (False, True) if dim == 2 else (False,):
+
+            def anisotropic(E, dim=dim, planeStress=planeStress):
+                C3 = _Law(Orthotropic, "out-of-plane", E=E)._Get_C_3D()
+                material = Anisotropic(dim, C3, False)
+                material.planeStress = planeStress
+                return material
+
+            hypothesis = "stress" if planeStress else "strain"
+            yield f"Anisotropic-{dim}D-{hypothesis}", dim, planeStress, anisotropic
+
+
+def test_Elastic_Compute_Sigma_3D_is_C3_Compute_Epsilon_3D(subtests):
+    for name, dim, planeStress, law in _Cases_3D():
+        for moduli, E in MODULI.items():
+            with subtests.test(case=name, moduli=moduli):
+                kinematics = affine_kinematics(dim, NE).kinematics
+                material = law(E)
+
+                sigma = np.asarray(material.Compute_Sigma_3D(kinematics))
+                epsilon = np.asarray(material.Compute_Epsilon_3D(kinematics))
+
+                assert material.hasSigma3D and material.hasEpsilon3D
+                assert sigma.shape == epsilon.shape == (NE, 4 if dim == 2 else 8, 6)
+                expected = _C3_epsilon(material._Get_C_3D(), epsilon)
+                assert rel_error(sigma, expected) <= 1e-12
+
+
+def test_Elastic_Compute_3D_in_plane_parts_are_the_2D_fields(subtests):
+    for name, dim, planeStress, law in _Cases_3D():
+        for moduli, E in MODULI.items():
+            with subtests.test(case=name, moduli=moduli):
+                kinematics = affine_kinematics(dim, NE).kinematics
+                material = law(E)
+
+                sigma = material.Compute_Sigma_3D(kinematics)
+                epsilon = material.Compute_Epsilon_3D(kinematics)
+
+                assert (
+                    rel_error(
+                        Reduce_vector(sigma, dim), material.Compute_Sigma(kinematics)
+                    )
+                    <= 1e-12
+                )
+                assert (
+                    rel_error(Reduce_vector(epsilon, dim), kinematics.Compute_Epsilon())
+                    <= 1e-12
+                )
+
+
+OUT_OF_PLANE = np.setdiff1d(IDX[3], IDX[2])
+"""Kelvin indices of zz, yz, xz."""
+
+
+def test_Elastic_Compute_3D_constrained_components_are_zero(subtests):
+    for name, dim, planeStress, law in _Cases_3D((2,)):
+        for moduli, E in MODULI.items():
+            with subtests.test(case=name, moduli=moduli):
+                kinematics = affine_kinematics(dim, NE).kinematics
+                material = law(E)
+
+                if planeStress:
+                    constrained = material.Compute_Sigma_3D(kinematics)
+                else:
+                    constrained = material.Compute_Epsilon_3D(kinematics)
+
+                assert not np.any(np.asarray(constrained)[..., OUT_OF_PLANE])
+
+
+def test_Elastic_plane_stress_out_of_plane_axes_shear_the_thickness():
+    """Monoclinic in the plane: γyz, γxz ≠ 0 while σyz = σxz = 0."""
+    kinematics = affine_kinematics(2, NE).kinematics
+    material = _Law(Orthotropic, "out-of-plane", 2, True)
+
+    epsilon = np.asarray(material.Compute_Epsilon_3D(kinematics))
+
+    assert np.abs(epsilon[..., [3, 4]]).min() > 1e-3 * np.abs(epsilon).max()
+
+
+def test_Isotropic_plane_strain_sigma_zz_is_nu_trace():
+    kinematics = affine_kinematics(2).kinematics
+    material = Isotropic(2, v=0.3, planeStress=False)
+
+    sigma = np.asarray(material.Compute_Sigma_3D(kinematics))
+
+    expected = material.v * (sigma[..., 0] + sigma[..., 1])
+    assert rel_error(sigma[..., 2], expected) <= 1e-12
+
+
+def test_Isotropic_plane_stress_epsilon_zz_is_the_textbook_one():
+    kinematics = affine_kinematics(2).kinematics
+    material = Isotropic(2, v=0.3, planeStress=True)
+
+    epsilon = np.asarray(material.Compute_Epsilon_3D(kinematics))
+
+    v = material.v
+    expected = -v / (1 - v) * (epsilon[..., 0] + epsilon[..., 1])
+    assert rel_error(epsilon[..., 2], expected) <= 1e-12
+
+
+def test_Anisotropic_3x3_C_has_no_3D_stress():
+    kinematics = affine_kinematics(2).kinematics
+    material = Anisotropic(2, Isotropic(2, planeStress=False).C, False)
+
+    assert not material.hasSigma3D
+    with pytest.raises(ValueError, match="3D"):
+        material.Compute_Sigma_3D(kinematics)
+    assert material.hasEpsilon3D
+    epsilon = material.Compute_Epsilon_3D(kinematics)
+    assert not np.any(np.asarray(epsilon)[..., OUT_OF_PLANE])

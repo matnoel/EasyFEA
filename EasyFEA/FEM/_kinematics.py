@@ -273,6 +273,10 @@ class Kinematics:
         B_e_pg = self.__groupElem.Get_B_e_pg(self.__matrixType)
         return B_e_pg @ self.displacement_e_pg
 
+    def Compute_Epsilon_3D(self) -> FeArray.FeArrayALike:
+        """``Compute_Epsilon`` as a (Ne, nPg, 6) Kelvin-Mandel vector, out-of-plane components 0."""
+        return _kelvin_mandel.Expand_vector(self.Compute_Epsilon(), self.dim)
+
     def Compute_Edot_vec(self, velocity: _types.FloatArray) -> FeArray.FeArrayALike:
         """Green–Lagrange strain rate Ė in Kelvin–Mandel vector form.
 

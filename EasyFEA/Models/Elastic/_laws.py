@@ -67,9 +67,10 @@ class _Elastic(_IModel, ABC):
 
     @cached_property
     def __C_S(self) -> tuple:
-        """(C3, C, S), C3 None for a 2D-only C."""
+        """(C3, S3, C, S), C3 None for a 2D-only C, S3 None under plane strain."""
         materialC = np.asarray(self._Material_C(), dtype=float)
         C3: _types.FloatArray | None = None
+        S3: _types.FloatArray | None = None
         if materialC.shape[-2:] == (3, 3):
             if self.dim == 3 or self.planeStress:
                 raise ValueError(
@@ -82,30 +83,31 @@ class _Elastic(_IModel, ABC):
             C3 = _kelvin_mandel.Apply_Pmat(P, materialC)
             if self.dim == 3:
                 C = C3
-                S = np.linalg.inv(C)
+                S = S3 = np.linalg.inv(C)
             elif self.planeStress:
-                S = _kelvin_mandel.Reduce_matrix(np.linalg.inv(C3), 2)
+                S3 = np.linalg.inv(C3)
+                S = _kelvin_mandel.Reduce_matrix(S3, 2)
                 C = np.linalg.inv(S)
             else:
                 C = _kelvin_mandel.Reduce_matrix(C3, 2)
                 S = np.linalg.inv(C)
-        return C3, C, S
+        return C3, S3, C, S
 
     @property
     def C(self) -> _types.FloatArray:
         """Stiffness in Kelvin–Mandel notation, model dimension, global frame: ``σ = C : ε``."""
-        _, C, _ = self.__C_S
+        _, _, C, _ = self.__C_S
         return C.copy()
 
     @property
     def S(self) -> _types.FloatArray:
         """Compliance in Kelvin–Mandel notation, model dimension, global frame: ``ε = S : σ``."""
-        _, _, S = self.__C_S
+        _, _, _, S = self.__C_S
         return S.copy()
 
     def _Get_C_3D(self) -> _types.FloatArray:
         """3D stiffness in Kelvin–Mandel notation, global frame, whatever ``dim``."""
-        C3, _, _ = self.__C_S
+        C3, _, _, _ = self.__C_S
         if C3 is None:
             raise ValueError("A (3, 3) C is 2D only: it has no 3D stiffness.")
         return C3.copy()
@@ -120,6 +122,37 @@ class _Elastic(_IModel, ABC):
         Ne, nPg, nS = Epsilon_e_pg.shape
         C_e_pg = FeArray.broadcast(self.C, Ne, nPg, tensor_shape=(nS, nS))
         return C_e_pg @ Epsilon_e_pg
+
+    @property
+    def hasSigma3D(self) -> bool:
+        """σzz is defined: false only for a 2D-only C, which is plane strain."""
+        return self.__C_S[0] is not None
+
+    @property
+    def hasEpsilon3D(self) -> bool:
+        """εzz is defined: always."""
+        return True
+
+    def Compute_Sigma_3D(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
+        """Stress (Ne, nPg, 6) in Kelvin-Mandel form; plane strain ``C3 : ε6``; ``ValueError`` unless ``hasSigma3D``."""
+        if self.dim == 3 or self.planeStress:
+            return _kelvin_mandel.Expand_vector(
+                self.Compute_Sigma(kinematics), self.dim
+            )
+        Epsilon_e_pg = kinematics.Compute_Epsilon_3D()
+        Ne, nPg, _ = Epsilon_e_pg.shape
+        C_e_pg = FeArray.broadcast(self._Get_C_3D(), Ne, nPg, tensor_shape=(6, 6))
+        return C_e_pg @ Epsilon_e_pg
+
+    def Compute_Epsilon_3D(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
+        """Strain (Ne, nPg, 6) in Kelvin-Mandel form; plane stress ``S3 : σ6``, so εzz (and γyz, γxz if monoclinic) ≠ 0."""
+        if self.dim == 3 or not self.planeStress:
+            return kinematics.Compute_Epsilon_3D()
+        Sigma_e_pg = self.Compute_Sigma_3D(kinematics)
+        Ne, nPg, _ = Sigma_e_pg.shape
+        _, S3, _, _ = self.__C_S
+        S_e_pg = FeArray.broadcast(S3, Ne, nPg, tensor_shape=(6, 6))
+        return S_e_pg @ Sigma_e_pg
 
     def Compute_Psi(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
         """Elastic energy density ``ψ = 1/2 σ : ε``, shape (Ne, nPg)."""

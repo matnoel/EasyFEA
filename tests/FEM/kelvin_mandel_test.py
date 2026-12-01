@@ -6,7 +6,8 @@
 import pytest
 import numpy as np
 
-from EasyFEA.FEM import Get_Pmat, Apply_Pmat
+from EasyFEA.FEM import Get_Pmat, Apply_Pmat, _kelvin_mandel
+from EasyFEA.FEM._fearray import FeArray
 
 from _numerics import isotropic_stiffness, mandel, rel_error
 
@@ -113,3 +114,20 @@ def test_Apply_Pmat_rejects_a_higher_rank_matrix():
 
     with pytest.raises(Exception):
         Apply_Pmat(P, np.ones((2, 2, 2, 6, 6)))
+
+
+@pytest.mark.parametrize("dim", [1, 2, 3])
+def test_Expand_vector_is_the_inverse_of_Reduce_vector(dim: int):
+    idx = _kelvin_mandel.IDX[dim]
+    x = np.random.default_rng(dim).standard_normal((4, 3, idx.size))
+
+    x6 = _kelvin_mandel.Expand_vector(x, dim)
+
+    assert x6.shape == (4, 3, 6)
+    assert np.array_equal(_kelvin_mandel.Reduce_vector(x6, dim), x)
+    assert not np.any(np.delete(x6, idx, axis=-1))
+
+
+def test_Expand_vector_keeps_a_FeArray():
+    x = FeArray.asfearray(np.ones((4, 3, 3)))
+    assert isinstance(_kelvin_mandel.Expand_vector(x, 2), FeArray)
