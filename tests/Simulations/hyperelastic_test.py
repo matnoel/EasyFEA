@@ -14,7 +14,19 @@ from EasyFEA.Simulations import Integrate_terms
 from _builders import element_mesh
 from _numerics import rel_error
 from ._simus import dofs_of_iso, inject_uneven_stretch, measure
-from ._fields import BAR_MESHES, bar_mesh, component
+from ._fields import (
+    BAR_MESHES,
+    GRAD,
+    STRAIN_NAMES,
+    STRESS_NAMES,
+    assert_same_results,
+    bar_mesh,
+    component,
+    inject_affine,
+    result_e,
+    unit_slab,
+    unit_square,
+)
 
 L, H = 120.0, 13.0
 LMBDA, MU = 1e5, 8e4
@@ -312,3 +324,31 @@ def test_HyperElastic_K_per_element_reaches_the_assembly(subtests):
         assert rel_error(tangent(np.array([3.0, 5.0])), expected) < 1e-14
     with subtests.test("two different elements"):
         assert rel_error(tangent(np.array([3.0, 5.0])), tangent(3.0)) > 0.1
+
+
+# ----------------------------------------------
+# 2D results: zz, vm and whole tensors from the 6-component state
+# ----------------------------------------------
+
+
+def _affine_hyperelastic(mesh: Mesh, law) -> Simulations.HyperElastic:
+    simu = Simulations.HyperElastic(mesh, law(mesh.dim))
+    inject_affine(simu, simu.problemType, 10 * GRAD)
+    return simu
+
+
+def test_HyperElastic_2D_plane_strain_results_are_the_3D_ones(subtests):
+    laws = {
+        "SaintVenantKirchhoff": lambda dim: Models.HyperElastic.SaintVenantKirchhoff(
+            dim, 1.2, 0.8
+        ),
+        "NeoHookean": lambda dim: Models.HyperElastic.NeoHookean(dim, 0.8),
+    }
+    for name, law in laws.items():
+        with subtests.test(name):
+            simu2D = _affine_hyperelastic(unit_square(), law)
+            simu3D = _affine_hyperelastic(unit_slab(), law)
+
+            assert np.abs(result_e(simu2D, "Szz")).max() > 0
+            assert_same_results(simu2D, simu3D, ("Piola-Kirchhoff", *STRESS_NAMES))
+            assert_same_results(simu2D, simu3D, ("Green-Lagrange", *STRAIN_NAMES))

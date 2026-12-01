@@ -15,10 +15,22 @@ from EasyFEA.Solvers import Newton
 from _numerics import nearest_rows, rel_error
 from ._simus import he_at1_model, measure
 from . import _reference
-from ._fields import bar_mesh, component
+from ._fields import (
+    STRAIN_NAMES,
+    STRESS_NAMES,
+    assert_same_results,
+    bar_mesh,
+    component,
+    inject_affine,
+    result_e,
+    unit_slab,
+    unit_square,
+)
 
 E, v = 210e3, 0.3
 GC, L0 = 2.7, 0.1
+DAMAGE = 0.3
+"""Uniform damage of the affine states."""
 STRAIN = 0.02  # past the AT1 threshold, so both regularizations damage
 
 
@@ -414,3 +426,82 @@ def test_PhaseField_Result_psiP_between_steps_leaves_the_next_step_alone():
     _pulled_steps(unlooked, UNLOADED)
 
     assert np.array_equal(looked.damage, unlooked.damage)
+
+
+# ----------------------------------------------
+# 2D results: zz, vm and whole tensors from the 6-component state
+# ----------------------------------------------
+
+
+def _affine_phasefield(
+    mesh: Mesh, split: str, d: float = DAMAGE
+) -> Simulations.PhaseField:
+    material = Models.Elastic.Isotropic(mesh.dim, E, v, planeStress=False)
+    pfm = Models.PhaseField(
+        material,
+        split,
+        "AT2",
+        GC,
+        L0,
+    )
+    simu = Simulations.PhaseField(mesh, pfm)
+    inject_affine(simu, simu.U)
+    simu._Set_solutions(simu.D, np.full(mesh._Get_FunctionSpace(simu.D).Nn, d))
+    return simu
+
+
+def test_PhaseField_2D_plane_strain_results_are_the_3D_ones(subtests):
+    for split in ("Bourdin", "Miehe", "Zhang", "Stress"):
+        with subtests.test(split):
+            simu2D = _affine_phasefield(unit_square(), split)
+            simu3D = _affine_phasefield(unit_slab(), split)
+
+            assert_same_results(simu2D, simu3D, ("Stress", *STRESS_NAMES))
+            assert_same_results(simu2D, simu3D, ("Strain", *STRAIN_NAMES))
+
+
+def test_PhaseField_Miehe_plane_strain_Szz_degrades_the_positive_trace():
+    simu = _affine_phasefield(unit_square(), "Miehe")
+    lmbda = simu.phaseFieldModel.material.get_lambda()
+    g = (1 - DAMAGE) ** 2
+
+    trace = result_e(simu, "Exx") + result_e(simu, "Eyy")
+    expected = lmbda * (g * np.maximum(trace, 0) + np.minimum(trace, 0))
+
+    assert np.allclose(result_e(simu, "Szz"), expected, rtol=1e-12)
+
+
+def test_PhaseField_plane_stress_Ezz_is_the_undamaged_poisson_contraction(subtests):
+    for split in ("Bourdin", "Zhang"):
+        with subtests.test(split):
+            simu = _affine_phasefield(unit_square(), split)
+            simu.phaseFieldModel.material.planeStress = True
+
+            trace = result_e(simu, "Exx") + result_e(simu, "Eyy")
+
+            assert np.allclose(result_e(simu, "Ezz"), -v / (1 - v) * trace, rtol=1e-12)
+
+
+def test_PhaseField_offers_zz_only_where_the_split_defines_it(subtests):
+    cases = {
+        ("Amor", False): ("Svm", "Szz", "Stress"),
+        ("He", False): ("Svm", "Szz", "Stress"),
+        ("AnisotStrain", False): ("Svm", "Szz", "Stress"),
+        ("AnisotStress", False): ("Svm", "Szz", "Stress"),
+        ("Miehe", True): ("Evm", "Ezz", "Strain"),
+        ("Stress", True): ("Evm", "Ezz", "Strain"),
+    }
+    for (split, planeStress), missing in cases.items():
+        with subtests.test(split=split, planeStress=planeStress):
+            simu = _affine_phasefield(unit_square(), split)
+            simu.phaseFieldModel.material.planeStress = planeStress
+
+            available = simu.Results_Available()
+
+            assert set(missing).isdisjoint(available)
+            assert {"Sxx", "Syy", "Sxy", "Exx", "Eyy", "Exy"} <= set(available)
+            assert np.isfinite(result_e(simu, "Sxx")).all()
+            with pytest.raises(ValueError, match="is not a result"):
+                simu.Result(missing[0])
+            elementFields = simu.Results_nodeFields_elementFields(True)[1]
+            assert set(missing).isdisjoint(elementFields)

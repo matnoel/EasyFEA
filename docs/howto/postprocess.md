@@ -31,6 +31,11 @@ print(simu.Results_Available())
 # e.g. ['ux', 'uy', 'uz', 'displacement_norm', 'Exx', 'Eyy', 'Sxx', 'Syy', 'Svm', ...]
 ```
 
+In 2D, strains and stresses are 6-component states: `Szz`, `Ezz`, `Svm`, `Evm` and the
+whole tensors (`xx, yy, zz, yz, xz, xy`) include the out-of-plane part. Where the model
+leaves zz undefined (a 2D-only stiffness under plane strain, some phase-field splits),
+zz, vm and the whole tensor are not offered.
+
 A scalar or vector field can then be retrieved as a NumPy array via
 {py:meth}`~EasyFEA.Simulations._Simu.Result`:
 

@@ -11,6 +11,7 @@ from ..Utilities._mpi import MPI_SIZE, Reduce_max, Reduce_sum
 
 # fem
 from ..FEM import Mesh, MatrixType, FeArray, Kinematics, Operators, _GroupElem
+from ..FEM._kelvin_mandel import Expand_vector
 
 # models
 from .. import Models
@@ -130,6 +131,8 @@ class PhaseField(_Simu):
             elementsField = ["Svm", "Stress", "Strain", "psiP"]
         else:
             elementsField = ["Svm", "Stress"]
+        available = self.Results_Available()
+        elementsField = [f for f in elementsField if f in available]
         return nodesField, elementsField
 
     def Get_unknowns(self, problemType=None) -> list[str]:
@@ -501,8 +504,8 @@ class PhaseField(_Simu):
     def Results_Available(self) -> list[str]:
         return [
             *super().Results_Available(),
-            *Stress_names(self.dim),
-            *Strain_names(self.dim),
+            *Stress_names(self.phaseFieldModel),
+            *Strain_names(self.phaseFieldModel),
             "psiP",
             "Psi_Crack",
             "Wdef",
@@ -528,12 +531,12 @@ class PhaseField(_Simu):
             )
             return self.Results_Reshape_values_e(values_e, nodeValues)
 
-        elif result in Stress_names(self.dim):
+        elif result in Stress_names(self.phaseFieldModel):
             # damaged stress, group by group
             values_e = Result_strain_or_stress_field_e(self._Calc_Sigma(), result)
             return self.Results_Reshape_values_e(values_e, nodeValues)
 
-        elif result in Strain_names(self.dim):
+        elif result in Strain_names(self.phaseFieldModel):
             values_e = Result_strain_or_stress_field_e(self._Calc_Epsilon(), result)
             return self.Results_Reshape_values_e(values_e, nodeValues)
 
@@ -593,32 +596,35 @@ class PhaseField(_Simu):
     def _Calc_Epsilon(
         self, matrixType: MatrixType = MatrixType.rigi
     ) -> FeArray.FeArrayALike | dict:
-        """Strain (Ne, pg, 3 or 6): an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
+        """Strain (Ne, pg, 6), εzz 0 where undefined: an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
         space = self._Get_FunctionSpace(self.U)
-        return _Field_per_groupElem(
-            lambda groupElem: Kinematics(
-                groupElem, space.Get_nodeValues(self.displacement, self.dim), matrixType
-            ).Compute_Epsilon(),
-            space.Get_list_groupElem(),
-        )
+        u = space.Get_nodeValues(self.displacement, self.dim)
+        model = self.phaseFieldModel
+
+        def Epsilon_e_pg(groupElem: _GroupElem) -> FeArray.FeArrayALike:
+            kinematics = Kinematics(groupElem, u, matrixType)
+            if model.hasEpsilon3D:
+                return model.Compute_Epsilon_3D(kinematics)
+            return kinematics.Compute_Epsilon_3D()
+
+        return _Field_per_groupElem(Epsilon_e_pg, space.Get_list_groupElem())
 
     def _Calc_Sigma(
         self, matrixType: MatrixType = MatrixType.rigi
     ) -> FeArray.FeArrayALike | dict:
-        """Damaged stress ``g(d)·σ⁺ + σ⁻`` (Ne, pg, 3 or 6): an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
+        """Damaged stress ``g(d)·σ⁺ + σ⁻`` (Ne, pg, 6), σzz 0 where undefined: an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
         spaceU = self._Get_FunctionSpace(self.U)
-        spaceD = self._Get_FunctionSpace(self.D)
-        return _Field_per_groupElem(
-            lambda groupElem: self.phaseFieldModel.Compute_Sigma(
-                Kinematics(
-                    groupElem,
-                    spaceU.Get_nodeValues(self.displacement, self.dim),
-                    matrixType,
-                ),
-                spaceD.Get_nodeValues(self.damage, 1),
-            ),
-            spaceU.Get_list_groupElem(),
-        )
+        u = spaceU.Get_nodeValues(self.displacement, self.dim)
+        d = self._Get_FunctionSpace(self.D).Get_nodeValues(self.damage, 1)
+        model = self.phaseFieldModel
+
+        def Sigma_e_pg(groupElem: _GroupElem) -> FeArray.FeArrayALike:
+            kinematics = Kinematics(groupElem, u, matrixType)
+            if model.hasSigma3D:
+                return model.Compute_Sigma_3D(kinematics, d)
+            return Expand_vector(model.Compute_Sigma(kinematics, d), self.dim)
+
+        return _Field_per_groupElem(Sigma_e_pg, spaceU.Get_list_groupElem())
 
     def Results_Set_Bc_Summary(self, config: str):
         assert isinstance(config, str)

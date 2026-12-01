@@ -89,6 +89,8 @@ class InElastic(_Simu):
         self, details=False
     ) -> tuple[list[str], list[str]]:
         elementsField = ["Svm", "Stress", "Strain"] if details else ["Svm", "Stress"]
+        available = self.Results_Available()
+        elementsField = [f for f in elementsField if f in available]
         return ["displacement", *self.material.externalNames], elementsField
 
     # --------------------------------------------------------------------------
@@ -144,23 +146,26 @@ class InElastic(_Simu):
     def _Calc_Epsilon(
         self, matrixType: MatrixType = MatrixType.rigi
     ) -> FeArray.FeArrayALike | dict:
-        """Strain (Ne, pg, 3 or 6): an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
+        """Total strain (Ne, pg, 6) under the committed internal state: an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
         return _Field_per_groupElem(
-            lambda groupElem: Kinematics(
-                groupElem, self.__Node_values(self.displacement), matrixType
-            ).Compute_Epsilon(),
+            lambda groupElem: self.material.Compute_Epsilon_3D(
+                Kinematics(
+                    groupElem, self.__Node_values(self.displacement), matrixType
+                ),
+                self.__Internal_e_pg(groupElem),
+            ),
             self.__Groups(),
         )
 
     def _Calc_Sigma(
         self, matrixType: MatrixType = MatrixType.rigi
     ) -> FeArray.FeArrayALike | dict:
-        """Stress (Ne, pg, 3 or 6) under the committed internal state: an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
+        """Stress (Ne, pg, 6) under the committed internal state: an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
         assert matrixType == MatrixType.rigi, (
             "the internal state lives at the rigi points"
         )
         return _Field_per_groupElem(
-            lambda groupElem: self.material.Compute_Sigma(
+            lambda groupElem: self.material.Compute_Sigma_3D(
                 Kinematics(
                     groupElem, self.__Node_values(self.displacement), matrixType
                 ),
@@ -207,8 +212,8 @@ class InElastic(_Simu):
     def Results_Available(self) -> list[str]:
         results = [
             *super().Results_Available(),
-            *Stress_names(self.dim),
-            *Strain_names(self.dim),
+            *Stress_names(self.material),
+            *Strain_names(self.material),
         ]
         # scalar internal variables are plottable
         results.extend(self.__Scalar_states())
@@ -231,11 +236,11 @@ class InElastic(_Simu):
             )
             return self.Results_Reshape_values_e(values_e, nodeValues)
 
-        elif result in Stress_names(self.dim):
+        elif result in Stress_names(self.material):
             values_e = Result_strain_or_stress_field_e(self._Calc_Sigma(), result)
             return self.Results_Reshape_values_e(values_e, nodeValues)
 
-        elif result in Strain_names(self.dim):
+        elif result in Strain_names(self.material):
             values_e = Result_strain_or_stress_field_e(self._Calc_Epsilon(), result)
             return self.Results_Reshape_values_e(values_e, nodeValues)
 

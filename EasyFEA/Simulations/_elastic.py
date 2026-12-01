@@ -12,7 +12,8 @@ from ..Utilities import Tic, _types
 # fem
 if TYPE_CHECKING:
     from ..FEM import Mesh
-from ..FEM import MatrixType, FeArray, Kinematics, Operators
+from ..FEM import MatrixType, FeArray, Kinematics, Operators, _GroupElem
+from ..FEM._kelvin_mandel import Expand_vector
 
 # models
 from ._utils import (
@@ -88,10 +89,9 @@ class Elastic(_Simu):
         self, details=False
     ) -> tuple[list[str], list[str]]:
         nodesField = ["displacement"]
-        if details:
-            elementsField = ["Svm", "Stress", "Strain"]
-        else:
-            elementsField = ["Svm", "Stress"]
+        elementsField = ["Svm", "Stress", "Strain"] if details else ["Svm", "Stress"]
+        available = self.Results_Available()
+        elementsField = [f for f in elementsField if f in available]
         if isinstance(self.timeScheme, Hyperbolic._Hyperbolic):
             nodesField.extend(["speed", "accel"])
         return nodesField, elementsField
@@ -160,8 +160,8 @@ class Elastic(_Simu):
     def Results_Available(self) -> list[str]:
         return [
             *super().Results_Available(),
-            *Stress_names(self.dim),
-            *Strain_names(self.dim),
+            *Stress_names(self.material),
+            *Strain_names(self.material),
             "Wdef",
             "Wdef_e",
         ]
@@ -169,9 +169,9 @@ class Elastic(_Simu):
     def _Result(
         self, result: str, nodeValues: bool = True
     ) -> _types.FloatArray | float:
-        if result in Stress_names(self.dim):
+        if result in Stress_names(self.material):
             values_e = Result_strain_or_stress_field_e(self._Calc_Sigma(), result)
-        elif result in Strain_names(self.dim):
+        elif result in Strain_names(self.material):
             values_e = Result_strain_or_stress_field_e(self._Calc_Epsilon(), result)
         elif result == "Wdef":
             return float(self.mesh._Sum_on_ownedElements_e(self._Calc_Psi_Elas_e()))
@@ -207,26 +207,30 @@ class Elastic(_Simu):
     def _Calc_Epsilon(
         self, matrixType: MatrixType = MatrixType.rigi
     ) -> FeArray.FeArrayALike | dict:
-        """Strain (Ne, pg, 3 or 6): an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
+        """Strain (Ne, pg, 6): an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
         space = self._Get_FunctionSpace()
         u = space.Get_nodeValues(self.displacement, self.dim)
         return _Field_per_groupElem(
-            lambda groupElem: Kinematics(groupElem, u, matrixType).Compute_Epsilon(),
+            lambda groupElem: self.material.Compute_Epsilon_3D(
+                Kinematics(groupElem, u, matrixType)
+            ),
             space.Get_list_groupElem(),
         )
 
     def _Calc_Sigma(
         self, matrixType: MatrixType = MatrixType.rigi
     ) -> FeArray.FeArrayALike | dict:
-        """Stress (Ne, pg, 3 or 6): an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
+        """Stress (Ne, pg, 6), σzz 0 where undefined: an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
         space = self._Get_FunctionSpace()
         u = space.Get_nodeValues(self.displacement, self.dim)
-        return _Field_per_groupElem(
-            lambda groupElem: self.material.Compute_Sigma(
-                Kinematics(groupElem, u, matrixType)
-            ),
-            space.Get_list_groupElem(),
-        )
+
+        def Sigma_e_pg(groupElem: _GroupElem) -> FeArray.FeArrayALike:
+            kinematics = Kinematics(groupElem, u, matrixType)
+            if self.material.hasSigma3D:
+                return self.material.Compute_Sigma_3D(kinematics)
+            return Expand_vector(self.material.Compute_Sigma(kinematics), self.dim)
+
+        return _Field_per_groupElem(Sigma_e_pg, space.Get_list_groupElem())
 
     def Results_dict_Energy(self) -> dict[str, float]:
         dict_energy = {r"$\Psi_{elas}$": float(self._Result("Wdef"))}
@@ -242,8 +246,9 @@ class Elastic(_Simu):
         Wdef = self.Result("Wdef_e", nodeValues=False).sum()  # type: ignore [union-attr]
         summary += f"\nW def = {Wdef:.2f}"
 
-        Svm = self.Result("Svm", nodeValues=False)
-        summary += f"\n\nSvm max = {Svm.max():.2f}"  # type: ignore [union-attr]
+        if self.material.hasSigma3D:
+            Svm = self.Result("Svm", nodeValues=False)
+            summary += f"\n\nSvm max = {Svm.max():.2f}"  # type: ignore [union-attr]
 
         Evm = self.Result("Evm", nodeValues=False)
         summary += f"\n\nEvm max = {Evm.max() * 100:3.2f} %"  # type: ignore [union-attr]

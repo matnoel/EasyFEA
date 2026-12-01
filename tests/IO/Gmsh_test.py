@@ -100,6 +100,9 @@ def test_Save_simu_writes_one_view_per_component_and_default_field(
         "Stress_0",
         "Stress_1",
         "Stress_2",
+        "Stress_3",
+        "Stress_4",
+        "Stress_5",
     }
     assert {len(values) for values in views.values()} == {len(LOADS)}
 

@@ -21,12 +21,23 @@ from EasyFEA.Models.InElastic import (
     Plasticity,
 )
 from EasyFEA.Models.InElastic.IsotropicHardening import Linear as LinearHardening
+from EasyFEA.Models.InElastic.IsotropicHardening import Perfect
 from EasyFEA.Models.InElastic.Yield import VonMises
 
 from _numerics import rel_error, nearest_rows
 from Models._reference import ALPHA, ThermoElastic
 from . import _reference
-from ._fields import bar_mesh, component
+from ._fields import (
+    STRAIN_NAMES,
+    STRESS_NAMES,
+    affine_u,
+    assert_same_results,
+    bar_mesh,
+    component,
+    result_e,
+    unit_slab,
+    unit_square,
+)
 
 pytest.importorskip("jax")
 
@@ -661,3 +672,45 @@ def test_InElastic__Calc_Sigma_lives_at_the_rigi_points(mesh2D: Mesh):
 
     with pytest.raises(AssertionError, match="rigi"):
         simu._Calc_Sigma(MatrixType.mass)
+
+
+# ----------------------------------------------
+# 2D results: zz, vm and whole tensors from the 6-component state
+# ----------------------------------------------
+
+
+def _plastic_steps(mesh: Mesh, grads: np.ndarray):
+    """Plasticity driven through the in-plane gradients ``grads``: in-plane ``u`` on the edges, uz = 0, the centre free."""
+    elastic = Isotropic(mesh.dim, E=E, v=nu, planeStress=False)
+    simu = Simulations.InElastic(mesh, Plasticity(elastic, VonMises(200.0), Perfect()))
+    nodesEdge = mesh.Nodes_Conditions(lambda x, y, z: (x * (1 - x) * y * (1 - y)) == 0)
+    nodesAll = mesh.Nodes_Conditions(lambda x, y, z: x == x)
+    for grad in grads:
+        simu.Bc_Init()
+        u = affine_u(mesh.coord, mesh.dim, grad).reshape(-1, mesh.dim)[nodesEdge]
+        simu.add_dirichlet(nodesEdge, list(u[:, :2].T), ["x", "y"])
+        if mesh.dim == 3:
+            simu.add_dirichlet(nodesAll, [0], ["z"])
+        simu.Solve()
+        yield simu
+
+
+def test_InElastic_plane_strain_plasticity_is_the_3D_one_and_Szz_tends_to_the_mean():
+    """An elastic biaxial preload, σzz = ν(σxx + σyy), then an isochoric in-plane flow."""
+    preload = 2e-4 * np.eye(2)
+    grads = [preload + t * np.diag([1.0, -1.0]) for t in np.linspace(0, 2e-2, 20)]
+
+    for step, (simu2D, simu3D) in enumerate(
+        zip(_plastic_steps(unit_square(), grads), _plastic_steps(unit_slab(), grads))
+    ):
+        if step == 0:
+            trace = result_e(simu2D, "Sxx") + result_e(simu2D, "Syy")
+            assert np.allclose(result_e(simu2D, "Szz"), nu * trace, rtol=1e-10)
+        assert_same_results(simu2D, simu3D, ("Stress", *STRESS_NAMES), rtol=1e-8)
+        assert_same_results(simu2D, simu3D, ("Strain", *STRAIN_NAMES), rtol=1e-8)
+
+    mean = (result_e(simu2D, "Sxx") + result_e(simu2D, "Syy")) / 2
+    assert (
+        np.abs(result_e(simu2D, "Szz") - mean).max()
+        < 1e-6 * result_e(simu2D, "Svm").max()
+    )

@@ -11,9 +11,21 @@ import pytest
 from EasyFEA import ElemType, Mesh, Models, Simulations, TimeSchemes
 from EasyFEA.Geoms import Circle
 
-from _numerics import rel_error
+from _numerics import mandel, rel_error
 from . import _reference
-from ._fields import BAR_MESHES, bar_mesh, component
+from ._fields import (
+    BAR_MESHES,
+    GRAD,
+    STRAIN_NAMES,
+    STRESS_NAMES,
+    assert_same_results,
+    bar_mesh,
+    component,
+    inject_affine,
+    result_e,
+    unit_slab,
+    unit_square,
+)
 from ._simus import dofs_of_iso, inject_uneven_stretch, measure, pulled_bar
 
 E, v = 210e3, 0.3
@@ -361,3 +373,96 @@ def test_Elastic_patch_test_holds_iso_and_P2_on_TETRA4(unit_box, subtests):
     ]:
         with subtests.test(name):
             assert _patch_error(mesh, isBoundary) < 1e-10
+
+
+# ----------------------------------------------
+# 2D results: zz, vm and whole tensors from the 6-component state
+# ----------------------------------------------
+
+
+def _affine_elastic(mesh: Mesh, material) -> Simulations.Elastic:
+    simu = Simulations.Elastic(mesh, material)
+    inject_affine(simu, simu.problemType)
+    return simu
+
+
+def _rotated_transversely_isotropic(dim: int, planeStress: bool = False):
+    return Models.Elastic.TransverselyIsotropic(
+        dim,
+        El=30e3,
+        Et=10e3,
+        Gl=5e3,
+        vl=0.25,
+        vt=0.35,
+        axis_l=(np.cos(0.4), np.sin(0.4), 0),
+        axis_t=(-np.sin(0.4), np.cos(0.4), 0),
+        planeStress=planeStress,
+    )
+
+
+def test_Elastic_2D_plane_strain_results_are_the_3D_ones(subtests):
+    cases = {
+        "Isotropic": lambda dim: Models.Elastic.Isotropic(dim, E, v, planeStress=False),
+        "rotated TransverselyIsotropic": _rotated_transversely_isotropic,
+    }
+    for name, material in cases.items():
+        with subtests.test(name):
+            simu2D = _affine_elastic(unit_square(), material(2))
+            simu3D = _affine_elastic(unit_slab(), material(3))
+
+            assert_same_results(simu2D, simu3D, ("Stress", *STRESS_NAMES))
+            assert_same_results(simu2D, simu3D, ("Strain", *STRAIN_NAMES))
+
+
+def test_Elastic_isotropic_plane_strain_Szz_is_v_times_the_in_plane_trace():
+    simu = _affine_elastic(
+        unit_square(), Models.Elastic.Isotropic(2, E, v, planeStress=False)
+    )
+
+    expected = v * (result_e(simu, "Sxx") + result_e(simu, "Syy"))
+
+    assert np.allclose(result_e(simu, "Szz"), expected, rtol=1e-12)
+    assert np.abs(result_e(simu, "Ezz")).max() == 0
+
+
+def test_Elastic_isotropic_plane_stress_Ezz_is_the_poisson_contraction():
+    simu = _affine_elastic(
+        unit_square(), Models.Elastic.Isotropic(2, E, v, planeStress=True)
+    )
+    Exx, Eyy, Ezz, Exy = (result_e(simu, name) for name in ("Exx", "Eyy", "Ezz", "Exy"))
+
+    assert np.allclose(Ezz, -v / (1 - v) * (Exx + Eyy), rtol=1e-12)
+    assert np.abs(result_e(simu, "Szz")).max() == 0
+    Evm = np.sqrt(
+        0.5 * ((Exx - Eyy) ** 2 + (Eyy - Ezz) ** 2 + (Ezz - Exx) ** 2 + 6 * Exy**2)
+    )
+    assert np.allclose(result_e(simu, "Evm"), Evm, rtol=1e-12)
+
+
+def test_Elastic_rotated_orthotropic_plane_stress_has_no_out_of_plane_stress():
+    simu = _affine_elastic(
+        unit_square(), _rotated_transversely_isotropic(2, planeStress=True)
+    )
+
+    stress = result_e(simu, "Stress").reshape(simu.mesh.Ne, 6)
+
+    assert np.abs(stress[:, 2:5]).max() <= 1e-12 * np.abs(stress).max()
+
+
+def test_Elastic_2D_only_C_offers_no_out_of_plane_stress():
+    C = _rotated_transversely_isotropic(2).C
+    simu = _affine_elastic(unit_square(), Models.Elastic.Anisotropic(2, C, False))
+
+    available = simu.Results_Available()
+    summary = simu.Results_Get_Iteration_Summary()
+
+    assert {"Svm", "Szz", "Stress"}.isdisjoint(available)
+    assert {"Sxx", "Syy", "Sxy", "Ezz", "Evm", "Strain"} <= set(available)
+    with pytest.raises(ValueError, match="'Svm' is not a result"):
+        simu.Result("Svm")
+    assert np.allclose(
+        result_e(simu, "Sxx"),
+        C[0] @ mandel(GRAD),
+    )
+    assert simu.Results_nodeFields_elementFields(True)[1] == ["Strain"]
+    assert "Svm" not in summary and "Evm max" in summary

@@ -56,6 +56,20 @@ def test_Save_simu_keeps_the_default_fields_alongside_requested_ones(
     assert set(vtu.cell_data.keys()) == {"Svm", "Stress", "Exx"}
 
 
+def test_Save_simu_writes_a_2D_tensor_with_its_6_components_in_VTK_order(
+    bar_simu: Simulations.Elastic, tmp_path
+):
+    pvdFile = IO.Paraview.Save_simu(bar_simu, str(tmp_path), elementFields=["Strain"])
+
+    strain = read_steps(pvdFile)[-1].cell_data["Strain"]
+
+    assert strain.shape == (bar_simu.mesh.Ne, 6)
+    for i, name in enumerate(("Exx", "Eyy", "Ezz", "Exy", "Eyz", "Exz")):
+        expected = 0.0 if name in ("Eyz", "Exz") else bar_simu.Result(name, False)
+        np.testing.assert_allclose(strain[:, i], expected, atol=1e-15)
+    assert np.abs(strain[:, 2]).min() > 0
+
+
 def test_Save_simu_samples_at_most_N_iterations_first_and_last_included(
     bar_simu: Simulations.Elastic, tmp_path
 ):

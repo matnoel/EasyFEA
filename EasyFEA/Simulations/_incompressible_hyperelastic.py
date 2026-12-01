@@ -15,7 +15,6 @@ from ..FEM import (
     Operators,
     _GroupElem,
 )
-from ..FEM._kelvin_mandel import Tensor_to_Kelvin
 from ..Models.HyperElastic._laws import _HyperElastic
 from ..Utilities import _types
 from ..Solvers import Newton
@@ -242,8 +241,8 @@ class IncompressibleHyperElastic(_Simu):
     def Results_Available(self) -> list[str]:
         return [
             *super().Results_Available(),
-            *Stress_names(self.dim, "Piola-Kirchhoff"),
-            *Strain_names(self.dim, "Green-Lagrange"),
+            *Stress_names(self.material, "Piola-Kirchhoff"),
+            *Strain_names(self.material, "Green-Lagrange"),
             "W",
             "W_e",
             "J",
@@ -252,10 +251,10 @@ class IncompressibleHyperElastic(_Simu):
     def _Result(
         self, result: str, nodeValues: bool = True
     ) -> _types.FloatArray | float:
-        if result in Stress_names(self.dim, "Piola-Kirchhoff"):
+        if result in Stress_names(self.material, "Piola-Kirchhoff"):
             field = self._Calc_SecondPiolaKirchhoff()
             values_e = Result_strain_or_stress_field_e(field, result)
-        elif result in Strain_names(self.dim, "Green-Lagrange"):
+        elif result in Strain_names(self.material, "Green-Lagrange"):
             field = self._Calc_GreenLagrange()
             values_e = Result_strain_or_stress_field_e(field, result)
         elif result == "W":
@@ -303,12 +302,11 @@ class IncompressibleHyperElastic(_Simu):
     def _Calc_GreenLagrange(
         self, matrixType: MatrixType | None = None
     ) -> FeArray.FeArrayALike | dict:
-        """Green-Lagrange strain in Kelvin-Mandel form, at ``self.matrixType`` by default: an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
+        """Green-Lagrange strain (Ne, pg, 6) in Kelvin-Mandel form, at ``self.matrixType`` by default: an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
         space_u = self._Get_FunctionSpace(self.U)
         return _Field_per_groupElem(
-            lambda groupElem: Tensor_to_Kelvin(
-                self.__Solved_kinematics(groupElem, matrixType).Compute_GreenLagrange(),
-                2,
+            lambda groupElem: self.material.Compute_Epsilon_3D(
+                self.__Solved_kinematics(groupElem, matrixType)
             ),
             space_u.Get_list_groupElem(),
         )
@@ -316,7 +314,7 @@ class IncompressibleHyperElastic(_Simu):
     def _Calc_SecondPiolaKirchhoff(
         self, matrixType: MatrixType | None = None
     ) -> FeArray.FeArrayALike | dict:
-        """Total second Piola-Kirchhoff stress ``∂W/∂e − p J C⁻¹``, at ``self.matrixType`` by default: an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
+        """Total second Piola-Kirchhoff stress ``∂W/∂e − p J C⁻¹`` (Ne, pg, 6), at ``self.matrixType`` by default: an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
         space_u = self._Get_FunctionSpace(self.U)
         space_p = self._Get_FunctionSpace(self.P)
         list_groupElem = space_u.Get_list_groupElem()
@@ -327,8 +325,7 @@ class IncompressibleHyperElastic(_Simu):
             p_e_pg = pGroups[groupElem].Interpolate_e_pg(
                 space_p.Get_nodeValues(self.pressure, 1), kinematics.matrixType
             )
-            dJdE_e_pg = kinematics.Compute_dI3dC() / kinematics.Compute_J()
-            return self.material.Compute_dWde(kinematics) - p_e_pg * dJdE_e_pg
+            return self.material.Compute_Sigma_3D(kinematics, p_e_pg)
 
         return _Field_per_groupElem(S_e_pg, list_groupElem)
 

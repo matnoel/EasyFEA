@@ -869,7 +869,9 @@ def test_IncompressibleHyperElastic__Calc_GreenLagrange_of_the_stretch(subtests)
 
 
 def test_IncompressibleHyperElastic__Calc_SecondPiolaKirchhoff_of_the_stretch(subtests):
-    Sxx = _exact_stretch(2)[2]
+    t, p, Sxx = _exact_stretch(2)
+    # plane strain, C_zz = 1
+    Szz = 2 * K_LAW * (1 - (STRETCH**2 + t**2 + 1) / 3) - p
     for name, nGroups in (("QUAD9", 1), ("TRI6+QUAD9", 2)):
         with subtests.test(name):
             simu = _at_exact_stretch(PAIRS[name])
@@ -878,9 +880,11 @@ def test_IncompressibleHyperElastic__Calc_SecondPiolaKirchhoff_of_the_stretch(su
 
             assert len(fields) == nGroups
             for S_e_pg in fields:
+                assert S_e_pg.shape[-1] == 6
                 assert np.abs(S_e_pg[..., 0] - Sxx).max() < 1e-10
                 assert np.abs(S_e_pg[..., 1]).max() < 1e-10
-                assert np.abs(S_e_pg[..., 2]).max() < 1e-10
+                assert np.abs(S_e_pg[..., 2] - Szz).max() < 1e-10
+                assert np.abs(S_e_pg[..., 3:]).max() < 1e-10
     with subtests.test("at the given rule"):
         simu = _at_exact_stretch(PAIRS["TRI6"])
         _assert_sampled_at_the_rule(

@@ -15,7 +15,6 @@ if TYPE_CHECKING:
 from ..FEM import MatrixType, FeArray, Kinematics, Operators
 
 # models
-from ..FEM._kelvin_mandel import Tensor_to_Kelvin
 from ._utils import (
     Result_strain_or_stress_field_e,
     Stress_names,
@@ -234,8 +233,8 @@ class HyperElastic(_Simu):
     def Results_Available(self) -> list[str]:
         return [
             *super().Results_Available(),
-            *Stress_names(self.dim, "Piola-Kirchhoff"),
-            *Strain_names(self.dim, "Green-Lagrange"),
+            *Stress_names(self.material, "Piola-Kirchhoff"),
+            *Strain_names(self.material, "Green-Lagrange"),
             "W",
             "W_e",
             "J",
@@ -244,10 +243,10 @@ class HyperElastic(_Simu):
     def _Result(
         self, result: str, nodeValues: bool = True
     ) -> _types.FloatArray | float:
-        if result in Stress_names(self.dim, "Piola-Kirchhoff"):
+        if result in Stress_names(self.material, "Piola-Kirchhoff"):
             field = self._Calc_SecondPiolaKirchhoff()
             values_e = Result_strain_or_stress_field_e(field, result)
-        elif result in Strain_names(self.dim, "Green-Lagrange"):
+        elif result in Strain_names(self.material, "Green-Lagrange"):
             field = self._Calc_GreenLagrange()
             values_e = Result_strain_or_stress_field_e(field, result)
         elif result == "W":
@@ -305,15 +304,14 @@ class HyperElastic(_Simu):
     def _Calc_GreenLagrange(
         self, matrixType: MatrixType | None = None
     ) -> FeArray.FeArrayALike | dict:
-        """Green-Lagrange strain in Kelvin-Mandel form, at ``self.matrixType`` by default: an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
+        """Green-Lagrange strain (Ne, pg, 6) in Kelvin-Mandel form, at ``self.matrixType`` by default: an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
         if matrixType is None:
             matrixType = self.matrixType
         space = self._Get_FunctionSpace()
         u = space.Get_nodeValues(self.displacement, self.dim)
         return _Field_per_groupElem(
-            lambda groupElem: Tensor_to_Kelvin(
-                Kinematics(groupElem, u, matrixType).Compute_GreenLagrange(),
-                2,
+            lambda groupElem: self.material.Compute_Epsilon_3D(
+                Kinematics(groupElem, u, matrixType)
             ),
             space.Get_list_groupElem(),
         )
@@ -321,22 +319,18 @@ class HyperElastic(_Simu):
     def _Calc_SecondPiolaKirchhoff(
         self, matrixType=None
     ) -> FeArray.FeArrayALike | dict:
-        """Total second Piola-Kirchhoff stress ``∂W/∂e`` + active stress, at ``self.matrixType`` by default: an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
+        """Total second Piola-Kirchhoff stress ``∂W/∂e`` + active stress (Ne, pg, 6), at ``self.matrixType`` by default: an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
         if matrixType is None:
             matrixType = self.matrixType
 
         space = self._Get_FunctionSpace()
         u = space.Get_nodeValues(self.displacement, self.dim)
-
-        def S_e_pg(groupElem: _GroupElem) -> FeArray.FeArrayALike:
-            kinematics = Kinematics(groupElem, u, matrixType)
-            # reported as one field, even though the two are assembled by separate operators
-            S_e_pg = self.material.Compute_dWde(kinematics)
-            if np.any(self.material.active_stress != 0.0):
-                S_e_pg = S_e_pg + self.material.Compute_active_stress(kinematics)
-            return S_e_pg
-
-        return _Field_per_groupElem(S_e_pg, space.Get_list_groupElem())
+        return _Field_per_groupElem(
+            lambda groupElem: self.material.Compute_Sigma_3D(
+                Kinematics(groupElem, u, matrixType)
+            ),
+            space.Get_list_groupElem(),
+        )
 
     def Results_displacement_matrix(self) -> _types.FloatArray:
         Nn = self.mesh.Nn
