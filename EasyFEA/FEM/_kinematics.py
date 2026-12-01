@@ -855,3 +855,11 @@ class Kinematics:
         """
 
         return self.Compute_d2I4dC()
+
+
+class _Kinematics3D(Kinematics):
+    """A kinematics whose C derivatives keep their 6 Kelvin components, zz included; below 3D C is padded with ``czz = 1`` (plane strain), fibres stay in the solution dimension. ``Compute_Epsilon_3D`` does not apply."""
+
+    @property
+    def dim(self) -> int:
+        return 3

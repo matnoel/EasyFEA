@@ -16,7 +16,8 @@ from ...FEM import Kinematics
 # others
 from .._utils import _IModel
 from ...FEM import _kelvin_mandel
-from ...FEM._kelvin_mandel import Matrix_to_Vector
+from ...FEM._kelvin_mandel import Matrix_to_Vector, Tensor_to_Kelvin
+from ...FEM._kinematics import _Kinematics3D
 from ...Utilities import _params, _types
 
 # ----------------------------------------------
@@ -32,7 +33,7 @@ class _HyperElastic(_IModel, ABC):
     _volumetricParameters: tuple[str, ...] = ()
     """names of the parameters scaling the law's bulk term, which an incompressible simulation requires to be zero"""
 
-    dim: float = _params.ParameterInValues([1, 2, 3])
+    dim: int = _params.ParameterInValues([1, 2, 3])
 
     thickness: float = _params.PositiveScalarParameter()
 
@@ -97,6 +98,40 @@ class _HyperElastic(_IModel, ABC):
             magnitude = FeArray.asfearray(magnitude)
 
         return _kelvin_mandel.Reduce_vector(magnitude * self.__TxT, kinematics.dim)
+
+    @property
+    def hasSigma3D(self) -> bool:
+        """Szz is defined: always, C being padded with ``czz = 1`` (plane strain)."""
+        return True
+
+    @property
+    def hasEpsilon3D(self) -> bool:
+        """Ezz is defined: always, 0 below 3D."""
+        return True
+
+    def Compute_Sigma_3D(
+        self,
+        kinematics: Kinematics,
+        pressure: float | FeArray.FeArrayALike | None = None,
+    ) -> FeArray.FeArrayALike:
+        """Total PK2 (Ne, nPg, 6) in Kelvin-Mandel form, ``Compute_dWde`` + active stress, zz kept; a u/p ``pressure`` adds ``−p J C⁻¹``.
+
+        Below 3D the passive fibres stay in plane, as in ``Compute_dWde``, while the active stress keeps the whole ``T̂ ⊗ T̂``.
+        """
+        kinematics = _Kinematics3D(
+            kinematics.groupElem, kinematics.displacement, kinematics.matrixType
+        )
+        S_e_pg = self.Compute_dWde(kinematics)
+        if np.any(self.active_stress != 0.0):
+            S_e_pg = S_e_pg + self.Compute_active_stress(kinematics)
+        if pressure is not None:
+            dJdE_e_pg = kinematics.Compute_dI3dC() / kinematics.Compute_J()
+            S_e_pg = S_e_pg - pressure * dJdE_e_pg
+        return S_e_pg
+
+    def Compute_Epsilon_3D(self, kinematics: Kinematics) -> FeArray.FeArrayALike:
+        """Green-Lagrange strain (Ne, nPg, 6) in Kelvin-Mandel form, Ezz = 0 below 3D."""
+        return Tensor_to_Kelvin(kinematics.Compute_GreenLagrange(), 2)
 
     # Model
     @staticmethod

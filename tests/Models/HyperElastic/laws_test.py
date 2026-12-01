@@ -6,12 +6,14 @@
 """Each shipped potential is restated once in jax; its derivatives are checked against autodiff. Skipped whole when jax is absent."""
 
 import pickle
+from typing import Callable
 
 import numpy as np
 import pytest
 
 from EasyFEA import ElemType, MatrixType
 from EasyFEA.FEM import FeArray, Kinematics
+from EasyFEA.FEM._kelvin_mandel import INDEX, Expand_vector, Reduce_vector
 from EasyFEA.Geoms import Domain, Line
 from EasyFEA.Models.HyperElastic import (
     AutoDiff,
@@ -494,3 +496,107 @@ def test_AutoDiff_survives_a_pickle_round_trip(kinematics: Kinematics, subtests)
         with subtests.test(method=method):
             expected = getattr(shipped, method)(kinematics)
             assert rel_error(getattr(reloaded, method)(kinematics), expected) < TOL
+
+
+# ----------------------------------------------
+# 6-component Green-Lagrange and PK2
+# ----------------------------------------------
+
+PLANE_GRAD_U = np.array([[0.1, 0.05, 0.0], [0.02, -0.06, 0.0], [0.0, 0.0, 0.0]])
+F_PLANE = np.eye(3) + PLANE_GRAD_U
+ZZ = INDEX["zz"]
+
+
+def _plane_strain(dim: int, scale: float = 1.0) -> Kinematics:
+    """`affine_kinematics` of the in-plane `PLANE_GRAD_U`: F33 = 1, in 3D as in 2D."""
+    return affine_kinematics(dim, scale=scale, gradU=PLANE_GRAD_U).kinematics
+
+
+def _laws_3d() -> dict[str, Callable[[int], _HyperElastic]]:
+    """Each law of `LAWS` as a function of the dimension, plus an `AutoDiff`."""
+    laws = {name: law for name, (_, law, _, _) in LAWS.items()}
+    laws["AutoDiff"] = lambda dim: AutoDiff(dim, _ciarlet_geymonat)
+    return laws
+
+
+def _von_mises(sigma: FeArray.FeArrayALike) -> np.ndarray:
+    """√(3/2 s:s) of a (…, 6) Kelvin-Mandel `sigma`, s its deviator."""
+    sigma = np.asarray(sigma)
+    trace = sigma[..., :3].sum(-1, keepdims=True)
+    deviator = sigma - trace / 3 * np.array([1, 1, 1, 0, 0, 0])
+    return np.sqrt(1.5) * np.linalg.norm(deviator, axis=-1)
+
+
+def test_HyperElastic_has_the_3d_fields(subtests):
+    for name, law in _laws_3d().items():
+        with subtests.test(name):
+            assert law(2).hasSigma3D and law(2).hasEpsilon3D
+
+
+def test_HyperElastic_Compute_Sigma_3D_is_the_3d_plane_strain_PK2(subtests):
+    kinematics2, kinematics3 = _plane_strain(2), _plane_strain(3)
+    for name, law in _laws_3d().items():
+        with subtests.test(name):
+            sigma = law(2).Compute_Sigma_3D(kinematics2)
+
+            assert isinstance(sigma, FeArray) and sigma.shape == (1, 4, 6)
+            assert np.abs(np.asarray(sigma)[..., ZZ]).max() > 0
+            expected = np.asarray(law(3).Compute_dWde(kinematics3))[0, 0]
+            assert at_every_point(sigma, expected) < TOL
+
+
+def test_HyperElastic_Compute_Sigma_3D_in_plane_parts_are_Compute_dWde(subtests):
+    kinematics = _kinematics(2)
+    for name, law in _laws_3d().items():
+        with subtests.test(name):
+            material = law(2)
+            sigma = material.Compute_Sigma_3D(kinematics)
+            expected = material.Compute_dWde(kinematics)
+            assert rel_error(Reduce_vector(sigma, 2), expected) < TOL
+
+
+def test_HyperElastic_Compute_Epsilon_3D_is_the_3d_plane_strain_Green_Lagrange():
+    epsilon = SaintVenantKirchhoff(2, LMBDA, MU).Compute_Epsilon_3D(_plane_strain(2))
+
+    assert isinstance(epsilon, FeArray) and epsilon.shape == (1, 4, 6)
+    assert not np.any(np.asarray(epsilon)[..., ZZ])
+    expected = mandel((F_PLANE.T @ F_PLANE - np.eye(3)) / 2)
+    assert at_every_point(epsilon, expected) < TOL
+
+
+def test_HyperElastic_Compute_Sigma_3D_adds_the_whole_active_stress():
+    """FIBER leaves the plane: τ·T̂z² lands in Szz, τ·T̂yT̂z and τ·T̂xT̂z in the shears."""
+    kinematics = _plane_strain(2)
+    passive = SaintVenantKirchhoff(2, LMBDA, MU).Compute_Sigma_3D(kinematics)
+
+    total = _active(kinematics).Compute_Sigma_3D(kinematics)
+
+    expected = passive + TAU * mandel(np.outer(FIBER, FIBER) / 9)
+    assert rel_error(total, expected) < TOL
+
+
+def test_HyperElastic_Compute_Sigma_3D_pressure_adds_minus_p_J_C_inverse():
+    kinematics, p = _plane_strain(2), 3.0
+    material = NeoHookean(2, K)
+
+    pressure = material.Compute_Sigma_3D(kinematics, p) - material.Compute_Sigma_3D(
+        kinematics
+    )
+
+    C = F_PLANE.T @ F_PLANE
+    expected = mandel(-p * np.linalg.det(F_PLANE) * np.linalg.inv(C))
+    assert at_every_point(pressure, expected) < TOL
+    assert np.isclose(expected[ZZ], -p * np.linalg.det(F_PLANE))
+
+
+def test_HyperElastic_pure_pressure_has_no_von_Mises():
+    """At rest, S = −p·I: hydrostatic once Szz is kept, though (−p, −p, 0) is not."""
+    kinematics, p = _plane_strain(2, scale=0.0), 3.0
+    Ne, nPg = kinematics.Compute_J().shape
+    p_e_pg = FeArray.asfearray(np.full((Ne, nPg), p))
+
+    sigma = NeoHookean(2, K).Compute_Sigma_3D(kinematics, p_e_pg)
+
+    assert at_every_point(sigma, -p * np.array([1, 1, 1, 0, 0, 0])) < TOL
+    assert _von_mises(sigma).max() < TOL * p
+    assert _von_mises(Expand_vector(Reduce_vector(sigma, 2), 2)).min() > 0.9 * p
