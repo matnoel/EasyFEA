@@ -679,18 +679,21 @@ def test_InElastic__Calc_Sigma_lives_at_the_rigi_points(mesh2D: Mesh):
 # ----------------------------------------------
 
 
-def _plastic_steps(mesh: Mesh, grads: np.ndarray):
-    """Plasticity driven through the in-plane gradients ``grads``: in-plane ``u`` on the edges, uz = 0, the centre free."""
-    elastic = Isotropic(mesh.dim, E=E, v=nu, planeStress=False)
+def _plastic_steps(mesh: Mesh, grads: np.ndarray, planeStress: bool = False):
+    """Plasticity driven through the in-plane gradients ``grads``: in-plane ``u`` on the edges, the centre free; in 3D uz = 0, only on the bottom face under plane stress."""
+    elastic = Isotropic(mesh.dim, E=E, v=nu, planeStress=planeStress)
     simu = Simulations.InElastic(mesh, Plasticity(elastic, VonMises(200.0), Perfect()))
     nodesEdge = mesh.Nodes_Conditions(lambda x, y, z: (x * (1 - x) * y * (1 - y)) == 0)
-    nodesAll = mesh.Nodes_Conditions(lambda x, y, z: x == x)
+    if planeStress:
+        nodesZ = mesh.Nodes_Conditions(lambda x, y, z: z == 0)
+    else:
+        nodesZ = mesh.Nodes_Conditions(lambda x, y, z: x == x)
     for grad in grads:
         simu.Bc_Init()
         u = affine_u(mesh.coord, mesh.dim, grad).reshape(-1, mesh.dim)[nodesEdge]
         simu.add_dirichlet(nodesEdge, list(u[:, :2].T), ["x", "y"])
         if mesh.dim == 3:
-            simu.add_dirichlet(nodesAll, [0], ["z"])
+            simu.add_dirichlet(nodesZ, [0], ["z"])
         simu.Solve()
         yield simu
 
@@ -714,3 +717,25 @@ def test_InElastic_plane_strain_plasticity_is_the_3D_one_and_Szz_tends_to_the_me
         np.abs(result_e(simu2D, "Szz") - mean).max()
         < 1e-6 * result_e(simu2D, "Svm").max()
     )
+
+
+def test_InElastic_plane_stress_plasticity_is_the_3D_one_and_Szz_stays_0():
+    """An elastic biaxial preload, εzz = −ν/(1 − ν)(εxx + εyy), then an isochoric in-plane flow."""
+    preload = 2e-4 * np.eye(2)
+    grads = [preload + t * np.diag([1.0, -1.0]) for t in np.linspace(0, 2e-2, 20)]
+
+    for step, (simu2D, simu3D) in enumerate(
+        zip(
+            _plastic_steps(unit_square(), grads, planeStress=True),
+            _plastic_steps(unit_slab(), grads, planeStress=True),
+        )
+    ):
+        if step == 0:
+            trace = result_e(simu2D, "Exx") + result_e(simu2D, "Eyy")
+            expected = -nu / (1 - nu) * trace
+            assert np.allclose(result_e(simu2D, "Ezz"), expected, rtol=1e-10)
+        assert_same_results(simu2D, simu3D, ("Stress", *STRESS_NAMES), rtol=1e-6)
+        assert_same_results(simu2D, simu3D, ("Strain", *STRAIN_NAMES), rtol=1e-6)
+
+    Szz = np.abs(result_e(simu2D, "Szz")).max()
+    assert Szz < 1e-12 * result_e(simu2D, "Svm").max()
