@@ -74,8 +74,13 @@ class AffineKinematics(NamedTuple):
     F: np.ndarray
 
 
-def affine_kinematics(dim: int, Ne: int = 1, scale: float = 1.0) -> AffineKinematics:
-    """`Ne` QUAD4 / HEXA8 unit elements in a row, displaced by the affine `u = scale·GRAD_U[:dim, :dim]·x`."""
+def affine_kinematics(
+    dim: int,
+    Ne: int = 1,
+    scale: float = 1.0,
+    gradU: np.ndarray = GRAD_U,
+) -> AffineKinematics:
+    """`Ne` QUAD4 / HEXA8 unit elements in a row, displaced by the affine `u = scale·gradU[:dim, :dim]·x`."""
     domain = Domain((0, 0), (Ne, 1), 1.0)
     if dim == 2:
         mesh = domain.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
@@ -88,7 +93,7 @@ def affine_kinematics(dim: int, Ne: int = 1, scale: float = 1.0) -> AffineKinema
             isOrganised=True,
         )
     G = np.zeros((3, 3))
-    G[:dim, :dim] = scale * GRAD_U[:dim, :dim]
+    G[:dim, :dim] = scale * np.asarray(gradU)[:dim, :dim]
     u = affine(mesh.coord, G[:dim, :dim])
     return AffineKinematics(
         Kinematics(mesh.groupElem, u), mandel(G, dim), np.eye(3) + G

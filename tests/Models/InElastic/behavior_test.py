@@ -14,6 +14,7 @@ import numpy as np
 import pytest
 
 from EasyFEA.FEM import FeArray
+from EasyFEA.FEM._kelvin_mandel import INDEX, Expand_vector, Reduce_vector
 from EasyFEA.Models.Elastic import Anisotropic, Isotropic, _Elastic
 from EasyFEA.Models.InElastic import (
     PointUpdate,
@@ -30,7 +31,8 @@ from EasyFEA.Models.InElastic import (
 from EasyFEA.Models.InElastic.IsotropicHardening import Linear as LinearIsotropic
 from EasyFEA.Models.InElastic.Yield import VonMises
 
-from .._reference import ALPHA, ThermoElastic, affine_kinematics
+from _numerics import rel_error
+from .._reference import ALPHA, ThermoElastic, affine_kinematics, at_every_point
 
 jax = pytest.importorskip("jax")
 jnp = jax.numpy
@@ -461,3 +463,67 @@ def test_Behavior_howto_example_matches_plasticity():
             "LinearHardening no longer matches Plasticity: fix it, then copy the "
             "updated version into docs/howto/create_models.md"
         ) from error
+
+
+# ----------------------------------------------
+# 6-component strain and stress
+# ----------------------------------------------
+
+ZZ = INDEX["zz"]
+SHEAR_OUT = [INDEX["yz"], INDEX["xz"]]
+
+
+def _plane(planeStress: bool):
+    """A 2D Plasticity flowing at `affine_kinematics`, its kinematics and committed state."""
+    elastic = _elastic(2, planeStress=planeStress)
+    behavior = Plasticity(elastic, VonMises(250.0), LinearIsotropic(1e3))
+    affine = affine_kinematics(2)
+    _, _, z = behavior.Integrate(affine.kinematics)
+    assert np.all(np.asarray(z["p"]) > 0.0)
+    return behavior, affine, z
+
+
+def test_Behavior_has_the_3d_fields():
+    behavior = Linear(_elastic(2))
+
+    assert behavior.hasSigma3D and behavior.hasEpsilon3D
+
+
+def test_Behavior_Compute_3D_in_plane_parts_are_the_2D_fields(subtests):
+    for planeStress in (False, True):
+        with subtests.test(planeStress=planeStress):
+            behavior, affine, z = _plane(planeStress)
+            kinematics = affine.kinematics
+
+            sigma = behavior.Compute_Sigma_3D(kinematics, z)
+            epsilon = behavior.Compute_Epsilon_3D(kinematics, z)
+
+            assert isinstance(sigma, FeArray) and sigma.shape == (1, 4, 6)
+            assert epsilon.shape == (1, 4, 6)
+            expected = behavior.Compute_Sigma(kinematics, z)
+            assert rel_error(Reduce_vector(sigma, 2), expected) <= 1e-12
+            expected = kinematics.Compute_Epsilon()
+            assert rel_error(Reduce_vector(epsilon, 2), expected) <= 1e-12
+
+
+def test_Behavior_plane_stress_sigma_zz_is_zero_and_eps_zz_is_the_state():
+    behavior, affine, z = _plane(True)
+
+    sigma = np.asarray(behavior.Compute_Sigma_3D(affine.kinematics, z))
+    epsilon = np.asarray(behavior.Compute_Epsilon_3D(affine.kinematics, z))
+
+    assert np.abs(sigma[..., ZZ]).max() <= 1e-9 * np.abs(sigma).max()
+    assert np.array_equal(epsilon[..., ZZ], np.asarray(z["eps_zz"]))
+    assert not np.any(epsilon[..., SHEAR_OUT])
+
+
+def test_Behavior_plane_strain_sigma_zz_is_the_3d_point_at_eps_zz_zero():
+    behavior, affine, z = _plane(False)
+
+    sigma = np.asarray(behavior.Compute_Sigma_3D(affine.kinematics, z))
+    epsilon = np.asarray(behavior.Compute_Epsilon_3D(affine.kinematics, z))
+
+    assert not np.any(epsilon[..., [ZZ, *SHEAR_OUT]])
+    plasticity3D = Plasticity(_elastic(), VonMises(250.0), LinearIsotropic(1e3))
+    expected = MaterialPoint(plasticity3D).Update(Expand_vector(affine.epsilon, 2))
+    assert at_every_point(sigma, expected.stress) <= 1e-10

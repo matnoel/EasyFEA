@@ -9,12 +9,13 @@ import numpy as np
 import pytest
 from scipy.optimize import brentq
 
+from EasyFEA.FEM._kelvin_mandel import INDEX
 from EasyFEA.Models.Elastic import Isotropic, Orthotropic
 from EasyFEA.Models.InElastic import Chaboche, MaterialPoint, Norton, Plasticity
 from EasyFEA.Models.InElastic.IsotropicHardening import Linear, Perfect, Swift, Voce
 from EasyFEA.Models.InElastic.Yield import DruckerPrager, Hill, VonMises
 
-from .._reference import assert_point_tangent_matches_fd
+from .._reference import affine_kinematics, assert_point_tangent_matches_fd
 
 jax = pytest.importorskip("jax")
 jax.config.update("jax_enable_x64", True)
@@ -386,3 +387,31 @@ def test_Norton_Creep_inverts_the_norton_rate():
 
     assert np.isclose(behavior.Creep(dp, dt), SIGMA_Y * (dp / dt / A) ** (1 / n))
     assert np.isclose(behavior._Overstress(5.0, dp, dt), 5.0 - behavior.Creep(dp, dt))
+
+
+def _kinematics(gradU: np.ndarray):
+    """A unit QUAD4 displaced by the affine `u = gradU·x`."""
+    return affine_kinematics(2, gradU=gradU).kinematics
+
+
+def _kelvin(sig) -> dict[str, np.ndarray]:
+    return {name: np.asarray(sig)[..., i] for name, i in INDEX.items()}
+
+
+def test_Plasticity_plane_strain_flow_drives_sigma_zz_to_the_in_plane_mean():
+    """Isochoric shear past yield: s_zz decays, so sig_zz -> (sig_xx + sig_yy) / 2."""
+    elastic = Isotropic(2, E=E, v=nu, planeStress=False)
+    behavior = Plasticity(elastic, VonMises(SIGMA_Y), Perfect())
+    stretch = np.diag([0.5 * EPS_Y, 0.0])
+    z = behavior.Integrate(_kinematics(stretch))[2]
+
+    def gap(kinematics):
+        sig = _kelvin(behavior.Compute_Sigma_3D(kinematics, z))
+        return np.abs(sig["zz"] - (sig["xx"] + sig["yy"]) / 2).max() / SIGMA_Y
+
+    assert gap(_kinematics(stretch)) > 0.1
+    for gamma in np.linspace(0.0, 20 * EPS_Y, 41)[1:]:
+        kinematics = _kinematics(stretch + np.array([[0.0, gamma], [0.0, 0.0]]))
+        z = behavior.Integrate(kinematics, z)[2]
+    assert np.all(np.asarray(z["p"]) > 0.0)
+    assert gap(kinematics) < 1e-3

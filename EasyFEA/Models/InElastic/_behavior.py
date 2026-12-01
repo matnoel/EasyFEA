@@ -143,7 +143,7 @@ class _Behavior(_IModel, _IObserver):
     __KERNEL_UPDATE = "_compiled"
     """Where the kernel of :meth:`Integrate` is cached."""
     __KERNEL_STRESS = "_compiledStress"
-    """Where the kernel of :meth:`Compute_Sigma` is cached."""
+    """Where the kernel of :meth:`Compute_Sigma_3D` is cached."""
     __KERNELS = (__KERNEL_UPDATE, __KERNEL_STRESS)
 
     def __init__(self, elastic: _Elastic):
@@ -312,7 +312,7 @@ class _Behavior(_IModel, _IObserver):
         external: dict,
         C: "Array",
     ) -> "Array":
-        """Stress at one point, in the model dimension, under the internal state ``z``."""
+        """(6,) stress at one point of in-plane strain ``eps`` (model dimension), under the internal state ``z``."""
         import jax.numpy as jnp
 
         point = self.__With_stiffness(C)
@@ -323,7 +323,7 @@ class _Behavior(_IModel, _IObserver):
         eps6 = jnp.zeros(6).at[_kelvin_mandel.IDX[2]].set(eps)
         if self.planeStress:
             eps6 = eps6.at[ZZ].set(z["eps_zz"])
-        return point.Stress(eps6, state, **external)[_kelvin_mandel.IDX[2]]
+        return point.Stress(eps6, state, **external)
 
     def __Eps_zz(
         self,
@@ -416,8 +416,28 @@ class _Behavior(_IModel, _IObserver):
         kinematics: "Kinematics",
         z_e_pg: dict[str, FeArray],
         **external,
-    ) -> FeArray:
+    ) -> FeArray.FeArrayALike:
         """Stress at every Gauss point of `kinematics`, in the model dimension, under the internal state ``z_e_pg``, with no step."""
+        sigma_e_pg = self.Compute_Sigma_3D(kinematics, z_e_pg, **external)
+        return _kelvin_mandel.Reduce_vector(sigma_e_pg, self.dim)
+
+    @property
+    def hasSigma3D(self) -> bool:
+        """σzz is defined: always."""
+        return True
+
+    @property
+    def hasEpsilon3D(self) -> bool:
+        """εzz is defined: always."""
+        return True
+
+    def Compute_Sigma_3D(
+        self,
+        kinematics: "Kinematics",
+        z_e_pg: dict[str, FeArray],
+        **external,
+    ) -> FeArray.FeArrayALike:
+        """Stress (Ne, nPg, 6) in Kelvin-Mandel form under ``z_e_pg``, with no step; plane strain at εzz = 0, plane stress at the state's ``eps_zz``."""
         eps_e_pg = kinematics.Compute_Epsilon()
         Ne, nPg = eps_e_pg.shape[:2]
         external = self.__External_e_pg(external, Ne, nPg)
@@ -426,6 +446,17 @@ class _Behavior(_IModel, _IObserver):
         return FeArray.asfearray(
             np.array(kernel(eps_e_pg, z_e_pg, external, self.__C_e_pg(Ne, nPg)))
         )
+
+    def Compute_Epsilon_3D(
+        self,
+        kinematics: "Kinematics",
+        z_e_pg: dict[str, FeArray],
+    ) -> FeArray.FeArrayALike:
+        """Total strain (Ne, nPg, 6) in Kelvin-Mandel form; plane stress εzz is the state's ``eps_zz``."""
+        eps_e_pg = kinematics.Compute_Epsilon_3D()
+        if self.planeStress:
+            eps_e_pg[..., ZZ] = z_e_pg["eps_zz"]
+        return eps_e_pg
 
 
 # ----------------------------------------------
