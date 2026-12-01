@@ -85,19 +85,6 @@ class PhaseField(_IModel):
         return list(PhaseField.SplitType)
 
     __SPLITS_ISOT = [SplitType.Amor, SplitType.Miehe, SplitType.Stress]
-    __SPLITS_ANISOT = [
-        SplitType.Bourdin,
-        SplitType.He,
-        SplitType.Zhang,
-        SplitType.AnisotStrain,
-        SplitType.AnisotStrain_PM,
-        SplitType.AnisotStrain_MP,
-        SplitType.AnisotStrain_NoCross,
-        SplitType.AnisotStress,
-        SplitType.AnisotStress_PM,
-        SplitType.AnisotStress_MP,
-        SplitType.AnisotStress_NoCross,
-    ]
 
     class SolverType(str, Enum):
         """Solver used to manage crack irreversibility."""
@@ -371,24 +358,31 @@ class PhaseField(_IModel):
     ) -> tuple[FeArray.FeArrayALike, FeArray.FeArrayALike]:
         """Undegraded split stiffnesses ``(cP, cM)``, shape (Ne, nPg, 3 or 6, 3 or 6)."""
 
-        if self.split == self.SplitType.Bourdin:
-            cP_e_pg, cM_e_pg = self.__Split_Bourdin(kinematics)
+        S = self.SplitType
 
-        elif self.split == self.SplitType.Amor:
-            cP_e_pg, cM_e_pg = self.__Split_Amor(kinematics)
+        def Strain():
+            return self.__Split_Strain(kinematics, verif=verif)
 
-        elif self.split == self.SplitType.Miehe or "Strain" in self.split:
-            cP_e_pg, cM_e_pg = self.__Split_Strain(kinematics, verif=verif)
+        def Stress():
+            return self.__Split_Stress(kinematics, verif=verif)
 
-        elif self.split == self.SplitType.Zhang or "Stress" in self.split:
-            cP_e_pg, cM_e_pg = self.__Split_Stress(kinematics, verif=verif)
-
-        elif self.split == self.SplitType.He:
-            cP_e_pg, cM_e_pg = self.__Split_He(kinematics, verif=verif)
-        else:
-            raise TypeError("split error")
-
-        return cP_e_pg, cM_e_pg
+        splits = {
+            S.Bourdin: lambda: self.__Split_Bourdin(kinematics),
+            S.Amor: lambda: self.__Split_Amor(kinematics),
+            S.He: lambda: self.__Split_He(kinematics, verif=verif),
+            S.Miehe: Strain,
+            S.AnisotStrain: Strain,
+            S.AnisotStrain_PM: Strain,
+            S.AnisotStrain_MP: Strain,
+            S.AnisotStrain_NoCross: Strain,
+            S.Stress: Stress,
+            S.Zhang: Stress,
+            S.AnisotStress: Stress,
+            S.AnisotStress_PM: Stress,
+            S.AnisotStress_MP: Stress,
+            S.AnisotStress_NoCross: Stress,
+        }
+        return splits[self.split]()
 
     def __Split_Bourdin(self, kinematics: "Kinematics"):
         """[Bourdin 2000] DOI : 10.1016/S0022-5096(99)00028-9"""
@@ -497,7 +491,7 @@ class PhaseField(_IModel):
             cP_e_pg = lamb * (Rp_e_pg * IxI) + 2 * mu * projP_e_pg
             cM_e_pg = lamb * (Rm_e_pg * IxI) + 2 * mu * projM_e_pg
 
-        elif "Strain" in self.split:
+        else:
             Ne, nPg, nS = Epsilon_e_pg.shape
             C_e_pg = FeArray.broadcast(material.C, Ne, nPg, tensor_shape=(nS, nS))
 
@@ -524,9 +518,6 @@ class PhaseField(_IModel):
             elif self.split == self.SplitType.AnisotStrain_NoCross:
                 cP_e_pg = Cpp
                 cM_e_pg = Cmm + Cpm + Cmp
-
-        else:
-            raise Exception("Unknown split.")
 
         tic.Tac("Split", "cP_e_pg and cM_e_pg", False)
 
@@ -590,7 +581,7 @@ class PhaseField(_IModel):
             cP_e_pg = C_e_pg.T @ sP_e_pg @ C_e_pg
             cM_e_pg = C_e_pg.T @ sM_e_pg @ C_e_pg
 
-        elif self.split == self.SplitType.Zhang or "Stress" in self.split:
+        else:
             Cp_e_pg = projP_e_pg @ C_e_pg
             Cm_e_pg = projM_e_pg @ C_e_pg
 
