@@ -16,9 +16,10 @@ from EasyFEA.Models.Elastic import (
     Anisotropic,
 )
 from EasyFEA.Models import PhaseField
+from EasyFEA.FEM._kelvin_mandel import IDX, Reduce_vector
 
 from _numerics import rel_error
-from ._reference import affine_kinematics
+from ._reference import GRAD_U, affine_kinematics, at_every_point
 
 TOL = 1e-12
 
@@ -214,3 +215,169 @@ def test_PhaseField__Eigen_values_vectors_projectors_rebuild_the_tensor(subtests
             rebuilt = sum(eigs[..., i, None] * m for i, m in enumerate(list_m))
             assert rel_error(rebuilt, eps) < TOL
             assert rel_error(sum(list_m), np.broadcast_to(identity, eps.shape)) < TOL
+
+
+TILTED = dict(axis_l=[DIAGONAL, 0, DIAGONAL], axis_t=[0, 1, 0])
+"""TI axes with no z symmetry plane: in-plane ε shears the thickness."""
+
+MATERIALS_3D = {
+    **MATERIALS,
+    "TI-2D-strain": lambda: TransverselyIsotropic(
+        2,
+        **TI,
+        axis_l=[DIAGONAL, DIAGONAL, 0],
+        axis_t=[DIAGONAL, -DIAGONAL, 0],
+        planeStress=False,
+    ),
+    "TI-2D-stress": lambda: TransverselyIsotropic(
+        2,
+        **TI,
+        axis_l=[DIAGONAL, DIAGONAL, 0],
+        axis_t=[DIAGONAL, -DIAGONAL, 0],
+        planeStress=True,
+    ),
+    "TI-3D-tilted": lambda: TransverselyIsotropic(3, **TI, **TILTED),
+    "TI-2D-strain-tilted": lambda: TransverselyIsotropic(
+        2, **TI, **TILTED, planeStress=False
+    ),
+    "TI-2D-stress-tilted": lambda: TransverselyIsotropic(
+        2, **TI, **TILTED, planeStress=True
+    ),
+}
+
+OUT_OF_PLANE = np.setdiff1d(IDX[3], IDX[2])
+"""Kelvin indices of zz, yz, xz."""
+
+SPLIT = PhaseField.SplitType
+SIGMA_ZZ = [SPLIT.Bourdin, SPLIT.Miehe, SPLIT.Zhang, SPLIT.Stress]
+"""Splits with a plane strain σzz."""
+EPSILON_ZZ = [SPLIT.Bourdin, SPLIT.Zhang]
+"""Splits with a plane stress εzz."""
+
+
+def _Cases_3D():
+    """(name, phase-field model, scale) per `MATERIALS_3D` × applicable split, ±u."""
+    for name, material in MATERIALS_3D.items():
+        isotropic = isinstance(material(), Isotropic)
+        for split in PhaseField.Get_splits():
+            if split in TRACE_BASED and not isotropic:
+                continue
+            pfm = PhaseField(material(), split, AT2, GC, L0)
+            for scale in (1.0, -1.0):
+                yield f"{name}-{split}", pfm, scale
+
+
+def _Damage(kinematics, d: float) -> np.ndarray:
+    return np.full(kinematics.groupElem.Nn, d)
+
+
+def _Offered(name: str, pfm: PhaseField) -> tuple[bool, bool]:
+    """Expected (hasSigma3D, hasEpsilon3D) from the README table."""
+    if pfm.dim == 3:
+        return True, True
+    planeStress = pfm.material.planeStress
+    zSymmetric = "tilted" not in name
+    sigma = planeStress or (
+        "Anisot-2D" not in name
+        and pfm.split in SIGMA_ZZ
+        and (pfm.split != SPLIT.Zhang or zSymmetric)
+    )
+    epsilon = not planeStress or (
+        pfm.split in EPSILON_ZZ and (pfm.split != SPLIT.Zhang or zSymmetric)
+    )
+    return sigma, epsilon
+
+
+def test_PhaseField_has_3D_follows_the_split_table(subtests):
+    for name, pfm, _ in _Cases_3D():
+        with subtests.test(case=name):
+            assert (pfm.hasSigma3D, pfm.hasEpsilon3D) == _Offered(name, pfm)
+
+
+def test_PhaseField_Compute_3D_not_offered_raises(subtests):
+    for name, pfm, _ in _Cases_3D():
+        kinematics = affine_kinematics(pfm.dim).kinematics
+        d_n = _Damage(kinematics, 0.5)
+        with subtests.test(case=name):
+            if not pfm.hasSigma3D:
+                with pytest.raises(ValueError, match="σzz"):
+                    pfm.Compute_Sigma_3D(kinematics, d_n)
+            if not pfm.hasEpsilon3D:
+                with pytest.raises(ValueError, match="εzz"):
+                    pfm.Compute_Epsilon_3D(kinematics)
+
+
+def test_PhaseField_Compute_3D_in_plane_parts_are_the_2D_fields(subtests):
+    for name, pfm, scale in _Cases_3D():
+        kinematics = affine_kinematics(pfm.dim, scale=scale).kinematics
+        for d in DAMAGES:
+            d_n = _Damage(kinematics, d)
+            with subtests.test(case=name, scale=scale, d=d):
+                if pfm.hasSigma3D:
+                    sigma = pfm.Compute_Sigma_3D(kinematics, d_n)
+                    assert sigma.shape[-1] == 6
+                    expected = pfm.Compute_Sigma(kinematics, d_n)
+                    assert rel_error(Reduce_vector(sigma, pfm.dim), expected) < TOL
+                if pfm.hasEpsilon3D:
+                    epsilon = pfm.Compute_Epsilon_3D(kinematics)
+                    assert epsilon.shape[-1] == 6
+                    expected = kinematics.Compute_Epsilon()
+                    assert rel_error(Reduce_vector(epsilon, pfm.dim), expected) < TOL
+
+
+THREE_D = {
+    "Isot-2D-strain": "Isot-3D",
+    "TI-2D-strain": "TI-3D-rotated",
+    "TI-2D-strain-tilted": "TI-3D-tilted",
+}
+"""3D counterpart of each plane strain material with a σzz."""
+
+IN_PLANE_GRAD_U = np.pad(GRAD_U[:2, :2], ((0, 1), (0, 1)))
+"""`GRAD_U` with εzz = γyz = γxz = 0: the 3D state of the 2D plane strain one."""
+
+
+def test_PhaseField_plane_strain_Compute_Sigma_3D_is_the_3D_split(subtests):
+    """σ6 of the 2D model = σ of the same split in 3D at εzz = 0."""
+    for case, pfm, scale in _Cases_3D():
+        if pfm.dim != 2 or pfm.material.planeStress or not pfm.hasSigma3D:
+            continue
+        name = case.removesuffix(f"-{pfm.split}")
+        pfm3D = PhaseField(MATERIALS_3D[THREE_D[name]](), pfm.split, AT2, GC, L0)
+        kinematics = affine_kinematics(2, scale=scale).kinematics
+        kinematics3D = affine_kinematics(3, scale=scale, gradU=IN_PLANE_GRAD_U)
+        for d in DAMAGES:
+            with subtests.test(case=case, scale=scale, d=d):
+                sigma = pfm.Compute_Sigma_3D(kinematics, _Damage(kinematics, d))
+                d3D = _Damage(kinematics3D.kinematics, d)
+                expected = pfm3D.Compute_Sigma(kinematics3D.kinematics, d3D)
+                assert rel_error(np.asarray(sigma)[0, 0], expected[0, 0]) < 1e-10
+
+
+def test_PhaseField_Miehe_plane_strain_sigma_zz_is_lambda_degraded_trace(subtests):
+    pfm = _isotropic(split=SPLIT.Miehe)
+    lamb = pfm.material.get_lambda()
+    for scale in (1.0, -1.0):
+        affine = affine_kinematics(2, scale=scale)
+        trace = affine.epsilon[0] + affine.epsilon[1]
+        for d in DAMAGES:
+            with subtests.test(scale=scale, d=d):
+                d_n = _Damage(affine.kinematics, d)
+                sigma = np.asarray(pfm.Compute_Sigma_3D(affine.kinematics, d_n))
+                g = (1 - d) ** 2 + 1e-12
+                expected = lamb * (g * max(trace, 0) + min(trace, 0))
+                assert at_every_point(sigma[..., 2], np.array(expected)) < TOL
+
+
+def test_PhaseField_plane_stress_Compute_Epsilon_3D_frees_sigma_zz(subtests):
+    """Bourdin, Zhang: the elastic εzz gives C3 : ε6 no out-of-plane stress."""
+    for name, pfm, scale in _Cases_3D():
+        if pfm.dim != 2 or not pfm.material.planeStress or not pfm.hasEpsilon3D:
+            continue
+        kinematics = affine_kinematics(2, scale=scale).kinematics
+        for d in DAMAGES:
+            with subtests.test(case=name, scale=scale, d=d):
+                g = (1 - d) ** 2 + 1e-12
+                epsilon = pfm.Compute_Epsilon_3D(kinematics)
+                sigma = g * np.asarray(epsilon) @ pfm.material._Get_C_3D()
+                scaleSigma = np.abs(sigma).max()
+                assert np.abs(sigma[..., OUT_OF_PLANE]).max() <= TOL * scaleSigma

@@ -20,7 +20,13 @@ from ..FEM import FeArray, Trace, TensorProd, Det, Norm
 from ._utils import (
     _IModel,
 )
-from ..FEM._kelvin_mandel import Vector_to_Matrix, Matrix_to_Vector
+from ..FEM._kelvin_mandel import (
+    IDX,
+    INDEX,
+    Expand_vector,
+    Vector_to_Matrix,
+    Matrix_to_Vector,
+)
 from ..Utilities import _params, _types
 
 # ----------------------------------------------
@@ -334,6 +340,82 @@ class PhaseField(_IModel):
         cP_e_pg, cM_e_pg = self._Split_C(kinematics)
         g_e_pg = self.Get_g_e_pg(kinematics, d)
         return g_e_pg * cP_e_pg + cM_e_pg
+
+    @property
+    def __zIsSymmetryAxis(self) -> bool:
+        """z is normal to a symmetry plane of C3: in-plane ε and εzz never shear the thickness."""
+        C3 = self.__material._Get_C_3D()
+        shears = [INDEX["yz"], INDEX["xz"]]
+        coupling = C3[..., shears, :][..., [*IDX[2], INDEX["zz"]]]
+        return bool(np.all(np.abs(coupling) <= 1e-12 * np.abs(C3).max()))
+
+    @property
+    def hasSigma3D(self) -> bool:
+        """σzz is defined: plane strain only for Bourdin, Miehe, Zhang (z a symmetry axis) and Stress (ν ≥ 0)."""
+        material = self.__material
+        if self.dim == 3 or material.planeStress:
+            return True
+        if not material.hasSigma3D:
+            return False
+        if self.split == self.SplitType.Zhang:
+            return self.__zIsSymmetryAxis
+        if self.split == self.SplitType.Stress and isinstance(material, Isotropic):
+            return bool(np.all(np.asarray(material.v) >= 0))
+        return self.split in [self.SplitType.Bourdin, self.SplitType.Miehe]
+
+    @property
+    def hasEpsilon3D(self) -> bool:
+        """εzz is defined: plane stress only for Bourdin and Zhang (z a symmetry axis)."""
+        if self.dim == 3 or not self.__material.planeStress:
+            return True
+        if self.split == self.SplitType.Zhang:
+            return self.__zIsSymmetryAxis
+        return self.split == self.SplitType.Bourdin
+
+    def Compute_Sigma_3D(
+        self, kinematics: "Kinematics", d: _types.FloatArray
+    ) -> FeArray.FeArrayALike:
+        """Damaged stress (Ne, nPg, 6) in Kelvin-Mandel form, in-plane ``Compute_Sigma``; ``ValueError`` unless ``hasSigma3D``."""
+        if not self.hasSigma3D:
+            raise ValueError(f"The {self.split} split has no σzz under plane strain.")
+        material = self.__material
+        if self.dim == 3 or material.planeStress:
+            return Expand_vector(self.Compute_Sigma(kinematics, d), self.dim)
+
+        g_e_pg = self.Get_g_e_pg(kinematics, d)
+        if self.split == self.SplitType.Bourdin:
+            return g_e_pg * material.Compute_Sigma_3D(kinematics)
+
+        Sigma_e_pg = self.Compute_Sigma(kinematics, d)
+        Ne, nPg, nS = Sigma_e_pg.shape
+
+        def Degrade(x):
+            return g_e_pg * np.maximum(x, 0) + np.minimum(x, 0)
+
+        if self.split == self.SplitType.Zhang:
+            Sigma_zz = Degrade(material.Compute_Sigma_3D(kinematics)[..., INDEX["zz"]])
+        else:
+            assert isinstance(material, Isotropic)
+            lamb = FeArray.broadcast(material.get_lambda(), Ne, nPg, tensor_shape=())
+            if self.split == self.SplitType.Miehe:
+                Epsilon_e_pg = kinematics.Compute_Epsilon()
+                Sigma_zz = lamb * Degrade(Epsilon_e_pg[..., 0] + Epsilon_e_pg[..., 1])
+            else:  # Stress: g·ε⁺ + ε⁻, whose zz is 0 for ν ≥ 0
+                S_e_pg = FeArray.broadcast(material.S, Ne, nPg, tensor_shape=(nS, nS))
+                Epsilon_e_pg = S_e_pg @ Sigma_e_pg
+                Sigma_zz = lamb * (Epsilon_e_pg[..., 0] + Epsilon_e_pg[..., 1])
+
+        Sigma6_e_pg = Expand_vector(Sigma_e_pg, self.dim)
+        Sigma6_e_pg[..., INDEX["zz"]] = Sigma_zz
+        return Sigma6_e_pg
+
+    def Compute_Epsilon_3D(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
+        """Strain (Ne, nPg, 6) in Kelvin-Mandel form; plane stress εzz elastic, independent of damage; ``ValueError`` unless ``hasEpsilon3D``."""
+        if not self.hasEpsilon3D:
+            raise ValueError(f"The {self.split} split has no εzz under plane stress.")
+        if self.dim == 2 and self.__material.planeStress:
+            return self.__material.Compute_Epsilon_3D(kinematics)
+        return kinematics.Compute_Epsilon_3D()
 
     def _Split_Sigma(
         self, kinematics: "Kinematics"
