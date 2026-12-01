@@ -9,7 +9,7 @@ from ._newmark import Newmark
 
 
 class HHT(_Hyperbolic):
-    r"""Hilber–Hughes–Taylor-:math:`\alpha` method in Doyen, Ern & Piperno's form (SIAM J. Sci. Comput. 33(1), 2011): only u is shifted, :math:`\urm_t = (1-\alpha)\urm^{n+1} + \alpha\urm^n`, and :math:`\beta = (1+\alpha)^2/4`, :math:`\gamma = 1/2+\alpha` damp the high frequencies; 0 is Newmark."""
+    r"""Hilber–Hughes–Taylor-:math:`\alpha` method in Doyen, Ern & Piperno's form (SIAM J. Sci. Comput. 33(1), 2011): only u and the external load are shifted, :math:`\urm_t = (1-\alpha)\urm^{n+1} + \alpha\urm^n`, and :math:`\beta = (1+\alpha)^2/4`, :math:`\gamma = 1/2+\alpha` damp the high frequencies; 0 is Newmark."""
 
     alpha: float = _params.IntervalccScalarParameter(0.0, 1 / 3)
     """in [0, 1/3], the range of Doyen et al. 2011's stability and accuracy proof"""

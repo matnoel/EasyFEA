@@ -37,6 +37,13 @@ class _TimeScheme(ABC):
     ) -> tuple[_Field, _Field | None, _Field | None]:
         r""":math:`(\urm, \vrm, \arm)^{n+1}` at the step's unknown `x` from the state at n, None for a role not integrated."""
 
+    def Evaluate_load(self, F_n: _Field, F_np1: _Field) -> _Field:
+        r"""The external load at the evaluation point: :math:`\Frm^n` and :math:`\Frm^{n+1}` weighted as u in :meth:`Evaluate`, probed at ``u_n = 0``, ``v_n = 1``."""
+        u_t = self.Evaluate(1.0, 0.0, 1.0, 0.0)[0]
+        u_np1 = self.Evaluate_np1(1.0, 0.0, 1.0, 0.0)[0]
+        weight = u_t / u_np1
+        return (1 - weight) * F_n + weight * F_np1
+
     @property
     def coefs(self) -> tuple[float, float, float]:
         r"""``(coefK, coefC, coefM)`` of ``A = coefK·K + coefC·C + coefM·M``: :meth:`Evaluate` at ``x = 1`` from rest."""

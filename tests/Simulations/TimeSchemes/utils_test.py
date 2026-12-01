@@ -46,3 +46,26 @@ def test_TimeSchemes_Parabolic_coefs():
 
 def test_TimeSchemes_Elliptic_Evaluate_np1_leaves_v_and_a():
     assert TimeSchemes.Elliptic().Evaluate_np1(np.zeros(1), 0, 0, 0)[1:] == (None, None)
+
+
+LOAD_SHARES = {
+    "elliptic": (TimeSchemes.Elliptic(), 1),
+    "parabolic": (TimeSchemes.Parabolic(DT), 1),
+    "newmark": (Hyperbolic.Newmark(DT), 1),
+    "hht": (Hyperbolic.HHT(DT, alpha=ALPHA_HHT), 1 - ALPHA_HHT),
+    "midpoint": (Hyperbolic.Midpoint(DT), 0.5),
+    "euler_implicit": (Hyperbolic.EulerImplicit(DT), 1),
+    "euler_explicit": (Hyperbolic.EulerExplicit(DT), 0),
+}
+"""Each scheme and the share of the end-of-step load its evaluation point takes."""
+
+
+def test_TimeSchemes_Evaluate_load_blends_the_step_loads_like_the_evaluation_point(
+    subtests,
+):
+    F_n, F_np1 = np.array([1.0, 2.0]), np.array([5.0, -3.0])
+    for name, (scheme, share) in LOAD_SHARES.items():
+        with subtests.test(scheme=name):
+            load = scheme.Evaluate_load(F_n, F_np1)
+
+            assert np.allclose(load, share * F_np1 + (1 - share) * F_n, rtol=1e-14)

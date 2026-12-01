@@ -7,7 +7,7 @@ from ._hyperbolic import _Hyperbolic
 
 
 class Midpoint(_Hyperbolic):
-    r"""Midpoint rule, every field at the middle of the step: :math:`\vrm^{n+1} = 2/\dt\,(\urm^{n+1}-\urm^n) - \vrm^n`, :math:`\arm^{n+1} = 2/\dt\,(\vrm^{n+1}-\vrm^n) - \arm^n`."""
+    r"""Midpoint rule, every field and the external load at the middle of the step: :math:`\vrm^{n+1} = 2/\dt\,(\urm^{n+1}-\urm^n) - \vrm^n`, :math:`\arm^{n+1} = 2/\dt\,(\vrm^{n+1}-\vrm^n) - \arm^n`."""
 
     def Evaluate(self, x, u_n, v_n, a_n):
         u_np1, v_np1, a_np1 = self.Evaluate_np1(x, u_n, v_n, a_n)
