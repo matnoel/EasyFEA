@@ -210,7 +210,7 @@ sphinx_gallery_conf = {
     "within_subsection_order": FileNameSortKey,
     "reset_modules": (resetEasyFEA,),
     "line_numbers": True,
-    "parallel": 2,  # an int, not True: True follows sphinx-build -j, which RTD never passes
+    "parallel": True,
 }
 
 # -- Options for HTML output -------------------------------------------------
