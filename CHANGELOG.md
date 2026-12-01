@@ -2,6 +2,44 @@
 
 This document describes the changes made to the project.
 
+## 8.1.0 (December 1, 2026):
+
+### 2D stress and strain (issue #76)
+
+- Fixes: `Svm` in plane strain and `Evm` in plane stress took the out-of-plane component
+  as 0. Their values change, the stress most near incompressibility.
+- `Szz` and `Ezz` are 2D results. Hyperelastic `Szz` includes the active stress, and the
+  pressure when incompressible.
+- **Breaking:** 2D `Stress`, `Strain` and `Piola-Kirchhoff` have 6 components,
+  `xx, yy, zz, yz, xz, xy` as in 3D: `[..., 2]` is now `zz`, read `xy` with `[..., 5]`.
+- **Breaking:** results needing an undefined out-of-plane component are no longer
+  offered (`Result` raises `ValueError`):
+  - `Szz`, `Svm`, `Stress` in plane strain: the `Amor`, `He`, `AnisotStrain*` and
+    `AnisotStress*` splits, `Zhang` unless z is a symmetry axis, the `Stress` split with
+    ν < 0, and a (3, 3) `Anisotropic` stiffness.
+  - `Ezz`, `Evm`, `Strain` in plane stress: every split except `Bourdin`, and except
+    `Zhang` when z is a symmetry axis.
+- Paraview writes 2D `Green-Lagrange` components in VTK order: they were mislabelled.
+- Elastic, hyperelastic, inelastic and phase-field models give `Compute_Sigma_3D` and
+  `Compute_Epsilon_3D`.
+
+### Time schemes (issue #77)
+
+- Fix: `HHT`, `Midpoint` and `EulerExplicit` take the external load (Neumann and `F`
+  terms) at their evaluation point, weighted as u: `(1-α)Fⁿ⁺¹ + αFⁿ`, `(Fⁿ + Fⁿ⁺¹)/2`
+  and `Fⁿ`. Results change under a load varying in time.
+- The first step, and the first after `Set_Iter`, uses `Fⁿ⁺¹`.
+- Custom schemes inherit `Evaluate_load(F_n, F_np1)`, weighted as their `Evaluate`.
+
+### Custom simulations
+
+- **Breaking:** `Term(constant=True)` takes only arrays, scalars and tuples of scalars
+  as arguments, and no lambda, nested function, `partial` or unhashable callable as
+  operator (`TypeError`).
+- Saved simulations no longer store their cached computed values: smaller files.
+
+**Full Changelog:** https://github.com/matnoel/EasyFEA/compare/v8.0.2...v8.1.0
+
 ## 8.0.2 (November 25, 2026):
 
 ### Fixes
