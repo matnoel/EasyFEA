@@ -626,6 +626,42 @@ def test_Simu_Set_Iter_restores_speed_and_accel_of_a_dynamic_step():
     assert np.array_equal(simu.speed, speed) and np.array_equal(simu.accel, accel)
 
 
+LOAD_SHARES = {
+    "newmark": (TimeSchemes.Hyperbolic.Newmark, {}, 1),
+    "hht": (TimeSchemes.Hyperbolic.HHT, {"alpha": 1 / 6}, 5 / 6),
+    "midpoint": (TimeSchemes.Hyperbolic.Midpoint, {}, 0.5),
+    "euler_explicit": (TimeSchemes.Hyperbolic.EulerExplicit, {}, 0),
+}
+"""Each scheme and the share of the end-of-step load its evaluation point takes."""
+
+
+def _tip_loaded_step(simu: Simulations.Elastic, load: float) -> np.ndarray:
+    """One step of the bar on its supports under a tip load `load` in x; the state (u, v, a) it reaches."""
+    simu.Bc_Init()
+    _reference.add_bar_supports(simu)
+    nodesTip = simu.mesh.Nodes_Conditions(lambda x, y, z: x == L)
+    simu.add_neumann(nodesTip, [load], ["x"])
+    simu.Solve()
+    return np.concatenate([simu.displacement, simu.speed, simu.accel])
+
+
+def test_Simu_Solve_reads_the_external_load_at_the_evaluation_point(subtests):
+    """A tip load stepping from P0 to P1 acts as the scheme's blend of the two; after Set_Iter the previous load is forgotten, so the step reads its own load whole."""
+    P0, P1 = 1.0, 3.0
+    for name, (scheme, params, share) in LOAD_SHARES.items():
+        with subtests.test(scheme=name):
+            simu = _elastic_bar()
+            simu.Solver_Set_Hyperbolic_Algorithm(0.1, scheme, **params)
+            _tip_loaded_step(simu, P0)
+            simu.Save_Iter()
+
+            jumped = _tip_loaded_step(simu, P1)
+            simu.Set_Iter(0)
+            blended = _tip_loaded_step(simu, share * P1 + (1 - share) * P0)
+
+            assert rel_error(jumped, blended) < 1e-10
+
+
 NEWTON_KEYS = {"newtonIter", "timeIter", "list_norm_r"}
 
 SAVED_KEYS = {

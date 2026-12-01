@@ -789,6 +789,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self.__dict_u_n = {}
         self.__dict_v_n = {}
         self.__dict_a_n = {}
+        self.__dict_load_n: dict[ProblemType, _types.FloatArray] = {}
+        """each field's external load committed with u_n, absent when unknown"""
         for problemType in self.problemTypes:
             size = _Field_size(self, problemType)
             vectInit = np.zeros(size, dtype=float)
@@ -846,6 +848,15 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Sets the acceleration solution associated with the given problem."""
         self.__Check_New_Sol_Values(problemType, values)
         self.__dict_a_n = {**self.__dict_a_n, problemType: values}
+
+    def _Get_load_n(
+        self, problemType: ProblemType | tuple[ProblemType, ...]
+    ) -> _types.FloatArray | None:
+        """The external load committed with u_n, its fields end to end; None if a field's is unknown (no step yet, or its solution set since)."""
+        problemTypes = _As_problemTypes(problemType)
+        if any(problemType not in self.__dict_load_n for problemType in problemTypes):
+            return None
+        return self.__Composed(self.__dict_load_n, problemTypes)
 
     # This method is overloaded in PhaseFieldSimu
     def Get_lb_ub(
@@ -1235,6 +1246,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                     _As_problemTypes(problemType): value
                     for problemType, value in state[name].items()
                 }
+        # files saved before the committed load leave it unknown
+        state.setdefault("_Simu__dict_load_n", {})
         self.__dict__.update(state)
 
     def _Solver_Set_TimeScheme(self, timeScheme: _TimeScheme) -> None:
@@ -1472,9 +1485,11 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         u: _types.FloatArray,
         v: _types.FloatArray | None = None,
         a: _types.FloatArray | None = None,
+        load: _types.FloatArray | None = None,
     ) -> None:
-        """Sets the solutions of `problemType`, its problem types end to end in one vector; every problem sharing no field with it goes stale."""
+        """Sets the solutions of `problemType`, its problem types end to end in one vector, and the external load they were solved under (unknown if None); every problem sharing no field with it goes stale."""
         problemTypes = _As_problemTypes(problemType)
+        loads = dict(self.__dict_load_n)
         for problemType, dofs in DofLayout(self, problemTypes).slices.items():
             self.__Set_field_solutions(
                 problemType,
@@ -1482,6 +1497,11 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 None if v is None else v[dofs].copy(),
                 None if a is None else a[dofs].copy(),
             )
+            if load is None:
+                loads.pop(problemType, None)
+            else:
+                loads[problemType] = load[dofs].copy()
+        self.__dict_load_n = loads
 
         solved = set(problemTypes)
         for problem in self.__dict_problem.values():
@@ -1536,7 +1556,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             self._Get_a_n(problem.problemTypes),
         )
 
-        self._Set_solutions(problem.problemTypes, *solutions)
+        self._Set_solutions(problem.problemTypes, *solutions, load=problem._loadNp1)
 
         return solutions[0]
 

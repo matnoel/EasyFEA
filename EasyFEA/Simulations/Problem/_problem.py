@@ -50,6 +50,8 @@ class Problem(_Problem):
         self.__ACoefs: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self.__termRows: _types.BoolArray | None = None
         """rows a K, C or M term fills, kept until `Need_Update`"""
+        self._loadNp1: _types.FloatArray | None = None
+        """the end-of-step external load of the last b built, committed as the next step's F_n"""
         self.__pinnedFor: _types.BoolArray | None = None
         """the free dofs the pinned ones were found for"""
         self.__pinned: tuple[_types.IntArray, dict[ProblemType, _types.FloatArray]] = (
@@ -145,7 +147,7 @@ class Problem(_Problem):
     def __Get_b(
         self, list_contribution: list[_Contribution], x: _types.FloatArray
     ) -> _types.FloatArray:
-        """b of `A dx = b` at the iterate x: the load minus the internal forces of `list_contribution`."""
+        """b of `A dx = b` at the iterate x: the external load at the evaluation point minus the internal forces of `list_contribution`."""
         simu = self.simu
         tic = Tic()
 
@@ -156,9 +158,11 @@ class Problem(_Problem):
             problemType if problemType is not None and problemType.any() else None
             for problemType in simu.timeScheme.Evaluate(x, u_n, v_n, a_n)
         )
-        b = self.assembly.Get_b(
-            list_contribution, self.__Get_load(list_contribution), fields
-        )
+        F_np1 = self.__Get_load(list_contribution)
+        F_n = simu._Get_load_n(self.problemTypes)
+        load = simu.timeScheme.Evaluate_load(F_np1 if F_n is None else F_n, F_np1)
+        self._loadNp1 = F_np1
+        b = self.assembly.Get_b(list_contribution, load, fields)
 
         tic.Tac("Matrix", f"b ({', '.join(self.problemTypes)})", simu._verbosity)
 
