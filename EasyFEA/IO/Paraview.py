@@ -77,8 +77,6 @@ def Save_simu(
             "and corrupted fields."
         )
 
-    meshDim = simu.mesh.dim
-
     Niter = simu.Niter
     N = np.min([Niter, N])
     iterations = np.linspace(0, Niter - 1, N, endpoint=True, dtype=int)
@@ -121,7 +119,7 @@ def Save_simu(
             elementResults: dict[str, _types.AnyArray] = {}
             for elementField in savedElementFields:
                 array = simu.Result(elementField, False)
-                if meshDim == 3 and array.size / Ne == 6:
+                if array.size / Ne == 6:
                     array = array.reshape(Ne, -1)[:, VTK_ORDER]
                 elementResults[elementField] = array
 
