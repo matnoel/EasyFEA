@@ -337,7 +337,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         saved = state.Saved(self.dofFields, self.timeScheme.roles, self._externalNames)
         scalars = {**extras, "indexMesh": self.__indexMesh, **state.dict_iterRecord}
         comm = self.mesh.comm
-        _iterations.Append(self.__list_results, saved, scalars, self.folder, comm)
+        _iterations.Append(
+            self.__list_results,
+            saved,
+            scalars,
+            self.folder,
+            comm,
+        )
         self.__Niter += 1
         self.__isMeshSaved = True
 
@@ -378,7 +384,11 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         mesh = self.__Get_mesh(index)
         if mesh.isPartitioned or _iterations.Ranks(entries, iter) is None:
             saved = _iterations.Get_local(
-                entries, iter, self.folder, mesh.comm, self.__Sizes(mesh)
+                entries,
+                iter,
+                self.folder,
+                mesh.comm,
+                self.__Sizes(mesh),
             )
         else:
             states = _iterations.Get_rankStates(entries, iter, self.folder)
@@ -1405,7 +1415,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Sets the dof values of `problemTypes`, end to end in one vector, and the external load they were solved under (unknown if None); every problem sharing no field with them goes stale."""
         problemTypes = _As_problemTypes(problemTypes)
         slices = DofLayout(self, problemTypes).slices
-        self.__state = self.__state.With_solved_dofsValues(slices, u, v, a, load)
+        self.__state = self.__state.With_solved_dofsValues(
+            slices,
+            u,
+            v,
+            a,
+            load,
+        )
 
         solved = set(problemTypes)
         for problem in self.__dict_problem.values():
