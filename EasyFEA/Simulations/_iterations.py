@@ -7,7 +7,7 @@
 import copy
 import os
 import pickle
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass
 from typing import Any, Callable, NamedTuple, TypedDict
 
 
@@ -43,72 +43,6 @@ class Entry(NamedTuple):
     """The ranks the iteration was saved over, each its own rows; None when saved whole."""
     scalars: dict[str, Any] | None
     """The iteration's scalars, held by rank 0's entries only."""
-
-
-@dataclass(frozen=True)
-class Variables:
-    """A simulation's internal and external variables and record, rebound on any change so that `_Iter_Visit` binds them back."""
-
-    internals: dict[_GroupElem, dict[str, FeArray]] = field(default_factory=dict)
-    """Internal variables by group, then name, committed at the last converged solve; none before any."""
-    externals: dict[str, _types.FloatArray] = field(default_factory=dict)
-    """External variables the last converged solve ran with; none before any."""
-    nextExternals: dict[str, _types.FloatArray] = field(default_factory=dict)
-    """External variables set for the next solves."""
-    record: dict[str, Any] = field(default_factory=dict)
-    """Entries the next saved iteration records, a loop's convergence."""
-
-    def Solved_externals(self, names: tuple[str, ...]) -> dict[str, _types.FloatArray]:
-        """External variables of the last converged solve, those set for the next before any; all of `names`, or raises."""
-        return _Checked(self.externals or self.nextExternals, names)
-
-    def Committed(
-        self, internals: dict[_GroupElem, dict[str, FeArray]], names: tuple[str, ...]
-    ) -> "Variables":
-        """With `internals` and the external variables set as those of the last converged solve."""
-        externals = _Checked(self.nextExternals, names)
-        return replace(self, internals=internals, externals=externals)
-
-    def Snapshot(
-        self,
-        scalars: dict[str, Any],
-        dofs: dict[str, _types.FloatArray],
-        names: tuple[str, ...],
-    ) -> Iteration:
-        """Copies of the variables beside `scalars` and `dofs`, as an `Iteration`, the record among the scalars."""
-        return {
-            "scalars": {**scalars, **self.record},
-            "dofs": dofs,
-            "nodal": {k: v.copy() for k, v in self.Solved_externals(names).items()},
-            "quadrature": {
-                groupElem.elemType.value: {name: v.copy() for name, v in fields.items()}
-                for groupElem, fields in self.internals.items()
-            },
-        }
-
-    def Restored(
-        self, iteration: Iteration, groups: dict[str, _GroupElem]
-    ) -> "Variables":
-        """Copies of the variables of `iteration`, its internal ones on `groups` by ``elemType.value``, and the recorded entries it holds."""
-        internals = {
-            groups[elemType]: {name: v.copy() for name, v in fields.items()}
-            for elemType, fields in iteration["quadrature"].items()
-        }
-        externals = {name: v.copy() for name, v in iteration["nodal"].items()}
-        record = {
-            name: iteration["scalars"].get(name, v) for name, v in self.record.items()
-        }
-        return Variables(internals, externals, externals, record)
-
-
-def _Checked(
-    externals: dict[str, _types.FloatArray], names: tuple[str, ...]
-) -> dict[str, _types.FloatArray]:
-    missing = set(names) - set(externals)
-    assert not missing, (
-        f"set {sorted(missing)} with Set_external before solving or saving"
-    )
-    return externals
 
 
 def Flat(iteration: Iteration) -> dict[str, Any]:

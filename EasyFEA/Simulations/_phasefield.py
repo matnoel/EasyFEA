@@ -414,7 +414,7 @@ class PhaseField(_Simu):
         if self.phaseFieldModel.solver != Models.PhaseField.SolverType.History:
             return psiP_e_pg
         # none before the first solve, nor on a new mesh's groups
-        H_e_pg = self._variables.internals.get(groupElem, {}).get("H")
+        H_e_pg = self._state.dict_internals.get(groupElem.elemType, {}).get("H")
         if H_e_pg is None:
             return psiP_e_pg
         return np.maximum(psiP_e_pg, H_e_pg)  # type: ignore [return-value]
@@ -655,7 +655,7 @@ class PhaseField(_Simu):
 
         d = self.damage
 
-        convergence = self._variables.record
+        convergence = self._state.dict_record
         Niter = convergence["Niter"]
         dincMax = convergence["convIter"]
         timeIter = convergence["timeIter"]

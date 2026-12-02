@@ -9,6 +9,7 @@ from abc import ABC, abstractmethod
 from typing import Any
 
 from ...Utilities import _params
+from .._state import Role
 
 _Field = Any
 """A dof vector, or a scalar: a scheme is affine and evaluated on both."""
@@ -19,10 +20,10 @@ class _TimeScheme(ABC):
 
     A new scheme subclasses this (or :class:`~EasyFEA.TimeSchemes.Hyperbolic._Hyperbolic`) and implements :meth:`Evaluate` and :meth:`Evaluate_np1`; A's coefficients follow from :meth:`Evaluate`."""
 
-    unknown: str = "u"
+    unknown: Role = "u"
     """The role the step solves for, one of :attr:`roles`."""
 
-    roles: tuple[str, ...] = ("u",)
+    roles: tuple[Role, ...] = ("u",)
     """The roles the scheme integrates, of u, v and a."""
 
     @abstractmethod

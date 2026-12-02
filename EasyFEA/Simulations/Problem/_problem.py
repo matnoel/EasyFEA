@@ -21,6 +21,7 @@ from ._dof_layout import DofLayout
 from ._problem_type import ProblemType
 from ._terms import _MATRICES, Term, _Slot_blocks, _Contribution
 from ..TimeSchemes import Elliptic
+from .._state import ROLES
 
 if TYPE_CHECKING:
     from .._simu import _Simu, UnknownValues
@@ -151,9 +152,9 @@ class Problem(_Problem):
         simu = self.simu
         tic = Tic()
 
-        u_n = simu._Get_u_n(self.problemTypes)
-        v_n = simu._Get_v_n(self.problemTypes)
-        a_n = simu._Get_a_n(self.problemTypes)
+        u_n, v_n, a_n = (
+            simu._state.Get_dofsValues(role, self.problemTypes) for role in ROLES
+        )
         fields = tuple(
             problemType if problemType is not None and problemType.any() else None
             for problemType in simu.timeScheme.Evaluate(x, u_n, v_n, a_n)

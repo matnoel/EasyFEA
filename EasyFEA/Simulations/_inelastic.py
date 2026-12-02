@@ -106,11 +106,11 @@ class InElastic(_Simu):
 
     def __Internal_e_pg(self, groupElem: _GroupElem) -> dict[str, FeArray]:
         """The internal variables committed at the last converged solve, virgin before any."""
-        internals = self._variables.internals
+        internals = self._state.dict_internals
         if not internals:
             nPg = groupElem.Get_gauss(MatrixType.rigi).nPg
             return self.material.Virgin_internals_e_pg(groupElem.Ne, nPg)
-        internal = internals.get(groupElem)
+        internal = internals.get(groupElem.elemType)
         # they could be projected onto the new mesh instead
         assert internal is not None, (
             "the internal variables cannot follow a mesh change"
@@ -118,7 +118,7 @@ class InElastic(_Simu):
         return internal
 
     def __Solved_externals(self) -> dict[str, _types.FloatArray]:
-        return self._variables.Solved_externals(self._externalNames)
+        return self._state.Solved_externals(self._externalNames)
 
     def __External_e_pg(
         self, groupElem: _GroupElem, external: dict[str, _types.FloatArray]
@@ -140,7 +140,7 @@ class InElastic(_Simu):
             Kinematics(groupElem, u),
             self.__Internal_e_pg(groupElem),
             self.__dt,
-            **self.__External_e_pg(groupElem, self._variables.nextExternals),
+            **self.__External_e_pg(groupElem, self._state.dict_nextExternals),
         )
 
     def _Calc_Epsilon(

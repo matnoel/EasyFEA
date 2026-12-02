@@ -22,6 +22,7 @@ from ..Models.Beam import Formulations
 
 # simu
 from ._simu import _Simu, SolverType, UnknownValues
+from ._state import ROLES
 from .Problem._terms import Term
 from .Problem._problem_type import ProblemType
 
@@ -460,14 +461,15 @@ class Beam(_Simu):
         dof_n = self._structure.dof_n
         space = self._Get_FunctionSpace()
         dofs = space.Nn * dof_n
-        getters = (self._Get_u_n, self._Get_v_n, self._Get_a_n)
         norms = {
-            f"{name}_norm": get for name, get in zip(self.dofFields[self.U], getters)
+            f"{name}_norm": role for name, role in zip(self.dofFields[self.U], ROLES)
         }
 
         if result in norms:
             # the translations' norm, rotations left out
-            values_n = space.Get_meshValues(norms[result](self.U), dof_n)
+            values_n = space.Get_meshValues(
+                self._state.Get_dofsValues(norms[result], self.U), dof_n
+            )
             values = np.linalg.norm(values_n[:, : {1: 1, 3: 2, 6: 3}[dof_n]], axis=1)
 
         elif result == "ux" and dof_n == 1:

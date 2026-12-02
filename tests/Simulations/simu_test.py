@@ -1487,7 +1487,7 @@ def test_Simu_Solver_Set_Nonlinear_Strategy_calls_a_custom_strategy():
     simu.Solver_Set_Nonlinear_Strategy(strategy)
     u = simu.Solve()
 
-    record = simu._variables.record
+    record = simu._state.dict_record
     assert strategy.fields == [(simu.problemType,)]
     assert record["newtonIter"] == len(strategy.norms) > 1
     assert record["list_norm_r"] == strategy.norms
@@ -1558,8 +1558,8 @@ def test_Simu_Solve_from_a_converged_x0_takes_one_newton_iteration():
 
     simu.Solve(x0={simu.problemType: u})
 
-    assert converged._variables.record["newtonIter"] > 1
-    assert simu._variables.record["newtonIter"] == 1
+    assert converged._state.dict_record["newtonIter"] > 1
+    assert simu._state.dict_record["newtonIter"] == 1
     assert rel_error(simu.displacement, u) < 1e-12
 
 
@@ -1628,7 +1628,7 @@ def test_Simu_Solve_newton_accepts_a_zero_first_residual(recwarn):
     simu.add_dirichlet(nodes0, [0, 0], simu.Get_unknowns())
 
     u = simu.Solve()
-    record = simu._variables.record
+    record = simu._state.dict_record
 
     assert np.all(u == 0) and record["newtonIter"] == 1
     assert record["list_norm_r"] == [0.0]
@@ -2769,7 +2769,12 @@ def test_Simu_Solve_over_the_ranks_leaves_the_ghost_rows_equal_to_their_owners(c
             differ[f"{name}/{problemType}"] = _ghost_rows_differ(
                 comm, nodeIds, nodeOwners, rows
             )
-    for groupElem, fields in simu._variables.internals.items():
+    groups = {
+        groupElem.elemType: groupElem
+        for groupElem in simu._Get_FunctionSpace().Get_list_groupElem(mesh.dim)
+    }
+    for elemType, fields in simu._state.dict_internals.items():
+        groupElem = groups[elemType]
         for name, array in fields.items():
             rows = np.asarray(array).reshape(groupElem.Ne, -1)
             differ[f"internal/{groupElem.elemType.name}/{name}"] = _ghost_rows_differ(

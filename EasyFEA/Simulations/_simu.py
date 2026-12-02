@@ -39,6 +39,7 @@ from ..Utilities._mpi import (
 # fem
 from ..FEM import (
     Mesh,
+    ElemType,
     Load_Mesh,
     _GroupElem,
     FeArray,
@@ -55,6 +56,7 @@ from ..Models import _IModel
 # simu
 from .Problem._problem_type import ProblemType, _As_problemTypes
 from . import _iterations
+from ._state import ROLES, Role, SimuState
 from .Problem._terms import (
     _MATRICES,
     Term,
@@ -136,7 +138,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         - _externalNames
 
-        Optional, none by default: the internal variables per group the current solution reaches, and the names of the external variables `Set_external` accepts. `_Commit_Internal_and_External_states` makes the trial internal variables and the external variables set the committed ones of `_variables` at the end of a converged `Solve`; `Save_Iter` stores the committed ones, `Set_Iter` restores copies.
+        Optional, none by default: the internal variables per group the current solution reaches, and the names of the external variables `Set_external` accepts. `_Commit_Internal_and_External_states` makes the trial internal variables and the external variables set the committed ones of `_state` at the end of a converged `Solve`; `Save_Iter` stores the committed ones, `Set_Iter` restores copies.
 
     Results:
     --------
@@ -163,7 +165,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     __indexMesh: int
     __mesh: Mesh
     __list_results: list[_iterations.Entry]
-    __variables: _iterations.Variables
+    __state: SimuState
     __wholeRows: dict[int, list[_iterations.Rows]] = {}
     """By mesh index, the rows of the whole mesh each rank owns, set once the simulation is assembled from them; how an iteration saved over the ranks reads whole."""
     __dict_problem: dict[tuple[ProblemType, ...], Problem] = {}
@@ -266,10 +268,11 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         if slots is None:
             roles = self.timeScheme.roles
             slots = "K" + "C" * ("v" in roles) + "M" * ("a" in roles)
-        fields = (
-            self._Get_u_n(problem.problemTypes) if "K" in slots else None,
-            self._Get_v_n(problem.problemTypes) if "C" in slots else None,
-            self._Get_a_n(problem.problemTypes) if "M" in slots else None,
+        fields = tuple(
+            self.__state.Get_dofsValues(role, problem.problemTypes)
+            if slot in slots
+            else None
+            for role, slot in zip(ROLES, _MATRICES)
         )
         return problem.Get_product(fields)
 
@@ -338,24 +341,29 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         assert not arrays, (
             f"Save_Iter stores no user arrays ({arrays}): declare them as the simulation's dof fields, internal or external variables"
         )
-        scalars = {**extras, "indexMesh": self.__indexMesh}
-        snapshot = self.__variables.Snapshot(
-            scalars, self.__Dofs(), self._externalNames
-        )
+        state = self.__state
+        saved = state.Saved(self.timeScheme.roles, self._externalNames)
+        snapshot: _iterations.Iteration = {
+            "scalars": {**extras, "indexMesh": self.__indexMesh, **state.dict_record},
+            "dofs": self.__Dofs(saved),
+            "nodal": saved.dict_externals,
+            "quadrature": {
+                elemType.value: fields
+                for elemType, fields in saved.dict_internals.items()
+            },
+        }
         partition = self.__Partition(self.mesh)
         if partition is not None and self.folder != "":
             self.__Write_rank_mesh(partition.rank)
         _iterations.Append(self.__list_results, snapshot, self.folder, partition)
         self.__Niter += 1
 
-    def __Dofs(self) -> dict[str, _types.FloatArray]:
-        """The current dof fields by name, those of the time scheme's roles."""
-        nRoles = len(self.timeScheme.roles)
-        getters = (self._Get_u_n, self._Get_v_n, self._Get_a_n)
+    def __Dofs(self, state: SimuState) -> dict[str, _types.FloatArray]:
+        """The dof fields of `state` by name, those of the time scheme's roles."""
         return {
-            name: get(problemType)
+            name: state.Get_dofsValues(role, problemType)
             for problemType, names in self.dofFields.items()
-            for name, get in zip(names[:nRoles], getters)
+            for name, role in zip(names, self.timeScheme.roles)
         }
 
     def Get_results(self, iter: int = -1) -> dict:
@@ -459,19 +467,29 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             self.__indexMesh = indexMesh
 
         dofs = iteration["dofs"]
-        for problemType, names in self.dofFields.items():
-            size = _Field_size(self, problemType)
-            u, v, a = (
-                np.array(dofs[name], dtype=float) if name in dofs else np.zeros(size)
-                for name in (*names, None, None)[:3]
-            )
-            self._Set_dofsValues(problemType, u, v, a)
-
-        groups = {
-            groupElem.elemType.value: groupElem
-            for groupElem in self._Get_FunctionSpace().Get_list_groupElem(self.mesh.dim)
+        dict_dofsValues = {
+            role: {
+                problemType: dofs[name]
+                if name in dofs
+                else np.zeros(_Field_size(self, problemType))
+                for problemType, names in self.dofFields.items()
+                for name in [(*names, None, None)[r]]
+            }
+            for r, role in enumerate(ROLES)
         }
-        self.__variables = self.__variables.Restored(iteration, groups)
+        record = {
+            name: iteration["scalars"].get(name, v)
+            for name, v in self.__state.dict_record.items()
+        }
+        saved = SimuState(
+            dict_dofsValues,
+            dict_internals={
+                ElemType(elemType): fields
+                for elemType, fields in iteration["quadrature"].items()
+            },
+            dict_externals=iteration["nodal"],
+        )
+        self.__state = saved.Restored(record)
         self.Need_Update()
 
     # Results
@@ -480,12 +498,12 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Returns a list of available results in the simulation: the dof-field results and ``displacement_matrix``; a subclass extends it."""
         return [*self.__Dof_results(), "displacement_matrix"]
 
-    def __Dof_results(self) -> dict[str, tuple[ProblemType, str, str | None]]:
+    def __Dof_results(self) -> dict[str, tuple[ProblemType, Role, str | None]]:
         """Each dof-field result → (problem type, role, unknown): unknown None for the field, ``"_norm"`` for its norm."""
-        results: dict[str, tuple[ProblemType, str, str | None]] = {}
+        results: dict[str, tuple[ProblemType, Role, str | None]] = {}
         for problemType, names in self.dofFields.items():
             unknowns = self.Get_unknowns(problemType)
-            for role, name in zip("uva", names):
+            for role, name in zip(ROLES, names):
                 if role not in self.timeScheme.roles:
                     continue
                 results[name] = (problemType, role, None)
@@ -540,10 +558,10 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             values = self.Results_displacement_matrix()
         elif result in dofResults:
             problemType, role, unknown = dofResults[result]
-            get = {"u": self._Get_u_n, "v": self._Get_v_n, "a": self._Get_a_n}[role]
             unknowns = self.Get_unknowns(problemType)
             values = self._Get_FunctionSpace(problemType).Get_meshValues(
-                get(problemType), len(unknowns)
+                self.__state.Get_dofsValues(role, problemType),
+                len(unknowns),
             )
             if unknown is None:
                 values = values.ravel()
@@ -680,7 +698,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self.__Niter = 0
         self.__list_results = []
         """Saved iterations, see :data:`_iterations.Entry`."""
-        self.__variables = _iterations.Variables()
+        self.__state = SimuState.Initial({}, {})
 
         # Fill in the first mesh
         self.__NindexMesh: int = -1
@@ -721,8 +739,6 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             tuple[ProblemType, ...], tuple[str, str, str]
         ] = {}
 
-        # Initialize solutions and boundary conditions
-        self.__Init_Sols_n()
         self.Bc_Init()
 
         # simulation will look for material and mesh modifications
@@ -784,79 +800,29 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Number of iterations"""
         return self.__Niter
 
-    def __Init_Sols_n(self) -> None:
-        """Initializes the solutions."""
-        self.__dict_u_n = {}
-        self.__dict_v_n = {}
-        self.__dict_a_n = {}
-        self.__dict_load_n: dict[ProblemType, _types.FloatArray] = {}
-        """each field's external load committed with u_n, absent when unknown"""
-        for problemType in self.problemTypes:
-            size = _Field_size(self, problemType)
-            vectInit = np.zeros(size, dtype=float)
-            self.__dict_u_n[problemType] = vectInit
-            self.__dict_v_n[problemType] = vectInit
-            self.__dict_a_n[problemType] = vectInit
-
-    def __Check_New_Sol_Values(
-        self, problemType: ProblemType, values: _types.FloatArray
-    ) -> None:
-        """Checks that the solution has the right size."""
-        self.__Check_problemTypes(problemType)
-        size = _Field_size(self, problemType)
-        assert values.shape[0] == size, f"Must be size {size}"
-
-    def __Composed(
-        self,
-        store: dict[ProblemType, _types.FloatArray],
-        problemType: ProblemType | tuple[ProblemType, ...],
-    ) -> _types.FloatArray:
-        """A copy of `store`'s values of `problemType`, its problem types end to end."""
-        return np.concatenate(
-            [store[problemType] for problemType in _As_problemTypes(problemType)]
-        )
-
     def _Get_u_n(
-        self, problemType: ProblemType | tuple[ProblemType, ...]
+        self, problemTypes: ProblemType | tuple[ProblemType, ...]
     ) -> _types.FloatArray:
-        """Returns the solution associated with the given problem, its fields end to end."""
-        return self.__Composed(self.__dict_u_n, problemType)
-
-    def __Set_u_n(self, problemType: ProblemType, values: _types.FloatArray) -> None:
-        """Sets the solution associated with the given problem."""
-        self.__Check_New_Sol_Values(problemType, values)
-        self.__dict_u_n = {**self.__dict_u_n, problemType: values}
+        """A copy of the dof values of `problemTypes`, end to end."""
+        return self.__state.Get_dofsValues("u", problemTypes)
 
     def _Get_v_n(
-        self, problemType: ProblemType | tuple[ProblemType, ...]
+        self, problemTypes: ProblemType | tuple[ProblemType, ...]
     ) -> _types.FloatArray:
-        """Returns the speed solution associated with the given problem, its fields end to end."""
-        return self.__Composed(self.__dict_v_n, problemType)
-
-    def __Set_v_n(self, problemType: ProblemType, values: _types.FloatArray) -> None:
-        """Sets the speed solution associated with the given problem."""
-        self.__Check_New_Sol_Values(problemType, values)
-        self.__dict_v_n = {**self.__dict_v_n, problemType: values}
+        """A copy of the speeds of `problemTypes`, end to end."""
+        return self.__state.Get_dofsValues("v", problemTypes)
 
     def _Get_a_n(
-        self, problemType: ProblemType | tuple[ProblemType, ...]
+        self, problemTypes: ProblemType | tuple[ProblemType, ...]
     ) -> _types.FloatArray:
-        """Returns the acceleration solution associated with the given problem, its fields end to end."""
-        return self.__Composed(self.__dict_a_n, problemType)
-
-    def __Set_a_n(self, problemType: ProblemType, values: _types.FloatArray) -> None:
-        """Sets the acceleration solution associated with the given problem."""
-        self.__Check_New_Sol_Values(problemType, values)
-        self.__dict_a_n = {**self.__dict_a_n, problemType: values}
+        """A copy of the accelerations of `problemTypes`, end to end."""
+        return self.__state.Get_dofsValues("a", problemTypes)
 
     def _Get_load_n(
-        self, problemType: ProblemType | tuple[ProblemType, ...]
+        self, problemTypes: ProblemType | tuple[ProblemType, ...]
     ) -> _types.FloatArray | None:
-        """The external load committed with u_n, its fields end to end; None if a field's is unknown (no step yet, or its solution set since)."""
-        problemTypes = _As_problemTypes(problemType)
-        if any(problemType not in self.__dict_load_n for problemType in problemTypes):
-            return None
-        return self.__Composed(self.__dict_load_n, problemTypes)
+        """The external load the dof values of `problemTypes` were solved under, end to end; None if one is unknown (no step yet, or its values set since)."""
+        return self.__state.Get_load(problemTypes)
 
     # This method is overloaded in PhaseFieldSimu
     def Get_lb_ub(
@@ -901,9 +867,11 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             mesh._Add_observer(self)
 
             self.Bc_Init()
-            self.__Init_Sols_n()
-            # the internal and external variables live on the old mesh
-            self.__variables = _iterations.Variables(record=self.__variables.record)
+            sizes = {
+                problemType: _Field_size(self, problemType)
+                for problemType in self.problemTypes
+            }
+            self.__state = SimuState.Initial(sizes, self.__state.dict_record)
 
     @property
     def Nmesh(self) -> int:
@@ -937,17 +905,17 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         meshes = [self.__Get_mesh(i) for i in range(self.Nmesh)]
         layouts = [self.__Layout(mesh) for mesh in meshes]
         layout = layouts[self.__indexMesh]
-        variables = self.__variables
+        live = self.__state
         state: _iterations.Iteration = {
             "scalars": {},
-            "dofs": self.__Dofs(),
+            "dofs": self.__Dofs(live),
             "nodal": {
-                **{f"externals/{k}": v for k, v in variables.externals.items()},
-                **{f"next/{k}": v for k, v in variables.nextExternals.items()},
+                **{f"externals/{k}": v for k, v in live.dict_externals.items()},
+                **{f"next/{k}": v for k, v in live.dict_nextExternals.items()},
             },
             "quadrature": {
-                groupElem.elemType.value: fields
-                for groupElem, fields in variables.internals.items()
+                elemType.value: fields
+                for elemType, fields in live.dict_internals.items()
             },
         }
         mesh = self.mesh
@@ -1018,7 +986,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             for k, v in nodal.items()
             if k.startswith("next/")
         }
-        self.__variables = replace(self.__variables, nextExternals=nextExternals)
+        self.__state = replace(self.__state, dict_nextExternals=nextExternals)
 
         _iterations.Place_memory(
             self.__list_results,
@@ -1246,8 +1214,6 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                     _As_problemTypes(problemType): value
                     for problemType, value in state[name].items()
                 }
-        # files saved before the committed load leave it unknown
-        state.setdefault("_Simu__dict_load_n", {})
         self.__dict__.update(state)
 
     def _Solver_Set_TimeScheme(self, timeScheme: _TimeScheme) -> None:
@@ -1359,9 +1325,9 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         if x is None:
             x = self._Get_committed_unknown_values()
 
-        u_n = self._Get_u_n(problemType)
-        v_n = self._Get_v_n(problemType)
-        a_n = self._Get_a_n(problemType)
+        u_n, v_n, a_n = (
+            self.__state.Get_dofsValues(role, problemType) for role in ROLES
+        )
         u_t, v_t, a_t = self.timeScheme.Evaluate(x[problemType], u_n, v_n, a_n)
         space = self._Get_FunctionSpace(problemType)
         dof_n = self.Get_dof_n(problemType)
@@ -1438,9 +1404,9 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return self._Get_u_n(self.problemType)
 
     @property
-    def _variables(self) -> _iterations.Variables:
-        """The internal and external variables, and the record of the next saved iteration."""
-        return self.__variables
+    def _state(self) -> SimuState:
+        """The simulation's state on its mesh: dof values, loads, internal and external variables and record."""
+        return self.__state
 
     @property
     def _externalNames(self) -> tuple[str, ...]:
@@ -1450,7 +1416,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     @property
     def external(self) -> dict[str, _types.FloatArray]:
         """The nodal external variables the next solves see, by name; set them with :meth:`Set_external`."""
-        return {name: v.copy() for name, v in self.__variables.nextExternals.items()}
+        return {name: v.copy() for name, v in self.__state.dict_nextExternals.items()}
 
     def Set_external(self, **values: float | _types.FloatArray) -> None:
         """Sets external variables for the next solves, each a scalar or a ``(Nn,)`` nodal field on this mesh, e.g. ``T=thermal.thermal``; results show them once solved."""
@@ -1462,12 +1428,11 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             v = np.asarray(v, dtype=float)
             v = np.full(Nn, float(v)) if v.ndim == 0 else v.copy()
             assert v.shape == (Nn,), f"'{name}' must be a scalar or a (Nn,) array"
-            nextExternals = {**self.__variables.nextExternals, name: v}
-            self.__variables = replace(self.__variables, nextExternals=nextExternals)
+            self.__state = self.__state.With_nextExternals(**{name: v})
 
     def _Iter_Record(self, **entries: Any) -> None:
         """Replaces the entries `Save_Iter` stores with the next iteration (a loop's convergence); `Set_Iter` restores those of its iteration."""
-        self.__variables = replace(self.__variables, record=entries)
+        self.__state = self.__state.With_record(**entries)
 
     def _Trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
         """Internal variables per group reached from the committed ones by the current state; none by default."""
@@ -1475,8 +1440,12 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
     def _Commit_Internal_and_External_states(self) -> None:
         """Makes the trial internal variables and the external variables set the committed ones, at the end of a converged solve."""
-        self.__variables = self.__variables.Committed(
-            self._Trial_internals(), self._externalNames
+        internals = {
+            groupElem.elemType: fields
+            for groupElem, fields in self._Trial_internals().items()
+        }
+        self.__state = self.__state.With_committed_variables(
+            internals, self._externalNames
         )
 
     def _Set_dofsValues(
@@ -1489,39 +1458,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     ) -> None:
         """Sets the dof values of `problemTypes`, end to end in one vector, and the external load they were solved under (unknown if None); every problem sharing no field with them goes stale."""
         problemTypes = _As_problemTypes(problemTypes)
-        loads = dict(self.__dict_load_n)
-        for problemType, dofs in DofLayout(self, problemTypes).slices.items():
-            self.__Set_field_solutions(
-                problemType,
-                u[dofs].copy(),
-                None if v is None else v[dofs].copy(),
-                None if a is None else a[dofs].copy(),
-            )
-            if load is None:
-                loads.pop(problemType, None)
-            else:
-                loads[problemType] = load[dofs].copy()
-        self.__dict_load_n = loads
+        slices = DofLayout(self, problemTypes).slices
+        self.__state = self.__state.With_solved_dofsValues(slices, u, v, a, load)
 
         solved = set(problemTypes)
         for problem in self.__dict_problem.values():
             if solved.isdisjoint(problem.problemTypes):
                 problem.Need_Update()
-
-    def __Set_field_solutions(
-        self,
-        problemType: ProblemType,
-        u: _types.FloatArray,
-        v: _types.FloatArray | None,
-        a: _types.FloatArray | None,
-    ) -> None:
-        self.__Set_u_n(problemType, u)
-
-        if isinstance(v, np.ndarray):
-            self.__Set_v_n(problemType, v)
-
-        if isinstance(a, np.ndarray):
-            self.__Set_a_n(problemType, a)
 
     def _Solver_Solve_problemType(
         self,
@@ -1551,9 +1494,10 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         solutions = self.timeScheme.Evaluate_np1(
             x,
-            self._Get_u_n(problem.problemTypes),
-            self._Get_v_n(problem.problemTypes),
-            self._Get_a_n(problem.problemTypes),
+            *(
+                self.__state.Get_dofsValues(role, problem.problemTypes)
+                for role in ROLES
+            ),
         )
 
         self._Set_dofsValues(problem.problemTypes, *solutions, load=problem._loadNp1)
@@ -1609,8 +1553,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self, problemType: ProblemType | tuple[ProblemType, ...]
     ) -> _types.FloatArray:
         """The committed value of what the time scheme solves for, `u_n`, `v_n` or `a_n`."""
-        get = {"u": self._Get_u_n, "v": self._Get_v_n, "a": self._Get_a_n}
-        return get[self.timeScheme.unknown](problemType)
+        return self.__state.Get_dofsValues(self.timeScheme.unknown, problemType)
 
     def _Solver_Get_load(
         self, problemType: ProblemType | tuple[ProblemType, ...] | None = None

@@ -223,10 +223,10 @@ def test_InElastic_writing_into_the_live_state_leaves_the_saved_iteration_alone(
     for restore in (False, True):
         if restore:
             simu.Set_Iter(0)
-        for internal in simu._variables.internals.values():
+        for internal in simu._state.dict_internals.values():
             for v in internal.values():
                 v[:] = np.nan
-        for v in simu._variables.externals.values():
+        for v in simu._state.dict_externals.values():
             v[:] = np.nan
 
         for key, v in simu.Get_results(0).items():
@@ -388,7 +388,7 @@ def test_InElastic_internal_variables_are_reset_by_setting_the_same_mesh(
     p = simu.Result("p", nodeValues=False)
     simu.mesh = simu.mesh
 
-    assert not simu._variables.internals
+    assert not simu._state.dict_internals
     assert np.all(simu.Result("p", nodeValues=False) == 0)
     _pull(simu, mesh2D, 0.5)
     assert p.max() > 0
