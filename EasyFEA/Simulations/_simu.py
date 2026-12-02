@@ -79,13 +79,6 @@ UnknownValues = dict[ProblemType, _types.FloatArray]
 """Each problem type's raw unknown (the time scheme's `u`, `v` or `a`): the solve's iterate for the solved fields, the committed value for the others."""
 
 
-@cache
-def _PETSc_Has(package: str) -> bool:
-    """Whether petsc4py is usable and its PETSc build ships `package`."""
-    PETSc = _Get_PETSc()
-    return PETSc is not None and PETSc.Sys.hasExternalPackage(package)
-
-
 # ----------------------------------------------
 # _Simu
 # ----------------------------------------------
@@ -194,7 +187,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Problems solved as one system each, in solve order: one per problem type by default, several fields side by side ``[u | p]`` when their equations couple."""
         return [(problemType,) for problemType in self.problemTypes]
 
-    def _Get_monolithic_problemTypes(
+    def __Get_monolithic_problemTypes(
         self, problemType: ProblemType | tuple[ProblemType, ...] | None = None
     ) -> tuple[ProblemType, ...]:
         """The problem types of the monolithic problem holding `problemType` (default the simulation's) or given as its problem types."""
@@ -215,7 +208,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         problemTypes = (
             problemType
             if isinstance(problemType, tuple)
-            else self._Get_monolithic_problemTypes(problemType)
+            else self.__Get_monolithic_problemTypes(problemType)
         )
         isNonLinear = problemTypes in self.__dict_strategy
         problem = self.__dict_problem.get(problemTypes)
@@ -305,7 +298,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         resultant = float(np.sum(reaction[dofs[isOwned[dofs]]]))
         return Reduce_sum(resultant, self.mesh.comm)
 
-    def _Solver_Get_lb_ub(
+    def __Solver_Get_lb_ub(
         self, problemType: ProblemType | tuple[ProblemType, ...]
     ) -> tuple[_types.FloatArray, _types.FloatArray]:
         """:py:meth:`Get_lb_ub` of each field of the problem, end to end."""
@@ -897,7 +890,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             for p, (owner, name) in enumerate(self.__Parameters()):
                 values = [rankValues[p] for rankValues in parameters]
                 if all(value is not None for value in values):
-                    value = _Placed_per_element(values, rankMeshes, self.mesh)
+                    value = _Simu.__Placed_per_element(values, rankMeshes, self.mesh)
                     setattr(owner, name, value)
 
         # one by one, each a message of its own
@@ -1067,7 +1060,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         for problemType in problemTypes:
             if problemType not in filled:
                 raise ValueError(
-                    f"No term fills {problemType}'s equation: assemble ({', '.join(self._Get_monolithic_problemTypes(problemType))})."
+                    f"No term fills {problemType}'s equation: assemble ({', '.join(self.__Get_monolithic_problemTypes(problemType))})."
                 )
 
         list_contribution: list[_Contribution] = []
@@ -1113,7 +1106,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 [
                     problem.problemTypes
                     for problem in self.__dict_problem.values()
-                    if self._Solver_Get(problem.problemTypes) != SolverType.petsc
+                    if self.__Solver_Get(problem.problemTypes) != SolverType.petsc
                 ]
             )
 
@@ -1129,7 +1122,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         else:
             self.__Check_distributed(solverType)
             self.__dict_solver[problemTypes] = SolverType(solverType)
-        if self._Solver_Get(problemTypes) != SolverType.petsc:
+        if self.__Solver_Get(problemTypes) != SolverType.petsc:
             self.__Free_solvers([problemTypes])
 
     @staticmethod
@@ -1139,7 +1132,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 f"Only petsc solves a system distributed over the ranks, not {solverType}."
             )
 
-    def _Solver_Get(
+    def __Solver_Get(
         self, problemType: ProblemType | tuple[ProblemType, ...]
     ) -> SolverType:
         """Solver of one monolithic problem: its own, else `solver`."""
@@ -1312,7 +1305,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         list_problemTypes = (
             self._Get_monolithic_problems()
             if problemType is None
-            else [self._Get_monolithic_problemTypes(problemType)]
+            else [self.__Get_monolithic_problemTypes(problemType)]
         )
         dict_strategy = {
             k: v for k, v in self.__dict_strategy.items() if k not in list_problemTypes
@@ -1326,7 +1319,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self, problemType: ProblemType | tuple[ProblemType, ...] | None = None
     ) -> NonlinearStrategy | None:
         """Nonlinear strategy of the monolithic problem holding `problemType` (default the simulation's), None when linear."""
-        return self.__dict_strategy.get(self._Get_monolithic_problemTypes(problemType))
+        return self.__dict_strategy.get(self.__Get_monolithic_problemTypes(problemType))
 
     @property
     def isNonLinear(self) -> bool:
@@ -1484,11 +1477,11 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def __Get_backend(self, problem: Problem) -> Backend:
         """The backend of the problem's solver type, options and bounds; guess `u_n` for a linear solve, 0 for Newton's increment."""
         problemTypes = problem.problemTypes
-        solverType = self._Solver_Get(problemTypes)
+        solverType = self.__Solver_Get(problemTypes)
         options = None
         if solverType == SolverType.petsc:
             options = self._Solver_Get_PETSc4Py_Options(problemTypes)
-        lb, ub = self._Solver_Get_lb_ub(problemTypes)
+        lb, ub = self.__Solver_Get_lb_ub(problemTypes)
         nonLinear = problem.isNonLinear
         if nonLinear and np.size(lb) + np.size(ub) > 0:
             raise NotImplementedError(
@@ -1682,12 +1675,12 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         # ── External package availability ─────────────────────────────────────
         _external_pc = {"hypre", "ml"}
         if (solverType != "petsc" or pcType in _external_pc) and _Get_PETSc():
-            if solverType != "petsc" and not _PETSc_Has(solverType):
+            if solverType != "petsc" and not _Simu.__PETSc_Has(solverType):
                 raise ValueError(
                     f"solverType='{solverType}' is not available in this PETSc build. "
                     "Check your PETSc installation or use solverType='petsc'."
                 )
-            if pcType in _external_pc and not _PETSc_Has(pcType):
+            if pcType in _external_pc and not _Simu.__PETSc_Has(pcType):
                 raise ValueError(
                     f"pcType='{pcType}' requires the '{pcType}' package but it is not "
                     "available in this PETSc build. "
@@ -1736,12 +1729,12 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Best available (kspType, pcType, solverType) for the monolithic problem."""
         if len(problemTypes) > 1:
             # several fields side by side, possibly a saddle point: an external LU, the ones a saddle point is accepted with under MPI
-            if _PETSc_Has("mumps"):
+            if _Simu.__PETSc_Has("mumps"):
                 return "preonly", "lu", "mumps"
             return (
                 "preonly",
                 "lu",
-                "superlu_dist" if _PETSc_Has("superlu_dist") else "petsc",
+                "superlu_dist" if _Simu.__PETSc_Has("superlu_dist") else "petsc",
             )
         if self.Get_dof_n(problemTypes[0]) == 1:
             # Scalar problems
@@ -1749,9 +1742,9 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             # Good default for scalar SPD problems
             return "cg", "gamg", "petsc"
         # Vector problems
-        if _PETSc_Has("superlu_dist"):
+        if _Simu.__PETSc_Has("superlu_dist"):
             return "preonly", "lu", "superlu_dist"
-        if _PETSc_Has("mumps"):
+        if _Simu.__PETSc_Has("mumps"):
             return "preonly", "lu", "mumps"
         if MPI_SIZE == 1:
             # No external direct solver: built-in LU (serial only).
@@ -1810,18 +1803,6 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Adds Lagrange conditions."""
         assert isinstance(newBc, LagrangeCondition)
         self.__Bc_Lagrange.append(newBc)
-
-    def _Bc_Lagrange_dim(self, problemType: ProblemType = None) -> int:
-        """Calculates the dimension required to resize the system to use Lagrange multipliers."""
-        if problemType is None:
-            problemType = self.problemType
-        # get the number of lagrange conditions applied to the problem
-        # len(self.Bc_Lagrange) won't work because we need to filter the problemType
-        nBc = BoundaryCondition.Get_nBc(
-            problemType,
-            self.Bc_Lagrange,  # type: ignore [arg-type]
-        )
-        return nBc
 
     @property
     def Bc_Display(self) -> list[BoundaryCondition | LagrangeCondition]:
@@ -2063,7 +2044,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         dofs = self.Bc_dofs_nodes(spaceNodes, unknowns, problemType)
 
-        self._Bc_Add_Dirichlet(
+        self.__Bc_Add_Dirichlet(
             problemType,
             spaceNodes,
             dofsValues,
@@ -2665,7 +2646,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         tic.Tac("Boundary Conditions", "Add Neumann condition ", self._verbosity)
 
-    def _Bc_Add_Dirichlet(
+    def __Bc_Add_Dirichlet(
         self,
         problemType: ProblemType,
         nodes: _types.IntArray,
@@ -2861,6 +2842,33 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         return path_simu
 
+    @staticmethod
+    @cache
+    def __PETSc_Has(package: str) -> bool:
+        """Whether petsc4py is usable and its PETSc build ships `package`."""
+        PETSc = _Get_PETSc()
+        return PETSc is not None and PETSc.Sys.hasExternalPackage(package)
+
+    @staticmethod
+    def __Placed_per_element(
+        values: list[np.ndarray], rankMeshes: list[Mesh], wholeMesh: Mesh
+    ) -> np.ndarray:
+        """One value per element of `wholeMesh`, its main groups end to end, from every rank's on its mesh: the rows each rank owns placed at their global ids."""
+        parts: dict[ElemType, list[tuple[_types.IntArray, np.ndarray]]] = {}
+        for value, mesh in zip(values, rankMeshes):
+            groups = mesh.Get_list_groupElem()
+            splits = np.cumsum([groupElem.Ne for groupElem in groups])[:-1]
+            for groupElem, part in zip(groups, np.split(value, splits)):
+                owned = Owned(groupElem._elementOwners, groupElem.rank)
+                rows = (groupElem._globalElements[owned], part[owned])
+                parts.setdefault(groupElem.elemType, []).append(rows)
+        return np.concatenate(
+            [
+                Place_rows(parts[groupElem.elemType], groupElem.Ne)
+                for groupElem in wholeMesh.Get_list_groupElem()
+            ]
+        )
+
 
 def Load_Simu(folder: str, filename: str = "simulation", gather=False) -> _Simu:
     """Loads the simulation from the specified folder; under MPI a simulation saved over as many ranks, each rank its partition, to resume it.
@@ -2894,7 +2902,7 @@ def Load_Simu(folder: str, filename: str = "simulation", gather=False) -> _Simu:
         paths = [
             Folder.Join(folder, f"Rank{r}", f"{filename}.pickle") for r in range(ranks)
         ]
-        simus = [_Load_pickle(path, folder) for path in paths]
+        simus = [__Load_pickle(path, folder) for path in paths]
         if any(simu is None for simu in simus):
             return None  # type: ignore [return-value]
         simus[0]._Assemble_ranks(simus)
@@ -2902,9 +2910,9 @@ def Load_Simu(folder: str, filename: str = "simulation", gather=False) -> _Simu:
     assert Folder.Exists(path_simu), f"The file {path_simu} cannot be found."
 
     if MPI_SIZE > 1:
-        simu = _iterations._Collectively(MPI_COMM, _Loaded, path_simu, folder)
+        simu = _iterations._Collectively(MPI_COMM, __Loaded, path_simu, folder)
     else:
-        simu = _Load_pickle(path_simu, folder)
+        simu = __Load_pickle(path_simu, folder)
     if simu is None:
         return None  # type: ignore [return-value]
     # the same partition on the same ranks: shared again
@@ -2915,15 +2923,15 @@ def Load_Simu(folder: str, filename: str = "simulation", gather=False) -> _Simu:
     return simu
 
 
-def _Loaded(path: str, folder: str) -> _Simu:
-    """:func:`_Load_pickle`, raising when the file is empty."""
-    simu = _Load_pickle(path, folder)
+def __Loaded(path: str, folder: str) -> _Simu:
+    """:func:`__Load_pickle`, raising when the file is empty."""
+    simu = __Load_pickle(path, folder)
     if simu is None:
         raise ValueError(f"{path} is empty or corrupted.")
     return simu
 
 
-def _Load_pickle(path: str, folder: str) -> _Simu:
+def __Load_pickle(path: str, folder: str) -> _Simu:
     """The simulation pickled to `path`, saved in `folder`; None when the file is empty."""
     try:
         with open(path, "rb") as file:
@@ -2933,23 +2941,3 @@ def _Load_pickle(path: str, folder: str) -> _Simu:
         return None  # type: ignore [return-value]
     simu.folder = folder
     return simu
-
-
-def _Placed_per_element(
-    values: list[np.ndarray], rankMeshes: list[Mesh], wholeMesh: Mesh
-) -> np.ndarray:
-    """One value per element of `wholeMesh`, its main groups end to end, from every rank's on its mesh: the rows each rank owns placed at their global ids."""
-    parts: dict[ElemType, list[tuple[_types.IntArray, np.ndarray]]] = {}
-    for value, mesh in zip(values, rankMeshes):
-        groups = mesh.Get_list_groupElem()
-        splits = np.cumsum([groupElem.Ne for groupElem in groups])[:-1]
-        for groupElem, part in zip(groups, np.split(value, splits)):
-            owned = Owned(groupElem._elementOwners, groupElem.rank)
-            rows = (groupElem._globalElements[owned], part[owned])
-            parts.setdefault(groupElem.elemType, []).append(rows)
-    return np.concatenate(
-        [
-            Place_rows(parts[groupElem.elemType], groupElem.Ne)
-            for groupElem in wholeMesh.Get_list_groupElem()
-        ]
-    )

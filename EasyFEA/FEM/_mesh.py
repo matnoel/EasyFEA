@@ -577,14 +577,14 @@ class Mesh(Observable):
         mesh.__Set_FunctionSpace(problemType, order)
         return mesh
 
-    def _Set_FunctionSpace_from_data(
+    def __Set_FunctionSpace_from_data(
         self, problemType: "ProblemType", data: tuple
     ) -> None:
         """Puts ``problemType`` on the space `_FunctionSpace._Get_data` saved, in place; the mesh just loaded."""
         self.__dict_functionSpace[problemType] = _FunctionSpace._From_data(self, data)
 
-    def _Get_FunctionSpaces_data(self) -> dict["ProblemType", tuple]:
-        """The data `_Set_FunctionSpace_from_data` restores each non-isoparametric space from."""
+    def __Get_FunctionSpaces_data(self) -> dict["ProblemType", tuple]:
+        """The data `__Set_FunctionSpace_from_data` restores each non-isoparametric space from."""
         return {
             problemType: space._Get_data()
             for problemType, space in self.__dict_functionSpace.items()
@@ -1466,7 +1466,7 @@ class Mesh(Observable):
                 _FunctionSpace._Get_partition(groupElem),
                 dict_nodes_tags,
             )
-        return (dict_groupElem_data, self._Get_FunctionSpaces_data())
+        return (dict_groupElem_data, self.__Get_FunctionSpaces_data())
 
     @staticmethod
     def _From_data(data: tuple) -> "Mesh":
@@ -1493,7 +1493,7 @@ class Mesh(Observable):
 
         mesh = Mesh(dict_groupElem=dict_groupElem)
         for problemType, spaceData in dict_spaces_data.items():
-            mesh._Set_FunctionSpace_from_data(problemType, spaceData)
+            mesh.__Set_FunctionSpace_from_data(problemType, spaceData)
 
         return mesh
 

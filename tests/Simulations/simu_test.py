@@ -1579,7 +1579,6 @@ def test_Simu_Solver_Set_Nonlinear_Strategy_on_one_key_leaves_the_other_linear()
     expected_u, expected_d, _ = _second_solve(_phasefield_bounded())
     assert strategy.fields and set(strategy.fields) == {(U,)}
     assert simu._Solver_Get_Nonlinear_Strategy(D) is None
-    assert simu._Solver_Get(D) == SolverType.lsq_linear
     assert d.any()
     assert rel_error(u, expected_u) < 1e-10
     assert rel_error(d, expected_d) < 1e-10
@@ -1805,19 +1804,6 @@ def test_Simu__Get_FunctionSpace_is_the_space_of_the_problem_type():
     assert simu._Get_FunctionSpace().Nn == mesh.Nn == 25
 
 
-def test_Simu__Solver_Get_lb_ub_puts_the_fields_end_to_end():
-    simu = _phasefield()
-    simu.phaseFieldModel.solver = Models.PhaseField.SolverType.BoundConstrain
-
-    lb_D, ub_D = simu._Solver_Get_lb_ub(simu.D)
-    lb, ub = simu._Solver_Get_lb_ub((simu.U, simu.D))
-
-    assert simu._Solver_Get_lb_ub(simu.U)[0].size == 0
-    assert np.array_equal(lb_D, simu.damage)
-    assert np.array_equal(ub_D, np.ones(simu.mesh.Nn))
-    assert np.array_equal(lb, lb_D) and np.array_equal(ub, ub_D)
-
-
 def test_Simu_dofFields_are_the_saved_dof_vectors(subtests):
     for name, simu in (
         ("Elastic", _elastic_bar()),
@@ -1843,17 +1829,6 @@ def test_Simu__Get_monolithic_problems_is_one_per_problem_type(subtests):
         with subtests.test(name):
             expected = [(problemType,) for problemType in simu.problemTypes]
             assert simu._Get_monolithic_problems() == expected
-
-
-def test_Simu__Get_monolithic_problemTypes_holds_the_problem_type():
-    simu = incompressible_square()
-    U = simu.problemType
-
-    assert simu._Get_monolithic_problemTypes() == (U, PRESSURE)
-    assert simu._Get_monolithic_problemTypes(PRESSURE) == (U, PRESSURE)
-    assert _phasefield()._Get_monolithic_problemTypes("damage") == ("damage",)
-    with pytest.raises(ValueError, match="not a problem"):
-        simu._Get_monolithic_problemTypes((PRESSURE, U))
 
 
 def test_Simu_Solve_runs_one_newton_over_coupled_fields(subtests):
@@ -2108,15 +2083,6 @@ def test_Simu__Bc_Add_Lagrange_takes_coefs_as_a_row():
     simu.Solve()
 
     assert rel_error(simu.thermal[nodes[0]], simu.thermal[nodes[1]]) < 1e-12
-
-
-def test_Simu__Bc_Lagrange_dim_counts_the_multipliers():
-    simu = _thermal()
-    assert simu._Bc_Lagrange_dim() == 0
-
-    simu._Bc_Add_Lagrange(_tie(simu, _slab_corners(simu), "t"))
-
-    assert simu._Bc_Lagrange_dim() == 1
 
 
 def test_Simu_Solve_with_petsc_follows_a_changed_set_of_known_dofs():
@@ -2485,15 +2451,15 @@ def test_Simu__Bc_Add_Neumann_adds_the_given_dofs_and_values():
     assert np.array_equal(simu.Bc_values_Neumann(), [1.0, 2.0])
 
 
-def test_Simu__Bc_Add_Dirichlet_adds_the_given_dofs_and_values():
+def test_Simu_add_dirichlet_adds_the_given_dofs_and_values():
     simu = _thermal()
     simu.Bc_Init()
     nodes = np.array([3, 4])
 
-    simu._Bc_Add_Dirichlet(simu.problemType, nodes, np.array([1.0, 2.0]), nodes, ["t"])
+    simu.add_dirichlet(nodes, [1.0], ["t"])
 
     assert np.array_equal(simu.Bc_dofs_Dirichlet(), nodes)
-    assert np.array_equal(simu.Bc_values_Dirichlet(), [1.0, 2.0])
+    assert np.array_equal(simu.Bc_values_Dirichlet(), [1.0, 1.0])
 
 
 # ----------------------------------------------
