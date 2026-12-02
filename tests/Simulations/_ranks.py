@@ -14,7 +14,7 @@ from typing import Callable, NamedTuple, Sequence
 
 import numpy as np
 
-from EasyFEA import ElemType, Mesh, Mesher, Models, Simulations
+from EasyFEA import ElemType, Mesh, Models, Simulations
 from EasyFEA.FEM import BiLinearForm, Field, LinearForm
 from EasyFEA.Geoms import Domain, Line
 from EasyFEA.Models.InElastic import ONE, Plasticity, _Behavior
@@ -176,33 +176,6 @@ def _thermal(folder: str = "") -> Simulations.Thermal:
     return simu
 
 
-def _beam(folder: str = "") -> Simulations.Beam:
-    """Timoshenko cantilever along x under its own line load and a tip force."""
-    rectangle = Domain((-0.05, -0.1), (0.05, 0.1))
-    section = rectangle.Mesh_2D([], ElemType.TRI3)
-    line = Line((0, 0), (2, 0), 0.25)
-    beam = Models.Beam.Isotropic(
-        2,
-        line,
-        section,
-        210e3,
-        0.3,
-    )
-    mesh = Mesher().Mesh_Beams([beam], elemType=ElemType.SEG3)
-    structure = Models.Beam.BeamStructure([beam])
-    simu = Simulations.Beam(mesh, structure, useTimoshenko=True, folder=folder)
-    _exact(simu)
-    nodesClamped = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-    nodesTip = mesh.Nodes_Conditions(lambda x, y, z: x == 2)
-    simu.add_dirichlet(nodesClamped, [0, 0, 0], simu.Get_unknowns())
-    nodesLine = mesh.nodes
-    simu.add_lineLoad(nodesLine, [-1.0], ["y"])
-    simu.add_neumann(nodesTip, [0.5, -2.0], ["x", "y"])
-    simu.Solve()
-    simu.Save_Iter()
-    return simu
-
-
 # forms at module level, so that a saved simulation pickles them
 @BiLinearForm
 def _laplacian(u: Field, v: Field):
@@ -298,12 +271,11 @@ CASES = {
     "pinned": _Case(_pinned, ["displacement", "pressure"]),
     "phasefield": _Case(_phasefield, ["displacement", "damage", "Svm", "psiP"]),
     "thermal": _Case(_thermal, ["thermal", "thermalDot"]),
-    "beam": _Case(_beam, ["displacement", "Mz", "fy"]),
     "weakforms": _Case(_weakforms, ["u"]),
 }
 
 # the cases of `CASES` saving their iterations
-SAVED = ["phasefield", "thermal", "beam", "weakforms"]
+SAVED = ["phasefield", "thermal", "weakforms"]
 
 # every run saving its iterations, in the folder given if any
 RUNS = {
@@ -374,8 +346,6 @@ def scalars_of(simu) -> np.ndarray:
     scalars += _resultants(simu, nodesClamped)
     if isinstance(simu, Simulations.PhaseField):
         scalars.append(simu.Get_results()["damageMax"])
-    if isinstance(simu, Simulations.Beam):
-        scalars += [simu.mass, *simu.center]
     if isinstance(simu, Simulations.Elastic):
         nodesPulled = mesh.Nodes_Conditions(lambda x, y, z: x == 2)
         scalars += _resultants(simu, nodesPulled)

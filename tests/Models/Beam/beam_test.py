@@ -6,7 +6,7 @@
 import numpy as np
 import pytest
 
-from EasyFEA.FEM import ElemType, Kinematics, MatrixType, Mesher
+from EasyFEA.FEM import ElemType, Kinematics, MatrixType, Mesh, Mesher
 from EasyFEA.Geoms import Circle, Domain, Line
 from EasyFEA.Models.Beam import BeamStructure, Isotropic
 
@@ -39,6 +39,16 @@ def _beam(dim: int = 3, line: Line | None = None, section=None, **kwargs) -> Iso
         v,
         **kwargs,
     )
+
+
+def _partitioned_section():
+    """One rank's piece of a rectangle, shared by the ranks."""
+    mesher = Mesher()
+    mesher._Surfaces(Domain((0, 0), (B, H), B / 4))
+    mesher._Mesh_Generate(2, ElemType.TRI3)
+    piece = mesher._Mesh_Get_Meshes(2)[0]
+    piece.isPartitioned = True
+    return piece
 
 
 def _structure(dim: int, useTimoshenko: bool = False, beams=None):
@@ -88,6 +98,12 @@ def test_Beam_J_is_Iy_plus_Iz():
     assert np.isclose(beam.J, beam.Iy + beam.Iz)
 
 
+def test_Beam_volume_is_B_H_L():
+    inclined = Line((0, 0), (0.6 * L, 0.8 * L), L / 4)
+
+    assert np.isclose(_beam(line=inclined).volume, B * H * L)
+
+
 def test_Beam_line_is_the_neutral_fiber():
     line = Line((0, 0), (L, 0), L / 4)
 
@@ -105,6 +121,13 @@ def test_Beam_section_must_lie_in_the_xy_plane():
     rectangle = Domain((0, 0), (B, H), B / 2)
     section = rectangle.Mesh_Extrude([], [0, 0, B], [1], ElemType.HEXA8)
     with pytest.raises(AssertionError, match="plane"):
+        _beam(section=section)
+
+
+def test_Beam_refuses_a_partitioned_section():
+    section = _partitioned_section()
+
+    with pytest.raises(NotImplementedError, match="serial-only"):
         _beam(section=section)
 
 
@@ -166,7 +189,7 @@ def test_Beam_Get_D_is_the_section_stiffness(subtests):
     for dim, useTimoshenko in BEAMS:
         with subtests.test(dim=dim, useTimoshenko=useTimoshenko):
             beam = _beam(dim)
-            beam._ky = beam._kz = 5 / 6
+            beam.ky = beam.kz = 5 / 6
             D = np.diag(_D(dim, useTimoshenko))
             assert rel_error(beam.Get_D(useTimoshenko), D) < TOL
 
@@ -187,25 +210,49 @@ def test_Beam__Calc_P_has_the_beam_axes_as_columns():
     assert np.allclose(P[:, 2], np.cross(beam.xAxis, beam.yAxis))
 
 
-def test_Beam__Get_shear_correction_factor_of_a_rectangle_is_5_6(subtests):
+def _circle():
+    circle = Circle((0, 0), 0.2, 0.02, isFilled=True)
+    return circle.Mesh_2D([], ElemType.TRI6)
+
+
+def test_Beam_ky_kz_of_a_rectangle_are_5_6(subtests):
     rectangle = Domain((0, 0), (B, H), B / 10)
     section = rectangle.Mesh_2D([], ElemType.QUAD8, isOrganised=True)
     beam = _beam(section=section)
-    for axis in ("y", "z"):
-        with subtests.test(axis=axis):
-            assert abs(beam._Get_shear_correction_factor(axis) - 5 / 6) < 1e-2
+    for name in ("ky", "kz"):
+        with subtests.test(factor=name):
+            assert abs(getattr(beam, name) - 5 / 6) < 1e-2
 
 
-def test_Beam__Get_shear_correction_factor_of_a_circle_is_6_7():
-    circle = Circle((0, 0), 0.2, 0.02, isFilled=True)
-    section = circle.Mesh_2D([], ElemType.TRI6)
+def test_Beam_ky_kz_of_a_circle_are_6_7(subtests):
+    beam = _beam(section=_circle())
+    for name in ("ky", "kz"):
+        with subtests.test(factor=name):
+            assert abs(getattr(beam, name) - 6 / 7) < 1e-2
 
-    assert abs(_beam(section=section)._Get_shear_correction_factor("y") - 6 / 7) < 1e-2
+
+def test_Beam_a_new_section_recomputes_ky_kz(subtests):
+    beam = _beam()
+    beam.ky = beam.kz = 0.49
+
+    beam.section = _circle()
+
+    for name in ("ky", "kz"):
+        with subtests.test(factor=name):
+            assert abs(getattr(beam, name) - 6 / 7) < 1e-2
 
 
-def test_Beam__Get_shear_correction_factor_rejects_another_axis():
-    with pytest.raises(ValueError, match="axis must be"):
-        _beam()._Get_shear_correction_factor("x")
+def test_Beam_ky_kz_of_a_section_of_two_element_types_are_5_6(subtests):
+    left = Domain((0, 0), (B / 2, H), B / 10)
+    right = Domain((B / 2, 0), (B, H), B / 10)
+    halves = [
+        left.Mesh_2D([], ElemType.TRI6, isOrganised=True),
+        right.Mesh_2D([], ElemType.QUAD8, isOrganised=True),
+    ]
+    beam = _beam(section=Mesh.Merge(halves))
+    for name in ("ky", "kz"):
+        with subtests.test(factor=name):
+            assert abs(getattr(beam, name) - 5 / 6) < 1e-2
 
 
 # ----------------------------------------------

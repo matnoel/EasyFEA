@@ -212,7 +212,7 @@ class Beam:
         section = contour.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
         line = Line((0, 0), (L, 0), L / 4)
         self.beam = Models.Beam.Isotropic(dim, line, section, E, v)
-        self.beam._ky = self.beam._kz = 5 / 6
+        self.beam.ky = self.beam.kz = 5 / 6
         mesh = Mesher().Mesh_Beams([self.beam], elemType=elemType)
         self.structure = Models.Beam.BeamStructure([self.beam])
         simu = Simulations.Beam(mesh, self.structure, useTimoshenko=useTimoshenko)
@@ -265,7 +265,7 @@ def _shear(beam: Beam, gamma: float = 0.01) -> tuple[np.ndarray, float]:
     model = beam.beam
     return (
         beam.field(v=lambda x: gamma * x),
-        model._ky * model.mu * model.area * gamma**2 * L,
+        model.ky * model.mu * model.area * gamma**2 * L,
     )
 
 

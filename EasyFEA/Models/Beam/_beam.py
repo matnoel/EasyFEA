@@ -14,29 +14,19 @@ from ...Geoms import Line, AsCoords, Normalize
 
 # fem
 from ...FEM import FeArray, MatrixType
-from ...FEM import Field, BiLinearForm, LinearForm
 from ...FEM.Elems._beam import _Timoshenko, _EulerBernoulli
+from . import _section
 
 if TYPE_CHECKING:
     from ...FEM import Mesh, _GroupElem, Kinematics
 
 # materials
 from .._utils import _IModel, _Format_parameter
-from ...Utilities import _params, _types, Tic, Reduce_sum
+from ...Utilities import _params, _types, Tic
 
 # ----------------------------------------------
 # Beam
 # ----------------------------------------------
-
-
-def _Integrate(section: "Mesh", f) -> float:
-    """∫_S f(x, y, z) dS over `section`, each element counted once over the ranks; collective on its comm."""
-    return float(
-        section._Sum_on_ownedElements_e(
-            [groupElem.Integrate_e(f) for groupElem in section.Get_list_groupElem(2)],
-            2,
-        )
-    )
 
 
 class _Beam(_IModel):
@@ -45,37 +35,13 @@ class _Beam(_IModel):
     # number of created beams
     __nBeam = -1
 
-    _ky = _params.PositiveScalarParameter()
-    """Shear correction factor for transverse shear in the beam's y direction
-    (paired with Iz bending in ``Isotropic.Get_D``).
+    ky = _params.PositiveScalarParameter()
+    """Shear correction factor along y (pairs with Iz), reset by each ``section``.
+    Cowper at ν = 0 unless set."""
 
-    Populated in ``_Beam.__init__`` with the Cowper-ν=0 value returned by
-    ``_Get_shear_correction_factor("y")``.  Override directly to use a different k:
-
-        # Pure Jouravski (textbook): same as default for rectangle, 9/10 for circle
-        beam._ky = 9 / 10
-
-        # Cowper-with-ν for a rectangular section (k = 10(1+ν)/(12+11ν))
-        beam._ky = 10 * (1 + beam.v) / (12 + 11 * beam.v)
-
-        # Cowper-with-ν for a circular section (k = 6(1+ν)/(7+6ν))
-        beam._ky = 6 * (1 + beam.v) / (7 + 6 * beam.v)
-
-        # Value from a steel-section table, etc.
-        beam._ky = 0.49
-    """
-    _kz = _params.PositiveScalarParameter()
-    """Shear correction factor for transverse shear in the beam's z direction
-    (paired with Iy bending in ``Isotropic.Get_D``).  3-D beams only — unused
-    in 1-D / 2-D simulations.
-
-    Populated in ``_Beam.__init__`` with the Cowper-ν=0 value returned by
-    ``_Get_shear_correction_factor("z")``.  Override directly to use a different k —
-    same Cowper-with-ν / Pure Jouravski / table-value patterns as ``_ky``,
-    just applied to the z direction (so e.g. for a rectangle bxh, the
-    paired bending inertia is Iy = h·b³/12 and the formula factor refers
-    to the b direction).
-    """
+    kz = _params.PositiveScalarParameter()
+    """Shear correction factor along z (pairs with Iy), reset by each ``section``.
+    Cowper at ν = 0 unless set."""
 
     @property
     def dim(self):
@@ -106,6 +72,11 @@ class _Beam(_IModel):
     def J(self) -> float:
         """polar area moment of inertia (Iy + Iz)."""
         return self.__J
+
+    @property
+    def volume(self) -> float:
+        """area times the line's length."""
+        return self.area * self.line.length
 
     def __init__(
         self,
@@ -140,9 +111,6 @@ class _Beam(_IModel):
 
         self.yAxis = yAxis  # type: ignore [assignment]
 
-        self._ky = self._Get_shear_correction_factor("y")
-        self._kz = self._Get_shear_correction_factor("z")
-
     @property
     def line(self) -> Line:
         """average fiber line of the beam."""
@@ -158,22 +126,21 @@ class _Beam(_IModel):
         assert section.inDim == 2, (
             "The cross-beam section must be contained in the (x,y) plane."
         )
+        if section.isPartitioned:
+            raise NotImplementedError(
+                "Beams are serial-only: this section is partitioned over the ranks, run with EASYFEA_MPI=off."
+            )
         # make sure that the section is centered in (0,0)
-        moments = section._Sum_on_ownedElements_e(
-            [groupElem._Get_moments_e() for groupElem in section.Get_list_groupElem(2)],
-            2,
-        )
-        section.Translate(*-moments[1:] / moments[0])
-        Iyz = _Integrate(section, lambda x, y, z: x * y)
+        section.Translate(*-section.center)
+        Iyz = _section.Get_Iyz(section)
         assert np.abs(Iyz) <= 1e-9, "The section must have at least 1 symetry axis."
         self.Need_Update()
         self.__section: Mesh = section
-        # once: collective over the ranks sharing the section, which a gathered simulation no longer is
-        self.__area = section.area
-        # here z is the x axis of the section thats why we use x
-        self.__Iy = _Integrate(section, lambda x, y, z: x**2)
-        self.__Iz = _Integrate(section, lambda x, y, z: y**2)
-        self.__J = _Integrate(section, lambda x, y, z: x**2 + y**2)
+        self.__area = _section.Get_area(section)
+        self.__Iy = _section.Get_Iy(section)
+        self.__Iz = _section.Get_Iz(section)
+        self.__J = _section.Get_J(section)
+        self.ky, self.kz = _section.Get_shear_correction_factors(section)
 
     @property
     def xAxis(self) -> _types.FloatArray:
@@ -260,99 +227,6 @@ class _Beam(_IModel):
         J = np.array([i, j, k]).T
         return J
 
-    def _Get_shear_correction_factor(self, axis: str = "y") -> float:
-        """Cowper's (1966) shear correction factor k for the cross-section,
-        evaluated at Poisson's ratio ν = 0.
-
-        Used to populate ``self._ky`` / ``self._kz`` in ``__init__`` — those
-        attributes are what ``Isotropic.Get_D`` actually reads, so users can
-        override them with any value (Pure Jouravski, a textbook table value,
-        Cowper-with-ν=v, …) without touching this helper.
-
-        Computes k by solving one Saint-Venant Poisson problem on the 2-D
-        section mesh::
-
-            ∇²φ = -s   in the section S
-            ∂φ/∂n = 0  on the boundary ∂S
-
-        where s is the section coordinate along the shear direction:
-        ``axis="y"`` → s = y (gives k_y, pairs with Iz)
-        ``axis="z"`` → s = x (gives k_z, pairs with Iy).
-        The rigid-body (constant) mode of the Neumann problem is fixed by
-        clamping one node to 0; k below is translation-invariant.
-
-        Using the Neumann BC, the energy identity gives::
-
-            uᵀ · f  =  ∫_S |∇φ|² dS  =  ∫_S s · φ dS
-
-        and Cowper at ν = 0 reduces to::
-
-            k = I² / (A · uᵀ · f)
-
-        with I = Iz for axis="y", I = Iy for axis="z".
-
-        Reference values (any mesh size, any aspect ratio)::
-
-            rectangle  →  5/6  ≈ 0.8333
-            circle     →  6/7  ≈ 0.8571
-            I-beam, hollow tube, channel, …  →  whatever the geometry yields
-
-        Note vs. the textbook "Pure Jouravski" value::
-
-            - The two formulas agree on the rectangle (both 5/6).
-            - For curved boundaries they differ: Pure Jouravski's 1-D
-              τ_yz = V·Q/(I·b), τ_xz = 0 assumption gives 9/10 for a circle;
-              this Poisson PDE returns 6/7 because it accounts for the
-              non-zero τ_xz that the curved boundary forces.  6/7 is the
-              physically correct ν = 0 value (matches 3-D elasticity).
-
-        Cowper-with-ν ≠ 0 needs a different PDE (non-zero Neumann boundary
-        term involving ν); not implemented here.  If you need a specific k
-        value other than Cowper-ν=0 — Pure Jouravski, Cowper-with-ν,
-        a steel-table value — set ``beam._ky`` / ``beam._kz`` directly.
-        """
-        if axis == "y":
-            bending_inertia = self.Iz
-        elif axis == "z":
-            bending_inertia = self.Iy
-        else:
-            raise ValueError(f"axis must be 'y' or 'z', got {axis!r}")
-
-        section = self.section
-
-        # Weak form of  ∇²φ = -s  with Neumann ∂φ/∂n = 0  is
-        #   ∫_S ∇u · ∇v dS  =  ∫_S s · v dS.
-        field = Field(section.groupElem, 1)
-
-        @BiLinearForm
-        def bilinear(u: Field, v: Field):
-            return u.grad.dot(v.grad)
-
-        @LinearForm
-        def linear(v: Field):
-            x, y, _ = v.Get_coords()
-            return (y if axis == "y" else x) * v
-
-        from ... import Models, Simulations
-
-        weakForms = Models.WeakForms(field, computeK=bilinear, computeF=linear)
-        simu = Simulations.WeakForms(section, weakForms, verbosity=False)
-        # Pin one DOF to remove the rigid mode (Neumann-only problem is singular).
-        # Doesn't affect uᵀ·f because the source ∫_S s dS = 0 on a centered section.
-        nodesPinned = np.flatnonzero(section.globalNodes == 0)
-        simu.add_dirichlet(nodesPinned, [0.0], ["u"])
-        simu.Solve()
-
-        # uᵀ·f  ≡  ∫_S s · φ dS  ≡  ∫_S |∇φ|² dS  (energy identity)
-        owned = simu.Get_dofs()
-        f = simu.Assembly()[3][owned]
-        u = simu._Get_u_n(simu.problemType)[owned]
-        integral = Reduce_sum(float(f @ u), section.comm)
-        # a section observed by its local forms would not pickle
-        section._Remove_observer(simu)
-        kappa = bending_inertia**2 / (self.area * integral)
-        return kappa
-
 
 class Isotropic(_Beam):
     """Isotropic elastic beam."""
@@ -409,10 +283,6 @@ class Isotropic(_Beam):
 
         E = self.E
 
-        # Shear correction factors come straight from the beam's _ky / _kz.
-        # Default: the Cowper-ν=0 value computed once in _Beam.__init__ via
-        # _Get_shear_correction_factor.  See those attributes' docstrings for the
-        # textbook Cowper-with-ν / Pure-Jouravski override patterns.
         if dim == 1:
             # u = [u1, . . . , un]
             D = np.diag([E * A])
@@ -420,7 +290,7 @@ class Isotropic(_Beam):
             # u = [u1, v1, rz1, . . . , un, vn, rzn]
             if useTimoshenko:
                 mu = self.mu
-                D = np.diag([E * A, E * Iz, mu * self._ky * A])
+                D = np.diag([E * A, E * Iz, mu * self.ky * A])
             else:
                 D = np.diag([E * A, E * Iz])
         elif dim == 3:
@@ -434,8 +304,8 @@ class Isotropic(_Beam):
                         mu * J,
                         E * Iy,
                         E * Iz,
-                        self._ky * mu * A,
-                        self._kz * mu * A,
+                        self.ky * mu * A,
+                        self.kz * mu * A,
                     ]
                 )
             else:

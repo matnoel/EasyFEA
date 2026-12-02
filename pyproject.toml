@@ -172,5 +172,4 @@ layers = [
 ignore_imports = [
     "EasyFEA.Geoms._geom -> EasyFEA.FEM._mesher",
     "EasyFEA.Geoms._geom -> EasyFEA.FEM._utils",
-    "EasyFEA.Models.Beam._beam -> EasyFEA.Simulations",
 ]

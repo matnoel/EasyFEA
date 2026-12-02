@@ -53,7 +53,7 @@ def _beam(
         E,
         v,
     )
-    beam._ky = beam._kz = KAPPA
+    beam.ky = beam.kz = KAPPA
     additionalPoints = [] if loadPoint is None else [Point(x=loadPoint)]
     mesh = Mesher().Mesh_Beams(
         [beam], additionalPoints=additionalPoints, elemType=elemType
@@ -228,7 +228,7 @@ def test_Beam_slender_timoshenko_cantilever_on_a_tri6_section():
         E,
         v,
     )
-    kGA = _kGA(E, B * H, beam._ky)
+    kGA = _kGA(E, B * H, beam.ky)
     mesh = Mesher().Mesh_Beams([beam], elemType=ElemType.SEG3)
     simu = Simulations.Beam(mesh, Models.Beam.BeamStructure([beam]), useTimoshenko=True)
     _clamp(simu, 0.0)
@@ -329,7 +329,7 @@ def _weld_an_l_frame(elemType: ElemType, useTimoshenko: bool) -> None:
         for line in (line1, line2)
     ]
     for beam in beams:
-        beam._ky = KAPPA
+        beam.ky = KAPPA
     mesh = Mesher().Mesh_Beams(beams, elemType=elemType)
     simu = Simulations.Beam(
         mesh, Models.Beam.BeamStructure(beams), useTimoshenko=useTimoshenko

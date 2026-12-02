@@ -2,6 +2,14 @@
 
 This document describes the changes made to the project.
 
+## 9.0.0 (unreleased):
+
+### Beam formulations (issue #78)
+
+- The shear correction factors `ky` and `kz` are public on the beam: Cowper's value at ν
+  = 0 by default, settable.
+- Beams are serial-only: under `mpirun` run with `EASYFEA_MPI=off`.
+
 ## 8.1.0 (December 1, 2026):
 
 ### 2D stress and strain (issue #76)

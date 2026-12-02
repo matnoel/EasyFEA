@@ -324,11 +324,10 @@ ______________________________________________________________________
 - **Serial-only solvers.** Setting any solver other than `petsc` raises in MPI mode.
   `petsc4py` is the only supported solver when `MPI_SIZE > 1`.
 
-- **Beam simulations.** {py:class}`~EasyFEA.Simulations.Beam` simulations are not yet
-  supported in MPI mode. The {py:class}`~EasyFEA.Models.Beam.Isotropic` material
-  requires a 2D cross-section mesh to compute section properties (area, second moments
-  of area $I_y$, $I_z$) by integrating over all section elements. Partitioning the
-  section across ranks would yield incorrect properties.
+- **Beam simulations.** {py:class}`~EasyFEA.Simulations.Beam` simulations are not
+  supported in MPI mode: the section properties of a
+  {py:class}`~EasyFEA.Models.Beam.Isotropic` beam are computed serially, and a
+  partitioned section raises `NotImplementedError`.
 
 - **DIC analyses.** {py:class}`~EasyFEA.Simulations.DIC` analyses are not yet supported
   in MPI mode.
