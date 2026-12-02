@@ -1,0 +1,142 @@
+# Copyright (C) 2025-2026 Université Gustave Eiffel, INRIA.
+# This file is part of the EasyFEA project.
+# EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
+
+import numpy as np
+import pytest
+
+from EasyFEA import ElemType
+from EasyFEA.FEM import FeArray
+from EasyFEA.Simulations import ProblemType
+from EasyFEA.Simulations._state import SimuState
+
+elastic = ProblemType("elastic")
+thermal = ProblemType("thermal")
+slices = {elastic: slice(0, 6), thermal: slice(6, 9)}
+
+
+def initial() -> SimuState:
+    return SimuState.Initial({elastic: 6, thermal: 3}, {"newtonIter": 0})
+
+
+def test_Initial_is_zero_and_composes_problem_types():
+    state = initial()
+
+    assert state.Get_dofsValues("u", (elastic, thermal)).shape == (9,)
+    assert not state.Get_dofsValues("a", elastic).any()
+    assert state.Get_load(elastic) is None
+    assert state.dict_record == {"newtonIter": 0}
+
+
+def test_With_solved_dofsValues_splits_by_slices():
+    u = np.arange(9.0)
+    state = initial().With_solved_dofsValues(slices, u)
+
+    assert np.array_equal(state.Get_dofsValues("u", thermal), [6, 7, 8])
+    assert np.array_equal(state.Get_dofsValues("u", (elastic, thermal)), u)
+
+
+def test_With_solved_dofsValues_checks_the_size():
+    with pytest.raises(AssertionError, match="Must be size 6"):
+        initial().With_solved_dofsValues({elastic: slice(0, 5)}, np.ones(9))
+
+
+def test_None_v_and_a_are_kept_and_given_ones_replaced():
+    state = initial().With_solved_dofsValues(slices, np.ones(9), v=np.full(9, 2.0))
+    state = state.With_solved_dofsValues(slices, np.full(9, 3.0))
+
+    assert (state.Get_dofsValues("u", elastic) == 3).all()
+    assert (state.Get_dofsValues("v", elastic) == 2).all()
+    assert not state.Get_dofsValues("a", elastic).any()
+
+
+def test_load_given_is_split_and_None_is_forgotten():
+    state = initial().With_solved_dofsValues(slices, np.ones(9), load=np.arange(9.0))
+    assert np.array_equal(state.Get_load((elastic, thermal)), np.arange(9.0))
+
+    state = state.With_solved_dofsValues({thermal: slices[thermal]}, np.ones(9))
+    assert state.Get_load(elastic) is not None
+    assert state.Get_load(thermal) is None
+    assert state.Get_load((elastic, thermal)) is None
+
+
+def test_Get_returns_copies_and_the_caller_vector_is_not_aliased():
+    u = np.ones(9)
+    state = initial().With_solved_dofsValues(slices, u)
+    u[:] = 5
+    got = state.Get_dofsValues("u", elastic)
+    got[:] = 7
+
+    assert (state.Get_dofsValues("u", elastic) == 1).all()
+
+
+def test_the_state_is_frozen():
+    with pytest.raises(Exception):
+        initial().dict_record = {}  # type: ignore[misc]
+
+
+def full() -> SimuState:
+    internal = {ElemType.TRI3: {"H": FeArray.asfearray(np.ones((2, 3)))}}
+    state = initial().With_solved_dofsValues(
+        slices, np.ones(9), v=np.full(9, 2.0), load=np.ones(9)
+    )
+    state = state.With_nextExternals(T=np.arange(4.0)).With_record(newtonIter=3)
+    return state.With_committed_variables(internal, ("T",))
+
+
+def test_externals_commit_and_missing_raise():
+    state = full()
+    assert np.array_equal(state.Solved_externals(("T",))["T"], np.arange(4.0))
+
+    with pytest.raises(AssertionError, match="Set_external"):
+        initial().With_committed_variables({}, ("T",))
+    with pytest.raises(AssertionError, match="Set_external"):
+        initial().Solved_externals(("T",))
+
+
+def test_Solved_externals_falls_back_on_the_next_ones():
+    state = initial().With_nextExternals(T=np.ones(2))
+
+    assert "T" in state.Solved_externals(("T",))
+
+
+def test_Saved_keeps_the_scheme_roles_and_drops_loads_next_and_record():
+    saved = full().Saved(("u", "v"), ("T",))
+
+    assert set(saved.dict_dofsValues) == {"u", "v"}
+    assert not saved.dict_loads
+    assert not saved.dict_nextExternals
+    assert not saved.dict_record
+    assert "T" in saved.dict_externals
+    assert ElemType.TRI3 in saved.dict_internals
+    assert (
+        saved.dict_internals[ElemType.TRI3]["H"]
+        is not (full().dict_internals[ElemType.TRI3]["H"])
+    )
+
+
+def test_Restored_zeros_a_missing_role_forgets_loads_and_sets_next():
+    restored = full().Saved(("u",), ("T",)).Restored({"newtonIter": 1})
+
+    assert not restored.Get_dofsValues("v", (elastic, thermal)).any()
+    assert restored.Get_dofsValues("a", elastic).shape == (6,)
+    assert (restored.Get_dofsValues("u", elastic) == 1).all()
+    assert restored.Get_load(elastic) is None
+    assert np.array_equal(restored.dict_nextExternals["T"], np.arange(4.0))
+    assert restored.dict_nextExternals["T"] is not restored.dict_externals["T"]
+    assert restored.dict_record == {"newtonIter": 1}
+
+
+def test_Results_names():
+    dofFields = {elastic: ("ux", "vx"), thermal: ("t", "tp")}
+    results = full().Results(dofFields, ("u", "v"))
+
+    assert set(results) == {
+        "ux",
+        "vx",
+        "t",
+        "tp",
+        f"internal/{ElemType.TRI3.value}/H",
+        "external/T",
+    }
+    assert (results["vx"] == 2).all()
