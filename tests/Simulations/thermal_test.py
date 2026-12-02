@@ -13,6 +13,7 @@ from EasyFEA.Geoms import Domain
 
 from _numerics import rel_error
 from . import _reference
+from . import _ranks
 
 T0, TL = 10.0, 40.0
 L, H = 2.0, 1.0
@@ -159,3 +160,15 @@ def test_Thermal_every_solver_gives_the_slab_temperature(subtests):
             simu.Solve()
 
             assert rel_error(simu.thermal, expected) < tol
+
+
+# ----------------------------------------------
+# Over the ranks, `make test-mpi`
+# ----------------------------------------------
+
+
+@pytest.mark.mpi
+@pytest.mark.usefixtures("petsc")
+def test_Thermal_Solve_over_the_ranks_matches_the_serial_solve():
+    _ranks.check_solve("thermal")
+    _ranks.check_gather("thermal")

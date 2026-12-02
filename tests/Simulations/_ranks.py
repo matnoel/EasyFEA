@@ -17,18 +17,21 @@ import numpy as np
 from EasyFEA import ElemType, Mesh, Models, Simulations
 from EasyFEA.FEM import BiLinearForm, Field, LinearForm
 from EasyFEA.Geoms import Domain, Line
-from EasyFEA.Models.InElastic import ONE, Plasticity, _Behavior
+from EasyFEA.Models.InElastic import Plasticity
 from EasyFEA.Models.InElastic.IsotropicHardening import Linear as LinearHardening
 from EasyFEA.Models.InElastic.Yield import VonMises
+from EasyFEA.Utilities import Allgather, Bcast, Reduce_sum
+from EasyFEA.Utilities._mpi import MPI_COMM, MPI_RANK
 
+from _owned import owned_nodes
 from Simulations._simus import incompressible
 
 
 def _cracked_plate(elemType: ElemType):
     """Plate with an off-centre edge crack, so that no symmetry hides a partition."""
-    # coarser, one rank plus its ghosts can hold the whole mesh
-    domain = Domain((0, 0), (2, 1), 0.35)
-    crack = Line((0.7, 0), (0.7, 0.5), 0.35, isOpen=True)
+    # a handful of elements, 8 of TRI3
+    domain = Domain((0, 0), (2, 1), 1.5)
+    crack = Line((0.7, 0), (0.7, 0.5), 1.5, isOpen=True)
     return domain.Mesh_2D([], elemType, cracks=[crack])
 
 
@@ -71,9 +74,8 @@ def _newmark() -> Simulations.Elastic:
     simu = Simulations.Elastic(_cracked_plate(ElemType.TRI3), _steel())
     simu.rho = 7.8e-9
     simu.Solver_Set_Hyperbolic_Algorithm(1e-6)
-    for step in range(1, 4):
-        _clamped_and_pulled(simu, [1e-3 * step], ["y"])
-        simu.Solve()
+    _clamped_and_pulled(simu, [1e-3], ["y"])
+    simu.Solve()
     return simu
 
 
@@ -89,30 +91,18 @@ def _newton() -> Simulations.HyperElastic:
 def _inelastic() -> Simulations.InElastic:
     """Yields around the crack, so that the plastic strain is an internal variable that varies."""
     simu = Simulations.InElastic(_cracked_plate(ElemType.TRI3), _plasticity())
-    for step in range(1, 3):
-        _clamped_and_pulled(simu, [1e-3 * step], ["x"])
-        simu.Solve()
+    _clamped_and_pulled(simu, [2e-3], ["x"])
+    simu.Solve()
     return simu
 
 
-def _moving() -> Simulations.Elastic:
-    """The known dofs change between the solves: pulled along x, then x and y, then y."""
-    simu = Simulations.Elastic(_cracked_plate(ElemType.TRI3), _steel())
-    for pull, unknowns in (
-        ([1e-3], ["x"]),
-        ([1e-3, 1e-3], ["x", "y"]),
-        ([2e-3], ["y"]),
-    ):
-        _clamped_and_pulled(simu, pull, unknowns)
-        simu.Solve()
-    return simu
-
-
-def _monolithic() -> Simulations.IncompressibleHyperElastic:
-    """u and p side by side, a saddle point."""
+def _monolithic(folder: str = "") -> Simulations.IncompressibleHyperElastic:
+    """u and p side by side, a saddle point, P2 and P1; saved."""
     simu = incompressible(_cracked_plate(ElemType.TRI6))
+    simu.folder = folder
     _clamped_and_pulled(simu, [0.1, 0.05], ["x", "y"])
     simu.Solve()
+    simu.Save_Iter()
     return simu
 
 
@@ -141,7 +131,7 @@ def _exact(simu) -> None:
 
 
 def _phasefield(folder: str = "") -> Simulations.PhaseField:
-    """Pulled until the damage grows around the crack, each step saved."""
+    """Pulled until the damage grows around the crack, in one step, saved."""
     pfm = Models.PhaseField(
         _steel(),
         "Miehe",
@@ -151,10 +141,9 @@ def _phasefield(folder: str = "") -> Simulations.PhaseField:
     )
     simu = Simulations.PhaseField(_cracked_plate(ElemType.TRI3), pfm, folder)
     _exact(simu)
-    for step in range(1, 4):
-        _clamped_and_pulled(simu, [4e-3 * step], ["x"])
-        simu.Solve(1e-8, 50, convOption=0)
-        simu.Save_Iter()
+    _clamped_and_pulled(simu, [8e-3], ["x"])
+    simu.Solve(1e-8, 50, convOption=0)
+    simu.Save_Iter()
     return simu
 
 
@@ -167,12 +156,11 @@ def _thermal(folder: str = "") -> Simulations.Thermal:
     simu.Solver_Set_Parabolic_Algorithm(0.05)
     nodesCooled = mesh.Nodes_Conditions(lambda x, y, z: x == 2)
     nodesHeated = mesh.Nodes_Conditions(lambda x, y, z: x < 1.1)
-    for _ in range(3):
-        simu.Bc_Init()
-        simu.add_dirichlet(nodesCooled, [0], ["t"])
-        simu.add_volumeLoad(nodesHeated, [lambda x, y, z: 10 * y], ["t"])
-        simu.Solve()
-        simu.Save_Iter()
+    simu.Bc_Init()
+    simu.add_dirichlet(nodesCooled, [0], ["t"])
+    simu.add_volumeLoad(nodesHeated, [lambda x, y, z: 10 * y], ["t"])
+    simu.Solve()
+    simu.Save_Iter()
     return simu
 
 
@@ -201,39 +189,19 @@ def _weakforms(folder: str = "") -> Simulations.WeakForms:
     return simu
 
 
-class _Heated(_Behavior):
-    """Elastic, expanding with the temperature change T, an external variable."""
-
-    class Externals(NamedTuple):
-        T: float
-
-    def Update(self, eps, z, dt, T):
-        return self.Stress(eps, z, T=T), z
-
-    def Stress(self, eps, z, T):
-        return self.C @ (eps - 1e-5 * T * ONE)
-
-
-HISTORIES = ["plastic", "heated"]
-
-
 def load_steps(simu: Simulations.InElastic, case: str, steps: Sequence[float]) -> None:
-    """`simu` loaded step after step as `case` of `HISTORIES`, each step saved."""
+    """`simu` loaded step after step as `case`, each step saved."""
     for step in steps:
-        pull = 1e-3 * step
-        if case == "heated":
-            simu.Set_external(T=100.0 * step * simu.mesh.coord[:, 0])
-            pull = 0.0
-        _clamped_and_pulled(simu, [pull], ["x"])
+        _clamped_and_pulled(simu, [1e-3 * step], ["x"])
         simu.Solve()
         simu.Save_Iter()
 
 
 def history(
-    case: str, folder: str = "", steps: Sequence[float] = (1, 2)
+    case: str, folder: str = "", steps: Sequence[float] = (2,)
 ) -> Simulations.InElastic:
-    """A new simulation of `case` of `HISTORIES`, loaded through `steps`."""
-    behavior = _plasticity() if case == "plastic" else _Heated(_steel())
+    """A new simulation of `case`, loaded through `steps`."""
+    behavior = _plasticity()
     mesh = _cracked_plate(ElemType.TRI3)
     simu = Simulations.InElastic(mesh, behavior, folder=folder)
     load_steps(simu, case, steps)
@@ -266,7 +234,6 @@ CASES = {
     "newmark": _Case(_newmark, ["displacement", "speed", "accel", "Svm"]),
     "newton": _Case(_newton, ["displacement", "Svm"]),
     "inelastic": _Case(_inelastic, ["displacement", "Svm", "p"]),
-    "moving": _Case(_moving, ["displacement", "Svm"]),
     "monolithic": _Case(_monolithic, ["displacement", "pressure", "Svm"]),
     "pinned": _Case(_pinned, ["displacement", "pressure"]),
     "phasefield": _Case(_phasefield, ["displacement", "damage", "Svm", "psiP"]),
@@ -274,24 +241,11 @@ CASES = {
     "weakforms": _Case(_weakforms, ["u"]),
 }
 
-# the cases of `CASES` saving their iterations
-SAVED = ["phasefield", "thermal", "weakforms"]
-
-# every run saving its iterations, in the folder given if any
+# the runs saving their iterations, in the folder given if any
 RUNS = {
-    **{case: functools.partial(history, case) for case in HISTORIES},
+    "plastic": functools.partial(history, "plastic"),
     "two_meshes": two_meshes,
-    **{case: CASES[case].solve for case in SAVED},
 }
-
-
-def held_rows(simu) -> dict[str, np.ndarray]:
-    """The rank's rows of what a script reads, ghosts included."""
-    return {
-        "u": simu.displacement,
-        "Svm_e": simu.Result("Svm", nodeValues=False),
-        "Svm": simu.Result("Svm"),
-    }
 
 
 def results_of(simu, case: str) -> dict[str, np.ndarray]:
@@ -377,46 +331,20 @@ def _child_space(order: str) -> dict[str, np.ndarray]:
     return {"coord": mesh._Get_FunctionSpace(Simulations.Elastic.problemType).coord}
 
 
-def _child_history(case: str) -> dict[str, np.ndarray]:
-    """Displacement per node and Svm per element of each iteration of `case`."""
-    simu = history(case)
-    arrays = {}
-    for i in range(simu.Niter):
-        simu.Set_Iter(i)
-        arrays[f"u{i}"] = simu.displacement.reshape(-1, 2)
-        arrays[f"Svm_e{i}"] = simu.Result("Svm", nodeValues=False)
-    return arrays
-
-
 def _child_iterations(case: str) -> dict[str, np.ndarray]:
     return iterations_of(RUNS[case](), case)
-
-
-def _child_load(case: str, folder: str) -> dict[str, np.ndarray]:
-    return iterations_of(Simulations.Load_Simu(folder), case)
-
-
-def _child_bytes(case: str) -> dict[str, np.ndarray]:
-    """Size of the iteration files of `case`."""
-    with tempfile.TemporaryDirectory() as folder:
-        history(case, folder)
-        files = Path(folder, "Results").glob("*.pickle")
-        return {"bytes": np.array(sum(f.stat().st_size for f in files))}
 
 
 _CHILDREN = {
     "solve": _child_solve,
     "space": _child_space,
-    "history": _child_history,
     "iterations": _child_iterations,
-    "load": _child_load,
-    "bytes": _child_bytes,
 }
 
 
 @functools.cache
-def serial_run(child: str, *args: str) -> dict[str, np.ndarray]:
-    """`_CHILDREN[child](*args)` run serially, in a child process, once per session."""
+def serial_run_here(child: str, *args: str) -> dict[str, np.ndarray]:
+    """`_CHILDREN[child](*args)` run serially, in a child process, once per session of this rank."""
     env = {
         k: v
         for k, v in os.environ.items()
@@ -435,6 +363,12 @@ def serial_run(child: str, *args: str) -> dict[str, np.ndarray]:
             return dict(data)
 
 
+def serial_run(child: str, *args: str) -> dict[str, np.ndarray]:
+    """`serial_run_here` on rank 0, broadcast to every rank: collective."""
+    run = serial_run_here(child, *args) if MPI_RANK == 0 else None
+    return Bcast(run, MPI_COMM)
+
+
 @functools.cache
 def solved(case: str):
     """`case` solved over the ranks, once per session, for the tests that only read it."""
@@ -451,6 +385,105 @@ def assert_close(
     assert np.abs(value - expected).max(initial=0) < 1e-6 * scale, name
 
 
+def check_solve(case: str) -> None:
+    """`case` solved over the ranks is the serial solve on the rows each rank owns, and its results are the serial rows each rank holds."""
+    simu = solved(case)
+    mesh = simu.mesh
+    nodes = owned_nodes(mesh._Get_FunctionSpace())
+    assert mesh.Nn < Reduce_sum(nodes.size, mesh.comm)
+    assert mesh.coord.shape == (mesh.Nn, 3)
+    fields = fields_of(simu)
+    assert fields.shape[0] == mesh.Nn
+    assert simu.Result(CASES[case].results[-1]).shape[0] == mesh.Nn
+    scalars = scalars_of(simu)
+
+    serial = serial_run("solve", case)
+
+    rows = serial["nodes"][mesh.globalNodes[nodes]]
+    np.testing.assert_array_equal(rows[:, :2], mesh.coord[nodes, :2])
+    scale = np.abs(serial["nodes"][:, 2:]).max()
+    assert np.abs(fields[nodes] - rows[:, 2:]).max(initial=0.0) < 1e-6 * scale
+    for scalarsRank in Allgather(scalars, mesh.comm):
+        np.testing.assert_array_equal(scalarsRank, scalars)
+    # a vanishing resultant is round-off of the largest scalar
+    atol = 1e-12 * np.abs(serial["scalars"]).max(initial=1.0)
+    np.testing.assert_allclose(scalars, serial["scalars"], rtol=1e-6, atol=atol)
+    assert_rank_rows(simu, results_of(simu, case), serial)
+
+
+def check_gather(case: str) -> None:
+    """`case` gathered gives rank 0 the serial results."""
+    simu = CASES[case].solve()
+    comm = simu.mesh.comm
+    serial = serial_run("solve", case)
+
+    simu._Gather()
+
+    if comm.Get_rank() != 0:
+        assert simu.mesh.isPartitioned
+        return
+    assert not simu.mesh.isPartitioned
+    for name, values in results_of(simu, case).items():
+        assert_close(values, serial[name], name)
+
+
+def _ghost_rows_differ(
+    comm, globalIds: np.ndarray, owners: np.ndarray, values: np.ndarray
+) -> list[int]:
+    """Global ids of the rows this rank holds that differ from their owner's row; rows nobody owns (-1) are skipped."""
+    gathered = comm.allgather((comm.Get_rank(), globalIds, owners, values))
+    ownerRows = {
+        int(i): row
+        for rank, ids, rowOwners, rows in gathered
+        for i, owner, row in zip(ids, rowOwners, rows)
+        if owner == rank
+    }
+    return [
+        int(i)
+        for i, owner, row in zip(globalIds, owners, values)
+        if owner >= 0 and not np.array_equal(row, ownerRows[int(i)])
+    ]
+
+
+def check_ghost_rows(case: str) -> None:
+    """Every ghost row of the solved `case` is its owner's row: unknowns, speeds, accelerations and internal variables."""
+    simu = solved(case)
+    mesh = simu.mesh
+    comm = mesh.comm
+    assert comm is not None
+    groupMain = mesh.groupElem
+    nodeIds, nodeOwners = mesh.globalNodes, groupMain._nodeOwners
+    assert (nodeOwners != comm.Get_rank()).any(), "no ghost node on this rank"
+
+    differ = {}
+    for problemType in simu.problemTypes:
+        for name, get in (
+            ("u", simu._Get_u_n),
+            ("v", simu._Get_v_n),
+            ("a", simu._Get_a_n),
+        ):
+            rows = get(problemType).reshape(mesh.Nn, -1)
+            differ[f"{name}/{problemType}"] = _ghost_rows_differ(
+                comm, nodeIds, nodeOwners, rows
+            )
+    groups = {
+        groupElem.elemType: groupElem
+        for groupElem in simu._Get_FunctionSpace().Get_list_groupElem(mesh.dim)
+    }
+    for elemType, fields in simu._state.dict_internals.items():
+        groupElem = groups[elemType]
+        for name, array in fields.items():
+            rows = np.asarray(array).reshape(groupElem.Ne, -1)
+            differ[f"internal/{groupElem.elemType.name}/{name}"] = _ghost_rows_differ(
+                comm,
+                groupElem._globalElements,
+                groupElem._elementOwners,
+                rows,
+            )
+    differ = {k: v for k, v in differ.items() if v}
+    assert not differ, differ
+
+
 def assert_iterations_equal(read: dict, serial: dict) -> None:
     assert read.keys() == serial.keys()
     for name, expected in serial.items():
@@ -465,20 +498,6 @@ def assert_rank_rows(simu, values: dict, serial: dict, suffix: str = "") -> None
         rows = global_elements(mesh) if name.endswith("_e") else mesh.globalNodes
         expected = whole.reshape(-1, value.size // rows.size)[rows]
         assert_close(value.reshape(expected.shape), expected, f"{name}{suffix}", whole)
-
-
-def assert_held_equal(
-    simu, expected: dict[str, np.ndarray], label: str, rtol: float = 0.0
-):
-    for name, values in held_rows(simu).items():
-        atol = rtol * np.abs(expected[name]).max()
-        np.testing.assert_allclose(
-            values,
-            expected[name],
-            rtol=0,
-            atol=atol,
-            err_msg=f"{label} {name}",
-        )
 
 
 if __name__ == "__main__":

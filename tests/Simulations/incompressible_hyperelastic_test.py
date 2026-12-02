@@ -29,6 +29,7 @@ from ._simus import (
     measure,
     stretch_square,
 )
+from . import _ranks
 
 U = Simulations.HyperElastic.problemType
 
@@ -935,3 +936,16 @@ def test_IncompressibleHyperElastic_Gather_gives_rank_0_the_exact_stretch():
     _, p, _ = _exact_stretch(simu.dim)
     assert np.abs(simu.displacement - _exact_stretch_u(simu)).max() < 1e-10
     assert np.abs(simu.pressure - p).max() < 1e-10
+
+
+# ----------------------------------------------
+# Over the ranks, `make test-mpi`
+# ----------------------------------------------
+
+
+@pytest.mark.mpi
+@pytest.mark.usefixtures("petsc")
+@pytest.mark.parametrize("case", ["monolithic", "pinned"])
+def test_IncompressibleHyperElastic_Solve_over_the_ranks_matches_the_serial_solve(case):
+    _ranks.check_solve(case)
+    _ranks.check_gather(case)

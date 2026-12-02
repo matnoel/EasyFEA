@@ -27,6 +27,7 @@ from ._fields import (
     unit_square,
 )
 from ._simus import dofs_of_iso, inject_uneven_stretch, measure, pulled_bar
+from . import _ranks
 
 E, v = 210e3, 0.3
 UD = 1e-3
@@ -466,3 +467,22 @@ def test_Elastic_2D_only_C_offers_no_out_of_plane_stress():
     )
     assert simu.Results_nodeFields_elementFields(True)[1] == ["Strain"]
     assert "Svm" not in summary and "Evm max" in summary
+
+
+# ----------------------------------------------
+# Over the ranks, `make test-mpi`
+# ----------------------------------------------
+
+
+@pytest.mark.mpi
+@pytest.mark.usefixtures("petsc")
+@pytest.mark.parametrize("case", ["elastic", "newmark"])
+def test_Elastic_Solve_over_the_ranks_matches_the_serial_solve(case):
+    _ranks.check_solve(case)
+    _ranks.check_gather(case)
+
+
+@pytest.mark.mpi
+@pytest.mark.usefixtures("petsc")
+def test_Elastic_Solve_over_the_ranks_leaves_the_ghost_rows_equal_to_their_owners():
+    _ranks.check_ghost_rows("newmark")

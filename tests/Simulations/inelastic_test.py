@@ -38,6 +38,7 @@ from ._fields import (
     unit_slab,
     unit_square,
 )
+from . import _ranks
 
 pytest.importorskip("jax")
 
@@ -752,3 +753,21 @@ def test_InElastic_plane_stress_plasticity_is_the_3D_one_and_Szz_stays_0():
 
     Szz = np.abs(result_e(simu2D, "Szz")).max()
     assert Szz < 1e-12 * result_e(simu2D, "Svm").max()
+
+
+# ----------------------------------------------
+# Over the ranks, `make test-mpi`
+# ----------------------------------------------
+
+
+@pytest.mark.mpi
+@pytest.mark.usefixtures("petsc")
+def test_InElastic_Solve_over_the_ranks_matches_the_serial_solve():
+    _ranks.check_solve("inelastic")
+    _ranks.check_gather("inelastic")
+
+
+@pytest.mark.mpi
+@pytest.mark.usefixtures("petsc")
+def test_InElastic_Solve_over_the_ranks_leaves_the_ghost_rows_equal_to_their_owners():
+    _ranks.check_ghost_rows("inelastic")

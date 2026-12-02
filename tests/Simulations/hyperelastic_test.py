@@ -27,6 +27,7 @@ from ._fields import (
     unit_slab,
     unit_square,
 )
+from . import _ranks
 
 L, H = 120.0, 13.0
 LMBDA, MU = 1e5, 8e4
@@ -352,3 +353,15 @@ def test_HyperElastic_2D_plane_strain_results_are_the_3D_ones(subtests):
             assert np.abs(result_e(simu2D, "Szz")).max() > 0
             assert_same_results(simu2D, simu3D, ("Piola-Kirchhoff", *STRESS_NAMES))
             assert_same_results(simu2D, simu3D, ("Green-Lagrange", *STRAIN_NAMES))
+
+
+# ----------------------------------------------
+# Over the ranks, `make test-mpi`
+# ----------------------------------------------
+
+
+@pytest.mark.mpi
+@pytest.mark.usefixtures("petsc")
+def test_HyperElastic_Solve_over_the_ranks_matches_the_serial_solve():
+    _ranks.check_solve("newton")
+    _ranks.check_gather("newton")

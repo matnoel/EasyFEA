@@ -26,6 +26,7 @@ from ._fields import (
     unit_slab,
     unit_square,
 )
+from . import _ranks
 
 E, v = 210e3, 0.3
 GC, L0 = 2.7, 0.1
@@ -505,3 +506,21 @@ def test_PhaseField_offers_zz_only_where_the_split_defines_it(subtests):
                 simu.Result(missing[0])
             elementFields = simu.Results_nodeFields_elementFields(True)[1]
             assert set(missing).isdisjoint(elementFields)
+
+
+# ----------------------------------------------
+# Over the ranks, `make test-mpi`
+# ----------------------------------------------
+
+
+@pytest.mark.mpi
+@pytest.mark.usefixtures("petsc")
+def test_PhaseField_Solve_over_the_ranks_matches_the_serial_solve():
+    _ranks.check_solve("phasefield")
+    _ranks.check_gather("phasefield")
+
+
+@pytest.mark.mpi
+@pytest.mark.usefixtures("petsc")
+def test_PhaseField_Solve_over_the_ranks_leaves_the_ghost_rows_equal_to_their_owners():
+    _ranks.check_ghost_rows("phasefield")

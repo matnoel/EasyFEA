@@ -15,6 +15,7 @@ from EasyFEA.Geoms import Domain
 from _builders import quads_beside_tris
 from _numerics import rel_error
 from ._simus import laplacian_form
+from . import _ranks
 
 L, H = 120.0, 13.0
 E, v = 210000.0, 0.3
@@ -229,3 +230,15 @@ def test_WeakForms_nonlinear_solve_of_a_linear_form_is_the_linear_solve():
 
     assert nonlinear.isNonLinear
     assert rel_error(nonlinear.u, linear.u) < 1e-10
+
+
+# ----------------------------------------------
+# Over the ranks, `make test-mpi`
+# ----------------------------------------------
+
+
+@pytest.mark.mpi
+@pytest.mark.usefixtures("petsc")
+def test_WeakForms_Solve_over_the_ranks_matches_the_serial_solve():
+    _ranks.check_solve("weakforms")
+    _ranks.check_gather("weakforms")
