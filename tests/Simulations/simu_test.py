@@ -2728,6 +2728,62 @@ def test_Simu_Result_over_the_ranks_gives_the_serial_rows_the_rank_holds(case):
     _ranks.assert_rank_rows(simu, _ranks.results_of(simu, case), serial)
 
 
+def _ghost_rows_differ(
+    comm, globalIds: np.ndarray, owners: np.ndarray, values: np.ndarray
+) -> list[int]:
+    """Global ids of the rows this rank holds that differ from their owner's row; rows nobody owns (-1) are skipped."""
+    gathered = comm.allgather((comm.Get_rank(), globalIds, owners, values))
+    ownerRows = {
+        int(i): row
+        for rank, ids, rowOwners, rows in gathered
+        for i, owner, row in zip(ids, rowOwners, rows)
+        if owner == rank
+    }
+    return [
+        int(i)
+        for i, owner, row in zip(globalIds, owners, values)
+        if owner >= 0 and not np.array_equal(row, ownerRows[int(i)])
+    ]
+
+
+@pytest.mark.mpi
+@pytest.mark.usefixtures("petsc")
+@pytest.mark.parametrize("case", ["newmark", "inelastic", "phasefield"])
+def test_Simu_Solve_over_the_ranks_leaves_the_ghost_rows_equal_to_their_owners(case):
+    simu = _ranks.solved(case)
+    mesh = simu.mesh
+    comm = mesh.comm
+    assert comm is not None
+    groupMain = mesh.groupElem
+    nodeIds, nodeOwners = mesh.globalNodes, groupMain._nodeOwners
+    assert (nodeOwners != comm.Get_rank()).any(), "no ghost node on this rank"
+
+    differ = {}
+    for problemType in simu.problemTypes:
+        for name, get in (
+            ("u", simu._Get_u_n),
+            ("v", simu._Get_v_n),
+            ("a", simu._Get_a_n),
+        ):
+            rows = get(problemType).reshape(mesh.Nn, -1)
+            differ[f"{name}/{problemType}"] = _ghost_rows_differ(
+                comm, nodeIds, nodeOwners, rows
+            )
+    for groupElem, fields in simu._variables.internals.items():
+        for name, array in fields.items():
+            rows = np.asarray(array).reshape(groupElem.Ne, -1)
+            differ[f"internal/{groupElem.elemType.name}/{name}"] = _ghost_rows_differ(
+                comm,
+                groupElem._globalElements,
+                groupElem._elementOwners,
+                rows,
+            )
+    if case == "inelastic":
+        assert any(k.startswith("internal/") for k in differ), "no internal variable"
+    differ = {k: v for k, v in differ.items() if v}
+    assert not differ, differ
+
+
 @pytest.mark.mpi
 @pytest.mark.parametrize("case", _ranks.SAVED)
 @_memory_or_folder
