@@ -9,8 +9,10 @@ from typing import Any, Literal
 
 import numpy as np
 
-from ..FEM import ElemType, FeArray
+from ..FEM import ElemType, FeArray, Mesh, _GroupElem
+from ..FEM._function_space import _FunctionSpace
 from ..Utilities import _types
+from ..Utilities._mpi import Owned
 from .Problem._problem_type import ProblemType, _As_problemTypes
 
 Role = Literal["u", "v", "a"]
@@ -178,12 +180,121 @@ class SimuState:
             **{f"external/{name}": v for name, v in self.dict_externals.items()},
         }
 
+    @classmethod
+    def Assembled(
+        cls, list_rankStateAndMesh: list[tuple["SimuState", Mesh]], wholeMesh: Mesh
+    ) -> "SimuState":
+        """The state on `wholeMesh` from every rank's state on its mesh: the rows each rank owns placed at their global ids, both read from the rank mesh's partition. Dof values, internal, external and next external variables; loads and record dropped."""
+        first = list_rankStateAndMesh[0][0]
+        labels = [f"rank {r}" for r in range(len(list_rankStateAndMesh))]
+
+        def dofsValues(role: Role, problemType: ProblemType) -> _types.FloatArray:
+            whole = wholeMesh._Get_FunctionSpace(problemType)
+            parts = []
+            for label, (state, mesh) in zip(labels, list_rankStateAndMesh):
+                space = mesh._Get_FunctionSpace(problemType)
+                values = state.dict_dofsValues[role][problemType]
+                dof_n = values.size // space.Nn
+                kind = f"{role} of {problemType}"
+                _Check_rows(label, kind, values.size, space.Nn * dof_n)
+                rows = values.reshape(space.Nn, dof_n)
+                parts.append(_Owned_nodes(space, whole, rows))
+            return _Placed(parts, whole.Nn).ravel()
+
+        def nodal(name: str, attribute: str) -> _types.FloatArray:
+            whole = wholeMesh._Get_FunctionSpace()
+            parts = []
+            for label, (state, mesh) in zip(labels, list_rankStateAndMesh):
+                values = getattr(state, attribute)[name]
+                _Check_rows(label, f"external variable {name}", len(values), mesh.Nn)
+                parts.append(_Owned_nodes(mesh._Get_FunctionSpace(), whole, values))
+            return _Placed(parts, whole.Nn)
+
+        def internal(elemType: ElemType, name: str) -> FeArray:
+            parts = []
+            for label, (state, mesh) in zip(labels, list_rankStateAndMesh):
+                if elemType not in state.dict_internals:
+                    continue
+                group = _Group(mesh, elemType)
+                values = state.dict_internals[elemType][name]
+                kind = f"internal variable {elemType.value}/{name}"
+                _Check_rows(label, kind, len(values), group.Ne)
+                owned = Owned(group._elementOwners, group.rank)
+                parts.append((group._globalElements[owned], values[owned]))
+            return _Placed(parts, _Group(wholeMesh, elemType).Ne)
+
+        elemTypes = dict.fromkeys(
+            elemType
+            for state, _ in list_rankStateAndMesh
+            for elemType in state.dict_internals
+        )
+        names = {
+            elemType: dict.fromkeys(
+                name
+                for state, _ in list_rankStateAndMesh
+                for name in state.dict_internals.get(elemType, {})
+            )
+            for elemType in elemTypes
+        }
+        return cls(
+            {
+                role: {problemType: dofsValues(role, problemType) for problemType in d}
+                for role, d in first.dict_dofsValues.items()
+            },
+            dict_internals={
+                elemType: {name: internal(elemType, name) for name in names[elemType]}
+                for elemType in elemTypes
+            },
+            dict_externals={
+                name: nodal(name, "dict_externals") for name in first.dict_externals
+            },
+            dict_nextExternals={
+                name: nodal(name, "dict_nextExternals")
+                for name in first.dict_nextExternals
+            },
+        )
+
     @staticmethod
     def __Composed(
         store: dict[ProblemType, _types.FloatArray],
         problemTypes: ProblemType | tuple[ProblemType, ...],
     ) -> _types.FloatArray:
         return np.concatenate([store[p] for p in _As_problemTypes(problemTypes)])
+
+
+def _Owned_nodes(
+    space: _FunctionSpace, whole: _FunctionSpace, rows: np.ndarray
+) -> tuple[_types.IntArray, np.ndarray]:
+    """The rows of `rows`, one per node of `space`, that its rank owns, and their rows in `whole`, the same space on the whole mesh, numbered by global id."""
+    nodes = space._dofNodes[Owned(space._dofOwners, space.rank)]
+    ids = whole.Get_dofs(space.globalNodes[nodes], 1)
+    return ids, rows[space.Get_dofs(nodes, 1)]
+
+
+def _Group(mesh: Mesh, elemType: ElemType) -> _GroupElem:
+    """The main-dimension group of `elemType` of `mesh` or of one of its spaces."""
+    return next(
+        group
+        for groups in mesh._Get_lists_groupElem(mesh.dim)
+        for group in groups
+        if group.elemType == elemType
+    )
+
+
+def _Placed(parts: list[tuple[_types.IntArray, np.ndarray]], size: int) -> Any:
+    """`size` rows holding each part's values at its rows, ``[(ids, values), ...]``, of the type of the values: `np.zeros_like` unwraps a FeArray whose (Ne, nPg) changes."""
+    first = parts[0][1]
+    placed = np.zeros((size, *first.shape[1:]), first.dtype).view(type(first))
+    for ids, values in parts:
+        placed[ids] = values
+    return placed
+
+
+def _Check_rows(label: str, kind: str, rows: int, expected: int) -> None:
+    if rows != expected:
+        raise ValueError(
+            f"The state of {label} holds {rows} rows of the {kind} where its mesh has {expected}: saved over another partition."
+        )
 
 
 def _Checked(

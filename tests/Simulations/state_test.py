@@ -5,8 +5,9 @@
 import numpy as np
 import pytest
 
-from EasyFEA import ElemType
+from EasyFEA import ElemType, Mesh, Mesher
 from EasyFEA.FEM import FeArray
+from EasyFEA.Geoms import Points
 from EasyFEA.Simulations import ProblemType
 from EasyFEA.Simulations._state import SimuState
 
@@ -143,3 +144,72 @@ def test_Results_names():
         "external/T",
     }
     assert (results["vx"] == 2).all()
+
+
+def _pieces(Nproc: int) -> list[Mesh]:
+    """A triangle meshed with QUAD4 and TRI3, split in `Nproc` pieces, each one rank's mesh."""
+    contour = Points([(0, 0), (2, 0), (0.3, 1)], 0.3)
+    mesher = Mesher()
+    surfaces, _, _ = mesher._Surfaces(contour)
+    mesher._Surfaces_Organize(surfaces, ElemType.QUAD4)
+    mesher._Mesh_Generate(2, ElemType.QUAD4)
+    return mesher._Mesh_Get_Meshes(Nproc)
+
+
+def _rank_state(mesh: Mesh) -> SimuState:
+    """u = (x, y), T = x and H = the global element id on the rows the rank owns, NaN on its ghost rows."""
+    space = mesh._Get_FunctionSpace()
+    ghost = space._dofOwners != space.rank
+    u = mesh.coord[:, :2].copy()
+    u[ghost] = np.nan
+    T = mesh.coord[:, 0].copy()
+    T[ghost] = np.nan
+    internals = {}
+    for groupElem in mesh.Get_list_groupElem():
+        H = np.repeat(groupElem._globalElements[:, None], 3, 1).astype(float)
+        H[groupElem._elementOwners != groupElem.rank] = np.nan
+        internals[groupElem.elemType] = {"H": FeArray.asfearray(H)}
+    return SimuState(
+        {"u": {elastic: u.ravel()}},
+        dict_internals=internals,
+        dict_externals={"T": T},
+        dict_nextExternals={"T": 2 * T},
+    )
+
+
+def test_Assembled_places_the_owned_rows_of_every_rank_at_their_global_ids():
+    pieces = _pieces(3)
+    whole = Mesh._Assembled([piece._Owned_part() for piece in pieces])
+    assert len(whole.Get_list_groupElem()) == 2
+
+    state = SimuState.Assembled([(_rank_state(p), p) for p in pieces], whole)
+
+    np.testing.assert_array_equal(
+        state.Get_dofsValues("u", elastic), whole.coord[:, :2].ravel()
+    )
+    np.testing.assert_array_equal(state.dict_externals["T"], whole.coord[:, 0])
+    np.testing.assert_array_equal(state.dict_nextExternals["T"], 2 * whole.coord[:, 0])
+    for groupElem in whole.Get_list_groupElem():
+        H = state.dict_internals[groupElem.elemType]["H"]
+        assert isinstance(H, FeArray)
+        np.testing.assert_array_equal(H[:, 0], np.arange(groupElem.Ne))
+
+
+def test_Assembled_of_a_whole_mesh_is_its_state():
+    (mesh,) = _pieces(1)
+    state = _rank_state(mesh)
+
+    assembled = SimuState.Assembled([(state, mesh)], mesh)
+
+    np.testing.assert_array_equal(
+        assembled.Get_dofsValues("u", elastic), state.Get_dofsValues("u", elastic)
+    )
+
+
+def test_Assembled_refuses_a_state_of_another_partition():
+    pieces = _pieces(2)
+    whole = Mesh._Assembled([piece._Owned_part() for piece in pieces])
+    states = [_rank_state(p) for p in pieces]
+
+    with pytest.raises(ValueError, match="rank 1 .* another partition"):
+        SimuState.Assembled([(states[0], pieces[0]), (states[0], pieces[1])], whole)
