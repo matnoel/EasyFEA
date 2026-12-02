@@ -9,7 +9,7 @@ import pickle
 from contextlib import contextmanager
 from dataclasses import replace
 from datetime import datetime
-from typing import Any, Iterator, NamedTuple
+from typing import Any, Callable, Iterator
 import numpy as np
 from scipy import sparse
 import textwrap
@@ -38,6 +38,7 @@ from ..Utilities._mpi import (
 
 # fem
 from ..FEM import (
+    ElemType,
     Mesh,
     Load_Mesh,
     _GroupElem,
@@ -47,7 +48,6 @@ from ..FEM import (
     MatrixType,
 )
 from ..FEM._function_space import _FunctionSpace
-from ..FEM._mesh import _MeshPart
 
 # materials
 from ..Models import _IModel
@@ -165,8 +165,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     __mesh: Mesh
     __list_results: list[_iterations.Entry]
     __state: SimuState
-    __wholeRows: dict[int, list[_iterations.Placing]] = {}
-    """By mesh index, where each rank's owned rows go in the whole mesh, set once the simulation is assembled from them; how an iteration saved over the ranks reads whole."""
+    __dict_rankMeshes: dict[int, list[Mesh]]
+    """By mesh index, every rank's mesh of a run saved over the ranks, read serially; never pickled."""
     __dict_problem: dict[tuple[ProblemType, ...], Problem] = {}
     """By fields, their `Problem`; replaced, never written in place."""
     _resolution: ResolType | None = None
@@ -377,23 +377,28 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return {**saved.Results(self.dofFields, roles), **scalars}
 
     def __Read(self, iter: int) -> tuple[SimuState, dict[str, Any]]:
-        """A copy of the state saved at `iter`, on the rank's mesh, and its scalars."""
+        """A copy of the state saved at `iter`, on the rank's mesh of its index, and its scalars; assembled from every rank's when saved over the ranks and read serially."""
         entries = self.__list_results
         scalars = _iterations.Get_scalars(entries, iter, self.mesh.comm)
         index = scalars["indexMesh"]
         mesh = self.__Get_mesh(index)
-        if not mesh.isPartitioned and _iterations.Ranks(entries, iter) is not None:
-            pieces = None
-            if index in self.__wholeRows:
-                pieces = _iterations.Pieces(
-                    self.__Layout(mesh), self.__wholeRows[index]
-                )
-            saved = _iterations.Get_whole(entries, iter, self.folder, pieces)
-        else:
+        if mesh.isPartitioned or _iterations.Ranks(entries, iter) is None:
             saved = _iterations.Get_local(
                 entries, iter, self.folder, mesh.comm, self.__Sizes(mesh)
             )
+        else:
+            states = _iterations.Get_rankStates(entries, iter, self.folder)
+            rankMeshes = self.__Get_rankMeshes(iter, index)
+            saved = SimuState.Assembled(list(zip(states, rankMeshes)), mesh)
         return saved, scalars
+
+    def __Get_rankMeshes(self, iter: int, index: int) -> list[Mesh]:
+        """Every rank's mesh of index `index`, over which the iteration `iter` was saved; read once."""
+        if index not in self.__dict_rankMeshes:
+            path = Folder.Join("Meshes", f"mesh{index}.pickle")
+            paths = _iterations.Rank_paths(self.__list_results, iter, self.folder, path)
+            self.__dict_rankMeshes[index] = [Load_Mesh(p) for p in paths]
+        return self.__dict_rankMeshes[index]
 
     def __Sizes(self, mesh: Mesh) -> _iterations.Sizes:
         """The rows a saved state holds on `mesh`."""
@@ -409,30 +414,6 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             },
             {g.elemType: g.Ne for g in (*groups, *spaceGroups)},
             mesh._Get_FunctionSpace().Nn,
-        )
-
-    def __Layout(self, mesh: Mesh) -> _iterations.Layout:
-        """The rows of `mesh` the rank owns, every row of a mesh held whole."""
-        dofs = {}
-        for problemType in self.dofFields:
-            space = mesh._Get_FunctionSpace(problemType)
-            ownedNodes = space._dofNodes[Owned(space._dofOwners, space.rank)]
-            rows = space.Get_dofs(ownedNodes, 1)
-            dof_n = self.Get_dof_n(problemType)
-            dofs[problemType] = _iterations.DofRows(rows, dof_n, space, ownedNodes)
-        groups = mesh.Get_list_groupElem(mesh.dim)
-        spaceGroups = mesh._Get_FunctionSpace(self.problemType).Get_list_groupElem(
-            mesh.dim
-        )
-        nodeSpace = mesh._Get_FunctionSpace()
-        return _iterations.Layout(
-            groups[0].rank,
-            mesh.comm,
-            dofs,
-            nodeSpace._dofNodes[Owned(nodeSpace._dofOwners, nodeSpace.rank)],
-            mesh._Get_FunctionSpace(),
-            {g.elemType: (g, m.elemType) for g, m in zip(spaceGroups, groups)},
-            {g.elemType: g for g in groups},
         )
 
     def __Get_mesh(self, index: int) -> Mesh:
@@ -682,6 +663,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self.__list_results = []
         """Saved iterations, see :data:`_iterations.Entry`."""
         self.__state = SimuState.Initial({}, {})
+        self.__dict_rankMeshes = {}
 
         self.mesh = mesh
 
@@ -874,96 +856,90 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self.__Free_solvers()
 
         comm = self.mesh.comm
-        parts = Gather(self.__Rank_part(), comm)
-        if parts is not None:
-            self.__Assemble(parts)
+        self.__Assemble(lambda get: Gather(get(self), comm))
 
     def _Assemble_ranks(self, simus: list["_Simu"]) -> None:
-        """Turns this simulation whole from the partitions of every rank, `simus` loaded from a run saved over the ranks, itself rank 0's."""
-        self.__Assemble([simu.__Rank_part() for simu in simus])
+        """Turns this simulation whole from `simus`, every rank's of a run saved over the ranks, itself rank 0's."""
+        self.__Assemble(lambda get: [get(simu) for simu in simus])
 
-    def __Rank_part(self) -> "_RankPart":
-        """What the rank owns of the simulation, from which `__Assemble` builds the whole one; collective on a partitioned mesh."""
-        meshes = [self.__Get_mesh(i) for i in range(self.Nmesh)]
-        layouts = [self.__Layout(mesh) for mesh in meshes]
+    def __Assemble(
+        self, collect: Callable[[Callable[["_Simu"], Any]], list | None]
+    ) -> None:
+        """Turns the simulation whole, serial, from every rank's: `collect(get)` lists `get(simu)` of every rank's simulation on rank 0, None on the others, which keep their partition. One item at a time, collective as `collect` is."""
+        list_rankItems = [
+            collect(lambda simu: simu.__Get_mesh_item(i)) for i in range(self.Nmesh)
+        ]
+        states = collect(lambda simu: simu.__state)
+        parameters = collect(lambda simu: simu.__Element_parameters())
+        if states is not None and parameters is not None:
+            self.__dict_rankMeshes = {
+                i: [self.__Mesh_of_item(item) for item in rankItems]
+                for i, rankItems in enumerate(list_rankItems)
+                if rankItems is not None
+            }
+            for i, rankMeshes in self.__dict_rankMeshes.items():
+                parts = [mesh._Owned_part() for mesh in rankMeshes]
+                mesh = Mesh._Assembled(parts, self.mesh.verbosity)
+                mesh._ResetMatrix()
+                self.__listMesh[i] = mesh
+            self.__mesh = self.__listMesh[self.__indexMesh]
+            self.Bc_Init()
+            self.__Forget_mesh()
+
+            rankMeshes = self.__dict_rankMeshes[self.__indexMesh]
+            placed = SimuState.Assembled(list(zip(states, rankMeshes)), self.mesh)
+            self.__state = replace(
+                placed.Restored(self.__state.dict_record),
+                dict_nextExternals=placed.dict_nextExternals,
+            )
+            self.Need_Update()
+
+            for p, (owner, name) in enumerate(self.__Parameters()):
+                values = [rankValues[p] for rankValues in parameters]
+                if all(value is not None for value in values):
+                    value = _Placed_per_element(values, rankMeshes, self.mesh)
+                    setattr(owner, name, value)
+
+        # one by one, each a message of its own
+        entries = self.__list_results
+        for index in _iterations.Memory(entries):
+            states = collect(
+                lambda simu: _iterations.Get_memory(simu.__list_results, index)
+            )
+            if states is not None:
+                indexMesh = _iterations.Get_scalars(entries, index, None)["indexMesh"]
+                rankMeshes = self.__dict_rankMeshes[indexMesh]
+                whole = SimuState.Assembled(
+                    list(zip(states, rankMeshes)), self.__Get_mesh(indexMesh)
+                )
+                _iterations.Set_whole(entries, index, whole)
+
+    def __Get_mesh_item(self, index: int) -> "str | tuple":
+        """The mesh of index `index`: its file in `folder` once written, else its data (`Mesh._Get_data`)."""
+        item = self.__listMesh[index]
+        return item if isinstance(item, str) else item._Get_data()
+
+    def __Mesh_of_item(self, item: "str | tuple") -> Mesh:
+        """The mesh `__Get_mesh_item` gave, detached."""
+        if isinstance(item, str):
+            return Load_Mesh(Folder.Join(self.folder, item))
+        return Mesh._From_data(item)
+
+    def __Element_parameters(self) -> list[np.ndarray | None]:
+        """Each parameter's value when one per element of the mesh, None otherwise; raises on one per node."""
         mesh = self.mesh
-        sources = mesh.Get_list_groupElem()
-        splits = np.cumsum([groupElem.Ne for groupElem in sources])[:-1]
-        parameters: list[list[tuple[_types.IntArray, np.ndarray]] | None] = []
+        values: list[np.ndarray | None] = []
         for owner, name in self.__Parameters():
             value = vars(owner)[name]
-            # placed only when one value per element
             if np.ndim(value) > 0 and len(value) == mesh.Ne:
-                parameters.append(
-                    [
-                        (
-                            g._globalElements[Owned(g._elementOwners, g.rank)],
-                            part[Owned(g._elementOwners, g.rank)],
-                        )
-                        for g, part in zip(sources, np.split(value, splits))
-                    ]
-                )
+                values.append(np.asarray(value))
             elif np.ndim(value) > 0 and len(value) == mesh.Nn:
                 raise NotImplementedError(
                     f"{type(owner).__name__}.{name} has one value per node: _Gather places per-element parameters only."
                 )
             else:
-                parameters.append(None)
-        return _RankPart(
-            [mesh._Owned_part() for mesh in meshes],
-            [_iterations.Share_of(layout) for layout in layouts],
-            self.__state,
-            _iterations.Memory(self.__list_results),
-            parameters,
-        )
-
-    def __Assemble(self, rankParts: list["_RankPart"]) -> None:
-        """Turns the simulation whole, serial, from what every rank owns of it (`__Rank_part`)."""
-        verbosity = self.mesh.verbosity
-        for i in range(self.Nmesh):
-            mesh = Mesh._Assembled([piece.meshes[i] for piece in rankParts], verbosity)
-            mesh._ResetMatrix()
-            self.__listMesh[i] = mesh
-        self.__mesh = self.__listMesh[self.__indexMesh]
-        self.Bc_Init()
-        self.__Forget_mesh()
-
-        wholes = [self.__Layout(self.__Get_mesh(i)) for i in range(self.Nmesh)]
-        self.__wholeRows = {
-            i: [_iterations.Placing_in(piece.shares[i], whole) for piece in rankParts]
-            for i, whole in enumerate(wholes)
-        }
-
-        index = self.__indexMesh
-        parts = [
-            (f"rank {r}", placing, piece.state)
-            for r, (placing, piece) in enumerate(
-                zip(self.__wholeRows[index], rankParts)
-            )
-        ]
-        placed = _iterations.Placed(parts, wholes[index])
-        self.__state = replace(
-            placed.Restored(self.__state.dict_record),
-            dict_nextExternals=placed.dict_nextExternals,
-        )
-        self.Need_Update()
-
-        _iterations.Place_memory(
-            self.__list_results,
-            [piece.memory for piece in rankParts],
-            lambda i: _iterations.Pieces(wholes[i], self.__wholeRows[i]),
-        )
-
-        targets = self.mesh.Get_list_groupElem()
-        for p, (owner, name) in enumerate(self.__Parameters()):
-            values = [piece.parameters[p] for piece in rankParts]
-            if any(v is None for v in values):
-                continue
-            value_e = [
-                Place_rows([v[g] for v in values if v is not None], target.Ne)
-                for g, target in enumerate(targets)
-            ]
-            setattr(owner, name, np.concatenate(value_e))
+                values.append(None)
+        return values
 
     def __Parameters(self) -> list[tuple[object, str]]:
         """The parameters of the simulation and of every model it reaches through attributes, as (owner, name)."""
@@ -1172,8 +1148,12 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         )
 
     def __getstate__(self) -> dict:
-        # PETSc objects do not pickle, and a problem is bound to its simulation: a copy rebuilds its own; computed values are rebuilt on demand
-        state = {**self.__dict__, "_Simu__dict_problem": {}}
+        # PETSc objects do not pickle, and a problem is bound to its simulation: a copy rebuilds its own; computed values and rank meshes are rebuilt on demand
+        state = {
+            **self.__dict__,
+            "_Simu__dict_problem": {},
+            "_Simu__dict_rankMeshes": {},
+        }
         state.pop(CACH_NAME, None)
         return state
 
@@ -2951,15 +2931,21 @@ def _Load_pickle(path: str, folder: str) -> _Simu:
     return simu
 
 
-class _RankPart(NamedTuple):
-    """What a rank owns of a simulation, in global ids, from which `_Gather` and a serial `Load_Simu` assemble the whole one."""
-
-    meshes: list[_MeshPart]
-    shares: list[_iterations.Share]
-    """The rows the rank owns on each mesh and where they go."""
-    state: SimuState
-    """The current state."""
-    memory: dict[int, SimuState]
-    """The iterations kept in memory, by index."""
-    parameters: list[list[tuple[_types.IntArray, np.ndarray]] | None]
-    """Each parameter's values per group with their element global ids, None unless one per element."""
+def _Placed_per_element(
+    values: list[np.ndarray], rankMeshes: list[Mesh], wholeMesh: Mesh
+) -> np.ndarray:
+    """One value per element of `wholeMesh`, its main groups end to end, from every rank's on its mesh: the rows each rank owns placed at their global ids."""
+    parts: dict[ElemType, list[tuple[_types.IntArray, np.ndarray]]] = {}
+    for value, mesh in zip(values, rankMeshes):
+        groups = mesh.Get_list_groupElem()
+        splits = np.cumsum([groupElem.Ne for groupElem in groups])[:-1]
+        for groupElem, part in zip(groups, np.split(value, splits)):
+            owned = Owned(groupElem._elementOwners, groupElem.rank)
+            rows = (groupElem._globalElements[owned], part[owned])
+            parts.setdefault(groupElem.elemType, []).append(rows)
+    return np.concatenate(
+        [
+            Place_rows(parts[groupElem.elemType], groupElem.Ne)
+            for groupElem in wholeMesh.Get_list_groupElem()
+        ]
+    )
