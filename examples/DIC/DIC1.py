@@ -95,7 +95,7 @@ if __name__ == "__main__":
 
         u = dic.Solve(img)
 
-        simu._Set_solutions(simu.problemType, u * imgScale)
+        simu._Set_dofsValues(simu.problemType, u * imgScale)
         simu.Save_Iter()
 
         if image == images[-1]:

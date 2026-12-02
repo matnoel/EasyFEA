@@ -32,7 +32,7 @@ def _held_slab(k: float = 1.0, thickness: float = 1.0) -> Simulations.Thermal:
     simu.add_dirichlet(nodesX0, [T0], ["t"])
     simu.add_dirichlet(nodesXL, [TL], ["t"])
     t = _reference.slab_temperature(mesh.coord[:, 0], L, T0, TL)
-    simu._Set_solutions(simu.problemType, t, np.zeros_like(t))
+    simu._Set_dofsValues(simu.problemType, t, np.zeros_like(t))
     return simu
 
 
@@ -102,7 +102,7 @@ def test_Thermal_thermalDot_of_an_insulated_heated_body_is_r_over_rho_c():
     simu.Solver_Set_Parabolic_Algorithm(0.1, alpha=1.0)
     simu.add_volumeLoad(mesh.nodes, [r], ["t"])
     rate = np.full(mesh.Nn, r / (rho * c))
-    simu._Set_solutions(simu.problemType, np.zeros(mesh.Nn), rate)
+    simu._Set_dofsValues(simu.problemType, np.zeros(mesh.Nn), rate)
     C = simu.Assembly()[1]
 
     assert rel_error(C @ simu.thermalDot, simu.Bc_vector_Neumann()) < 1e-12

@@ -606,7 +606,7 @@ def test_Beam_displacement_holds_every_dof_of_every_node(subtests):
         with subtests.test(beamDim=beamDim):
             simu = _beam(ElemType.SEG2, beamDim, L_EB)
             u = np.linspace(0, 1, simu.mesh.Nn * simu.Get_dof_n())
-            simu._Set_solutions(simu.problemType, u)
+            simu._Set_dofsValues(simu.problemType, u)
 
             displacement = simu.displacement.reshape(simu.mesh.Nn, -1)
 

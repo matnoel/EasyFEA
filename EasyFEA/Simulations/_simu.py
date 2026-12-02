@@ -465,7 +465,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 np.array(dofs[name], dtype=float) if name in dofs else np.zeros(size)
                 for name in (*names, None, None)[:3]
             )
-            self._Set_solutions(problemType, u, v, a)
+            self._Set_dofsValues(problemType, u, v, a)
 
         groups = {
             groupElem.elemType.value: groupElem
@@ -1479,16 +1479,16 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             self._Trial_internals(), self._externalNames
         )
 
-    def _Set_solutions(
+    def _Set_dofsValues(
         self,
-        problemType: ProblemType | tuple[ProblemType, ...],
+        problemTypes: ProblemType | tuple[ProblemType, ...],
         u: _types.FloatArray,
         v: _types.FloatArray | None = None,
         a: _types.FloatArray | None = None,
         load: _types.FloatArray | None = None,
     ) -> None:
-        """Sets the solutions of `problemType`, its problem types end to end in one vector, and the external load they were solved under (unknown if None); every problem sharing no field with it goes stale."""
-        problemTypes = _As_problemTypes(problemType)
+        """Sets the dof values of `problemTypes`, end to end in one vector, and the external load they were solved under (unknown if None); every problem sharing no field with them goes stale."""
+        problemTypes = _As_problemTypes(problemTypes)
         loads = dict(self.__dict_load_n)
         for problemType, dofs in DofLayout(self, problemTypes).slices.items():
             self.__Set_field_solutions(
@@ -1556,7 +1556,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             self._Get_a_n(problem.problemTypes),
         )
 
-        self._Set_solutions(problem.problemTypes, *solutions, load=problem._loadNp1)
+        self._Set_dofsValues(problem.problemTypes, *solutions, load=problem._loadNp1)
 
         return solutions[0]
 

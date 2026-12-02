@@ -51,7 +51,7 @@ def _svk_bar(mesh: Mesh, strain: float = STRAIN) -> Simulations.HyperElastic:
     simu = Simulations.HyperElastic(mesh, material)
     u = np.zeros((mesh.Nn, mesh.dim))
     u[:, 0] = strain * mesh.coord[:, 0]
-    simu._Set_solutions(simu.problemType, u.ravel())
+    simu._Set_dofsValues(simu.problemType, u.ravel())
     return simu
 
 
@@ -130,7 +130,7 @@ def test_HyperElastic_material_eta_enters_the_residual_once():
     # any configuration with a non-zero velocity will do; equilibrium is not needed
     problemType = simu.problemType
     n = mesh.Nn * 2
-    simu._Set_solutions(
+    simu._Set_dofsValues(
         problemType,
         rng.standard_normal(n) * 0.05,
         rng.standard_normal(n) * 0.5,
@@ -168,7 +168,7 @@ def _dynamic() -> tuple[Simulations.HyperElastic, np.ndarray]:
     simu = _clamped_block()
     simu.Solver_Set_Hyperbolic_Algorithm(0.1)
     u = np.linspace(0, 1, simu.mesh.Nn * 2)
-    simu._Set_solutions(simu.problemType, u, 2 * u, 3 * u)
+    simu._Set_dofsValues(simu.problemType, u, 2 * u, 3 * u)
     return simu, u
 
 
@@ -226,7 +226,7 @@ def test_HyperElastic__Calc_J_of_a_stretch_is_the_volume_ratio(subtests):
         coord = simu._Get_FunctionSpace().coord
         u = np.zeros((coord.shape[0], 2))
         u[:, 0] = strain * coord[:, 0]
-        simu._Set_solutions(simu.problemType, u.ravel())
+        simu._Set_dofsValues(simu.problemType, u.ravel())
 
         assert np.abs(simu._Calc_J() - (1 + strain)).max() < 1e-12
 

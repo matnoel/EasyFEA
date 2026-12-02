@@ -34,7 +34,7 @@ def pulled_bar(mesh: Mesh, loads=LOADS, withBCs: bool = False) -> Simulations.El
             simu.add_surfLoad(nodesPulled, [load], ["x"])
         ud = load / material.E * length
         u = _reference.bar_displacement(mesh.coord, length, ud, material.v, mesh.dim)
-        simu._Set_solutions(simu.problemType, u.ravel())
+        simu._Set_dofsValues(simu.problemType, u.ravel())
         simu.Save_Iter()
     return simu
 
@@ -129,7 +129,7 @@ def inject_uneven_stretch(simu: Simulations._Simu, amplitude: float) -> None:
     x, y, z = space.Get_mesh().coord.T
     u = np.zeros((x.size, 3))
     u[:, 0] = amplitude * x * (1 + y * z)
-    simu._Set_solutions(simu.problemType, u.ravel())
+    simu._Set_dofsValues(simu.problemType, u.ravel())
 
 
 def dofs_of_iso(simu: Simulations._Simu, iso: Simulations._Simu) -> np.ndarray:
@@ -141,7 +141,7 @@ def dofs_of_iso(simu: Simulations._Simu, iso: Simulations._Simu) -> np.ndarray:
 def moved_on(simu: Simulations._Simu) -> Simulations._Simu:
     """`simu` past its last saved iteration: twice its u, v = 2u, a = 3u, unsaved."""
     u = 2 * simu._Get_u_n(simu.problemType)
-    simu._Set_solutions(simu.problemType, u, 2 * u, 3 * u)
+    simu._Set_dofsValues(simu.problemType, u, 2 * u, 3 * u)
     return simu
 
 

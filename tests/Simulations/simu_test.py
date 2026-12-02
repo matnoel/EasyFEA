@@ -216,7 +216,7 @@ def _inject(simu: Simulations._Simu, scale: float = 1.0) -> Simulations._Simu:
     """`scale` times a smooth u, 2u, 3u on every problem, damage in [0.1, 0.2]: a state no solve gave."""
     for problemType in simu.problemTypes:
         u = scale * _smooth(simu, problemType, 0.1 if problemType == "damage" else 1e-3)
-        simu._Set_solutions(problemType, u, 2 * u, 3 * u)
+        simu._Set_dofsValues(problemType, u, 2 * u, 3 * u)
     return simu
 
 
@@ -598,7 +598,7 @@ def test_Simu_Set_Iter_restores_the_saved_solution():
     simu = _injected("Elastic")
     saved = simu.displacement.copy()
     simu.Save_Iter()
-    simu._Set_solutions(simu.problemType, np.zeros_like(saved))
+    simu._Set_dofsValues(simu.problemType, np.zeros_like(saved))
 
     results = simu.Set_Iter(0)
 
@@ -740,7 +740,7 @@ def _set_u_v_a(simu: Simulations._Simu, seed: int) -> dict[str, tuple[np.ndarray
     rng = np.random.default_rng(seed)
     for problemType in simu.problemTypes:
         n = simu._Get_u_n(problemType).size
-        simu._Set_solutions(problemType, *rng.standard_normal((3, n)))
+        simu._Set_dofsValues(problemType, *rng.standard_normal((3, n)))
     return _u_v_a(simu)
 
 
@@ -1381,7 +1381,7 @@ def test_Simu_Solver_Set_Hyperbolic_Algorithm_free_fall_follows_the_scheme(subte
             simu.Solver_Set_Hyperbolic_Algorithm(DT, scheme, **HYPERBOLIC[scheme])
             simu.add_volumeLoad(mesh.nodes, [2.0 * G], ["y"])
             accel0 = np.tile([0, G], mesh.Nn)
-            simu._Set_solutions(simu.problemType, zeros, zeros, accel0)
+            simu._Set_dofsValues(simu.problemType, zeros, zeros, accel0)
 
             for n in range(1, 4):
                 simu.Solve()
@@ -1410,7 +1410,7 @@ def _states(simu: Simulations._Simu) -> tuple[np.ndarray, ...]:
     """Distinct u_n, v_n, a_n set on `simu`, and a next iterate u_np1."""
     n = simu.mesh.Nn * simu.Get_dof_n()
     u_n, v_n, a_n, u_np1 = np.random.default_rng(0).standard_normal((4, n))
-    simu._Set_solutions(simu.problemType, u_n, v_n, a_n)
+    simu._Set_dofsValues(simu.problemType, u_n, v_n, a_n)
     return u_n, v_n, a_n, u_np1
 
 
@@ -1599,16 +1599,16 @@ def test_Simu_Solve_returns_the_solution(subtests):
         assert converged
 
 
-def test_Simu__Set_solutions_sets_the_given_fields_only():
+def test_Simu__Set_dofsValues_sets_the_given_fields_only():
     simu = _elastic_bar(dynamic=True)
     u_n, v_n, a_n, _ = _states(simu)
 
-    simu._Set_solutions(simu.problemType, 2 * u_n)
+    simu._Set_dofsValues(simu.problemType, 2 * u_n)
 
     assert np.array_equal(simu.displacement, 2 * u_n)
     assert np.array_equal(simu.speed, v_n) and np.array_equal(simu.accel, a_n)
     with pytest.raises(AssertionError, match="size"):
-        simu._Set_solutions(simu.problemType, u_n[1:])
+        simu._Set_dofsValues(simu.problemType, u_n[1:])
 
 
 def test_Simu__Solver_Solve_problemType_solves_one_problem():

@@ -130,8 +130,8 @@ def test_CalcOffset_adds_the_header_and_the_data_bytes():
 
 def test_Save_simu_exports_the_pressure_on_the_cells_of_a_compact_space(tmp_path):
     simu = incompressible_square(ElemType.TRI6)
-    simu._Set_solutions(simu.U, 0.1 * simu.mesh.coord[:, :2].ravel())
-    simu._Set_solutions(simu.P, np.linspace(0.0, 1.0, simu.pressure.size))
+    simu._Set_dofsValues(simu.U, 0.1 * simu.mesh.coord[:, :2].ravel())
+    simu._Set_dofsValues(simu.P, np.linspace(0.0, 1.0, simu.pressure.size))
     simu.Save_Iter()
 
     pvdFile = IO.Paraview.Save_simu(simu, str(tmp_path))

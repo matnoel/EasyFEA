@@ -60,8 +60,8 @@ def _simu(
         v,
         mesh.dim,
     )
-    simu._Set_solutions(simu.U, u.ravel())
-    simu._Set_solutions(simu.D, np.full(mesh._Get_FunctionSpace(simu.D).Nn, d))
+    simu._Set_dofsValues(simu.U, u.ravel())
+    simu._Set_dofsValues(simu.D, np.full(mesh._Get_FunctionSpace(simu.D).Nn, d))
     return simu
 
 
@@ -261,8 +261,8 @@ def test_PhaseField_Q2_on_QUAD4_is_the_straight_QUAD9(make_mesh_2D):
         x, y, _ = mesh._Get_FunctionSpace(simu.U).Get_mesh().coord.T
         X, Y = x / x.max(), y / y.max()
         u = STRAIN * np.column_stack([x * (1 + Y), -v * y * X])
-        simu._Set_solutions(simu.U, u.ravel())
-        simu._Set_solutions(simu.D, 0.3 * X)
+        simu._Set_dofsValues(simu.U, u.ravel())
+        simu._Set_dofsValues(simu.D, 0.3 * X)
         return simu
 
     simu = varying(_one_order(_quad4(make_mesh_2D), 2))
@@ -446,7 +446,7 @@ def _affine_phasefield(
     )
     simu = Simulations.PhaseField(mesh, pfm)
     inject_affine(simu, simu.U)
-    simu._Set_solutions(simu.D, np.full(mesh._Get_FunctionSpace(simu.D).Nn, d))
+    simu._Set_dofsValues(simu.D, np.full(mesh._Get_FunctionSpace(simu.D).Nn, d))
     return simu
 
 

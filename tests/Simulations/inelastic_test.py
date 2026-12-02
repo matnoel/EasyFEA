@@ -579,7 +579,7 @@ def _stretched_plastic(mesh: Mesh) -> Simulations.InElastic:
         lateral,
         mesh.dim,
     )
-    simu._Set_solutions(simu.problemType, u.ravel())
+    simu._Set_dofsValues(simu.problemType, u.ravel())
     return simu
 
 

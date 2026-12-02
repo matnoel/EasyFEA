@@ -84,7 +84,7 @@ def affine_u(coord: np.ndarray, dim: int, grad: np.ndarray = GRAD) -> np.ndarray
 def inject_affine(simu, problemType, grad: np.ndarray = GRAD) -> None:
     """`affine_u` set as the `problemType` solution, never solved."""
     coord = simu.mesh._Get_FunctionSpace(problemType).Get_mesh().coord
-    simu._Set_solutions(problemType, affine_u(coord, simu.dim, grad))
+    simu._Set_dofsValues(problemType, affine_u(coord, simu.dim, grad))
 
 
 def result_e(simu, result: str) -> np.ndarray:

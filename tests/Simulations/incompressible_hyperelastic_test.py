@@ -401,7 +401,7 @@ def test_IncompressibleHyperElastic_Result_p_lifts_p_exactly(subtests):
             simu = incompressible(build())
             pCoord = simu._Get_FunctionSpace(PRESSURE).coord
             nodes = owned_nodes(simu._Get_FunctionSpace(PRESSURE))
-            simu._Set_solutions(PRESSURE, 1 + pCoord[nodes] @ a)
+            simu._Set_dofsValues(PRESSURE, 1 + pCoord[nodes] @ a)
 
             values = simu.Result("pressure")
 
@@ -415,7 +415,7 @@ def test_IncompressibleHyperElastic_Result_p_on_elements_is_the_vertex_mean(subt
         with subtests.test(name):
             simu = incompressible(build())
             space = simu._Get_FunctionSpace(PRESSURE)
-            simu._Set_solutions(PRESSURE, 1 + space.coord[owned_nodes(space)] @ a)
+            simu._Set_dofsValues(PRESSURE, 1 + space.coord[owned_nodes(space)] @ a)
 
             values = simu.Result("pressure", nodeValues=False)
 
@@ -444,12 +444,12 @@ def test_IncompressibleHyperElastic_Save_Iter_stores_p_by_name(subtests, tmp_pat
         with subtests.test(folder=folder):
             simu = incompressible(_square(ElemType.TRI6))
             simu.folder = folder
-            simu._Set_solutions(U, np.full(simu.displacement.size, 0.1))
-            simu._Set_solutions(PRESSURE, np.full(simu.pressure.size, 2.0))
+            simu._Set_dofsValues(U, np.full(simu.displacement.size, 0.1))
+            simu._Set_dofsValues(PRESSURE, np.full(simu.pressure.size, 2.0))
             simu.Save_Iter()
             first_u, first_p = simu.displacement, simu.pressure
 
-            simu._Set_solutions(PRESSURE, first_p + 1.0)
+            simu._Set_dofsValues(PRESSURE, first_p + 1.0)
             simu.Save_Iter()
 
             simu.Set_Iter(0)
@@ -744,14 +744,14 @@ def test_IncompressibleHyperElastic_stress_is_total(subtests):
     ):
         with subtests.test(name):
             simu = incompressible(mesh)
-            simu._Set_solutions(PRESSURE, np.full(simu.pressure.size, p))
+            simu._Set_dofsValues(PRESSURE, np.full(simu.pressure.size, p))
             Sxx = simu.Result("Sxx", nodeValues=False)
             assert np.abs(Sxx + p).max() < 1e-12
 
 
 def test_IncompressibleHyperElastic_Svm_of_a_pure_pressure_is_zero():
     simu = incompressible(_cube(ElemType.HEXA27, 2))
-    simu._Set_solutions(PRESSURE, np.full(simu.pressure.size, 7.0))
+    simu._Set_dofsValues(PRESSURE, np.full(simu.pressure.size, 7.0))
 
     assert np.abs(simu.Result("Svm", nodeValues=False)).max() < 1e-12
 
@@ -767,8 +767,8 @@ def _at_exact_stretch(
     """`incompressible` of `build()`, u and p injected at the free uniaxial state: never solved."""
     simu = incompressible(build(), K_LAW)
     p = _exact_stretch(simu.dim)[1]
-    simu._Set_solutions(U, _exact_stretch_u(simu))
-    simu._Set_solutions(PRESSURE, np.full(simu.pressure.size, p))
+    simu._Set_dofsValues(U, _exact_stretch_u(simu))
+    simu._Set_dofsValues(PRESSURE, np.full(simu.pressure.size, p))
     return simu
 
 

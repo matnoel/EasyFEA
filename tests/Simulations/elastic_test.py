@@ -95,7 +95,7 @@ def _dynamic(make_mesh_2D) -> tuple[Simulations.Elastic, np.ndarray]:
     simu = Simulations.Elastic(mesh, Models.Elastic.Isotropic(2, E, v))
     simu.Solver_Set_Hyperbolic_Algorithm(0.1)
     u = np.linspace(0, 1, mesh.Nn * 2)
-    simu._Set_solutions(simu.problemType, u, 2 * u, 3 * u)
+    simu._Set_dofsValues(simu.problemType, u, 2 * u, 3 * u)
     return simu, u
 
 

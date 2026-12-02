@@ -87,7 +87,7 @@ def test_Plot_contours_a_nodal_result_over_its_whole_range(bar_simu):
 def test_Plot_contours_the_pressure_on_the_cells_of_a_compact_space():
     simu = incompressible_square(ElemType.TRI6)
     space = simu._Get_FunctionSpace(PRESSURE)
-    simu._Set_solutions(PRESSURE, space.coord[owned_nodes(space), 0])
+    simu._Set_dofsValues(PRESSURE, space.coord[owned_nodes(space), 0])
 
     ax = Matplotlib.Plot(simu, "pressure", nColors=11)
 
@@ -525,7 +525,7 @@ def test_Plot_BoundaryConditions_draws_the_nodes_a_space_adds():
     space = mesh._Get_FunctionSpace(U)
     u_n = np.zeros((space.Nn, 2))
     u_n[:, 0] = 0.1 * (1 - space.coord[:, 0])
-    simu._Set_solutions(U, u_n.ravel())
+    simu._Set_dofsValues(U, u_n.ravel())
 
     ax = Matplotlib.Plot_BoundaryConditions(simu)
     (ends,) = _arrow_ends(ax)
