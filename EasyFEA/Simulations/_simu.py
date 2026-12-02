@@ -342,7 +342,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             f"Save_Iter stores no user arrays ({arrays}): declare them as the simulation's dof fields, internal or external variables"
         )
         state = self.__state
-        saved = state.Saved(self.timeScheme.roles, self._externalNames)
+        saved = state.Saved(self.dofFields, self.timeScheme.roles, self._externalNames)
         snapshot: _iterations.Iteration = {
             "scalars": {**extras, "indexMesh": self.__indexMesh, **state.dict_record},
             "dofs": self.__Dofs(saved),

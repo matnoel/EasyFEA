@@ -111,14 +111,19 @@ class SimuState:
         return _Checked(self.dict_externals or self.dict_nextExternals, externalNames)
 
     def Saved(
-        self, roles: tuple[Role, ...], externalNames: tuple[str, ...]
+        self,
+        dofFields: dict[ProblemType, tuple[str, ...]],
+        roles: tuple[Role, ...],
+        externalNames: tuple[str, ...],
     ) -> "SimuState":
-        """What a saved iteration holds: copies of the dof values of `roles`, the solved externals and the internals; loads, next externals and record dropped."""
+        """What a saved iteration holds: copies of the dof values of `roles` each problem type names (`dofFields[problemType]`, in role order), the solved externals and the internals; loads, next externals and record dropped."""
+        dict_dofsValues: dict[Role, dict[ProblemType, _types.FloatArray]] = {}
+        for problemType, names in dofFields.items():
+            for role, _ in zip(roles, names):
+                values = self.dict_dofsValues[role][problemType].copy()
+                dict_dofsValues.setdefault(role, {})[problemType] = values
         return SimuState(
-            {
-                role: {k: v.copy() for k, v in self.dict_dofsValues[role].items()}
-                for role in roles
-            },
+            dict_dofsValues,
             dict_internals={
                 elemType: {name: v.copy() for name, v in fields.items()}
                 for elemType, fields in self.dict_internals.items()
@@ -133,9 +138,14 @@ class SimuState:
         """The state a simulation resumes from: copies, a role not saved zeros like u, loads unknown, next externals = externals, `dict_record` the record."""
         u = self.dict_dofsValues["u"]
         dict_dofsValues = {
-            role: {k: v.copy() for k, v in self.dict_dofsValues[role].items()}
-            if role in self.dict_dofsValues
-            else {k: np.zeros_like(v) for k, v in u.items()}
+            role: {
+                k: (
+                    self.dict_dofsValues[role][k].copy()
+                    if k in self.dict_dofsValues.get(role, {})
+                    else np.zeros_like(v)
+                )
+                for k, v in u.items()
+            }
             for role in ROLES
         }
         externals = {k: v.copy() for k, v in self.dict_externals.items()}

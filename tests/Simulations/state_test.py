@@ -101,9 +101,11 @@ def test_Solved_externals_falls_back_on_the_next_ones():
 
 
 def test_Saved_keeps_the_scheme_roles_and_drops_loads_next_and_record():
-    saved = full().Saved(("u", "v"), ("T",))
+    dofFields = {elastic: ("ux", "vx"), thermal: ("t",)}
+    saved = full().Saved(dofFields, ("u", "v", "a"), ("T",))
 
     assert set(saved.dict_dofsValues) == {"u", "v"}
+    assert set(saved.dict_dofsValues["v"]) == {elastic}
     assert not saved.dict_loads
     assert not saved.dict_nextExternals
     assert not saved.dict_record
@@ -116,7 +118,8 @@ def test_Saved_keeps_the_scheme_roles_and_drops_loads_next_and_record():
 
 
 def test_Restored_zeros_a_missing_role_forgets_loads_and_sets_next():
-    restored = full().Saved(("u",), ("T",)).Restored({"newtonIter": 1})
+    dofFields = {elastic: ("ux", "vx"), thermal: ("t", "tp")}
+    restored = full().Saved(dofFields, ("u",), ("T",)).Restored({"newtonIter": 1})
 
     assert not restored.Get_dofsValues("v", (elastic, thermal)).any()
     assert restored.Get_dofsValues("a", elastic).shape == (6,)
