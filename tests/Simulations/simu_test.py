@@ -1561,7 +1561,7 @@ def test_Simu_Solver_Set_Nonlinear_Strategy_calls_a_custom_strategy():
     simu.Solver_Set_Nonlinear_Strategy(strategy)
     u = simu.Solve()
 
-    record = simu._state.dict_record
+    record = simu._state.dict_iterRecord
     assert strategy.fields == [(simu.problemType,)]
     assert record["newtonIter"] == len(strategy.norms) > 1
     assert record["list_norm_r"] == strategy.norms
@@ -1632,8 +1632,8 @@ def test_Simu_Solve_from_a_converged_x0_takes_one_newton_iteration():
 
     simu.Solve(x0={simu.problemType: u})
 
-    assert converged._state.dict_record["newtonIter"] > 1
-    assert simu._state.dict_record["newtonIter"] == 1
+    assert converged._state.dict_iterRecord["newtonIter"] > 1
+    assert simu._state.dict_iterRecord["newtonIter"] == 1
     assert rel_error(simu.displacement, u) < 1e-12
 
 
@@ -1702,7 +1702,7 @@ def test_Simu_Solve_newton_accepts_a_zero_first_residual(recwarn):
     simu.add_dirichlet(nodes0, [0, 0], simu.Get_unknowns())
 
     u = simu.Solve()
-    record = simu._state.dict_record
+    record = simu._state.dict_iterRecord
 
     assert np.all(u == 0) and record["newtonIter"] == 1
     assert record["list_norm_r"] == [0.0]

@@ -342,7 +342,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         )
         state = self.__state
         saved = state.Saved(self.dofFields, self.timeScheme.roles, self._externalNames)
-        scalars = {**extras, "indexMesh": self.__indexMesh, **state.dict_record}
+        scalars = {**extras, "indexMesh": self.__indexMesh, **state.dict_iterRecord}
         comm = self.mesh.comm
         _iterations.Append(self.__list_results, saved, scalars, self.folder, comm)
         self.__Niter += 1
@@ -365,7 +365,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             self.__indexMesh = indexMesh
         self.__isMeshSaved = True
         record = {
-            name: scalars.get(name, v) for name, v in self.__state.dict_record.items()
+            name: scalars.get(name, v)
+            for name, v in self.__state.dict_iterRecord.items()
         }
         self.__state = saved.Restored(record)
         self.Need_Update()
@@ -783,7 +784,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self, problemTypes: ProblemType | tuple[ProblemType, ...]
     ) -> _types.FloatArray | None:
         """The external load the dof values of `problemTypes` were solved under, end to end; None if one is unknown (no step yet, or its values set since)."""
-        return self.__state.Get_load(problemTypes)
+        return self.__state.Get_solvedLoad(problemTypes)
 
     # This method is overloaded in PhaseFieldSimu
     def Get_lb_ub(
@@ -833,7 +834,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 problemType: _Field_size(self, problemType)
                 for problemType in self.problemTypes
             }
-            self.__state = SimuState.Initial(sizes, self.__state.dict_record)
+            self.__state = SimuState.Initial(sizes, self.__state.dict_iterRecord)
             self.__Write_mesh()
 
     @property
@@ -888,7 +889,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             rankMeshes = self.__dict_rankMeshes[self.__indexMesh]
             placed = SimuState.Assembled(list(zip(states, rankMeshes)), self.mesh)
             self.__state = replace(
-                placed.Restored(self.__state.dict_record),
+                placed.Restored(self.__state.dict_iterRecord),
                 dict_nextExternals=placed.dict_nextExternals,
             )
             self.Need_Update()
@@ -1386,7 +1387,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
     def _Iter_Record(self, **entries: Any) -> None:
         """Replaces the entries `Save_Iter` stores with the next iteration (a loop's convergence); `Set_Iter` restores those of its iteration."""
-        self.__state = self.__state.With_record(**entries)
+        self.__state = self.__state.With_iterRecord(**entries)
 
     def _Trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
         """Internal variables per group reached from the committed ones by the current state; none by default."""
@@ -1398,9 +1399,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             groupElem.elemType: fields
             for groupElem, fields in self._Trial_internals().items()
         }
-        self.__state = self.__state.With_committed_variables(
-            internals, self._externalNames
-        )
+        self.__state = self.__state.With_committedState(internals, self._externalNames)
 
     def _Set_dofsValues(
         self,

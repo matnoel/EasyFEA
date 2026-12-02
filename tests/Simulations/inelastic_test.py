@@ -227,7 +227,7 @@ def test_InElastic_writing_into_the_live_state_leaves_the_saved_iteration_alone(
         for internal in simu._state.dict_internals.values():
             for v in internal.values():
                 v[:] = np.nan
-        for v in simu._state.dict_externals.values():
+        for v in simu._state.dict_solvedExternals.values():
             v[:] = np.nan
 
         for key, v in simu.Get_results(0).items():

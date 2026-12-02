@@ -27,15 +27,15 @@ class SimuState:
     """
 
     dict_dofsValues: dict[Role, dict[ProblemType, _types.FloatArray]]
-    dict_loads: dict[ProblemType, _types.FloatArray] = field(default_factory=dict)
+    dict_solvedLoads: dict[ProblemType, _types.FloatArray] = field(default_factory=dict)
     dict_internals: dict[ElemType, dict[str, FeArray]] = field(default_factory=dict)
-    dict_externals: dict[str, _types.FloatArray] = field(default_factory=dict)
+    dict_solvedExternals: dict[str, _types.FloatArray] = field(default_factory=dict)
     dict_nextExternals: dict[str, _types.FloatArray] = field(default_factory=dict)
-    dict_record: dict[str, Any] = field(default_factory=dict)
+    dict_iterRecord: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
     def Initial(
-        cls, dict_sizes: dict[ProblemType, int], dict_record: dict[str, Any]
+        cls, dict_sizes: dict[ProblemType, int], dict_iterRecord: dict[str, Any]
     ) -> "SimuState":
         """u = v = a = 0 of size `dict_sizes[problemType]` per problem type."""
         return cls(
@@ -46,7 +46,7 @@ class SimuState:
                 }
                 for role in ROLES
             },
-            dict_record=dict(dict_record),
+            dict_iterRecord=dict(dict_iterRecord),
         )
 
     def Get_dofsValues(
@@ -55,14 +55,16 @@ class SimuState:
         """A copy of the `role` values of `problemTypes`, end to end."""
         return self.__Composed(self.dict_dofsValues[role], problemTypes)
 
-    def Get_load(
+    def Get_solvedLoad(
         self, problemTypes: ProblemType | tuple[ProblemType, ...]
     ) -> _types.FloatArray | None:
         """A copy of the loads of `problemTypes` end to end; None if any is unknown."""
         problemTypes = _As_problemTypes(problemTypes)
-        if any(problemType not in self.dict_loads for problemType in problemTypes):
+        if any(
+            problemType not in self.dict_solvedLoads for problemType in problemTypes
+        ):
             return None
-        return self.__Composed(self.dict_loads, problemTypes)
+        return self.__Composed(self.dict_solvedLoads, problemTypes)
 
     def With_solved_dofsValues(
         self,
@@ -74,7 +76,7 @@ class SimuState:
     ) -> "SimuState":
         """With the vectors `u`, `v`, `a` split per problem type by `dict_slices` and copied; None `v` or `a` is kept, None `load` is forgotten for these problem types."""
         dict_dofsValues = {role: dict(d) for role, d in self.dict_dofsValues.items()}
-        dict_loads = dict(self.dict_loads)
+        dict_solvedLoads = dict(self.dict_solvedLoads)
         for problemType, dofs in dict_slices.items():
             for role, values in (("u", u), ("v", v), ("a", a)):
                 if values is None:
@@ -84,33 +86,39 @@ class SimuState:
                 assert new.shape[0] == size, f"Must be size {size}"
                 dict_dofsValues[role][problemType] = new  # type: ignore[index]
             if load is None:
-                dict_loads.pop(problemType, None)
+                dict_solvedLoads.pop(problemType, None)
             else:
-                dict_loads[problemType] = np.array(load[dofs], dtype=float)
-        return replace(self, dict_dofsValues=dict_dofsValues, dict_loads=dict_loads)
+                dict_solvedLoads[problemType] = np.array(load[dofs], dtype=float)
+        return replace(
+            self, dict_dofsValues=dict_dofsValues, dict_solvedLoads=dict_solvedLoads
+        )
 
-    def With_committed_variables(
+    def With_committedState(
         self,
         dict_internals: dict[ElemType, dict[str, FeArray]],
         externalNames: tuple[str, ...],
     ) -> "SimuState":
         """With `dict_internals` and the external variables set as those of the last converged solve."""
         externals = _Checked(self.dict_nextExternals, externalNames)
-        return replace(self, dict_internals=dict_internals, dict_externals=externals)
+        return replace(
+            self, dict_internals=dict_internals, dict_solvedExternals=externals
+        )
 
     def With_nextExternals(self, **values: _types.FloatArray) -> "SimuState":
         """With the external variables `values` set for the next solves."""
         return replace(self, dict_nextExternals={**self.dict_nextExternals, **values})
 
-    def With_record(self, **entries: Any) -> "SimuState":
+    def With_iterRecord(self, **entries: Any) -> "SimuState":
         """With `entries` as the last solve's record."""
-        return replace(self, dict_record=entries)
+        return replace(self, dict_iterRecord=entries)
 
     def Solved_externals(
         self, externalNames: tuple[str, ...]
     ) -> dict[str, _types.FloatArray]:
         """External variables of the last converged solve, those set for the next before any; all of `externalNames`, or raises."""
-        return _Checked(self.dict_externals or self.dict_nextExternals, externalNames)
+        return _Checked(
+            self.dict_solvedExternals or self.dict_nextExternals, externalNames
+        )
 
     def Saved(
         self,
@@ -130,14 +138,14 @@ class SimuState:
                 elemType: {name: v.copy() for name, v in fields.items()}
                 for elemType, fields in self.dict_internals.items()
             },
-            dict_externals={
+            dict_solvedExternals={
                 name: v.copy()
                 for name, v in self.Solved_externals(externalNames).items()
             },
         )
 
-    def Restored(self, dict_record: dict[str, Any]) -> "SimuState":
-        """The state a simulation resumes from: copies, a role not saved zeros like u, loads unknown, next externals = externals, `dict_record` the record."""
+    def Restored(self, dict_iterRecord: dict[str, Any]) -> "SimuState":
+        """The state a simulation resumes from: copies, a role not saved zeros like u, loads unknown, next externals = externals, `dict_iterRecord` the record."""
         u = self.dict_dofsValues["u"]
         dict_dofsValues = {
             role: {
@@ -150,16 +158,16 @@ class SimuState:
             }
             for role in ROLES
         }
-        externals = {k: v.copy() for k, v in self.dict_externals.items()}
+        externals = {k: v.copy() for k, v in self.dict_solvedExternals.items()}
         return SimuState(
             dict_dofsValues,
             dict_internals={
                 elemType: {name: v.copy() for name, v in fields.items()}
                 for elemType, fields in self.dict_internals.items()
             },
-            dict_externals=externals,
+            dict_solvedExternals=externals,
             dict_nextExternals={k: v.copy() for k, v in externals.items()},
-            dict_record=dict(dict_record),
+            dict_iterRecord=dict(dict_iterRecord),
         )
 
     def Results(
@@ -177,7 +185,7 @@ class SimuState:
                 for elemType, fields in self.dict_internals.items()
                 for name, v in fields.items()
             },
-            **{f"external/{name}": v for name, v in self.dict_externals.items()},
+            **{f"external/{name}": v for name, v in self.dict_solvedExternals.items()},
         }
 
     @classmethod
@@ -245,8 +253,9 @@ class SimuState:
                 elemType: {name: internal(elemType, name) for name in names[elemType]}
                 for elemType in elemTypes
             },
-            dict_externals={
-                name: nodal(name, "dict_externals") for name in first.dict_externals
+            dict_solvedExternals={
+                name: nodal(name, "dict_solvedExternals")
+                for name in first.dict_solvedExternals
             },
             dict_nextExternals={
                 name: nodal(name, "dict_nextExternals")

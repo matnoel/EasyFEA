@@ -655,7 +655,7 @@ class PhaseField(_Simu):
 
         d = self.damage
 
-        convergence = self._state.dict_record
+        convergence = self._state.dict_iterRecord
         Niter = convergence["Niter"]
         dincMax = convergence["convIter"]
         timeIter = convergence["timeIter"]

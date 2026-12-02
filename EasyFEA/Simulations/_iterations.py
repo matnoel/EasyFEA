@@ -198,7 +198,7 @@ def _Check_sizes(where: str, saved: SimuState, sizes: Sizes) -> None:
                 values.shape[0],
                 sizes.elements[elemType],
             )
-    for name, values in saved.dict_externals.items():
+    for name, values in saved.dict_solvedExternals.items():
         _Check_rows(where, f"external variable {name}", values.shape[0], sizes.nodes)
 
 
