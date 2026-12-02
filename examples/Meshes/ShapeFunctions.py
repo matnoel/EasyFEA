@@ -49,9 +49,7 @@ coords = sympy.symbols("r, s, t")
 # ----------------------------------------------
 
 
-def Compute_and_Print(
-    polynom, *args, useSimplify=True, useFactor=True, useEulerBernoulli=False
-):
+def Compute_and_Print(polynom, *args, useSimplify=True, useFactor=True):
     """Compute and print shape functions and their derivatives for a given polynom.
 
     Parameters
@@ -64,14 +62,16 @@ def Compute_and_Print(
         Simplify the shape functions. Default is True.
     useFactor : bool, optional
         Factor the shape functions. Default is True.
-    useEulerBernoulli : bool, optional
-        useEulerBernoulli shape functions. Default is False.
     """
 
     local_coords, dim = __Get_local_coords_and_dim(*args)
 
     shape_functions = __Get_shape_functions(
-        polynom, local_coords, dim, useSimplify, useFactor, useEulerBernoulli
+        polynom,
+        local_coords,
+        dim,
+        useSimplify,
+        useFactor,
     )
 
     __Print_functions(shape_functions, dim, "N")
@@ -157,32 +157,22 @@ def __Get_shape_functions(
     dim: int,
     useSimplify=True,
     useFactor=True,
-    useEulerBernoulli=False,
 ) -> list:
     nPe = local_coords.shape[0]
-
-    nF = __Get_functions_per_node(polynom, local_coords, dim)
-
-    if useEulerBernoulli:
-        assert nF == 2, "euler bernoulli shape functions use 2 functions per node!"
 
     # construct matrix a
     matrix_A = __Get_matrix_A(polynom, local_coords, dim)
 
     # Get symbols and coords symbols
-    symbols = sympy.symbols(f"x0:{nPe * nF}")
+    symbols = sympy.symbols(f"x0:{nPe}")
 
     functions = []
 
-    for i in range(nPe * nF):
+    for i in range(nPe):
         # construct vector b
-        vector_b = np.zeros(nPe * nF)
-        if useEulerBernoulli:
-            vector_b[i] = 1 if i % 2 == 0 else 1 / 2
-            coefs = polynom(*coords[:dim])[0]
-        else:
-            vector_b[i] = 1
-            coefs = polynom(*coords[:dim])
+        vector_b = np.zeros(nPe)
+        vector_b[i] = 1
+        coefs = polynom(*coords[:dim])
 
         # solve x from A x = b
         vector_x = np.linalg.solve(matrix_A, vector_b)
@@ -209,27 +199,12 @@ def __Get_shape_functions(
 def __Get_matrix_A(polynom, local_coords: np.ndarray, dim: int):
     nPe = local_coords.shape[0]
 
-    nF = __Get_functions_per_node(polynom, local_coords, dim)
-    indexes = np.arange(nPe * nF)
-    if nF > 1:
-        indexes = indexes.reshape(-1, 2)
-
-    matrix_A = np.zeros((nPe * nF, nPe * nF))
+    matrix_A = np.zeros((nPe, nPe))
 
     for n in range(nPe):
-        matrix_A[indexes[n], :] = polynom(*local_coords[n, :dim])
+        matrix_A[n] = polynom(*local_coords[n, :dim])
 
     return matrix_A
-
-
-def __Get_functions_per_node(polynom, local_coords: np.ndarray, dim: int) -> int:
-    eval = np.array(polynom(*local_coords[0, :dim]))
-    if len(eval.shape) == 2:
-        return eval.shape[0]
-    elif len(eval.shape) == 1:
-        return 1
-    else:
-        raise Exception("polynom must be a function or a list of functions.")
 
 
 def __Get_derivative_functions(functions, dim, order):
@@ -316,10 +291,6 @@ def Do_Segments():
     polynom = lambda x: [x, 1]
     Compute_and_Print(polynom, list_x)
 
-    Terminal.Section(name + " EulerBernoulli")
-    polynom = lambda x: [[1, x, x**2, x**3], [0, 1, 2 * x, 3 * x**2]]
-    Compute_and_Print(polynom, list_x, useEulerBernoulli=True)
-
     # ----------------------------------------------
     # SEG 3
     # ----------------------------------------------
@@ -338,13 +309,6 @@ def Do_Segments():
 
     polynom = lambda x: [x**2, x, 1]
     Compute_and_Print(polynom, list_x)
-
-    Terminal.Section(name + " EulerBernoulli")
-    polynom = lambda x: [
-        [1, x, x**2, x**3, x**4, x**5],
-        [0, 1, 2 * x, 3 * x**2, 4 * x**3, 5 * x**4],
-    ]
-    Compute_and_Print(polynom, list_x, useEulerBernoulli=True)
 
     # ----------------------------------------------
     # SEG 4
@@ -365,13 +329,6 @@ def Do_Segments():
     polynom = lambda x: [x**3, x**2, x, 1]
     Compute_and_Print(polynom, list_x, useFactor=False)
 
-    Terminal.Section(name + " EulerBernoulli")
-    polynom = lambda x: [
-        [1, x, x**2, x**3, x**4, x**5, x**6, x**7],
-        [0, 1, 2 * x, 3 * x**2, 4 * x**3, 5 * x**4, 6 * x**5, 7 * x**6],
-    ]
-    Compute_and_Print(polynom, list_x, useEulerBernoulli=True, useFactor=False)
-
     # ----------------------------------------------
     # SEG 5
     # ----------------------------------------------
@@ -391,24 +348,6 @@ def Do_Segments():
     polynom = lambda x: [x**4, x**3, x**2, x, 1]
 
     Compute_and_Print(polynom, list_x, useFactor=False)
-
-    Terminal.Section(name + " EulerBernoulli")
-    polynom = lambda x: [
-        [1, x, x**2, x**3, x**4, x**5, x**6, x**7, x**8, x**9],
-        [
-            0,
-            1,
-            2 * x,
-            3 * x**2,
-            4 * x**3,
-            5 * x**4,
-            6 * x**5,
-            7 * x**6,
-            8 * x**7,
-            9 * x**8,
-        ],
-    ]
-    Compute_and_Print(polynom, list_x, useEulerBernoulli=True, useFactor=False)
 
 
 # ----------------------------------------------
