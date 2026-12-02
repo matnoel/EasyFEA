@@ -266,6 +266,50 @@ This one matches {py:class}`~EasyFEA.Models.InElastic.Plasticity` with
 
 ______________________________________________________________________
 
+(howto-models-beam)=
+
+## Beam models
+
+A {py:class}`~EasyFEA.Models.Beam.Isotropic` beam takes its neutral line, a 2D mesh of
+its cross-section and its formulation, the beam element:
+{py:data}`~EasyFEA.Models.Beam.Formulations.EulerBernoulli` (default) or
+{py:data}`~EasyFEA.Models.Beam.Formulations.Timoshenko`. The beams of a structure can
+differ:
+
+```python
+from EasyFEA import Mesher, Models, Simulations
+from EasyFEA.Geoms import Domain, Line
+
+contour = Domain((0, 0), (13, 13))
+section = contour.Mesh_2D()
+line = Line((0, 0), (120, 0), 12)
+
+beam = Models.Beam.Isotropic(
+    2,
+    line,
+    section,
+    E=210e3,
+    v=0.3,
+    formulation=Models.Beam.Formulations.Timoshenko,
+)
+
+list_beam = [beam]
+mesh = Mesher().Mesh_Beams(list_beam)
+simu = Simulations.Beam(mesh, list_beam)
+```
+
+(howto-models-beam-own)=
+
+### Write a formulation
+
+Write two module-level functions `N(groupElem, dim, matrixType)` and
+`B(groupElem, dim, matrixType)`, the local N and B, valid at any rule (rows
+`BeamFormulation.UNKNOWNS` and `BeamFormulation.STRAINS`, 0 on a strain the element
+lacks), then pass `BeamFormulation(N, B)`, from
+{py:mod}`~EasyFEA.Models.Beam.Formulations`, to a beam as any other.
+
+______________________________________________________________________
+
 ## Thermal model
 
 A {py:class}`~EasyFEA.Models.Thermal` model is defined by thermal conductivity `k` and,

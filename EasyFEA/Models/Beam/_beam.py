@@ -13,9 +13,9 @@ import numpy as np
 from ...Geoms import Line, AsCoords, Normalize
 
 # fem
-from ...FEM import FeArray, MatrixType
-from ...FEM.Elems._beam import _Timoshenko, _EulerBernoulli
-from . import _section
+from ...FEM import FeArray
+from ...FEM._structural import Get_frame_e
+from . import Formulations, _section
 
 if TYPE_CHECKING:
     from ...FEM import Mesh, _GroupElem, Kinematics
@@ -84,6 +84,7 @@ class _Beam(_IModel):
         line: Line,
         section: "Mesh",
         yAxis: _types.Coords = (0, 1, 0),
+        formulation: Formulations.BeamFormulation = Formulations.EulerBernoulli,
     ):
         """Creates a beam.
 
@@ -99,6 +100,8 @@ class _Beam(_IModel):
             The cross-section will automatically be centered on its center of gravity.
         yAxis: _types.Coords, optional
             vertical cross-beam axis, by default (0,1,0)
+        formulation : BeamFormulation, optional
+            beam element, by default Formulations.EulerBernoulli
         """
 
         _Beam.__nBeam += 1
@@ -110,6 +113,8 @@ class _Beam(_IModel):
         self.section = section
 
         self.yAxis = yAxis  # type: ignore [assignment]
+
+        self.formulation = formulation
 
     @property
     def line(self) -> Line:
@@ -177,6 +182,18 @@ class _Beam(_IModel):
         self.__yAxis = yAxis
 
     @property
+    def formulation(self) -> Formulations.BeamFormulation:
+        """beam element (a ``BeamFormulation``); editable"""
+        return self.__formulation
+
+    @formulation.setter
+    def formulation(self, value: Formulations.BeamFormulation) -> None:
+        if not isinstance(value, Formulations.BeamFormulation):
+            raise TypeError("formulation must be a BeamFormulation.")
+        self.Need_Update()
+        self.__formulation = value
+
+    @property
     def name(self) -> str:
         """beam name/tag"""
         return self.__name
@@ -196,8 +213,8 @@ class _Beam(_IModel):
         return self.__dim
 
     @abstractmethod
-    def Get_D(self, useTimoshenko: bool = False) -> _types.FloatArray:
-        """Returns a matrix characterizing the beam's stiffness behavior."""
+    def Get_D(self) -> _types.FloatArray:
+        """Stiffness (dof_n, dof_n) on every generalized strain: 1D [ux'], 2D [ux', rz', gy], 3D [ux', rx', ry', rz', gy, gz]."""
         return None  # type: ignore [return-value]
 
     @abstractmethod
@@ -211,22 +228,6 @@ class _Beam(_IModel):
             text += f"\n{name} = {_Format_parameter(getattr(self, name))}"
         return text
 
-    def _Calc_P(self) -> _types.FloatArray:
-        """P matrix use to transform beam coordinates to global coordinates.\n
-        [ix, jx, kx\n
-        iy, jy, ky\n
-        iz, jz, kz]\n
-        coord(x,y,z) = P • coord(i,j,k)
-        """
-        line = self.line
-
-        i = line.unitVector
-        j = self.yAxis
-        k = Normalize(np.cross(i, j))
-
-        J = np.array([i, j, k]).T
-        return J
-
 
 class Isotropic(_Beam):
     """Isotropic elastic beam."""
@@ -239,6 +240,7 @@ class Isotropic(_Beam):
         E: float,
         v: float,
         yAxis: _types.Coords = (0, 1, 0),
+        formulation: Formulations.BeamFormulation = Formulations.EulerBernoulli,
     ):
         """Creates an isotropic elastic beam.
 
@@ -256,9 +258,18 @@ class Isotropic(_Beam):
             Poisson's ratio
         yAxis: _types.Coords, optional
             vertical cross-beam axis, by default (0,1,0)
+        formulation : BeamFormulation, optional
+            beam element, by default Formulations.EulerBernoulli
         """
 
-        _Beam.__init__(self, dim, line, section, yAxis)
+        _Beam.__init__(
+            self,
+            dim,
+            line,
+            section,
+            yAxis,
+            formulation,
+        )
 
         self.E = E
         self.v = v
@@ -274,44 +285,25 @@ class Isotropic(_Beam):
         """shear modulus (G)"""
         return self.E / (2 * (1 + self.v))
 
-    def Get_D(self, useTimoshenko: bool = False) -> _types.FloatArray:
+    def Get_D(self) -> _types.FloatArray:
         dim = self.dim
         A = self.area
-        Iy = self.Iy
-        Iz = self.Iz
-        J = self.J
-
         E = self.E
-
+        mu = self.mu
         if dim == 1:
-            # u = [u1, . . . , un]
-            D = np.diag([E * A])
+            return np.diag([E * A])
         elif dim == 2:
-            # u = [u1, v1, rz1, . . . , un, vn, rzn]
-            if useTimoshenko:
-                mu = self.mu
-                D = np.diag([E * A, E * Iz, mu * self.ky * A])
-            else:
-                D = np.diag([E * A, E * Iz])
-        elif dim == 3:
-            # u = [u1, v1, w1, rx1, ry1 rz1, . . . , un, vn, wn, rxn, ryn rzn]
-            mu = self.mu
-            if useTimoshenko:
-                # 6 rows: [axial, torsion, flex-y, flex-z, shear-y, shear-z]
-                D = np.diag(
-                    [
-                        E * A,
-                        mu * J,
-                        E * Iy,
-                        E * Iz,
-                        self.ky * mu * A,
-                        self.kz * mu * A,
-                    ]
-                )
-            else:
-                D = np.diag([E * A, mu * J, E * Iy, E * Iz])
-
-        return D
+            return np.diag([E * A, E * self.Iz, self.ky * mu * A])
+        return np.diag(
+            [
+                E * A,
+                mu * self.J,
+                E * self.Iy,
+                E * self.Iz,
+                self.ky * mu * A,
+                self.kz * mu * A,
+            ]
+        )
 
     def Get_M(self) -> _types.FloatArray:
         dim = self.dim
@@ -330,8 +322,8 @@ class Isotropic(_Beam):
         return M
 
 
-class BeamStructure(_IModel):
-    """Beam structure class."""
+class _BeamStructure(_IModel):
+    """The beams of a `Simulations.Beam`, which builds it: the one model a simulation takes."""
 
     @property
     def dim(self) -> int:
@@ -349,39 +341,39 @@ class BeamStructure(_IModel):
         return None  # type: ignore [return-value]
 
     def __str__(self) -> str:
-        return "\n\n".join(str(beam) for beam in self.__beams)
+        return "\n\n".join(str(beam) for beam in self.__list_beam)
 
     @property
     def areas(self) -> list[float]:
         """beams areas"""
-        return [beam.area for beam in self.__beams]
+        return [beam.area for beam in self.__list_beam]
 
-    def __init__(self, beams: list[_Beam]) -> None:
+    def __init__(self, list_beam: list[_Beam]) -> None:
         """Creates a beam structure.
 
         Parameters
         ----------
-        beams : list[_Beam_Model]
+        list_beam : list[_Beam]
             Beam list
         """
 
-        dims = [beam.dim for beam in beams]
+        dims = [beam.dim for beam in list_beam]
         assert len(set(dims)) == 1, "The structure must use identical beams dimensions."
 
         self.__dim: int = dims[0]
 
-        self.__beams: list[_Beam] = beams
+        self.__list_beam: list[_Beam] = list_beam
 
-        self.__dof_n = beams[0].dof_n
+        self.__dof_n = list_beam[0].dof_n
 
     @property
-    def beams(self) -> list[_Beam]:
-        return self.__beams
+    def list_beam(self) -> list[_Beam]:
+        return self.__list_beam
 
     @property
     def nBeam(self) -> int:
         """Number of beams in the structure"""
-        return len(self.__beams)
+        return len(self.__list_beam)
 
     @property
     def dof_n(self) -> int:
@@ -392,70 +384,67 @@ class BeamStructure(_IModel):
         """
         return self.__dof_n
 
-    def Calc_D_e_pg(
-        self,
-        groupElem: "_GroupElem",
-        matrixType: MatrixType = MatrixType.beam,
-    ) -> FeArray.FeArrayALike:
-        """Returns a matrix characterizing the beams's stiffness behavior."""
+    def Get_unknowns(self) -> list[str]:
+        """Unknowns per node."""
+        return Formulations.BeamFormulation.UNKNOWNS[self.__dim]
 
-        assert isinstance(groupElem, (_Timoshenko, _EulerBernoulli))
-        useTimoshenko = isinstance(groupElem, _Timoshenko)
-
-        listBeam = self.__beams
-
-        list_D = [beam.Get_D(useTimoshenko) for beam in listBeam]
-
-        Ne = groupElem.Ne
-        nPg = groupElem.Get_gauss(matrixType).nPg
-        # Initialize D_e_pg :
-        D_e_pg = FeArray.zeros(Ne, nPg, *list_D[0].shape)
-
-        # For each beam, we will construct the law of behavior on the associated nodes.
-        for beam, D in zip(listBeam, list_D):
-            # recover elements
+    def Get_formulations_e(
+        self, groupElem: "_GroupElem"
+    ) -> dict[Formulations.BeamFormulation, _types.IntArray]:
+        """Elements of each formulation in the structure."""
+        elements: dict[Formulations.BeamFormulation, list] = {}
+        for beam in self.__list_beam:
             elems = groupElem.Get_Elements_Tag(beam.name)
-            D_e_pg[elems] = D
+            elements.setdefault(beam.formulation, []).append(elems)
+        return {f: np.concatenate(elems) for f, elems in elements.items()}
 
-        return D_e_pg
+    def Get_D_e(self, groupElem: "_GroupElem") -> _types.FloatArray:
+        """Each element's beam ``Get_D()``: (Ne, dof_n, dof_n)."""
+        D_e = np.zeros((groupElem.Ne, self.__dof_n, self.__dof_n))
+        for beam in self.__list_beam:
+            D_e[groupElem.Get_Elements_Tag(beam.name)] = beam.Get_D()
+        return D_e
 
-    def Calc_M_e_pg(self, groupElem: "_GroupElem") -> FeArray.FeArrayALike:
-        """Returns a matrix characterizing the beams's stiffness behavior."""
+    def Get_M_e(self, groupElem: "_GroupElem") -> _types.FloatArray:
+        """Each element's beam ``Get_M()``: (Ne, dof_n, dof_n)."""
+        M_e = np.zeros((groupElem.Ne, self.__dof_n, self.__dof_n))
+        for beam in self.__list_beam:
+            M_e[groupElem.Get_Elements_Tag(beam.name)] = beam.Get_M()
+        return M_e
 
-        assert isinstance(groupElem, (_Timoshenko, _EulerBernoulli))
-
-        listBeam = self.__beams
-        list_M = [beam.Get_M() for beam in listBeam]
-
-        Ne = groupElem.Ne
-        nPg = groupElem.Get_gauss(MatrixType.beam).nPg
-        # Initialize D_e_pg :
-        M_e_pg = FeArray.zeros(Ne, nPg, *list_M[0].shape)
-
-        # For each beam, we will construct the law of behavior on the associated nodes.
-        for beam, M in zip(listBeam, list_M):
-            # recover elements
-            elems = groupElem.Get_Elements_Tag(beam.name)
-
-            M_e_pg[elems] = M
-
-        return M_e_pg
+    def Get_frame_e(self, groupElem: "_GroupElem") -> _types.FloatArray:
+        """Each element's frame from its beam's ``yAxis``: (Ne, 3, 3), 0 off the beams."""
+        yAxis_e = self.Get_axis_e(groupElem)[1]
+        elements = np.flatnonzero(yAxis_e.any(axis=1))
+        frame_e = np.zeros((groupElem.Ne, 3, 3))
+        frame_e[elements] = Get_frame_e(groupElem, yAxis_e[elements], elements)
+        return frame_e
 
     def Compute_Epsilon(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
-        """Generalized strains ``B · u_e``: 1D [ux'], 2D [ux', rz'], 3D [ux', rx', ry', rz'] (+ shears with Timoshenko)."""
+        """Generalized strains ``B · u_e`` at the kinematics' points, the rows of ``D``: 1D [ux'], 2D [ux', rz', gy], 3D [ux', rx', ry', rz', gy, gz]; 0 on a strain an element's formulation lacks."""
         groupElem = kinematics.groupElem
-        if isinstance(groupElem, _Timoshenko):
-            B_e_pg = groupElem.Get_beam_B_e_pg(self, kinematics.matrixType)
-        else:
-            assert isinstance(groupElem, _EulerBernoulli)
-            assert kinematics.matrixType == MatrixType.beam
-            B_e_pg = groupElem.Get_beam_B_e_pg(self)
-        return B_e_pg @ kinematics.displacement_e_pg
+        frame_e = self.Get_frame_e(groupElem)
+        u_e_pg = kinematics.displacement_e_pg
+        Epsilon_e_pg = FeArray.zeros(*u_e_pg.shape[:2], self.__dof_n)
+        for formulation, elems in self.Get_formulations_e(groupElem).items():
+            B_e_pg = formulation.Get_B_e_pg(
+                groupElem, frame_e, self.dim, kinematics.matrixType
+            )
+            Epsilon_e_pg[elems] = (B_e_pg @ u_e_pg)[elems]
+        return Epsilon_e_pg
 
     def Compute_InternalForces(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
-        """Internal forces ``D · ε``: 1D [N], 2D [N, Mz], 3D [N, Mx, My, Mz] (+ shears with Timoshenko)."""
-        D_e_pg = self.Calc_D_e_pg(kinematics.groupElem, kinematics.matrixType)
-        return D_e_pg @ self.Compute_Epsilon(kinematics)
+        """Internal forces from each element's formulation: 1D [N], 2D [N, Mz, Ty], 3D [N, Mx, My, Mz, Ty, Tz]."""
+        groupElem = kinematics.groupElem
+        D_e = self.Get_D_e(groupElem)
+        frame_e = self.Get_frame_e(groupElem)
+        u_e_pg = kinematics.displacement_e_pg
+        forces_e_pg = FeArray.zeros(*u_e_pg.shape[:2], self.__dof_n)
+        for formulation, elems in self.Get_formulations_e(groupElem).items():
+            forces_e_pg[elems] = formulation.Compute_InternalForces(
+                groupElem, D_e, frame_e, u_e_pg, kinematics.matrixType
+            )[elems]
+        return forces_e_pg
 
     def Compute_Sigma(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
         """Stresses from the internal forces: 1D [Sxx], 2D [Sxx, Syy, Sxy], 3D [Sxx, Syy, Szz, Syz, Sxz, Sxy]."""
@@ -476,7 +465,7 @@ class BeamStructure(_IModel):
         Iy_e_pg = np.zeros_like(S_e_pg)
         Iz_e_pg = np.zeros_like(S_e_pg)
         J_e_pg = np.zeros_like(S_e_pg)
-        for beam in self.beams:
+        for beam in self.list_beam:
             elems = groupElem.Get_Elements_Tag(beam.name)
             S_e_pg[elems] = beam.area
             Iy_e_pg[elems] = beam.Iy
@@ -537,14 +526,12 @@ class BeamStructure(_IModel):
         if groupElem.dim != 1:
             return None  # type: ignore [return-value]
 
-        beams = self.__beams
-
         Ne = groupElem.Ne
 
         xAxis_e = np.zeros((Ne, 3), dtype=float)
         yAxis_e = np.zeros((Ne, 3), dtype=float)
 
-        for beam in beams:
+        for beam in self.__list_beam:
             elems = groupElem.Get_Elements_Tag(beam.name)
             xAxis_e[elems] = beam.xAxis
             yAxis_e[elems] = beam.yAxis

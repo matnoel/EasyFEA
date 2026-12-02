@@ -5,4 +5,5 @@
 
 """Beam module."""
 
-from ._beam import _Beam, BeamStructure, Isotropic
+from ._beam import _Beam, Isotropic
+from . import Formulations

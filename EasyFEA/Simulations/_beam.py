@@ -3,38 +3,35 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-from typing import Iterable, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 import numpy as np
 
 # utilities
-from ..Utilities import Terminal, Tic, _types, _params
+from ..Utilities import Terminal, Tic, _types
 from ..Utilities._mpi import MPI_SIZE, Sum_owned
 
 # fem
 if TYPE_CHECKING:
     from ..FEM import Mesh
 from ..FEM import MatrixType, ElemType, LagrangeCondition, FeArray, Kinematics
-from ..FEM.Operators import Bilinear
-
-# beam elements
-from ..FEM.Elems._beam import (
-    _Construct_Euler_Bernoulli_mesh,
-    _Construct_Timoshenko_mesh,
-    _EulerBernoulli,
-    _Timoshenko,
-)
 
 # models
-from ..Models.Beam._beam import BeamStructure, _Beam
+from ..Models.Beam._beam import _BeamStructure, _Beam
+from ..Models.Beam import Formulations
 
 # simu
 from ._simu import _Simu, SolverType, UnknownValues
 from .Problem._terms import Term
 from .Problem._problem_type import ProblemType
 
-# component layouts of BeamStructure.Compute_Epsilon / Compute_Sigma, keyed by dof_n
-_STRAINS = {1: ["ux'"], 3: ["ux'", "rz'"], 6: ["ux'", "rx'", "ry'", "rz'"]}
+# rows of a beam's Get_D(), keyed by dim: strains, then internal forces
+_STRAINS = Formulations.BeamFormulation.STRAINS
+_FORCES = {
+    1: ["N"],
+    2: ["N", "Mz", "Ty"],
+    3: ["N", "Mx", "My", "Mz", "Ty", "Tz"],
+}
 _STRESSES = {
     1: ["Sxx"],
     3: ["Sxx", "Syy", "Sxy"],
@@ -45,9 +42,9 @@ _STRESSES = {
 class Beam(_Simu):
     """Structural beam/frame simulation (Euler-Bernoulli or Timoshenko).
 
-    Solves the static or dynamic response of 1D members (axial, bending, shear and torsion) assembled into a structure embedded in 1D/2D/3D, from a ``BeamStructure`` model. Set ``useTimoshenko=True`` to include transverse-shear flexibility (Euler-Bernoulli otherwise).
+    Solves the static or dynamic response of 1D members (axial, bending, shear and torsion) assembled into a structure embedded in 1D/2D/3D, from a list of beams, on a plain ``SEGn`` mesh. Each beam's ``formulation`` picks its element: ``Formulations.EulerBernoulli`` (default) or ``Formulations.Timoshenko`` for transverse-shear flexibility; a structure mixes them freely.
 
-    Timoshenko uses Lagrange interpolation with selective reduced integration on the shear term, so accuracy follows the element order: ``SEG2`` converges in O(h²) and needs a fine mesh, while ``SEG3`` and above are exact under a tip load. Prefer ``SEG3`` or higher with ``useTimoshenko=True`` — the Euler-Bernoulli ``SEG2`` is already exact for a cubic transverse displacement.
+    Timoshenko uses Lagrange interpolation with an assumed shear strain, sampled at n-1 points per ``SEGn`` (the selective reduced-integration K), so accuracy follows the element order: ``SEG2`` converges in O(h²) and needs a fine mesh, while ``SEG3`` and above are exact under a tip load. Prefer ``SEG3`` or higher with Timoshenko — the Euler-Bernoulli ``SEG2`` is already exact for a cubic transverse displacement.
     """
 
     # TODO: add math
@@ -61,10 +58,9 @@ class Beam(_Simu):
     def __init__(
         self,
         mesh: "Mesh",
-        model: BeamStructure,
+        list_beam: _Beam | list[_Beam],
         folder: str = "",
         verbosity=False,
-        useTimoshenko: bool = False,
     ):
         """Creates a beam simulation.
 
@@ -72,66 +68,52 @@ class Beam(_Simu):
         ----------
         mesh : Mesh
             the mesh used.
-        model : BeamStructure | _Beam
-            the model used.
+        list_beam : _Beam | list[_Beam]
+            the beams of the structure, or its only beam.
         folder : str, optional
             save folder, by default "".
         verbosity : bool, optional
             If True, the simulation can write in the terminal. Defaults to False.
-        useTimoshenko : bool, optional
-            If True, uses Timoshenko elements (pure Lagrange + selective
-            reduced integration on shear).  See class docstring for the
-            convergence implications per element type — SEG3+ is recommended
-            for coarse meshes.
-            If False (default), uses Euler-Bernoulli elements (cubic Hermitian
-            for transverse v; exact for cubic v at any element order).
         """
 
-        if isinstance(model, _Beam):
-            # changes the beam model as a beam structure
-            model = BeamStructure([model])
-        elif isinstance(model, Iterable):
-            # changes the beam model as a beam structure
-            model = BeamStructure(list(model))
+        if MPI_SIZE > 1:
+            raise NotImplementedError(
+                "Beam simulations are serial-only: run with EASYFEA_MPI=off."
+            )
 
-        assert isinstance(model, BeamStructure), (
-            "model must be a beam model, a list of beam or a beam structure"
+        if isinstance(list_beam, _Beam):
+            list_beam = [list_beam]
+        assert list_beam and all(isinstance(beam, _Beam) for beam in list_beam), (
+            "list_beam must be a beam or a list of beams"
         )
+        structure = _BeamStructure(list_beam)
 
         partners = mesh._Get_FunctionSpace(self.U).Get_list_groupElem()
         if any(p is not g for g, p in zip(mesh.Get_list_groupElem(), partners)):
             raise ValueError(
-                "A beam uses the mesh's elements: it rebuilds the mesh, which would drop this space."
+                "A beam formulation interpolates on the mesh's elements: use an isoparametric space."
             )
-
-        self.useTimoshenko = useTimoshenko
-        if useTimoshenko:
-            mesh = _Construct_Timoshenko_mesh(mesh)
-            # SEG2 + Timoshenko is valid (matches Abaqus B31 / ANSYS BEAM188)
-            # but only O(h²) accurate — flag it once so users can choose to
-            # bump to SEG3+ for exact cubic-v representation.
-            if mesh.groupElem.elemType is ElemType.SEG2:
-                Terminal.MyPrint(
-                    "Beam: SEG2 + Timoshenko has only O(h²) convergence "
-                    "(linear transverse displacement). "
-                    "Use SEG3 or higher for accurate results at coarse meshes.",
-                    color="yellow",
-                    end="\n",
-                )
-        else:
-            mesh = _Construct_Euler_Bernoulli_mesh(mesh)
-
         assert len(mesh.Get_list_groupElem(dim=1)) == 1
 
-        super().__init__(mesh, model, folder, verbosity)
+        # SEG2 + Timoshenko is valid (Abaqus B31 / ANSYS BEAM188) but only O(h²) accurate
+        if (
+            any(beam.formulation == Formulations.Timoshenko for beam in list_beam)
+            and mesh.Get_list_groupElem(dim=1)[0].elemType is ElemType.SEG2
+        ):
+            Terminal.MyPrint(
+                "Beam: SEG2 + Timoshenko has only O(h²) convergence "
+                "(linear transverse displacement). "
+                "Use SEG3 or higher for accurate results at coarse meshes.",
+                color="yellow",
+                end="\n",
+            )
 
-        if MPI_SIZE == 1:
-            self.solver = SolverType.scipy
+        super().__init__(mesh, structure, folder, verbosity)
+
+        self.solver = SolverType.scipy
 
         # turn beams into observable objects
-        [beam._Add_observer(self) for beam in model.beams]  # type: ignore [func-returns-value]
-
-    useTimoshenko: bool = _params.BoolParameter()
+        [beam._Add_observer(self) for beam in list_beam]  # type: ignore [func-returns-value]
 
     def Results_nodeFields_elementFields(
         self, details=False
@@ -141,21 +123,21 @@ class Beam(_Simu):
         return nodesField, elementsField
 
     def Get_unknowns(self, problemType=None) -> list[str]:
-        dict_unknowns = {
-            1: ["x"],
-            3: ["x", "y", "rz"],
-            6: ["x", "y", "z", "rx", "ry", "rz"],
-        }
-        return dict_unknowns[self.structure.dof_n]
+        return self._structure.Get_unknowns()
 
     @property
-    def structure(self) -> BeamStructure:
-        """Beam structure."""
+    def list_beam(self) -> list[_Beam]:
+        """Beams of the structure."""
+        return self._structure.list_beam
+
+    @property
+    def _structure(self) -> _BeamStructure:
+        """The beams as one model."""
         return self.model  # type: ignore [return-value]
 
     @property
     def inDim(self) -> int:
-        dim = self.structure.dim
+        dim = self._structure.dim
         if dim in [1, 2]:
             return 2
         else:
@@ -187,45 +169,18 @@ class Beam(_Simu):
         if problemType is None:
             problemType = self.problemType
 
-        if self.structure.dim == 1:
+        if self._structure.dim == 1:
             super().add_lineLoad(nodes, values, unknowns, problemType, description)
             return
 
         self._Check_dofs(problemType, unknowns)
 
+        # the formulation's N in global components: Euler-Bernoulli loads couple force and moment dofs
+        beamStructure = self._structure
         groupElem = self.mesh.groupElem
-        assert isinstance(groupElem, (_Timoshenko, _EulerBernoulli))
-
-        if isinstance(groupElem, _Timoshenko):
-            # All fields are Lagrange — use the base-class integration directly.
-            super().add_lineLoad(nodes, values, unknowns, problemType, description)
-            return
-
-        # Euler-Bernoulli: transverse v/w use Hermitian shape functions (couple
-        # force and moment DOFs); axial / torsion / pure-rotation DOFs use the
-        # Lagrange path from the base class.
-        beamStructure = self.structure
         all_unknowns = self.Get_unknowns(problemType)
-        hermitian = set(all_unknowns) - {"x", "rx"}
-        lagrange_idx = [i for i, u in enumerate(unknowns) if u not in hermitian]
-        hermitian_idx = [i for i, u in enumerate(unknowns) if u in hermitian]
-
-        if lagrange_idx:
-            super().add_lineLoad(
-                nodes,
-                [values[i] for i in lagrange_idx],
-                [unknowns[i] for i in lagrange_idx],
-                problemType,
-                description,
-            )
-
-        if not hermitian_idx:
-            return
-
         dof_n = beamStructure.dof_n
         matrixType = MatrixType.beam
-        herm_unknowns = [unknowns[i] for i in hermitian_idx]
-        herm_values = [values[i] for i in hermitian_idx]
 
         elements = groupElem.Get_Elements_Nodes(nodes, exclusively=True)
         if elements.shape[0] == 0:
@@ -237,36 +192,31 @@ class Beam(_Simu):
 
         coord_e_pg = groupElem.Get_GaussCoordinates_e_pg(matrixType, elements)
         wJ_e_pg = groupElem.Get_weightedJacobian_e_pg(matrixType)[elements]
-        N_e_pg = groupElem.Get_beam_N_e_pg(beamStructure)[elements]
+        N_e_pg = self.__Get_N_e_pg()[elements]
         N_lag_pg = groupElem.Get_N_pg(matrixType)[:, 0, :]
         space = self._Get_FunctionSpace(problemType)
 
-        # Ne * dof_n * nPe DOFs per element (Hermitian N couples force and moment DOFs)
-        dofsValues_u = np.zeros((Ne * dof_n * nPe, len(herm_unknowns)))
+        dofsValues_u = np.zeros((Ne * dof_n * nPe, len(unknowns)))
         dofs_u = np.zeros_like(dofsValues_u, dtype=int)
 
-        for u, unknown in enumerate(herm_unknowns):
+        for u, unknown in enumerate(unknowns):
             row = all_unknowns.index(unknown)
-            if isinstance(herm_values[u], (int, float)) or callable(herm_values[u]):
+            if isinstance(values[u], (int, float)) or callable(values[u]):
                 eval_e_pg = (
-                    herm_values[u](*np.moveaxis(coord_e_pg, -1, 0))
-                    if callable(herm_values[u])
-                    else np.full(wJ_e_pg.shape, herm_values[u])
+                    values[u](*np.moveaxis(coord_e_pg, -1, 0))
+                    if callable(values[u])
+                    else np.full(wJ_e_pg.shape, values[u])
                 )
             else:
                 eval_n = np.zeros(Nn, dtype=float)
-                eval_n[nodes] = herm_values[u]
-                eval_e = eval_n[connect]
-                eval_e_pg = np.einsum("en,pn->ep", eval_e, N_lag_pg, optimize="optimal")
+                eval_n[nodes] = values[u]
+                eval_e_pg = eval_n[connect] @ N_lag_pg.T
 
-            values_e_pg = np.einsum(
-                "ep,ep,epn->epn",
-                wJ_e_pg,
-                eval_e_pg,
-                N_e_pg[:, :, row, :],
-                optimize="optimal",
-            )
-            dofsValues_u[:, u] = np.sum(values_e_pg, axis=1).ravel()
+            # ∫ Nᵀ q, q along this unknown
+            q_e_pg = FeArray.asfearray(eval_e_pg)
+            values_e_pg = q_e_pg * wJ_e_pg * N_e_pg[:, :, row]
+            values_e = values_e_pg.integrate()  # type: ignore [attr-defined]
+            dofsValues_u[:, u] = values_e.ravel()
             dofs_u[:, u] = space.Get_assembly_e(groupElem, dof_n)[elements].ravel()
 
         self._Bc_Add_Neumann(
@@ -274,9 +224,22 @@ class Beam(_Simu):
             connect.ravel(),
             dofsValues_u.ravel(),
             dofs_u.ravel(),
-            herm_unknowns,
+            unknowns,
             description,
         )
+
+    def __Get_N_e_pg(self) -> FeArray.FeArrayALike:
+        """Each element's formulation N on global dofs, in global components: (Ne, nPg, dof_n, dof_n·nPe)."""
+        structure = self._structure
+        groupElem = self.mesh.groupElem
+        frame_e = structure.Get_frame_e(groupElem)
+        dof_n = structure.dof_n
+        nPg = groupElem.Get_gauss(MatrixType.beam).nPg
+        N_e_pg = FeArray.zeros(groupElem.Ne, nPg, dof_n, dof_n * groupElem.nPe)
+        for formulation, elems in structure.Get_formulations_e(groupElem).items():
+            values_e_pg = formulation.Get_N_e_pg(groupElem, frame_e, structure.dim)
+            N_e_pg[elems] = values_e_pg[elems]
+        return N_e_pg
 
     def add_surfLoad(
         self,
@@ -309,18 +272,7 @@ class Beam(_Simu):
             description, by default "Fixed"
         """
 
-        beamModel = self.structure
-
-        if beamModel.dim == 1:
-            unknowns = ["x"]
-        elif beamModel.dim == 2:
-            unknowns = ["x", "y", "rz"]
-        elif beamModel.dim == 3:
-            unknowns = ["x", "y", "z", "rx", "ry", "rz"]
-
-        description = f"Connection {description}"
-
-        self.add_connection(nodes, unknowns, description)
+        self.add_connection(nodes, self.Get_unknowns(), f"Connection {description}")
 
     def add_connection_hinged(
         self, nodes: _types.IntArray, unknowns=[""], description="Hinged"
@@ -337,7 +289,7 @@ class Beam(_Simu):
             description, by default "Hinged"
         """
 
-        beamModel = self.structure
+        beamModel = self._structure
 
         if beamModel.dim == 1:
             return
@@ -404,21 +356,40 @@ class Beam(_Simu):
 
     @property
     def thickness(self) -> float:
-        """Always 1: a beam section carries an area, not an out-of-plane thickness, and ``BeamStructure.thickness`` is deliberately ``None``. ``self.dim`` here is the structure's kinematic dimension (1D tension, 2D + bending, 3D), not a plane dimension, so the base ``model.thickness if dim == 2`` rule does not apply."""
+        """Always 1: a beam section carries an area, not an out-of-plane thickness, and ``_BeamStructure.thickness`` is deliberately ``None``. ``self.dim`` here is the structure's kinematic dimension (1D tension, 2D + bending, 3D), not a plane dimension, so the base ``model.thickness if dim == 2`` rule does not apply."""
         return 1.0
 
     def Get_terms(self, x: UnknownValues, problemType=None) -> list[Term]:
-        """Beam stiffness and mass, on the mesh's 1D element groups."""
-        return [
-            Term("K", Bilinear.BeamStiffness, dim=1, beamStructure=self.structure),
-            Term(
-                "M",
-                Bilinear.BeamMass,
-                dim=1,
-                beamStructure=self.structure,
-                coef=self.rho,
-            ),
-        ]
+        """One stiffness and one mass per formulation, on its beams' elements, each element with its beam's D and M."""
+        structure = self._structure
+        groupElem = self.mesh.groupElem
+        frame_e = structure.Get_frame_e(groupElem)
+        D_e = structure.Get_D_e(groupElem)
+        M_e = structure.Get_M_e(groupElem)
+        terms = []
+        for formulation, elements in structure.Get_formulations_e(groupElem).items():
+            terms.append(
+                Term(
+                    "K",
+                    formulation.Compute_K_e,
+                    dim=1,
+                    D_e=D_e,
+                    frame_e=frame_e,
+                    elements=elements,
+                )
+            )
+            terms.append(
+                Term(
+                    "M",
+                    formulation.Compute_M_e,
+                    dim=1,
+                    M_e=M_e,
+                    frame_e=frame_e,
+                    rho=self.rho,
+                    elements=elements,
+                )
+            )
+        return terms
 
     def __Mass_e_pg(self) -> FeArray.FeArrayALike:
         """rho · area · wJ at the mass rule's points of every element."""
@@ -426,7 +397,7 @@ class Beam(_Simu):
         wJ_e_pg = mesh.groupElem.Get_weightedJacobian_e_pg(MatrixType.mass)
         rho_e_pg = FeArray.broadcast(self.rho, *wJ_e_pg.shape, tensor_shape=())
         area_e_pg = FeArray.zeros(*wJ_e_pg.shape[:2])
-        for beam in self.structure.beams:
+        for beam in self._structure.list_beam:
             area_e_pg[mesh.Elements_Tags(beam.name)] = beam.area
         return rho_e_pg * area_e_pg * wJ_e_pg
 
@@ -463,19 +434,19 @@ class Beam(_Simu):
             # one dof per node: no norm nor component from the base
             options.extend(["displacement_norm", "ux"])
             options.extend(["fx"])
-            options.extend(["ux'"])
+            options.extend(_STRAINS[1])
             options.extend(["N"])
             options.extend(["Sxx"])
 
         elif dof_n == 3:
             options.extend(["fx", "fy", "cz"])
-            options.extend(["ux'", "rz'"])
+            options.extend(_STRAINS[2])
             options.extend(["N", "Ty", "Mz"])
             options.extend(["Sxx", "Sxy"])
 
         elif dof_n == 6:
             options.extend(["fx", "fy", "fz", "cx", "cy", "cz"])
-            options.extend(["ux'", "rx'", "ry'", "rz'"])
+            options.extend(_STRAINS[3])
             options.extend(["N", "Ty", "Tz", "Mx", "My", "Mz"])
             options.extend(["Sxx", "Syy", "Szz", "Syz", "Sxz", "Sxy"])
 
@@ -486,7 +457,7 @@ class Beam(_Simu):
     def _Result(
         self, result: str, nodeValues: bool = True
     ) -> _types.FloatArray | float:
-        dof_n = self.structure.dof_n
+        dof_n = self._structure.dof_n
         space = self._Get_FunctionSpace()
         dofs = space.Nn * dof_n
         getters = (self._Get_u_n, self._Get_v_n, self._Get_a_n)
@@ -509,44 +480,8 @@ class Beam(_Simu):
             values = force_n[:, index]
 
         elif result in ["N", "Mx", "My", "Mz", "Ty", "Tz"]:
-            groupElem = self.mesh.groupElem
-            assert isinstance(groupElem, (_Timoshenko, _EulerBernoulli))
-            dim = self.structure.dim
-
-            if result in ["Ty", "Tz"] and not self.useTimoshenko:
-                # Euler-Bernoulli has no shear strain DOF.
-                # Recover shear at every GP via Ty = -EIz·d³v/dx³, Tz = -EIy·d³w/dx³.
-                # Uses Get_beam_shear_B_e_pg (dddNv-based), which is exact for any
-                # polynomial Mz the element can represent.
-                B_shear_e_pg = groupElem.Get_beam_shear_B_e_pg(self.structure)
-                kinematics = Kinematics(groupElem, self.displacement, MatrixType.beam)
-                D_e_pg = self.structure.Calc_D_e_pg(groupElem)
-                shear_np = D_e_pg @ (B_shear_e_pg @ kinematics.displacement_e_pg)
-
-                idx = 1 if dim == 2 else 3  # Mz row → Ty
-                if result == "Tz":
-                    idx = 2  # My row → Tz
-
-                values_e = -shear_np[:, :, idx].mean(axis=1)
-            elif result in ["Ty", "Tz"] and self.useTimoshenko:
-                # Selective reduced integration: γ is physical only at the
-                # reduced Gauss points (MatrixType.beam_shear).  Evaluate Ty/Tz
-                # there to avoid the spurious oscillation that full integration
-                # introduces in γ.
-                # useTimoshenko converts the mesh in __init__, so the group is a _Timoshenko one; only it takes a matrixType.
-                assert isinstance(groupElem, _Timoshenko)
-                kinematics = Kinematics(
-                    groupElem, self.displacement, MatrixType.beam_shear
-                )
-                forces_red = self.structure.Compute_InternalForces(kinematics)
-                index = self._indexResult(result)
-                values_e = np.asarray(forces_red)[:, :, index].mean(axis=1)
-            else:
-                kinematics = Kinematics(groupElem, self.displacement, MatrixType.beam)
-                internalForces_e_pg = self.structure.Compute_InternalForces(kinematics)
-                forces_np = np.asarray(internalForces_e_pg)
-                index = self._indexResult(result)
-                values_e = forces_np[:, :, index].mean(axis=1)
+            forces_e = np.asarray(self._Calc_InternalForces()).mean(1)
+            values_e = forces_e[:, _FORCES[self._structure.dim].index(result)]
             return self.Results_Reshape_values_e(values_e, nodeValues)
 
         elif result in ["Sxx", "Syy", "Szz", "Syz", "Sxz", "Sxy"]:
@@ -558,9 +493,9 @@ class Beam(_Simu):
             values_e = np.asarray(self._Calc_Sigma()).mean(1)
             return self.Results_Reshape_values_e(values_e, nodeValues)
 
-        elif result in ["ux'", "rx'", "ry'", "rz'"]:
+        elif result in _STRAINS[3]:
             Epsilon_e = np.asarray(self._Calc_Epsilon()).mean(1)
-            values_e = Epsilon_e[:, _STRAINS[dof_n].index(result)]
+            values_e = Epsilon_e[:, _STRAINS[self._structure.dim].index(result)]
             return self.Results_Reshape_values_e(values_e, nodeValues)
 
         elif result == "Strain":
@@ -572,19 +507,26 @@ class Beam(_Simu):
 
         return self.Results_Reshape_values_n(values, nodeValues)
 
+    def _Calc_InternalForces(
+        self, matrixType: MatrixType = MatrixType.beam
+    ) -> FeArray.FeArrayALike:
+        """Internal forces (Ne, pg, n) on the single beam group."""
+        kinematics = Kinematics(self.mesh.groupElem, self.displacement, matrixType)
+        return self._structure.Compute_InternalForces(kinematics)
+
     def _Calc_Epsilon(
         self, matrixType: MatrixType = MatrixType.beam
     ) -> FeArray.FeArrayALike:
         """Generalized strains (Ne, pg, n) on the single beam group."""
         kinematics = Kinematics(self.mesh.groupElem, self.displacement, matrixType)
-        return self.structure.Compute_Epsilon(kinematics)
+        return self._structure.Compute_Epsilon(kinematics)
 
     def _Calc_Sigma(
         self, matrixType: MatrixType = MatrixType.beam
     ) -> FeArray.FeArrayALike:
         """Stresses (Ne, pg, 1, 3 or 6 components) on the single beam group."""
         kinematics = Kinematics(self.mesh.groupElem, self.displacement, matrixType)
-        return self.structure.Compute_Sigma(kinematics)
+        return self._structure.Compute_Sigma(kinematics)
 
     def _indexResult(self, result: str) -> int:
         # "Beam1D" : ["ux" "fx"]
@@ -610,23 +552,6 @@ class Beam(_Simu):
                 return 5
             else:
                 raise ValueError("result error")
-        elif result == "N":
-            return 0
-        elif result == "Mx" and dim == 3:
-            return 1
-        elif result == "My" and dim == 3:
-            return 2
-        elif result == "Mz":
-            if dim == 2:
-                return 1
-            elif dim == 3:
-                return 3
-            else:
-                raise ValueError("result error")
-        elif result == "Ty" and dim >= 2 and self.useTimoshenko:
-            return 2 if dim == 2 else 4
-        elif result == "Tz" and dim == 3 and self.useTimoshenko:
-            return 5
         else:
             raise ValueError("result error")
 
@@ -657,7 +582,7 @@ class Beam(_Simu):
         summary += f"\n\nUx max = {dx.max():.2e}"  # type: ignore [union-attr]
         summary += f"\nUx min = {dx.min():.2e}"  # type: ignore [union-attr]
 
-        if self.structure.dim > 1:
+        if self._structure.dim > 1:
             dy = self.Result("uy", nodeValues=True)
             summary += f"\n\nUy max = {dy.max():.2e}"  # type: ignore [union-attr]
             summary += f"\nUy min = {dy.min():.2e}"  # type: ignore [union-attr]

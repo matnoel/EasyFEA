@@ -6,9 +6,34 @@ This document describes the changes made to the project.
 
 ### Beam formulations (issue #78)
 
+- **Breaking:** the beam element is chosen per beam, as a `BeamFormulation` value:
+  `Models.Beam.Isotropic(..., formulation=Models.Beam.Formulations.Timoshenko)`
+  (`EulerBernoulli` by default). `Simulations.Beam(useTimoshenko=)` and
+  `EulerBernoulli.__name__` are removed.
+- A formulation is two functions, the local `N` and `B`, wrapped in
+  `BeamFormulation(N, B)`; the family rotates them to global dofs, integrates `K` and
+  `M` and computes the internal forces.
+- Every formulation's `B` has all the generalized strain rows (2D: `ux'`, `rz'`, `gy`;
+  3D: `ux'`, `rx'`, `ry'`, `rz'`, `gy`, `gz`), 0 on a strain the element lacks. The
+  `"Strain"` result gives them all, `gy` and `gz` included.
 - The shear correction factors `ky` and `kz` are public on the beam: Cowper's value at ν
   = 0 by default, settable.
+- Euler-Bernoulli `Ty` and `Tz` are recovered from equilibrium, `-dM/dx`.
 - Beams are serial-only: under `mpirun` run with `EASYFEA_MPI=off`.
+- **Breaking:** `Simulations.Beam` keeps the plain `SEGn` mesh: the
+  `EULER_BERNOULLI2..5` and `TIMOSHENKO2..5` element groups are removed, so a beam
+  simulation saved before 9.0.0 no longer loads.
+- **Breaking:** `_Beam.Get_D()` takes no argument and returns every generalized strain's
+  stiffness, shear included; a formulation reads its rows.
+- **Breaking:** `Models.Beam.BeamStructure` is removed: pass the beam or the list of
+  beams to `Simulations.Beam`. `simu.structure` becomes `simu.list_beam`; internal
+  forces and stresses are read with `simu.Result`.
+- **Breaking:** `Bilinear.BeamBending`, `BeamShear`, `BeamStiffness` and `BeamMass` are
+  removed: use the formulation's `Compute_K_e` and `Compute_M_e`.
+- Fix: a beam inclined at an angle other than a multiple of 90° in 2D, or skew in 3D,
+  was rotated by its frame transposed. Its results change.
+- Fix: the Timoshenko `"Strain"` result's γ is the assumed strain the stiffness uses, so
+  it equals `Ty / kGA`; it was off on `SEG3` under a distributed load.
 
 ## 8.1.0 (December 1, 2026):
 

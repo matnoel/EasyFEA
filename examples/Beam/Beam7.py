@@ -71,26 +71,23 @@ if __name__ == "__main__":
     line2 = Line(p2, p3, L / 9)
     beam1 = Models.Beam.Isotropic(3, line1, section, E, v)
     beam2 = Models.Beam.Isotropic(3, line2, section, E, v)
-    beams = [beam1, beam2]
+    list_beam = [beam1, beam2]
 
-    mesh = mesher.Mesh_Beams(beams=beams)
+    mesh = mesher.Mesh_Beams(list_beam)
 
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
 
-    # Initialize the beam structure with the defined beam segments
-    beamStructure = Models.Beam.BeamStructure(beams)
-
     # Create the beam simulation
-    simu = Simulations.Beam(mesh, beamStructure)
+    simu = Simulations.Beam(mesh, list_beam)
     simu.rho = rho
     dof_n = simu.Get_dof_n()
 
     # Apply boundary conditions
     simu.add_dirichlet(mesh.Nodes_Point(p1), [0] * dof_n, simu.Get_unknowns())
     simu.add_neumann(mesh.Nodes_Point(p3), [-load, load], ["y", "z"])
-    if beamStructure.nBeam > 1:
+    if len(list_beam) > 1:
         simu.add_connection_fixed(mesh.Nodes_Point(p2))
 
     # Solve the beam problem and get displacement results
@@ -100,7 +97,7 @@ if __name__ == "__main__":
     simu.Solver_Set_Hyperbolic_Algorithm(dt)
     simu.Bc_Init()
     simu.add_dirichlet(mesh.Nodes_Point(p1), [0] * dof_n, simu.Get_unknowns())
-    if beamStructure.nBeam > 1:
+    if len(list_beam) > 1:
         simu.add_connection_fixed(mesh.Nodes_Point(p2))
 
     for _ in range(N):

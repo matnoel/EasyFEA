@@ -301,10 +301,10 @@ The geometry does not change, which sets the limits on a curved boundary:
 
 These do not support another order:
 
-| Feature                                                          | With a non-isoparametric displacement        |
-| ---------------------------------------------------------------- | -------------------------------------------- |
-| {py:class}`~EasyFEA.Simulations.Beam`                            | raises at construction: it rebuilds the mesh |
-| External variables of {py:class}`~EasyFEA.Simulations.InElastic` | raises: they are set on the mesh's nodes     |
+| Feature                                                          | With a non-isoparametric displacement    |
+| ---------------------------------------------------------------- | ---------------------------------------- |
+| {py:class}`~EasyFEA.Simulations.Beam`                            | raises at construction                   |
+| External variables of {py:class}`~EasyFEA.Simulations.InElastic` | raises: they are set on the mesh's nodes |
 
 {py:class}`~EasyFEA.Simulations.PhaseField` needs one order for both fields: give
 `Simulations.PhaseField.U` and `Simulations.PhaseField.D` the same, or

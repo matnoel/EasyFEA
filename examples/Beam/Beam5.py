@@ -19,10 +19,8 @@ from EasyFEA import (
     Models,
     Mesher,
     ElemType,
-    MatrixType,
     Simulations,
 )
-from EasyFEA.FEM import Kinematics
 from EasyFEA.Geoms import Domain, Line
 
 if __name__ == "__main__":
@@ -61,17 +59,25 @@ if __name__ == "__main__":
     contour = Domain((-4 / 2, -8 / 2), (4 / 2, 8 / 2))
     section = Mesher().Mesh_2D(contour)
 
-    beams = [Models.Beam.Isotropic(beamDim, line, section, E, v) for line in lines]
-    structure = Models.Beam.BeamStructure(beams)
+    list_beam = [
+        Models.Beam.Isotropic(
+            beamDim,
+            line,
+            section,
+            E,
+            v,
+        )
+        for line in lines
+    ]
 
-    mesh = Mesher().Mesh_Beams(beams, ElemType.SEG2)
+    mesh = Mesher().Mesh_Beams(list_beam, ElemType.SEG2)
     # Matplotlib.Plot_Mesh(mesh)
     # Matplotlib.Plot_Tags(mesh)
 
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
-    simu = Simulations.Beam(mesh, structure)
+    simu = Simulations.Beam(mesh, list_beam)
 
     nodesRigi = mesh.Nodes_Point(pE)
     nodesRigi = np.append(nodesRigi, mesh.Nodes_Point(pD))
@@ -104,11 +110,10 @@ if __name__ == "__main__":
     Matplotlib.Plot(simu, "fx", deformFactor=5 / depMax)
     Matplotlib.Plot(simu, "fy", deformFactor=5 / depMax)
 
-    kinematics = Kinematics(simu.mesh.groupElem, simu.displacement, MatrixType.beam)
-    Internal_e = structure.Compute_InternalForces(kinematics).mean(1)
-    Sigma_e = structure.Compute_Sigma(kinematics).mean(1)
-    Matplotlib.Plot(simu, Sigma_e[:, 0], title="Sxx")
-    Matplotlib.Plot(simu, Internal_e[:, 0], title="N")
+    Sxx_e = simu.Result("Sxx", nodeValues=False)
+    N_e = simu.Result("N", nodeValues=False)
+    Matplotlib.Plot(simu, Sxx_e, title="Sxx")
+    Matplotlib.Plot(simu, N_e, title="N")
 
     ux, uy, rz = simu.Result("ux"), simu.Result("uy"), simu.Result("urz")
     fx, fy, cz = simu.Result("fx"), simu.Result("fy"), simu.Result("cz")

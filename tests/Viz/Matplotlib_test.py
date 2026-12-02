@@ -614,8 +614,9 @@ def test_Plot_BoundaryConditions_draws_the_z_load_of_a_3D_beam_in_a_plane():
     domain = Domain((-0.1, -0.1), (0.1, 0.1))
     section = domain.Mesh_2D([], ElemType.TRI3)
     beam = Models.Beam.Isotropic(3, Line((0, 0), (0, L), L), section, 210e3, 0.3)
-    mesh = Mesher().Mesh_Beams([beam])
-    simu = Simulations.Beam(mesh, Models.Beam.BeamStructure([beam]))
+    list_beam = [beam]
+    mesh = Mesher().Mesh_Beams(list_beam)
+    simu = Simulations.Beam(mesh, list_beam)
     simu.add_neumann(mesh.Nodes_Point((0, L)), [-1.0, 1.0], ["y", "z"])
 
     ax = Matplotlib.Plot_BoundaryConditions(simu)

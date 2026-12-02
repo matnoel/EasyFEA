@@ -72,17 +72,15 @@ if __name__ == "__main__":
     line = Line(p1, p2, L / nL)
     beam = Models.Beam.Isotropic(beamDim, line, section, E, v)
 
-    mesh = Mesher().Mesh_Beams([beam])
+    list_beam = [beam]
+    mesh = Mesher().Mesh_Beams(list_beam)
 
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
 
-    # Initialize the beam structure with the defined beam segments
-    beamStructure = Models.Beam.BeamStructure([beam])
-
     # Create the beam simulation
-    simu = Simulations.Beam(mesh, beamStructure)
+    simu = Simulations.Beam(mesh, list_beam)
     simu.rho = rho
     dof_n = simu.Get_dof_n()
 

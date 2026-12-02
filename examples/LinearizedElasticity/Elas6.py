@@ -86,10 +86,10 @@ if __name__ == "__main__":
         2, Line(Point(-L / 2), Point(L / 2), L / 10), meshSection, E, v
     )
 
-    mesh_beam = Mesher().Mesh_Beams([beam], ElemType.SEG3)
+    list_beam = [beam]
+    mesh_beam = Mesher().Mesh_Beams(list_beam, ElemType.SEG3)
 
-    beams = Models.Beam.BeamStructure([beam])
-    simu_beam = Simulations.Beam(mesh_beam, beams)
+    simu_beam = Simulations.Beam(mesh_beam, list_beam)
 
     simu_beam.add_dirichlet(
         mesh_beam.Nodes_Conditions(lambda x, y, z: (x == -L / 2) | (x == L / 2)),

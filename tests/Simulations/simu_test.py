@@ -150,7 +150,9 @@ def _phasefield(split: str = "He") -> Simulations.PhaseField:
     return simu
 
 
-def _beam(dim: int, useTimoshenko: bool = False) -> Simulations.Beam:
+def _beam(
+    dim: int, formulation=Models.Beam.Formulations.EulerBernoulli
+) -> Simulations.Beam:
     line = Line((0, 0), (10, 0), 1)
     domain = Domain((-0.5, -0.5), (0.5, 0.5))
     section = domain.Mesh_2D()
@@ -160,10 +162,11 @@ def _beam(dim: int, useTimoshenko: bool = False) -> Simulations.Beam:
         section,
         210e3,
         0.3,
+        formulation=formulation,
     )
-    mesh = Mesher().Mesh_Beams([beam], elemType=ElemType.SEG2)
-    structure = Models.Beam.BeamStructure([beam])
-    simu = Simulations.Beam(mesh, structure, useTimoshenko=useTimoshenko)
+    list_beam = [beam]
+    mesh = Mesher().Mesh_Beams(list_beam, elemType=ElemType.SEG2)
+    simu = Simulations.Beam(mesh, list_beam)
     nodesClamped = mesh.Nodes_Point((0, 0))
     nodesTip = mesh.Nodes_Point((10, 0))
     simu.add_dirichlet(nodesClamped, [0] * simu.Get_dof_n(), simu.Get_unknowns())
@@ -194,8 +197,8 @@ SIMULATIONS: dict[str, Callable[[], Simulations._Simu]] = {
     "Beam 1D": lambda: _beam(1),
     "Beam 2D": lambda: _beam(2),
     "Beam 3D": lambda: _beam(3),
-    "Beam 2D Timoshenko": lambda: _beam(2, True),
-    "Beam 3D Timoshenko": lambda: _beam(3, True),
+    "Beam 2D Timoshenko": lambda: _beam(2, Models.Beam.Formulations.Timoshenko),
+    "Beam 3D Timoshenko": lambda: _beam(3, Models.Beam.Formulations.Timoshenko),
     "WeakForms": _weakforms,
 }
 if HAS_JAX:

@@ -96,15 +96,6 @@ functions.
 - {py:func}`~EasyFEA.FEM.Operators.Bilinear.MassAlongNormal` —
   $\int_\Gamma c \, (u \cdot \nbf)(v \cdot \nbf) \, \dS$ (surface mass projected on the
   normal; Robin terms).
-- {py:func}`~EasyFEA.FEM.Operators.Bilinear.BeamBending` —
-  $\int_e \Brm^\top \Dbf_{\text{bend}} \, \Brm \, dx$ (axial + bending + torsion).
-- {py:func}`~EasyFEA.FEM.Operators.Bilinear.BeamShear` —
-  $\int_e \Brm^\top \Dbf_{\text{shear}} \, \Brm \, dx$ (transverse shear, selective
-  reduced integration).
-- {py:func}`~EasyFEA.FEM.Operators.Bilinear.BeamStiffness` —
-  $\Krm_e = \text{BeamBending} + \text{BeamShear}$.
-- {py:func}`~EasyFEA.FEM.Operators.Bilinear.BeamMass` —
-  $\int_e c \, \Nrm^\top \Mbf \, \Nrm \, dx$ (consistent beam mass).
 
 ### {py:mod}`~EasyFEA.FEM.Operators.Linear` — element load vectors
 

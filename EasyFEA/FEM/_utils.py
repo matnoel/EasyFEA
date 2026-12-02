@@ -87,7 +87,7 @@ class MatrixType(str, Enum):
     beam = "beam"
     """int_Ω ddNv • ddNv dΩ type, order 2(2k-1) (Hermite of degree 2k+1), segments only"""
     beam_shear = "beam_shear"
-    """Reduced integration order for the Timoshenko shear term (n-1 Gauss points for SEGn). Selective reduced integration is the standard cure for shear locking in Lagrange Timoshenko beams (Hughes 1987; Bathe 2006)."""
+    """n-1 Gauss points on SEGn, where the Timoshenko assumed shear strain is sampled; it gives the selective reduced-integration K, the standard cure for shear locking in Lagrange Timoshenko beams (Hughes 1987; Bathe 2006)."""
 
     def __str__(self) -> str:
         return self.name

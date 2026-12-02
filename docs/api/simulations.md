@@ -23,7 +23,7 @@ With this module, you can construct:
   viscoplasticity and viscoelasticity — with {py:class}`~EasyFEA.Simulations.InElastic`
   (see {ref}`simulations-inelastic`).
 - Euler-Bernoulli and Timoshenko beam simulations with
-  {py:class}`~EasyFEA.Simulations.Beam` (`useTimoshenko=True` to switch).
+  {py:class}`~EasyFEA.Simulations.Beam` (each beam's `formulation=`).
 - PhaseField damage simulations for quasi-static brittle fracture with
   {py:class}`~EasyFEA.Simulations.PhaseField`.
 - Thermal simulations with {py:class}`~EasyFEA.Simulations.Thermal`.

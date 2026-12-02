@@ -8,10 +8,9 @@ import pytest
 
 from EasyFEA.FEM import ElemType, Kinematics, MatrixType, Mesh, Mesher
 from EasyFEA.Geoms import Circle, Domain, Line
-from EasyFEA.Models.Beam import BeamStructure, Isotropic
-
-# rule 7 exception: beam element groups are built only by Simulations.Beam
-from EasyFEA import Simulations
+from EasyFEA.Models.Beam import Isotropic
+from EasyFEA.Models.Beam._beam import _BeamStructure
+from EasyFEA.Models.Beam.Formulations import EulerBernoulli, Timoshenko
 
 from _numerics import rel_error
 
@@ -51,13 +50,14 @@ def _partitioned_section():
     return piece
 
 
-def _structure(dim: int, useTimoshenko: bool = False, beams=None):
+def _structure(dim: int, formulation=EulerBernoulli, list_beam=None):
     """(structure, groupElem, x): beams along x, meshed with SEG3."""
-    beams = [_beam(dim)] if beams is None else beams
-    mesh = Mesher().Mesh_Beams(beams, elemType=ElemType.SEG3)
-    structure = BeamStructure(beams)
-    simu = Simulations.Beam(mesh, structure, useTimoshenko=useTimoshenko)
-    return structure, simu.mesh.groupElem, simu.mesh.coord[:, 0]
+    list_beam = [_beam(dim)] if list_beam is None else list_beam
+    for beam in list_beam:
+        beam.formulation = formulation
+    mesh = Mesher().Mesh_Beams(list_beam, elemType=ElemType.SEG3)
+    structure = _BeamStructure(list_beam)
+    return structure, mesh.groupElem, mesh.coord[:, 0]
 
 
 def _axial(structure, x, a: float) -> np.ndarray:
@@ -148,6 +148,14 @@ def test_Beam_yAxis_along_the_fiber_falls_back_to_z_cross_x():
     assert np.allclose(_beam(yAxis=(1, 0, 0)).yAxis, (0, 1, 0))
 
 
+def test_Beam_formulation_must_be_a_BeamFormulation(subtests):
+    beam = _beam()
+    for value in ("Timoshenko", type(Timoshenko), None):
+        with subtests.test(value=value):
+            with pytest.raises(TypeError, match="BeamFormulation"):
+                beam.formulation = value
+
+
 def test_Beam_name_is_unique():
     first, second = _beam(), _beam()
 
@@ -162,15 +170,13 @@ def test_Beam_dof_n_per_dimension():
     assert {dim: _beam(dim).dof_n for dim in DOF_N} == DOF_N
 
 
-def _D(dim: int, useTimoshenko: bool) -> list[float]:
+def _D(dim: int) -> list[float]:
     A, Iy, Iz = B * H, H * B**3 / 12, B * H**3 / 12
     mu = E / (2 * (1 + v))
     return {
-        (1, False): [E * A],
-        (2, False): [E * A, E * Iz],
-        (2, True): [E * A, E * Iz, mu * 5 / 6 * A],
-        (3, False): [E * A, mu * (Iy + Iz), E * Iy, E * Iz],
-        (3, True): [
+        1: [E * A],
+        2: [E * A, E * Iz, mu * 5 / 6 * A],
+        3: [
             E * A,
             mu * (Iy + Iz),
             E * Iy,
@@ -178,20 +184,25 @@ def _D(dim: int, useTimoshenko: bool) -> list[float]:
             5 / 6 * mu * A,
             5 / 6 * mu * A,
         ],
-    }[(dim, useTimoshenko)]
+    }[dim]
 
 
-BEAMS = [(1, False), (2, False), (2, True), (3, False), (3, True)]
-"""(dim, useTimoshenko) of every beam kinematics."""
+BEAMS = [
+    (1, EulerBernoulli),
+    (2, EulerBernoulli),
+    (2, Timoshenko),
+    (3, EulerBernoulli),
+    (3, Timoshenko),
+]
+"""(dim, formulation) of every beam kinematics."""
 
 
 def test_Beam_Get_D_is_the_section_stiffness(subtests):
-    for dim, useTimoshenko in BEAMS:
-        with subtests.test(dim=dim, useTimoshenko=useTimoshenko):
+    for dim in (1, 2, 3):
+        with subtests.test(dim=dim):
             beam = _beam(dim)
             beam.ky = beam.kz = 5 / 6
-            D = np.diag(_D(dim, useTimoshenko))
-            assert rel_error(beam.Get_D(useTimoshenko), D) < TOL
+            assert rel_error(beam.Get_D(), np.diag(_D(dim))) < TOL
 
 
 def test_Beam_Get_M_is_the_section_area_on_translations(subtests):
@@ -200,14 +211,15 @@ def test_Beam_Get_M_is_the_section_area_on_translations(subtests):
             assert rel_error(_beam(dim).Get_M(), B * H * np.diag(diagonal)) < TOL
 
 
-def test_Beam__Calc_P_has_the_beam_axes_as_columns():
+def test_BeamStructure_Get_frame_e_has_the_beam_axes_as_columns():
     diagonal = Line((0, 0), (1, 1), 0.5)
     beam = _beam(line=diagonal, yAxis=(0, 0, 1))
-    P = beam._Calc_P()
-
-    assert rel_error(P.T @ P, np.eye(3)) < TOL
-    assert np.allclose(P[:, 0], beam.xAxis) and np.allclose(P[:, 1], beam.yAxis)
-    assert np.allclose(P[:, 2], np.cross(beam.xAxis, beam.yAxis))
+    list_beam = [beam]
+    mesh = Mesher().Mesh_Beams(list_beam, elemType=ElemType.SEG2)
+    for P in _BeamStructure(list_beam).Get_frame_e(mesh.groupElem):
+        assert rel_error(P.T @ P, np.eye(3)) < TOL
+        assert np.allclose(P[:, 0], beam.xAxis) and np.allclose(P[:, 1], beam.yAxis)
+        assert np.allclose(P[:, 2], np.cross(beam.xAxis, beam.yAxis))
 
 
 def _circle():
@@ -295,7 +307,7 @@ def test_Isotropic_rejects_heterogeneous_moduli(subtests):
 
 
 # ----------------------------------------------
-# BeamStructure
+# _BeamStructure
 # ----------------------------------------------
 
 
@@ -308,66 +320,54 @@ def _two_beams(dim: int) -> list[Isotropic]:
     return [_beam(dim, line=firstLine), _beam(dim, line=secondLine, section=wide)]
 
 
-def test_BeamStructure_beams_are_the_given_ones():
-    beams = _two_beams(2)
+def test_BeamStructure_list_beam_is_the_given_one():
+    list_beam = _two_beams(2)
 
-    assert BeamStructure(beams).beams == beams
+    assert _BeamStructure(list_beam).list_beam == list_beam
 
 
 def test_BeamStructure_nBeam_counts_them():
-    assert BeamStructure(_two_beams(2)).nBeam == 2
+    assert _BeamStructure(_two_beams(2)).nBeam == 2
 
 
 def test_BeamStructure_areas_per_beam():
-    assert np.allclose(BeamStructure(_two_beams(2)).areas, [B * H, 2 * B * H])
+    assert np.allclose(_BeamStructure(_two_beams(2)).areas, [B * H, 2 * B * H])
 
 
 def test_BeamStructure_dof_n_is_the_beams_one():
-    dof_n = {dim: BeamStructure([_beam(dim)]).dof_n for dim in DOF_N}
+    dof_n = {dim: _BeamStructure([_beam(dim)]).dof_n for dim in DOF_N}
     assert dof_n == DOF_N
 
 
 def test_BeamStructure_rejects_mixed_dimensions():
     with pytest.raises(AssertionError, match="identical beams dimensions"):
-        BeamStructure([_beam(2), _beam(3)])
+        _BeamStructure([_beam(2), _beam(3)])
 
 
-def test_BeamStructure_Calc_D_e_pg_gives_each_element_its_beam_D(subtests):
-    beams = _two_beams(2)
-    for useTimoshenko in (False, True):
-        structure, groupElem, _ = _structure(2, useTimoshenko, beams)
-        D_e_pg = structure.Calc_D_e_pg(groupElem)
-        for index, beam in enumerate(beams):
-            with subtests.test(useTimoshenko=useTimoshenko, beam=index):
-                elems = groupElem.Get_Elements_Tag(beam.name)
-                D = np.broadcast_to(beam.Get_D(useTimoshenko), D_e_pg[elems].shape)
-                assert rel_error(D_e_pg[elems], D) < TOL
-
-
-def test_BeamStructure_Calc_M_e_pg_gives_each_element_its_beam_M(subtests):
-    beams = _two_beams(3)
-    structure, groupElem, _ = _structure(3, beams=beams)
-    M_e_pg = structure.Calc_M_e_pg(groupElem)
-    for index, beam in enumerate(beams):
+def test_BeamStructure_Get_D_e_gives_each_element_its_beam_D(subtests):
+    list_beam = _two_beams(2)
+    structure, groupElem, _ = _structure(2, list_beam=list_beam)
+    D_e = structure.Get_D_e(groupElem)
+    for index, beam in enumerate(list_beam):
         with subtests.test(beam=index):
             elems = groupElem.Get_Elements_Tag(beam.name)
-            M = np.broadcast_to(beam.Get_M(), M_e_pg[elems].shape)
-            assert rel_error(M_e_pg[elems], M) < TOL
+            D = np.broadcast_to(beam.Get_D(), D_e[elems].shape)
+            assert rel_error(D_e[elems], D) < TOL
 
 
 AXIAL = 1e-3
 
 
-def _stretched(dim: int, useTimoshenko: bool):
-    structure, groupElem, x = _structure(dim, useTimoshenko)
+def _stretched(dim: int, formulation):
+    structure, groupElem, x = _structure(dim, formulation)
     kinematics = Kinematics(groupElem, _axial(structure, x, AXIAL), MatrixType.beam)
     return structure, kinematics
 
 
 def test_BeamStructure_Compute_Epsilon_of_a_stretch_is_axial(subtests):
-    for dim, useTimoshenko in BEAMS:
-        with subtests.test(dim=dim, useTimoshenko=useTimoshenko):
-            structure, kinematics = _stretched(dim, useTimoshenko)
+    for dim, formulation in BEAMS:
+        with subtests.test(dim=dim, formulation=formulation):
+            structure, kinematics = _stretched(dim, formulation)
             eps = structure.Compute_Epsilon(kinematics)
             expected = np.zeros(eps.shape[-1])
             expected[0] = AXIAL
@@ -376,9 +376,9 @@ def test_BeamStructure_Compute_Epsilon_of_a_stretch_is_axial(subtests):
 
 
 def test_BeamStructure_Compute_InternalForces_of_a_stretch_is_E_A_eps(subtests):
-    for dim, useTimoshenko in BEAMS:
-        with subtests.test(dim=dim, useTimoshenko=useTimoshenko):
-            structure, kinematics = _stretched(dim, useTimoshenko)
+    for dim, formulation in BEAMS:
+        with subtests.test(dim=dim, formulation=formulation):
+            structure, kinematics = _stretched(dim, formulation)
             forces = structure.Compute_InternalForces(kinematics)
             expected = np.zeros(forces.shape[-1])
             expected[0] = E * B * H * AXIAL
@@ -390,7 +390,7 @@ def test_BeamStructure_Compute_InternalForces_of_a_stretch_is_E_A_eps(subtests):
 def test_BeamStructure_Compute_Sigma_of_a_stretch_is_E_eps(subtests):
     for dim, nS in [(1, 1), (2, 3), (3, 6)]:
         with subtests.test(dim=dim):
-            structure, kinematics = _stretched(dim, False)
+            structure, kinematics = _stretched(dim, EulerBernoulli)
             sigma = structure.Compute_Sigma(kinematics)
             expected = np.zeros(nS)
             expected[0] = E * AXIAL
@@ -402,10 +402,10 @@ def test_BeamStructure_Compute_Sigma_of_a_stretch_is_E_eps(subtests):
 def test_BeamStructure_Get_axis_e_gives_each_element_its_beam_axes(subtests):
     horizontal = Line((0, 0), (L, 0), L / 4)
     vertical = Line((L, 0), (L, L), L / 4)
-    beams = [_beam(3, line=horizontal), _beam(3, line=vertical, yAxis=(-1, 0, 0))]
-    mesh = Mesher().Mesh_Beams(beams, elemType=ElemType.SEG2)
-    xAxis_e, yAxis_e = BeamStructure(beams).Get_axis_e(mesh.groupElem)
-    for index, beam in enumerate(beams):
+    list_beam = [_beam(3, line=horizontal), _beam(3, line=vertical, yAxis=(-1, 0, 0))]
+    mesh = Mesher().Mesh_Beams(list_beam, elemType=ElemType.SEG2)
+    xAxis_e, yAxis_e = _BeamStructure(list_beam).Get_axis_e(mesh.groupElem)
+    for index, beam in enumerate(list_beam):
         with subtests.test(beam=index):
             elems = mesh.groupElem.Get_Elements_Tag(beam.name)
             assert np.allclose(xAxis_e[elems], beam.xAxis)
@@ -413,4 +413,4 @@ def test_BeamStructure_Get_axis_e_gives_each_element_its_beam_axes(subtests):
 
 
 def test_BeamStructure_Get_axis_e_is_none_off_a_line_mesh():
-    assert BeamStructure([_beam(3)]).Get_axis_e(_rectangle().groupElem) is None
+    assert _BeamStructure([_beam(3)]).Get_axis_e(_rectangle().groupElem) is None

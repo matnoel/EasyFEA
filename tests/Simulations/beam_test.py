@@ -11,6 +11,7 @@ import pytest
 from EasyFEA import ElemType, Mesh, Mesher, Models, Simulations
 from EasyFEA.FEM import FeArray, MatrixType
 from EasyFEA.Geoms import Domain, Line, Point
+from EasyFEA.Models.Beam.Formulations import EulerBernoulli, Timoshenko
 
 from _numerics import rel_error
 from . import _reference
@@ -42,7 +43,7 @@ def _beam(
     beamDim: int,
     length: float,
     loadPoint: float | None = None,
-    useTimoshenko: bool = False,
+    formulation=EulerBernoulli,
 ) -> Simulations.Beam:
     """A straight beam along x in `length / 10` elements, with a node at `loadPoint`."""
     line = Line((0, 0), (length, 0), length / 10)
@@ -52,14 +53,15 @@ def _beam(
         _section(),
         E,
         v,
+        formulation=formulation,
     )
     beam.ky = beam.kz = KAPPA
     additionalPoints = [] if loadPoint is None else [Point(x=loadPoint)]
+    list_beam = [beam]
     mesh = Mesher().Mesh_Beams(
-        [beam], additionalPoints=additionalPoints, elemType=elemType
+        list_beam, additionalPoints=additionalPoints, elemType=elemType
     )
-    structure = Models.Beam.BeamStructure([beam])
-    return Simulations.Beam(mesh, structure, useTimoshenko=useTimoshenko)
+    return Simulations.Beam(mesh, list_beam)
 
 
 def _clamp(simu: Simulations.Beam, x: float) -> None:
@@ -130,14 +132,14 @@ def _solve(
     elemType: ElemType,
     beamDim: int,
     length: float,
-    useTimoshenko: bool = False,
+    formulation=EulerBernoulli,
 ) -> Simulations.Beam:
     simu = _beam(
         elemType,
         beamDim,
         length,
         case.loadPoint,
-        useTimoshenko,
+        formulation,
     )
     case.supports(simu, length)
     if case.loadPoint is None:
@@ -204,7 +206,7 @@ def test_Beam_timoshenko_adds_the_shear_deflection(subtests):
                         elemType,
                         beamDim,
                         L_TIMOSHENKO,
-                        useTimoshenko=True,
+                        formulation=Timoshenko,
                     )
                     x_n, x_e = _x_nodes_and_centers(simu.mesh)
 
@@ -217,6 +219,68 @@ def test_Beam_timoshenko_adds_the_shear_deflection(subtests):
                         assert rel_error(Mz, exact.Mz(x_e)) < TOL
 
 
+def test_Beam_timoshenko_shear_strain_is_the_shear_force_over_kGA(subtests):
+    """Under a line load, so that γ varies along the elements."""
+    for elemType in ElemType.Get_1D():
+        for beamDim in (2, 3):
+            with subtests.test(elemType=str(elemType), beamDim=beamDim):
+                simu = _beam(elemType, beamDim, L_TIMOSHENKO, formulation=Timoshenko)
+                _cantilever(simu, L_TIMOSHENKO)
+                nodesLoaded = simu.mesh.nodes
+                simu.add_lineLoad(nodesLoaded, [Q], ["y"])
+                simu.Solve()
+
+                strain_e = simu.Result("Strain", nodeValues=False)
+                gy = {2: 2, 3: 4}[beamDim]
+                expected = simu.Result("Ty", nodeValues=False) / KGA
+                assert rel_error(strain_e[:, gy], expected) < TOL
+
+
+def test_Beam_gy_gz_are_the_shear_forces_over_kGA(subtests):
+    """Timoshenko under a line load in y and z; Euler-Bernoulli has no shear strain."""
+    for formulation in (Timoshenko, EulerBernoulli):
+        with subtests.test(formulation=formulation):
+            simu = _beam(ElemType.SEG3, 3, L_TIMOSHENKO, formulation=formulation)
+            _cantilever(simu, L_TIMOSHENKO)
+            nodesLoaded = simu.mesh.nodes
+            simu.add_lineLoad(nodesLoaded, [Q, 2 * Q], ["y", "z"])
+            simu.Solve()
+
+            for strain, force in (("gy", "Ty"), ("gz", "Tz")):
+                gamma = simu.Result(strain, nodeValues=False)
+                if formulation == Timoshenko:
+                    expected = simu.Result(force, nodeValues=False) / KGA
+                    assert rel_error(gamma, expected) < TOL
+                else:
+                    assert np.abs(gamma).max() == 0
+
+
+STRAINS = {2: ["ux'", "rz'", "gy"], 3: ["ux'", "rx'", "ry'", "rz'", "gy", "gz"]}
+
+
+def test_Beam_Strain_has_every_generalized_strain_whatever_the_formulations(
+    subtests,
+):
+    mixes = [
+        (EulerBernoulli, EulerBernoulli),
+        (Timoshenko, Timoshenko),
+        (EulerBernoulli, Timoshenko),
+    ]
+    for beamDim, strains in STRAINS.items():
+        for mix in mixes:
+            with subtests.test(beamDim=beamDim, mix=mix):
+                simu, nodesJoint = _two_beams(beamDim, mix)
+                simu.add_connection_fixed(nodesJoint)
+                _load_the_joint(simu, nodesJoint)
+
+                strain_e = simu.Result("Strain", nodeValues=False)
+
+                assert strain_e.shape == (simu.mesh.Ne, len(strains))
+                for s, strain in enumerate(strains):
+                    values = simu.Result(strain, nodeValues=False)
+                    assert np.array_equal(strain_e[:, s], values)
+
+
 def test_Beam_slender_timoshenko_cantilever_on_a_tri6_section():
     """As `examples/Beam/Beam2.py`: shear correction computed from the TRI6 section, SEG3 exact for the cubic deflection."""
     line = Line((0, 0), (L_EB, 0), L_EB / 10)
@@ -227,10 +291,12 @@ def test_Beam_slender_timoshenko_cantilever_on_a_tri6_section():
         section,
         E,
         v,
+        formulation=Timoshenko,
     )
     kGA = _kGA(E, B * H, beam.ky)
-    mesh = Mesher().Mesh_Beams([beam], elemType=ElemType.SEG3)
-    simu = Simulations.Beam(mesh, Models.Beam.BeamStructure([beam]), useTimoshenko=True)
+    list_beam = [beam]
+    mesh = Mesher().Mesh_Beams(list_beam, elemType=ElemType.SEG3)
+    simu = Simulations.Beam(mesh, list_beam)
     _clamp(simu, 0.0)
     nodesTip = mesh.Nodes_Point((L_EB, 0))
     simu.add_neumann(nodesTip, [F], ["y"])
@@ -261,8 +327,9 @@ def test_Beam_axial_bar_under_tip_force_and_own_weight(subtests):
                     E_steel,
                     v,
                 )
-                mesh = Mesher().Mesh_Beams([beam], elemType=elemType)
-                simu = Simulations.Beam(mesh, Models.Beam.BeamStructure([beam]))
+                list_beam = [beam]
+                mesh = Mesher().Mesh_Beams(list_beam, elemType=elemType)
+                simu = Simulations.Beam(mesh, list_beam)
                 simu.rho = rho
                 _clamp(simu, 0.0)
                 nodesLine = mesh.Nodes_Line(line)
@@ -309,7 +376,7 @@ def test_Beam__Calc_Epsilon_is_the_internal_force_over_the_stiffness(subtests):
             assert rel_error(simu.Result(strain, nodeValues=False), expected) < TOL
 
 
-def _weld_an_l_frame(elemType: ElemType, useTimoshenko: bool) -> None:
+def _weld_an_l_frame(elemType: ElemType, formulation) -> None:
     """Solves the L-frame and checks its tip against the closed form."""
     length, b, h = 10.0, 0.5, 0.5
     E_steel, force = 210e9, 1000.0
@@ -318,22 +385,21 @@ def _weld_an_l_frame(elemType: ElemType, useTimoshenko: bool) -> None:
     section = _section(b, h)
     line1 = Line((0, 0), (length, 0), length / 10)
     line2 = Line((length, 0), (length, length), length / 10)
-    beams = [
+    list_beam = [
         Models.Beam.Isotropic(
             2,
             line,
             section,
             E_steel,
             v,
+            formulation=formulation,
         )
         for line in (line1, line2)
     ]
-    for beam in beams:
+    for beam in list_beam:
         beam.ky = KAPPA
-    mesh = Mesher().Mesh_Beams(beams, elemType=elemType)
-    simu = Simulations.Beam(
-        mesh, Models.Beam.BeamStructure(beams), useTimoshenko=useTimoshenko
-    )
+    mesh = Mesher().Mesh_Beams(list_beam, elemType=elemType)
+    simu = Simulations.Beam(mesh, list_beam)
     nodesClamped = mesh.Nodes_Point((0, 0))
     nodesCorner = mesh.Nodes_Point((length, 0))
     nodesTip = mesh.Nodes_Point((length, length))
@@ -342,7 +408,7 @@ def _weld_an_l_frame(elemType: ElemType, useTimoshenko: bool) -> None:
     simu.add_neumann(nodesTip, [force], ["x"])
     simu.Solve()
 
-    shear = force * length / kGA if useTimoshenko else 0.0
+    shear = force * length / kGA if formulation is Timoshenko else 0.0
     ux = force * length / (E_steel * A) + 4 * force * length**3 / (3 * EI_frame)
     uy = force * length**3 / (2 * EI_frame)
     # SEG2's linear deflection converges in O(h²); SEG3+ are exact
@@ -354,21 +420,20 @@ def _weld_an_l_frame(elemType: ElemType, useTimoshenko: bool) -> None:
 def test_Beam_add_connection_fixed_welds_an_l_frame(subtests):
     """Clamped at the origin, welded at (L, 0), pushed in +x at (L, L): the vertical leg bends on a base rotated by the horizontal one."""
     for elemType in ElemType.Get_1D():
-        for useTimoshenko in (False, True):
-            with subtests.test(elemType=str(elemType), useTimoshenko=useTimoshenko):
-                _weld_an_l_frame(elemType, useTimoshenko)
+        for formulation in (EulerBernoulli, Timoshenko):
+            with subtests.test(elemType=str(elemType), formulation=formulation):
+                _weld_an_l_frame(elemType, formulation)
 
 
 CHANGES = {
     "E": lambda beam, section: setattr(beam, "E", 2 * beam.E),
     "v": lambda beam, section: setattr(beam, "v", 0.4),
     "section": lambda beam, section: setattr(beam, "section", section),
+    "formulation": lambda beam, section: setattr(beam, "formulation", Timoshenko),
 }
 
 
-def test_Beam_structure_change_flags_reassembly(
-    subtests, assert_change_flags_reassembly
-):
+def test_Beam_a_beam_change_flags_reassembly(subtests, assert_change_flags_reassembly):
     section = _section(0.01, 0.01)
     rotated = section.copy()
     rotated.Rotate(30, rotated.center)
@@ -376,7 +441,7 @@ def test_Beam_structure_change_flags_reassembly(
     for name, change in CHANGES.items():
         for which in (0, 1):
             with subtests.test(change=name, beam=which):
-                beams = [
+                list_beam = [
                     Models.Beam.Isotropic(
                         2,
                         line,
@@ -386,24 +451,46 @@ def test_Beam_structure_change_flags_reassembly(
                     )
                     for line in lines
                 ]
-                mesh = Mesher().Mesh_Beams(beams)
-                simu = Simulations.Beam(mesh, Models.Beam.BeamStructure(beams))
+                mesh = Mesher().Mesh_Beams(list_beam)
+                simu = Simulations.Beam(mesh, list_beam)
 
                 assert_change_flags_reassembly(
-                    simu, lambda: change(beams[which], rotated)
+                    simu, lambda: change(list_beam[which], rotated)
                 )
+
+
+def test_Beam_formulation_switch_regroups_the_beams(subtests):
+    """Beams sharing a formulation share its terms: switching one splits them, switching it back merges them, as a fresh simulation would assemble."""
+    for beamDim in (2, 3):
+        with subtests.test(beamDim=beamDim):
+            simu, _ = _two_beams(beamDim)
+            K0, _, M0, _ = simu.Assembly()
+            beam = simu.list_beam[1]
+
+            beam.formulation = Timoshenko
+            K1, _, M1, _ = simu.Assembly()
+            fresh = Simulations.Beam(simu.mesh, simu.list_beam)
+            freshK, _, freshM, _ = fresh.Assembly()
+
+            assert (K1 != K0).nnz > 0
+            assert (K1 != freshK).nnz == 0 and (M1 != freshM).nnz == 0
+
+            beam.formulation = EulerBernoulli
+            K2, _, M2, _ = simu.Assembly()
+
+            assert (K2 != K0).nnz == 0 and (M2 != M0).nnz == 0
 
 
 def test_Beam_accepts_a_beam_or_a_list_of_beams():
     line = Line((0, 0), (L_EB, 0), L_EB / 10)
     beam = Models.Beam.Isotropic(2, line, _section(), E, v)
-    mesh = Mesher().Mesh_Beams([beam])
+    list_beam = [beam]
+    mesh = Mesher().Mesh_Beams(list_beam)
 
-    for structure in (beam, [beam]):
-        simu = Simulations.Beam(mesh, structure)
+    for given in (beam, list_beam):
+        simu = Simulations.Beam(mesh, given)
 
-        assert isinstance(simu.structure, Models.Beam.BeamStructure)
-        assert simu.structure.beams == [beam]
+        assert simu.list_beam == list_beam
 
 
 def test_Beam_rejects_a_non_isoparametric_space():
@@ -418,24 +505,55 @@ def test_Beam_rejects_a_non_isoparametric_space():
     mesh = Mesher().Mesh_Beams([beam], ElemType.SEG2)
     meshP2 = mesh._With_FunctionSpace(Simulations.Beam.U, 2)
 
-    with pytest.raises(ValueError, match="rebuilds the mesh"):
+    with pytest.raises(ValueError, match="isoparametric"):
         Simulations.Beam(meshP2, beam)
 
 
-LINE_LOADS = [(1, "x", False), (2, "y", False), (3, "z", False)]
-LINE_LOADS += [(2, "y", True), (3, "z", True)]  # no shear in 1D
+LINE_LOADS = [
+    (1, "x", EulerBernoulli),
+    (2, "y", EulerBernoulli),
+    (3, "z", EulerBernoulli),
+]
+LINE_LOADS += [(2, "y", Timoshenko), (3, "z", Timoshenko)]  # no shear in 1D
 
 
 def test_Beam_add_lineLoad_sums_to_the_load_times_the_length(subtests):
-    for beamDim, unknown, useTimoshenko in LINE_LOADS:
-        with subtests.test(beamDim=beamDim, useTimoshenko=useTimoshenko):
-            simu = _beam(ElemType.SEG3, beamDim, L_EB, useTimoshenko=useTimoshenko)
+    for beamDim, unknown, formulation in LINE_LOADS:
+        with subtests.test(beamDim=beamDim, formulation=formulation):
+            simu = _beam(ElemType.SEG3, beamDim, L_EB, formulation=formulation)
 
             simu.add_lineLoad(simu.mesh.nodes, [Q], [unknown])
 
             index = simu.Get_unknowns().index(unknown)
             total = simu.Bc_vector_Neumann()[index :: simu.Get_dof_n()].sum()
             assert rel_error(total, Q * L_EB) < 1e-12
+
+
+def test_Beam_add_lineLoad_on_an_inclined_beam_sums_to_the_load_times_the_length(
+    subtests,
+):
+    """At 30° from x, loaded along y by a constant, a function or nodal values."""
+    angle = np.radians(30)
+    line = Line((0, 0), (L_EB * np.cos(angle), L_EB * np.sin(angle)), L_EB / 10)
+    for formulation in (EulerBernoulli, Timoshenko):
+        beam = Models.Beam.Isotropic(2, line, _section(), E, v, formulation=formulation)
+        list_beam = [beam]
+        mesh = Mesher().Mesh_Beams(list_beam, elemType=ElemType.SEG3)
+        nodesLine = mesh.nodes
+        loads = {
+            "constant": Q,
+            "function": lambda x, y, z: Q + 0 * x,
+            "nodal values": np.full(nodesLine.size, Q),
+        }
+        for name, load in loads.items():
+            with subtests.test(formulation=formulation, load=name):
+                simu = Simulations.Beam(mesh, list_beam)
+
+                simu.add_lineLoad(nodesLine, [load], ["y"])
+
+                force_n = simu.Bc_vector_Neumann().reshape(-1, simu.Get_dof_n())
+                assert rel_error(force_n[:, 1].sum(), Q * L_EB) < 1e-12
+                assert abs(force_n[:, 0].sum()) < 1e-12 * abs(Q * L_EB)
 
 
 def test_Beam_rejects_surface_and_volume_loads():
@@ -476,11 +594,11 @@ def test_Beam_iteration_summary_reports_the_extremes(subtests):
             assert ("Uz max" in summary) == (beamDim == 3)
 
 
-def test_Beam_structure_is_the_given_one():
+def test_Beam_has_the_dofs_of_its_beams():
     simu = _beam(ElemType.SEG2, 2, L_EB)
 
-    assert simu.structure.nBeam == 1
-    assert simu.Get_dof_n() == simu.structure.dof_n == 3
+    assert len(simu.list_beam) == 1
+    assert simu.Get_dof_n() == simu.list_beam[0].dof_n == 3
 
 
 def test_Beam_displacement_holds_every_dof_of_every_node(subtests):
@@ -500,22 +618,30 @@ A_JOINT = L_EB / 2
 
 
 @pytest.mark.mpi
-def test_Beam_refuses_a_connection_over_the_ranks():
-    pytest.importorskip("petsc4py")
-    simu = _beam(ElemType.SEG3, 2, L_EB)
-    nodesConnected = simu.mesh.Nodes_Conditions(lambda x, y, z: x == L_EB / 2)
-
-    with pytest.raises(NotImplementedError, match="Lagrange condition"):
-        simu.add_connection_fixed(nodesConnected)
+def test_Beam_refuses_to_run_over_the_ranks():
+    with pytest.raises(NotImplementedError, match="serial-only"):
+        _beam(ElemType.SEG3, 2, L_EB)
 
 
-def _two_beams(beamDim: int) -> tuple[Simulations.Beam, np.ndarray]:
+def _two_beams(
+    beamDim: int, formulations=(EulerBernoulli, EulerBernoulli)
+) -> tuple[Simulations.Beam, np.ndarray]:
     """Two collinear beams meeting at x = a = `A_JOINT`, clamped at x=0 and x=2a, and the joint's nodes."""
     a = A_JOINT
     lines = [Line((0, 0), (a, 0), a / 10), Line((a, 0), (2 * a, 0), a / 10)]
-    beams = [Models.Beam.Isotropic(beamDim, line, _section(), E, v) for line in lines]
-    mesh = Mesher().Mesh_Beams(beams, elemType=ElemType.SEG3)
-    simu = Simulations.Beam(mesh, Models.Beam.BeamStructure(beams))
+    list_beam = [
+        Models.Beam.Isotropic(
+            beamDim,
+            line,
+            _section(),
+            E,
+            v,
+            formulation=formulation,
+        )
+        for line, formulation in zip(lines, formulations)
+    ]
+    mesh = Mesher().Mesh_Beams(list_beam, elemType=ElemType.SEG3)
+    simu = Simulations.Beam(mesh, list_beam)
     _clamp(simu, 0.0)
     _clamp(simu, 2 * a)
     return simu, mesh.Nodes_Point((a, 0))
@@ -596,20 +722,9 @@ def test_Beam_add_connection_on_one_node_holds_it():
 
 
 INDICES = {
-    1: {"ux": 0, "fx": 0, "N": 0},
-    2: {"ux": 0, "uy": 1, "rz": 2, "fy": 1, "cz": 2, "N": 0, "Mz": 1},
-    3: {
-        "ux": 0,
-        "uy": 1,
-        "uz": 2,
-        "rx": 3,
-        "ry": 4,
-        "rz": 5,
-        "N": 0,
-        "Mx": 1,
-        "My": 2,
-        "Mz": 3,
-    },
+    1: {"ux": 0, "fx": 0},
+    2: {"ux": 0, "uy": 1, "rz": 2, "fy": 1, "cz": 2},
+    3: {"ux": 0, "uy": 1, "uz": 2, "rx": 3, "ry": 4, "rz": 5},
 }
 
 
@@ -623,12 +738,6 @@ def test_Beam__indexResult_gives_the_column_of_a_result(subtests):
             assert columns == indices
             with pytest.raises(ValueError):
                 simu._indexResult("Ty")
-
-
-def test_Beam__indexResult_gives_the_shear_columns_under_timoshenko():
-    simu = _beam(ElemType.SEG3, 3, L_EB, useTimoshenko=True)
-
-    assert (simu._indexResult("Ty"), simu._indexResult("Tz")) == (4, 5)
 
 
 def _tip_loaded_cantilever() -> tuple[Simulations.Beam, np.ndarray]:
@@ -666,3 +775,13 @@ def test_Beam__Calc_Sigma_bending_stress_follows_the_moment():
 
     assert rel_error(Sxx / Mz, (Sxx / Mz).mean()) < 1e-10
     assert np.abs(np.asarray(sigma[..., 1:])).max() == 0
+
+
+def test_Beam_is_serial_only(monkeypatch):
+    line = Line((0, 0), (L_EB, 0), L_EB / 10)
+    beam = Models.Beam.Isotropic(2, line, _section(), E, v)
+    mesh = Mesher().Mesh_Beams([beam])
+
+    monkeypatch.setattr("EasyFEA.Simulations._beam.MPI_SIZE", 2)
+    with pytest.raises(NotImplementedError, match="serial-only"):
+        Simulations.Beam(mesh, beam)

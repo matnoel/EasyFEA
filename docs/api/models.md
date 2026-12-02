@@ -47,8 +47,8 @@ With this module, you can construct:
 
 (models-beam)=
 
-- Elastic beams with {py:class}`~EasyFEA.Models.Beam.Isotropic`,
-  {py:class}`~EasyFEA.Models.Beam.BeamStructure`, in
+- Elastic beams with {py:class}`~EasyFEA.Models.Beam.Isotropic`, each with its
+  formulation from {py:mod}`~EasyFEA.Models.Beam.Formulations`, in
   {py:class}`Models.Beam <EasyFEA.Models.Beam>`.
 - Phase-field materials with {py:class}`~EasyFEA.Models.PhaseField`.
 - Thermal materials with {py:class}`~EasyFEA.Models.Thermal`.
@@ -73,4 +73,5 @@ With this module, you can construct:
 .. automodule:: EasyFEA.Models.InElastic.IsotropicHardening
 .. automodule:: EasyFEA.Models.Beam
     :imported-members:
+.. automodule:: EasyFEA.Models.Beam.Formulations
 ```

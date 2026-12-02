@@ -60,11 +60,11 @@ def frame_simu() -> Simulations.Beam:
     section = domain.Mesh_2D([], ElemType.TRI3)
     line1 = Line(origin, corner, L / 4)
     line2 = Line(corner, tip, L / 4)
-    beams = [
+    list_beam = [
         Models.Beam.Isotropic(2, line, section, 210e3, 0.3) for line in (line1, line2)
     ]
-    mesh = Mesher().Mesh_Beams(beams)
-    simu = Simulations.Beam(mesh, Models.Beam.BeamStructure(beams))
+    mesh = Mesher().Mesh_Beams(list_beam)
+    simu = Simulations.Beam(mesh, list_beam)
     nodesClamped = mesh.Nodes_Point(origin)
     nodesCorner = mesh.Nodes_Point(corner)
     nodesTip = mesh.Nodes_Point(tip)
