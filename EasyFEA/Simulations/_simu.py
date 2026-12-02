@@ -346,6 +346,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         comm = self.mesh.comm
         _iterations.Append(self.__list_results, saved, scalars, self.folder, comm)
         self.__Niter += 1
+        self.__isMeshSaved = True
 
     def Get_results(self, iter: int = -1) -> dict:
         """Return the iteration dict at index ``iter``, under flat keys (dof field names, ``internal/<elemType>/<name>``, ``external/<name>``, scalars), loading from disk if pickled. Pure read — no mutation of simulation state (use :meth:`Set_Iter` for that); collective on a partitioned mesh."""
@@ -362,6 +363,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         if indexMesh != self.__indexMesh:
             self.__Update_mesh(indexMesh)
             self.__indexMesh = indexMesh
+        self.__isMeshSaved = True
         record = {
             name: scalars.get(name, v) for name, v in self.__state.dict_record.items()
         }
@@ -825,7 +827,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
     @property
     def mesh(self) -> Mesh:
-        """simulation's mesh."""
+        """simulation's mesh. Edited in place (`Translate`, `coord`) once an iteration is saved on it, it becomes a new mesh index when `folder` is set, the saved iterations keeping the geometry they were saved on; without a folder, they see the edit."""
         return self.__mesh
 
     @mesh.setter
@@ -840,6 +842,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             self.__indexMesh = self.__NindexMesh
             self.__listMesh.append(mesh)
             self.__mesh = mesh
+            self.__isMeshSaved = False
 
             self.__Forget_mesh()
             mesh._Add_observer(self)
@@ -1008,8 +1011,23 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         elif isinstance(observable, Mesh):
             self._Check_dim_mesh_material()
             self.__Forget_mesh()
+            if observable is self.__mesh:
+                self.__Fork_mesh()
         else:
             Terminal.MyPrintError("Notification not yet implemented")
+
+    def __Fork_mesh(self) -> None:
+        """After an edit of the current mesh, written to `folder`: a new mesh index if an iteration is saved on its index, whose file keeps the geometry before the edit, else the file rewritten; the state carried over."""
+        if self.folder == "":
+            return
+        if self.__isMeshSaved:
+            self.__NindexMesh += 1
+            self.__indexMesh = self.__NindexMesh
+            self.__listMesh.append(self.__mesh)
+            self.__isMeshSaved = False
+        else:
+            self.__listMesh[self.__indexMesh] = self.__mesh
+        self.__Write_mesh()
 
     def __Free_solvers(
         self, list_problemTypes: list[tuple[ProblemType, ...]] | None = None

@@ -26,7 +26,7 @@ from EasyFEA import (
     SolverType,
     TimeSchemes,
 )
-from EasyFEA.FEM import Field, LagrangeCondition
+from EasyFEA.FEM import Field, LagrangeCondition, Load_Mesh
 from EasyFEA.Geoms import Domain, Line
 from EasyFEA.Simulations import Integrate_terms
 from EasyFEA.Simulations.Problem import Problem
@@ -508,6 +508,42 @@ def test_Simu_folder_set_writes_the_current_mesh(tmp_path):
     simu.folder = str(tmp_path)
 
     assert _mesh_files(simu.folder).keys() == {os.path.join("Meshes", "mesh1.pickle")}
+
+
+def test_Simu_mesh_edited_after_Save_Iter_in_a_folder_is_a_new_mesh_index(tmp_path):
+    simu = _injected("Elastic")
+    simu.folder = str(tmp_path)
+    coord = simu.mesh.coord.copy()
+    simu.Save_Iter()
+
+    simu.mesh.Translate(dy=1)
+    simu.Save_Iter()
+
+    assert simu.Nmesh == 2
+    for i, dy in enumerate((0, 1)):
+        assert simu.Set_Iter(i)["indexMesh"] == i
+        np.testing.assert_array_equal(simu.mesh.coord, coord + [0, dy, 0])
+
+
+def test_Simu_mesh_edited_with_no_iteration_saved_on_it_rewrites_its_file(tmp_path):
+    simu = Simulations.Elastic(_bar(), Models.Elastic.Isotropic(2), str(tmp_path))
+
+    simu.mesh.Translate(dy=1)
+
+    assert simu.Nmesh == 1
+    written = Load_Mesh(os.path.join(simu.folder, "Meshes", "mesh0.pickle"))
+    np.testing.assert_array_equal(written.coord, simu.mesh.coord)
+
+
+def test_Simu_mesh_edited_without_a_folder_is_seen_by_the_saved_iterations():
+    simu = _injected("Elastic")
+    simu.Save_Iter()
+
+    simu.mesh.Translate(dy=1)
+    simu.Save_Iter()
+
+    assert simu.Nmesh == 1
+    assert {simu.Get_results(i)["indexMesh"] for i in range(2)} == {0}
 
 
 def test_Simu_Save_Iter_never_creates_or_rewrites_a_mesh_file(tmp_path):
@@ -2929,6 +2965,20 @@ def test_Simu_Save_Iter_over_the_ranks_never_creates_or_rewrites_a_mesh_file(fol
     assert written.keys() == {os.path.join("Meshes", "mesh0.pickle")}
     assert _mesh_files(rankFolder) == written
     assert not Path(folder, "Meshes").exists()
+
+
+@pytest.mark.mpi
+def test_Simu_mesh_edited_over_the_ranks_after_Save_Iter_is_a_new_mesh_index(folder):
+    simu = _ranks.history("plastic", folder, steps=[1])
+    coord = simu.mesh.coord.copy()
+
+    simu.mesh.Translate(dy=1)
+    _ranks.load_steps(simu, "plastic", [2])
+
+    assert simu.Nmesh == 2
+    for i, dy in enumerate((0, 1)):
+        simu.Set_Iter(i)
+        np.testing.assert_array_equal(simu.mesh.coord, coord + [0, dy, 0])
 
 
 @pytest.mark.mpi
