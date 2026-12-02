@@ -621,15 +621,6 @@ class Mesh(Observable):
         for groupElem in groups:
             groupElem.isPartitioned = value
 
-    def _Shared(self) -> "Mesh":
-        """This rank's partition, loaded from its file, shared by the ranks again, its spaces renumbered over them: `Load_Mesh` builds them on the rank alone. Collective."""
-        orders = self.__Get_orders()
-        self.__dict_functionSpace = {}
-        self.isPartitioned = True
-        for problemType, order in orders.items():
-            self.__Set_FunctionSpace(problemType, order)
-        return self
-
     @property
     def comm(self):
         """Communicator of the ranks sharing this mesh, None when this rank holds it whole: reduce with `Reduce_sum(value, mesh.comm)`."""

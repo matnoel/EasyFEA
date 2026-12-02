@@ -423,8 +423,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         mesh = self.__listMesh[index]
         if isinstance(mesh, str):
             mesh = Load_Mesh(Folder.Join(self.folder, mesh))
-            if self.mesh.isPartitioned:
-                mesh = mesh._Shared()
+            mesh.isPartitioned = self.mesh.isPartitioned
         return mesh
 
     def __Write_mesh(self) -> None:
