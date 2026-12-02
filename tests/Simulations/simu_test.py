@@ -2885,11 +2885,11 @@ def test_Simu_Set_Iter_over_the_ranks_refuses_a_file_of_another_partition(folder
     comm = simu.mesh.comm
     if comm.Get_rank() == 0:
         path = Path(folder, "Rank0", "Results", "results0.pickle")
-        iteration = pickle.loads(path.read_bytes())
-        for fields in iteration["quadrature"].values():
+        saved = pickle.loads(path.read_bytes())
+        for fields in saved.dict_internals.values():
             for name in fields:
                 fields[name] = fields[name][1:]
-        path.write_bytes(pickle.dumps(iteration))
+        path.write_bytes(pickle.dumps(saved))
     comm.Barrier()
 
     with pytest.raises(ValueError, match="Rank0.*saved over another partition"):

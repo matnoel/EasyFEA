@@ -2,61 +2,46 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-"""Iteration store: a simulation's saved iterations, a list of :data:`Entry`."""
+"""Iteration store: a simulation's saved iterations, a list of :data:`Entry`, each the local `SimuState.Saved` of a rank's mesh."""
 
 import copy
 import os
 import pickle
 from dataclasses import dataclass
-from typing import Any, Callable, NamedTuple, TypedDict
-
+from typing import Any, Callable, NamedTuple
 
 import numpy as np
 
-from ..FEM import ElemType, FeArray, _GroupElem
+from ..FEM import ElemType, _GroupElem
 from ..FEM._function_space import _FunctionSpace
 from ..Utilities import Folder, _types
-from ..Utilities._mpi import MPI_RANK, Allgather, Bcast, Owned, Scatter_forward
-
-
-class Iteration(TypedDict):
-    """A saved iteration, by kind."""
-
-    scalars: dict[str, Any]
-    """``indexMesh``, the record and the user's entries."""
-    dofs: dict[str, _types.FloatArray]
-    """Dof fields by name."""
-    nodal: dict[str, _types.FloatArray]
-    """External variables by name."""
-    quadrature: dict[str, dict[str, FeArray]]
-    """Internal variables by ``elemType.value``, then name."""
+from ..Utilities._mpi import MPI_RANK, Allgather, Bcast, Owned
+from ._state import SimuState
+from .Problem._problem_type import ProblemType
 
 
 class Entry(NamedTuple):
-    """A saved iteration: its arrays, in memory or written to a results file, and its scalars."""
+    """A saved iteration: its state on the rank's mesh, in memory or written to a results file, and its scalars."""
 
     folder: str
     """The simulation folder the results file was written in, ``""`` in memory."""
-    file: "str | Iteration"
-    """The results file in ``folder/Results/``, or the iteration itself in memory, its scalars empty."""
+    file: "str | SimuState"
+    """The results file in ``folder/Results/`` (``folder/Rank{r}/Results/`` when saved over the ranks), or the saved state itself in memory."""
     ranks: int | None
-    """The ranks the iteration was saved over, each its own rows; None when saved whole."""
+    """The ranks the iteration was saved over, each its own state; None when saved whole."""
     scalars: dict[str, Any] | None
     """The iteration's scalars, held by rank 0's entries only."""
 
 
-def Flat(iteration: Iteration) -> dict[str, Any]:
-    """`iteration` under the flat keys of `Get_results`: dof field names, ``internal/<elemType>/<name>``, ``external/<name>`` and the scalars."""
-    return {
-        **iteration["dofs"],
-        **{
-            f"internal/{elemType}/{name}": v
-            for elemType, fields in iteration["quadrature"].items()
-            for name, v in fields.items()
-        },
-        **{f"external/{name}": v for name, v in iteration["nodal"].items()},
-        **iteration["scalars"],
-    }
+class Sizes(NamedTuple):
+    """The rows a saved state holds on a mesh."""
+
+    dofs: dict[ProblemType, int]
+    """The dof values of each problem type."""
+    elements: dict[ElemType, int]
+    """The internal variables of each group."""
+    nodes: int
+    """The external variables."""
 
 
 class DofRows(NamedTuple):
@@ -72,23 +57,19 @@ class DofRows(NamedTuple):
 
 @dataclass(frozen=True)
 class Layout:
-    """How the arrays of a saved iteration lie on a rank's mesh: the rows it owns, which a saved iteration holds, and how the others are filled back; every row of a mesh held whole."""
+    """The rows of a rank's mesh it owns, those placed when a state is assembled whole; every row of a mesh held whole."""
 
     rank: int
     comm: Any
-    dofs: dict[str, DofRows]
+    dofs: dict[ProblemType, DofRows]
     nodes: _types.IntArray
     """The owned mesh nodes, the rows of the external variables."""
     nodeSpace: _FunctionSpace
     """The space of the mesh nodes."""
-    groups: dict[str, tuple[_GroupElem, ElemType]]
-    """By ``elemType.value``: the group of the internal variables and the type of its mesh group, its key in a rank's mesh file."""
+    groups: dict[ElemType, tuple[_GroupElem, ElemType]]
+    """By the key of the internal variables: their group and the type of its mesh group, its key in a rank's mesh file."""
     meshGroups: dict[ElemType, _GroupElem]
     """The main-dimension mesh groups, whose elements hold the dof nodes."""
-
-    @property
-    def size(self) -> int:
-        return self.comm.Get_size()
 
 
 class Anchors(NamedTuple):
@@ -103,105 +84,159 @@ class Anchors(NamedTuple):
     """Its column in the element's connect."""
 
 
-class Share(NamedTuple):
-    """Where a rank's owned rows of a saved iteration go in the whole mesh: a dof node by an element holding it, a mesh node and an element by global id."""
-
-    dofs: dict[str, Anchors]
-    nodes: _types.IntArray
-    elements: dict[str, _types.IntArray]
-    """By ``elemType.value``."""
-
-
 class Rows(NamedTuple):
-    """The rows of the whole mesh a rank owns, those its saved iterations hold, in their order."""
+    """Rows of a saved state: dof-node rows by problem type, mesh nodes, elements by group."""
 
-    dofs: dict[str, _types.IntArray]
-    """The dof-node rows of each dof field."""
+    dofs: dict[ProblemType, Any]
+    nodes: Any
+    elements: dict[ElemType, Any]
+
+
+class Share(NamedTuple):
+    """The rows a rank owns of its state and where they go in the whole mesh: a dof node by an element holding it, a mesh node and an element by global id."""
+
+    owned: Rows
+    """The owned rows in the rank's arrays."""
+    dofs: dict[ProblemType, Anchors]
     nodes: _types.IntArray
-    elements: dict[str, _types.IntArray]
-    """By ``elemType.value``."""
+    elements: dict[ElemType, _types.IntArray]
+
+
+class Placing(NamedTuple):
+    """A rank's owned rows of its state and the rows of the whole mesh they go to, in the same order."""
+
+    owned: Rows
+    whole: Rows
 
 
 class Pieces(NamedTuple):
-    """The whole mesh of a run saved over the ranks, and the rows each rank owns of it: how an iteration saved over the ranks reads whole."""
+    """The whole mesh of a run saved over the ranks, and where each rank's rows go in it: how an iteration saved over the ranks reads whole."""
 
     whole: Layout
-    rows: list[Rows]
+    placings: list[Placing]
 
 
 def Share_of(layout: Layout) -> Share:
-    """Where the rows `layout` owns go in the whole mesh."""
+    """The rows `layout` owns and where they go in the whole mesh."""
     groups = layout.meshGroups
     anchors: dict[int, Anchors] = {}
     for d in layout.dofs.values():
         if id(d.space) not in anchors:
             anchors[id(d.space)] = _Anchors(d.space, groups, d.nodes)
+    owned = {
+        elemType: Owned(group._elementOwners, group.rank)
+        for elemType, (group, _) in layout.groups.items()
+    }
     return Share(
-        {name: anchors[id(d.space)] for name, d in layout.dofs.items()},
+        Rows(
+            {problemType: d.rows for problemType, d in layout.dofs.items()},
+            layout.nodes,
+            owned,
+        ),
+        {problemType: anchors[id(d.space)] for problemType, d in layout.dofs.items()},
         layout.nodeSpace.globalNodes[layout.nodes],
         {
-            key: group._globalElements[Owned(group._elementOwners, group.rank)]
-            for key, (group, _) in layout.groups.items()
+            elemType: layout.groups[elemType][0]._globalElements[rows]
+            for elemType, rows in owned.items()
         },
     )
 
 
-def Rows_in(share: Share, whole: Layout) -> Rows:
-    """The rows of `whole`, a whole mesh, where those of `share` go."""
-    return Rows(
-        {
-            name: whole.dofs[name].space.Get_dofs(
-                _Anchored(anchors, whole.dofs[name].space, whole.meshGroups), 1
-            )
-            for name, anchors in share.dofs.items()
-        },
-        share.nodes,
-        share.elements,
+def Placing_in(share: Share, whole: Layout) -> Placing:
+    """Where the rows of `share` go in `whole`, a whole mesh."""
+    return Placing(
+        share.owned,
+        Rows(
+            {
+                problemType: whole.dofs[problemType].space.Get_dofs(
+                    _Anchored(anchors, whole.dofs[problemType].space, whole.meshGroups),
+                    1,
+                )
+                for problemType, anchors in share.dofs.items()
+            },
+            share.nodes,
+            share.elements,
+        ),
     )
 
 
-def Placed(parts: list[tuple[str, Rows, Iteration]], whole: Layout) -> Iteration:
-    """The iteration on `whole`, a whole mesh, from every rank's owned rows (`Owned`), each labelled for the error raised when its rows are not the rank's."""
+def Placed(parts: list[tuple[str, Placing, SimuState]], whole: Layout) -> SimuState:
+    """The state on `whole`, a whole mesh, from every rank's owned rows of its own, each labelled for the error raised when its rows are not the rank's: dof values, internal, external and next external variables."""
 
-    def place(kind: str, size: int, rows: list, values: list) -> Any:
-        placed = _Zeros(values[0], size)
-        for (label, _, _), ids, values_r in zip(parts, rows, values):
+    def place(kind: str, size: int, values: list) -> Any:
+        placed = None
+        for label, ids, values_r in values:
+            if placed is None:
+                placed = _Zeros(values_r, size)
             _Check_rows(label, kind, values_r.shape[0], ids.size)
             placed[ids] = values_r
         return placed
 
     first = parts[0][2]
-    dofs = {}
-    for name in first["dofs"]:
-        dof_n, space = whole.dofs[name].dof_n, whole.dofs[name].space
-        dofs[name] = place(
-            f"dof field {name}",
-            space.Nn,
-            [rows.dofs[name] for _, rows, _ in parts],
-            [owned["dofs"][name].reshape(-1, dof_n) for _, _, owned in parts],
-        ).ravel()
-    nodal = {
-        name: place(
-            f"external variable {name}",
-            whole.nodeSpace.Nn,
-            [rows.nodes for _, rows, _ in parts],
-            [owned["nodal"][name] for _, _, owned in parts],
-        )
-        for name in first["nodal"]
+    dict_dofsValues = {
+        role: {
+            problemType: place(
+                f"{role} of {problemType}",
+                whole.dofs[problemType].space.Nn,
+                [
+                    (
+                        label,
+                        placing.whole.dofs[problemType],
+                        state.dict_dofsValues[role][problemType].reshape(
+                            -1, whole.dofs[problemType].dof_n
+                        )[placing.owned.dofs[problemType]],
+                    )
+                    for label, placing, state in parts
+                ],
+            ).ravel()
+            for problemType in fields
+        }
+        for role, fields in first.dict_dofsValues.items()
     }
-    quadrature = {
-        key: {
+
+    def nodal(attribute: str) -> dict[str, Any]:
+        return {
             name: place(
-                f"internal variable {key}/{name}",
-                whole.groups[key][0].Ne,
-                [rows.elements[key] for _, rows, _ in parts],
-                [owned["quadrature"][key][name] for _, _, owned in parts],
+                f"external variable {name}",
+                whole.nodeSpace.Nn,
+                [
+                    (
+                        label,
+                        placing.whole.nodes,
+                        getattr(state, attribute)[name][placing.owned.nodes],
+                    )
+                    for label, placing, state in parts
+                ],
+            )
+            for name in getattr(first, attribute)
+        }
+
+    dict_internals = {
+        elemType: {
+            name: place(
+                f"internal variable {elemType.value}/{name}",
+                whole.groups[elemType][0].Ne,
+                [
+                    (
+                        label,
+                        placing.whole.elements[elemType],
+                        state.dict_internals[elemType][name][
+                            placing.owned.elements[elemType]
+                        ],
+                    )
+                    for label, placing, state in parts
+                ],
             )
             for name in fields
         }
-        for key, fields in first["quadrature"].items()
+        for elemType, fields in first.dict_internals.items()
     }
-    return {"scalars": {}, "dofs": dofs, "nodal": nodal, "quadrature": quadrature}
+    return SimuState(
+        dict_dofsValues,
+        dict_internals=dict_internals,
+        dict_externals=nodal("dict_externals"),
+        dict_nextExternals=nodal("dict_nextExternals"),
+    )
 
 
 def _Zeros(like: np.ndarray, size: int) -> np.ndarray:
@@ -236,117 +271,111 @@ def _Anchored(
 
 def Append(
     entries: list[Entry],
-    snapshot: Iteration,
-    folder: str,
-    partition: Layout | None,
-) -> None:
-    """Stores `snapshot` in memory if `folder` is empty, else in a pickle there without its scalars, kept in rank 0's entry; over a partition, its owned rows in ``Rank{r}/``, collective."""
-    scalars = copy.deepcopy(snapshot["scalars"])
-    arrays: Iteration = {**snapshot, "scalars": {}}
-    if folder == "":
-        entries.append(_Entry_of(folder, arrays, partition, scalars))
-        return
-    file = f"results{len(entries)}.pickle"
-    _Write(arrays, folder, file, partition)
-    entries.append(_Entry_of(folder, file, partition, scalars))
-
-
-def Write_memory(
-    entries: list[Entry],
+    saved: SimuState,
+    scalars: dict[str, Any],
     folder: str,
     comm,
-    partition_of: Callable[[int], Layout | None],
 ) -> None:
-    """Writes the iterations kept in memory to `folder` as `Append` would have, each over the partition of its mesh index; collective on `comm`."""
+    """Stores `saved` in memory if `folder` is empty, else in a pickle there, `scalars` kept in rank 0's entry; over the ranks of `comm`, each rank's own in ``Rank{r}/``, collective."""
+    scalars = copy.deepcopy(scalars)
+    if folder == "":
+        entries.append(_Entry_of(folder, saved, comm, scalars))
+        return
+    file = f"results{len(entries)}.pickle"
+    _Write(saved, folder, file, comm)
+    entries.append(_Entry_of(folder, file, comm, scalars))
+
+
+def Write_memory(entries: list[Entry], folder: str, comm) -> None:
+    """Writes the iterations kept in memory to `folder` as `Append` would have; collective on `comm`."""
     for index in range(len(entries)):
         entry = _Entry_at(entries, index)
-        if not isinstance(entry.file, dict):
+        if not isinstance(entry.file, SimuState):
             continue
-        partition = partition_of(Get_scalars(entries, index, comm)["indexMesh"])
         file = f"results{index}.pickle"
-        _Write(entry.file, folder, file, partition)
+        _Write(entry.file, folder, file, comm)
         entries[index] = entry._replace(folder=folder, file=file)
 
 
-def Get(
-    entries: list[Entry],
-    index: int,
-    folder: str,
-    scalars: dict[str, Any],
-    partition: Layout | None,
-    pieces: Pieces | None,
-) -> Iteration:
-    """A copy of the iteration at `index` with `scalars`, read from the folder it was written in, else from `folder` for a moved run; over a partition, collective: the ghost rows from their owners; on a whole mesh, one saved over the ranks placed from `pieces`."""
+def Ranks(entries: list[Entry], index: int) -> int | None:
+    """The ranks the iteration at `index` was saved over, None when saved whole."""
+    return _Entry_at(entries, index).ranks
+
+
+def Get_local(
+    entries: list[Entry], index: int, folder: str, comm, sizes: Sizes
+) -> SimuState:
+    """A copy of the state saved at `index` on the rank's mesh, of `sizes`, from memory or its own file: from the folder it was written in, else from `folder` for a moved run. Over the ranks of `comm`, every rank raises if one failed."""
     entry = _Entry_at(entries, index)
-    if partition is not None and entry.ranks != partition.size:
+    size = None if comm is None else comm.Get_size()
+    if entry.ranks != size:
         raise ValueError(
-            f"Iteration {index} was saved over {entry.ranks or 1} rank(s) and reads on as many or serially, here {partition.size}."
+            f"Iteration {index} was saved over {entry.ranks or 1} rank(s) and reads on as many or serially, here {size or 1}."
         )
-    if isinstance(entry.file, dict):
-        assert partition is not None or entry.ranks is None, (
-            f"Iteration {index} holds a rank's rows in memory."
+
+    def read() -> SimuState:
+        if isinstance(entry.file, SimuState):
+            where, saved = f"Iteration {index}", copy.deepcopy(entry.file)
+        else:
+            where = _Own_path(entry.folder, entry.file, comm)
+            if not Folder.Exists(where):
+                where = _Own_path(folder, entry.file, comm)
+            saved = _Load(where)
+        _Check_sizes(where, saved, sizes)
+        return saved
+
+    return read() if comm is None else _Collectively(comm, read)
+
+
+def Get_whole(
+    entries: list[Entry], index: int, folder: str, pieces: Pieces | None
+) -> SimuState:
+    """The state saved at `index` over the ranks, placed whole from `pieces`."""
+    entry = _Entry_at(entries, index)
+    if pieces is None or len(pieces.placings) != entry.ranks:
+        raise ValueError(
+            f"Iteration {index} was saved over {entry.ranks} ranks, whose meshes this simulation lacks: gather or load it again."
         )
-        arrays = copy.deepcopy(entry.file)
-    elif entry.ranks is None:
-        path = _Results_path(entry.folder, entry.file)
-        if not Folder.Exists(path):
-            path = _Results_path(folder, entry.file)
-        arrays = _Load(path)
-    elif partition is None:
-        if pieces is None or len(pieces.rows) != entry.ranks:
-            raise ValueError(
-                f"Iteration {index} was saved over {entry.ranks} ranks, whose meshes this simulation lacks: gather or load it again."
-            )
-        own = Folder.Join(_Rank_dir(entry.folder, 0), "Results", entry.file)
-        written = entry.folder if Folder.Exists(own) else folder
-        arrays = _Read_pieces(written, entry.file, pieces)
-    else:
-        own = Folder.Join(
-            _Rank_dir(entry.folder, partition.rank), "Results", entry.file
-        )
-        isThere = Allgather(Folder.Exists(own), partition.comm)
-        written = entry.folder if all(isThere) else folder
-        arrays = _Read(written, entry.file, scalars["indexMesh"], partition)
-    return {**arrays, "scalars": scalars}
+    assert isinstance(entry.file, str), (
+        f"Iteration {index} holds a rank's state in memory."
+    )
+    own = Folder.Join(_Rank_dir(entry.folder, 0), "Results", entry.file)
+    written = entry.folder if Folder.Exists(own) else folder
+    return _Read_pieces(written, entry.file, pieces)
 
 
 def Place_memory(
     entries: list[Entry],
-    owned: list[dict[int, Iteration]],
+    states: list[dict[int, SimuState]],
     pieces_of: Callable[[int], Pieces],
 ) -> None:
-    """Rank 0's entries kept in memory, each set whole from every rank's owned rows (`Owned_memory`)."""
-    for index, iteration in owned[0].items():
+    """Rank 0's entries kept in memory, each set whole from every rank's state."""
+    for index in states[0]:
         entry = _Entry_at(entries, index)
         assert entry.scalars is not None
         pieces = pieces_of(entry.scalars["indexMesh"])
         parts = [
-            (f"rank {r}", rows, part[index])
-            for r, (rows, part) in enumerate(zip(pieces.rows, owned))
+            (f"rank {r}", placing, part[index])
+            for r, (placing, part) in enumerate(zip(pieces.placings, states))
         ]
-        arrays = Placed(parts, pieces.whole)
-        entries[index] = Entry("", arrays, None, entry.scalars)
+        entries[index] = Entry("", Placed(parts, pieces.whole), None, entry.scalars)
 
 
-def Owned_memory(
-    entries: list[Entry], comm, layout_of: Callable[[int], Layout]
-) -> dict[int, Iteration]:
-    """The owned rows of each iteration kept in memory over the ranks, by index; collective on `comm`."""
-    owned = {}
-    for index in range(len(entries)):
-        entry = _Entry_at(entries, index)
-        if isinstance(entry.file, dict) and entry.ranks is not None:
-            layout = layout_of(Get_scalars(entries, index, comm)["indexMesh"])
-            owned[index] = Owned_rows(entry.file, layout)
-    return owned
+def Memory(entries: list[Entry]) -> dict[int, SimuState]:
+    """The states kept in memory over the ranks, by index."""
+    return {
+        index: entry.file
+        for index, entry in enumerate(map(_Entry, entries))
+        if isinstance(entry.file, SimuState) and entry.ranks is not None
+    }
 
 
-def _Read_pieces(folder: str, file: str, pieces: Pieces) -> Iteration:
-    """The iteration written to ``folder/Rank{r}/Results/file`` by every rank, placed whole."""
+def _Read_pieces(folder: str, file: str, pieces: Pieces) -> SimuState:
+    """The state written to ``folder/Rank{r}/Results/file`` by every rank, placed whole."""
     parts = []
-    for r, rows in enumerate(pieces.rows):
+    for r, placing in enumerate(pieces.placings):
         path = Folder.Join(_Rank_dir(folder, r), "Results", file)
-        parts.append((path, rows, _Load(path)))
+        parts.append((path, placing, _Load(path)))
     return Placed(parts, pieces.whole)
 
 
@@ -359,99 +388,47 @@ def Get_scalars(entries: list[Entry], index: int, comm) -> dict[str, Any]:
 
 
 def _Entry_of(
-    folder: str,
-    file: "str | Iteration",
-    partition: Layout | None,
-    scalars: dict[str, Any],
+    folder: str, file: "str | SimuState", comm, scalars: dict[str, Any]
 ) -> Entry:
-    if partition is None:
+    if comm is None:
         return Entry(folder, file, None, scalars)
-    return Entry(folder, file, partition.size, scalars if partition.rank == 0 else None)
+    isRoot = comm.Get_rank() == 0
+    return Entry(folder, file, comm.Get_size(), scalars if isRoot else None)
 
 
-def _Write(arrays: Iteration, folder: str, file: str, partition: Layout | None) -> None:
-    """Pickles `arrays` to ``folder/Results/file``; over a partition, the owned rows to ``folder/Rank{r}/Results/file``, then waits for every rank, raising on all if one failed."""
-    if partition is None:
-        _Dump(arrays, _Results_path(folder, file, mkdir=True))
+def _Write(saved: SimuState, folder: str, file: str, comm) -> None:
+    """Pickles `saved` to ``folder/Results/file``; over the ranks of `comm`, to ``folder/Rank{r}/Results/file``, then waits for every rank, raising on all if one failed."""
+    if comm is None:
+        _Dump(saved, _Results_path(folder, file, mkdir=True))
         return
-    path = Folder.Join(_Rank_dir(folder, partition.rank), "Results", file, mkdir=True)
-    _Collectively(partition.comm, _Dump, Owned_rows(arrays, partition), path)
+    path = _Results_path(_Rank_dir(folder, comm.Get_rank()), file, mkdir=True)
+    _Collectively(comm, _Dump, saved, path)
 
 
-def Owned_rows(arrays: Iteration, layout: Layout) -> Iteration:
-    """The rows of `arrays` that `layout` owns, without scalars."""
-    p = layout
-    return {
-        "scalars": {},
-        "dofs": {
-            name: values.reshape(-1, p.dofs[name].dof_n)[p.dofs[name].rows].ravel()
-            for name, values in arrays["dofs"].items()
-        },
-        "nodal": {name: values[p.nodes] for name, values in arrays["nodal"].items()},
-        "quadrature": {
-            elemType: {
-                name: values[
-                    Owned(
-                        p.groups[elemType][0]._elementOwners, p.groups[elemType][0].rank
-                    )
-                ]
-                for name, values in fields.items()
-            }
-            for elemType, fields in arrays["quadrature"].items()
-        },
-    }
+def _Own_path(folder: str, file: str, comm) -> str:
+    """The results file of the rank, in ``Rank{r}/`` over the ranks of `comm`."""
+    return _Results_path(
+        folder if comm is None else _Rank_dir(folder, comm.Get_rank()), file
+    )
 
 
-def _Read(folder: str, file: str, indexMesh: int, partition: Layout) -> Iteration:
-    """The rank's arrays of the iteration written to ``folder/Rank{r}/Results/file``: the owned rows from its file, the ghost nodes and elements by scatter. Collective, raising on every rank if one cannot read its rows."""
-    p = partition
-    arrays = _Collectively(p.comm, _Read_rows, folder, file, indexMesh, p)
-    for name, values in arrays["dofs"].items():
-        space = p.dofs[name].space
-        Scatter_forward(values.reshape(space.Nn, -1), space._Get_exchange())
-    for values in arrays["nodal"].values():
-        Scatter_forward(values, p.nodeSpace._Get_exchange())
-    for elemType, fields in arrays["quadrature"].items():
-        exchange = p.groups[elemType][0]._Get_element_exchange()
-        for values in fields.values():
-            Scatter_forward(np.asarray(values), exchange)
-    return arrays
-
-
-def _Read_rows(folder: str, file: str, indexMesh: int, p: Layout) -> Iteration:
-    """The rank's arrays of the iteration, its ghost rows still zero; raises if a file holds the rows of another partition."""
-    path = Folder.Join(_Rank_dir(folder, p.rank), "Results", file)
-    own: Iteration = _Load(path)
-
-    def place(kind: str, values_f: np.ndarray, rows, size: int) -> np.ndarray:
-        values = _Zeros(values_f, size)
-        _Check_rows(path, kind, values_f.shape[0], values[rows].shape[0])
-        values[rows] = values_f
-        return values
-
-    dofs: dict[str, _types.FloatArray] = {}
-    for name, values_f in own["dofs"].items():
-        rows, dof_n, space, _ = p.dofs[name]
-        values_f = values_f.reshape(-1, dof_n)
-        dofs[name] = place(f"dof field {name}", values_f, rows, space.Nn).ravel()
-
-    nodal = {
-        name: place(f"external variable {name}", values_f, p.nodes, p.nodeSpace.Nn)
-        for name, values_f in own["nodal"].items()
-    }
-
-    quadrature: dict[str, dict[str, FeArray]] = {}
-    for elemType, fields in own["quadrature"].items():
-        group, _ = p.groups[elemType]
-        owned = Owned(group._elementOwners, group.rank)
-        quadrature[elemType] = {
-            name: place(
-                f"internal variable {elemType}/{name}", values_f, owned, group.Ne
+def _Check_sizes(where: str, saved: SimuState, sizes: Sizes) -> None:
+    """Raises unless `saved` holds the rows of `sizes`."""
+    for role, fields in saved.dict_dofsValues.items():
+        for problemType, values in fields.items():
+            _Check_rows(
+                where, f"{role} of {problemType}", values.size, sizes.dofs[problemType]
             )
-            for name, values_f in fields.items()
-        }
-
-    return {"scalars": {}, "dofs": dofs, "nodal": nodal, "quadrature": quadrature}
+    for elemType, fields in saved.dict_internals.items():
+        for name, values in fields.items():
+            _Check_rows(
+                where,
+                f"internal variable {elemType.value}/{name}",
+                values.shape[0],
+                sizes.elements[elemType],
+            )
+    for name, values in saved.dict_externals.items():
+        _Check_rows(where, f"external variable {name}", values.shape[0], sizes.nodes)
 
 
 def _Collectively(comm, function: Callable, *args) -> Any:
@@ -469,7 +446,7 @@ def _Collectively(comm, function: Callable, *args) -> Any:
 def _Check_rows(path: str, kind: str, rows: int, owned: int) -> None:
     if rows != owned:
         raise ValueError(
-            f"{path} holds {rows} rows of the {kind} where its rank owns {owned}: saved over another partition."
+            f"{path} holds {rows} rows of the {kind} where the rank has {owned}: saved over another partition."
         )
 
 
@@ -482,12 +459,10 @@ def _Entry_at(entries: list[Entry], index: int) -> Entry:
     return _Entry(entries[index])
 
 
-def _Entry(entry: "Entry | Iteration | tuple") -> Entry:
-    """`entry`, or an older run's: an `Iteration` in memory or ``(scalars, folder, file)``."""
+def _Entry(entry: "Entry | tuple") -> Entry:
+    """`entry`, or an older run's ``(scalars, folder, file)``."""
     if isinstance(entry, Entry):
         return entry
-    if isinstance(entry, dict):
-        return Entry("", {**entry, "scalars": {}}, None, entry["scalars"])
     scalars, folder, file = entry
     return Entry(folder, file, None, scalars)
 

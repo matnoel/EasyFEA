@@ -39,7 +39,6 @@ from ..Utilities._mpi import (
 # fem
 from ..FEM import (
     Mesh,
-    ElemType,
     Load_Mesh,
     _GroupElem,
     FeArray,
@@ -166,8 +165,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     __mesh: Mesh
     __list_results: list[_iterations.Entry]
     __state: SimuState
-    __wholeRows: dict[int, list[_iterations.Rows]] = {}
-    """By mesh index, the rows of the whole mesh each rank owns, set once the simulation is assembled from them; how an iteration saved over the ranks reads whole."""
+    __wholeRows: dict[int, list[_iterations.Placing]] = {}
+    """By mesh index, where each rank's owned rows go in the whole mesh, set once the simulation is assembled from them; how an iteration saved over the ranks reads whole."""
     __dict_problem: dict[tuple[ProblemType, ...], Problem] = {}
     """By fields, their `Problem`; replaced, never written in place."""
     _resolution: ResolType | None = None
@@ -343,32 +342,16 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         )
         state = self.__state
         saved = state.Saved(self.dofFields, self.timeScheme.roles, self._externalNames)
-        snapshot: _iterations.Iteration = {
-            "scalars": {**extras, "indexMesh": self.__indexMesh, **state.dict_record},
-            "dofs": self.__Dofs(saved),
-            "nodal": saved.dict_externals,
-            "quadrature": {
-                elemType.value: fields
-                for elemType, fields in saved.dict_internals.items()
-            },
-        }
-        partition = self.__Partition(self.mesh)
-        if partition is not None and self.folder != "":
-            self.__Write_rank_mesh(partition.rank)
-        _iterations.Append(self.__list_results, snapshot, self.folder, partition)
+        scalars = {**extras, "indexMesh": self.__indexMesh, **state.dict_record}
+        comm = self.mesh.comm
+        if comm is not None and self.folder != "":
+            self.__Write_rank_mesh(comm.Get_rank())
+        _iterations.Append(self.__list_results, saved, scalars, self.folder, comm)
         self.__Niter += 1
-
-    def __Dofs(self, state: SimuState) -> dict[str, _types.FloatArray]:
-        """The dof fields of `state` by name, those of the time scheme's roles."""
-        return {
-            name: state.Get_dofsValues(role, problemType)
-            for problemType, names in self.dofFields.items()
-            for name, role in zip(names, self.timeScheme.roles)
-        }
 
     def Get_results(self, iter: int = -1) -> dict:
         """Return the iteration dict at index ``iter``, under flat keys (dof field names, ``internal/<elemType>/<name>``, ``external/<name>``, scalars), loading from disk if pickled. Pure read — no mutation of simulation state (use :meth:`Set_Iter` for that); collective on a partitioned mesh."""
-        return _iterations.Flat(self.__Read(iter))
+        return self.__Results(*self.__Read(iter))
 
     def _Get_results_scalars(self, iter: int = -1) -> dict[str, Any]:
         """The scalars of the saved iteration `iter`, from memory; on rank 0 only under MPI."""
@@ -376,43 +359,67 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
     def Set_Iter(self, iter: int = -1) -> dict:
         """Sets the simulation to the saved iteration `iter` (the last by default), dropping every problem's contributions, and returns its entries, as `Get_results`; collective on a partitioned mesh."""
-        iteration = self.__Read(iter)
-        self.__Restore(iteration)
-        return _iterations.Flat(iteration)
+        saved, scalars = self.__Read(iter)
+        indexMesh = scalars["indexMesh"]
+        if indexMesh != self.__indexMesh:
+            self.__Update_mesh(indexMesh)
+            self.__indexMesh = indexMesh
+        record = {
+            name: scalars.get(name, v) for name, v in self.__state.dict_record.items()
+        }
+        self.__state = saved.Restored(record)
+        self.Need_Update()
+        return self.__Results(saved, scalars)
 
-    def __Read(self, iter: int) -> _iterations.Iteration:
-        """A copy of the saved iteration `iter`, the rank's rows of it on a partitioned mesh."""
+    def __Results(self, saved: SimuState, scalars: dict[str, Any]) -> dict[str, Any]:
+        """`saved` and `scalars` under the flat keys of `Get_results`."""
+        roles = tuple(saved.dict_dofsValues)
+        return {**saved.Results(self.dofFields, roles), **scalars}
+
+    def __Read(self, iter: int) -> tuple[SimuState, dict[str, Any]]:
+        """A copy of the state saved at `iter`, on the rank's mesh, and its scalars."""
         entries = self.__list_results
         scalars = _iterations.Get_scalars(entries, iter, self.mesh.comm)
         index = scalars["indexMesh"]
         mesh = self.__Get_mesh(index)
-        partition = self.__Partition(mesh)
-        pieces = None
-        if partition is None and index in self.__wholeRows:
-            pieces = _iterations.Pieces(self.__Layout(mesh), self.__wholeRows[index])
-        return _iterations.Get(
-            entries,
-            iter,
-            self.folder,
-            scalars,
-            partition,
-            pieces,
+        if not mesh.isPartitioned and _iterations.Ranks(entries, iter) is not None:
+            pieces = None
+            if index in self.__wholeRows:
+                pieces = _iterations.Pieces(
+                    self.__Layout(mesh), self.__wholeRows[index]
+                )
+            saved = _iterations.Get_whole(entries, iter, self.folder, pieces)
+        else:
+            saved = _iterations.Get_local(
+                entries, iter, self.folder, mesh.comm, self.__Sizes(mesh)
+            )
+        return saved, scalars
+
+    def __Sizes(self, mesh: Mesh) -> _iterations.Sizes:
+        """The rows a saved state holds on `mesh`."""
+        groups = mesh.Get_list_groupElem(mesh.dim)
+        spaceGroups = mesh._Get_FunctionSpace(self.problemType).Get_list_groupElem(
+            mesh.dim
+        )
+        return _iterations.Sizes(
+            {
+                problemType: mesh._Get_FunctionSpace(problemType).Nn
+                * self.Get_dof_n(problemType)
+                for problemType in self.problemTypes
+            },
+            {g.elemType: g.Ne for g in (*groups, *spaceGroups)},
+            mesh._Get_FunctionSpace().Nn,
         )
 
-    def __Partition(self, mesh: Mesh) -> _iterations.Layout | None:
-        """How the rank's arrays on `mesh` split into the rows it owns; None unless the ranks share `mesh`."""
-        return self.__Layout(mesh) if mesh.isPartitioned else None
-
     def __Layout(self, mesh: Mesh) -> _iterations.Layout:
-        """How the arrays of a saved iteration lie on `mesh`: the rows the rank owns, every row of a mesh held whole."""
+        """The rows of `mesh` the rank owns, every row of a mesh held whole."""
         dofs = {}
-        for problemType, names in self.dofFields.items():
+        for problemType in self.dofFields:
             space = mesh._Get_FunctionSpace(problemType)
             ownedNodes = space._dofNodes[Owned(space._dofOwners, space.rank)]
             rows = space.Get_dofs(ownedNodes, 1)
             dof_n = self.Get_dof_n(problemType)
-            dofRows = _iterations.DofRows(rows, dof_n, space, ownedNodes)
-            dofs.update({name: dofRows for name in names})
+            dofs[problemType] = _iterations.DofRows(rows, dof_n, space, ownedNodes)
         groups = mesh.Get_list_groupElem(mesh.dim)
         spaceGroups = mesh._Get_FunctionSpace(self.problemType).Get_list_groupElem(
             mesh.dim
@@ -424,7 +431,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             dofs,
             nodeSpace._dofNodes[Owned(nodeSpace._dofOwners, nodeSpace.rank)],
             mesh._Get_FunctionSpace(),
-            {g.elemType.value: (g, m.elemType) for g, m in zip(spaceGroups, groups)},
+            {g.elemType: (g, m.elemType) for g, m in zip(spaceGroups, groups)},
             {g.elemType: g for g in groups},
         )
 
@@ -458,39 +465,6 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         finally:
             self.__dict__.clear()
             self.__dict__.update(live)
-
-    def __Restore(self, iteration: _iterations.Iteration) -> None:
-        """Sets the simulation to copies of the saved `iteration`, a dof field it lacks to zero."""
-        indexMesh = iteration["scalars"]["indexMesh"]
-        if indexMesh != self.__indexMesh:
-            self.__Update_mesh(indexMesh)
-            self.__indexMesh = indexMesh
-
-        dofs = iteration["dofs"]
-        dict_dofsValues = {
-            role: {
-                problemType: dofs[name]
-                if name in dofs
-                else np.zeros(_Field_size(self, problemType))
-                for problemType, names in self.dofFields.items()
-                for name in [(*names, None, None)[r]]
-            }
-            for r, role in enumerate(ROLES)
-        }
-        record = {
-            name: iteration["scalars"].get(name, v)
-            for name, v in self.__state.dict_record.items()
-        }
-        saved = SimuState(
-            dict_dofsValues,
-            dict_internals={
-                ElemType(elemType): fields
-                for elemType, fields in iteration["quadrature"].items()
-            },
-            dict_externals=iteration["nodal"],
-        )
-        self.__state = saved.Restored(record)
-        self.Need_Update()
 
     # Results
 
@@ -904,20 +878,6 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """What the rank owns of the simulation, from which `__Assemble` builds the whole one; collective on a partitioned mesh."""
         meshes = [self.__Get_mesh(i) for i in range(self.Nmesh)]
         layouts = [self.__Layout(mesh) for mesh in meshes]
-        layout = layouts[self.__indexMesh]
-        live = self.__state
-        state: _iterations.Iteration = {
-            "scalars": {},
-            "dofs": self.__Dofs(live),
-            "nodal": {
-                **{f"externals/{k}": v for k, v in live.dict_externals.items()},
-                **{f"next/{k}": v for k, v in live.dict_nextExternals.items()},
-            },
-            "quadrature": {
-                elemType.value: fields
-                for elemType, fields in live.dict_internals.items()
-            },
-        }
         mesh = self.mesh
         sources = mesh.Get_list_groupElem()
         splits = np.cumsum([groupElem.Ne for groupElem in sources])[:-1]
@@ -944,10 +904,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return _RankPart(
             [mesh._Owned_part() for mesh in meshes],
             [_iterations.Share_of(layout) for layout in layouts],
-            _iterations.Owned_rows(state, layout),
-            _iterations.Owned_memory(
-                self.__list_results, mesh.comm, lambda index: layouts[index]
-            ),
+            self.__state,
+            _iterations.Memory(self.__list_results),
             parameters,
         )
 
@@ -964,29 +922,23 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         wholes = [self.__Layout(self.__Get_mesh(i)) for i in range(self.Nmesh)]
         self.__wholeRows = {
-            i: [_iterations.Rows_in(piece.shares[i], whole) for piece in rankParts]
+            i: [_iterations.Placing_in(piece.shares[i], whole) for piece in rankParts]
             for i, whole in enumerate(wholes)
         }
 
         index = self.__indexMesh
         parts = [
-            (f"rank {r}", rows, piece.state)
-            for r, (rows, piece) in enumerate(zip(self.__wholeRows[index], rankParts))
+            (f"rank {r}", placing, piece.state)
+            for r, (placing, piece) in enumerate(
+                zip(self.__wholeRows[index], rankParts)
+            )
         ]
-        state = _iterations.Placed(parts, wholes[index])
-        nodal = state["nodal"]
-        externals = {
-            k.removeprefix("externals/"): v
-            for k, v in nodal.items()
-            if k.startswith("externals/")
-        }
-        self.__Restore({**state, "scalars": {"indexMesh": index}, "nodal": externals})
-        nextExternals = {
-            k.removeprefix("next/"): v
-            for k, v in nodal.items()
-            if k.startswith("next/")
-        }
-        self.__state = replace(self.__state, dict_nextExternals=nextExternals)
+        placed = _iterations.Placed(parts, wholes[index])
+        self.__state = replace(
+            placed.Restored(self.__state.dict_record),
+            dict_nextExternals=placed.dict_nextExternals,
+        )
+        self.Need_Update()
 
         _iterations.Place_memory(
             self.__list_results,
@@ -2849,12 +2801,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             if MPI_RANK != 0:
                 return None
 
-        partition = self.__Partition(self.mesh)
-        root = (
-            folder
-            if partition is None
-            else Folder.Join(folder, f"Rank{partition.rank}")
-        )
+        comm = self.mesh.comm
+        root = folder if comm is None else Folder.Join(folder, f"Rank{comm.Get_rank()}")
         path_simu = Folder.Join(root, f"{filename}.pickle", mkdir=True)
 
         # meshes read from the folder they were saved in, before it changes
@@ -2867,24 +2815,20 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self.folder = folder
 
         # the rank's rows of the iterations kept in memory, in the same files as Save_Iter's
-        if partition is not None:
+        if comm is not None:
+            isRoot = comm.Get_rank() == 0
             # an earlier serial save would read first, one over more ranks as this one's
-            if partition.rank == 0 and Folder.Exists(
+            if isRoot and Folder.Exists(
                 old := Folder.Join(folder, f"{filename}.pickle")
             ):
                 Folder.os.remove(old)
-            stale = partition.size
-            while partition.rank == 0 and Folder.Exists(
+            stale = comm.Get_size()
+            while isRoot and Folder.Exists(
                 old := Folder.Join(folder, f"Rank{stale}", f"{filename}.pickle")
             ):
                 Folder.os.remove(old)
                 stale += 1
-            _iterations.Write_memory(
-                self.__list_results,
-                folder,
-                partition.comm,
-                lambda index: self.__Partition(self.__Get_mesh(index)),
-            )
+            _iterations.Write_memory(self.__list_results, folder, comm)
 
         # Save simulation
         with open(path_simu, "wb") as file:
@@ -2989,10 +2933,10 @@ class _RankPart(NamedTuple):
 
     meshes: list[_MeshPart]
     shares: list[_iterations.Share]
-    """Where the rank's rows of the iterations on each mesh go."""
-    state: _iterations.Iteration
-    """The current dof fields, internal and external variables (``externals/``, ``next/``)."""
-    memory: dict[int, _iterations.Iteration]
+    """The rows the rank owns on each mesh and where they go."""
+    state: SimuState
+    """The current state."""
+    memory: dict[int, SimuState]
     """The iterations kept in memory, by index."""
     parameters: list[list[tuple[_types.IntArray, np.ndarray]] | None]
     """Each parameter's values per group with their element global ids, None unless one per element."""
