@@ -577,6 +577,19 @@ class Mesh(Observable):
         mesh.__Set_FunctionSpace(problemType, order)
         return mesh
 
+    def _Set_FunctionSpace_from_data(
+        self, problemType: "ProblemType", data: tuple
+    ) -> None:
+        """Puts ``problemType`` on the space `_FunctionSpace._Get_data` saved, in place; the mesh just loaded."""
+        self.__dict_functionSpace[problemType] = _FunctionSpace._From_data(self, data)
+
+    def _Get_FunctionSpaces_data(self) -> dict["ProblemType", tuple]:
+        """The data `_Set_FunctionSpace_from_data` restores each non-isoparametric space from."""
+        return {
+            problemType: space._Get_data()
+            for problemType, space in self.__dict_functionSpace.items()
+        }
+
     def __Set_FunctionSpace(self, problemType: "ProblemType", order: int) -> None:
         """Puts ``problemType`` on the complete Lagrange elements of ``order``, or back on the groups (iso) when they are those."""
         space = _FunctionSpace._Create_partner_groups(self, order)
@@ -1441,37 +1454,24 @@ class Mesh(Observable):
     def _Dump(self, path: str) -> None:
         """Pickles the mesh to `path`, read back by `Load_Mesh`; a partitioned mesh, the rank's partition."""
         coordinates = self.coord
-        orders = self.__Get_orders()
         dict_groupElem_data: dict[ElemType, tuple] = {}
         for elemType, groupElem in self.dict_groupElem.items():
             # GroupElemFactory.Create data: elemType, connect, coordinates
             createData = (groupElem.connect, coordinates)
-            # partition, never isPartitioned: a loaded mesh is detached
-            partitionedData = {
-                "globalElements": (
-                    None
-                    if groupElem._elementOwners is None
-                    else groupElem._globalElements
-                ),
-                "elementOwners": groupElem._elementOwners,
-                "globalNodes": groupElem._globalNodes,
-                "nodeOwners": groupElem._nodeOwners,
-                "rank": groupElem.rank,
-            }
             # nodes tags
             dict_nodes_tags = groupElem._dict_nodes_tags
             # append data
             dict_groupElem_data[elemType] = (
                 createData,
-                partitionedData,
+                _FunctionSpace._Get_partition(groupElem),
                 dict_nodes_tags,
-                orders,
             )
+        data = (dict_groupElem_data, self._Get_FunctionSpaces_data())
 
         # replaced at once: a rank reading it never sees it half written
         tmp = f"{path}.tmp"
         with open(tmp, "wb") as file:
-            pickle.dump(dict_groupElem_data, file)
+            pickle.dump(data, file)
         Folder.os.replace(tmp, path)
 
 
@@ -1494,10 +1494,9 @@ def Load_Mesh(path: str) -> Mesh:
     from ._group_elem import GroupElemFactory
 
     with open(path, "rb") as file:
-        dict_groupElem_data: dict[ElemType, tuple] = pickle.load(file)
+        dict_groupElem_data, dict_spaces_data = pickle.load(file)
 
     dict_groupElem: dict[ElemType, _GroupElem] = {}
-    orders: dict["ProblemType", int] = {}
 
     for elemType, data in dict_groupElem_data.items():
         # create the group of element
@@ -1505,21 +1504,18 @@ def Load_Mesh(path: str) -> Mesh:
         groupElem = GroupElemFactory.Create(
             elemType=elemType, connect=connect, coordinates=coordinates
         )
-        # partition, detached; older files load serial
-        partitionedData = data[1]
-        if isinstance(partitionedData, dict):
-            groupElem._Set_partition(**partitionedData)
+        # partition, detached
+        groupElem._Set_partition(**data[1])
         # append tags
         dict_nodes_tags = data[2]
         for tag, nodes in dict_nodes_tags.items():
             groupElem.Set_Tag(nodes, tag)
-        orders.update(data[3])
 
         dict_groupElem[elemType] = groupElem
 
     mesh = Mesh(dict_groupElem=dict_groupElem)
-    for problemType, order in orders.items():
-        mesh = mesh._With_FunctionSpace(problemType, order)
+    for problemType, data in dict_spaces_data.items():
+        mesh._Set_FunctionSpace_from_data(problemType, data)
 
     return mesh
 

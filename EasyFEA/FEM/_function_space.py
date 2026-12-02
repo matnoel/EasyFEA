@@ -501,12 +501,76 @@ class _FunctionSpace:
                     rank,
                 )
                 spaceGroup.isPartitioned = groupElem.isPartitioned
-        # 8. the nodes carrying a DOF (all but the mesh nodes no partner reaches: TETRA10, 1 → the mid nodes)
-        reached = np.unique(np.concatenate([g.nodes for g in partners.values()]))
-        dofNodes = np.concatenate([reached[reached < Nn], np.arange(Nn, Ncoords)])
-        space = _FunctionSpace(dofNodes, partners)
+        space = _FunctionSpace(_FunctionSpace.__Get_dofNodes(partners, Nn), partners)
         space._Update_coord()
         space._Update_tags()
+        return space
+
+    @staticmethod
+    def __Get_dofNodes(
+        partners: dict["_GroupElem", "_GroupElem"], Nn: int
+    ) -> _types.IntArray:
+        """The nodes carrying a DOF: all but the mesh nodes no partner reaches (TETRA10, 1 → the mid nodes)."""
+        Ncoords = max(group.Nn for group in partners.values())
+        reached = np.unique(np.concatenate([g.nodes for g in partners.values()]))
+        return np.concatenate([reached[reached < Nn], np.arange(Nn, Ncoords)])
+
+    @staticmethod
+    def _Get_partition(groupElem: "_GroupElem") -> dict:
+        """Partition of ``groupElem`` as `_Set_partition` takes it, never `isPartitioned`: a loaded group is detached."""
+        return {
+            "globalElements": (
+                None if groupElem._elementOwners is None else groupElem._globalElements
+            ),
+            "elementOwners": groupElem._elementOwners,
+            "globalNodes": groupElem._globalNodes,
+            "nodeOwners": groupElem._nodeOwners,
+            "rank": groupElem.rank,
+        }
+
+    def _Get_data(self) -> tuple[int, dict[ElemType, tuple | None]]:
+        """What `_From_data` needs to restore the space: ``Ncoords``, and per mesh group's elemType its partner's (elemType, connect, partition, node tags, element tags), None when the group is its own partner."""
+        return self.Ncoords, {
+            groupElem.elemType: (
+                None
+                if partner is groupElem
+                else (
+                    partner.elemType,
+                    partner.connect,
+                    _FunctionSpace._Get_partition(partner),
+                    partner._dict_nodes_tags,
+                    partner._dict_elements_tags,
+                )
+            )
+            for groupElem, partner in self.__dict_groupElem.items()
+        }
+
+    @staticmethod
+    def _From_data(
+        mesh: "Mesh", data: tuple[int, dict[ElemType, tuple | None]]
+    ) -> "_FunctionSpace":
+        """Space of ``mesh`` restored from `_Get_data`, numbered as it was saved (the serial ids at any rank count); not collective, the mesh may be a rank's piece loaded detached."""
+        # local: `_group_elem` imports this module at its top
+        from ._group_elem import GroupElemFactory
+
+        Ncoords, dict_data = data
+        partners: dict["_GroupElem", "_GroupElem"] = {}
+        for elemType, groupElem in mesh.dict_groupElem.items():
+            partnerData = dict_data[elemType]
+            if partnerData is None:
+                partners[groupElem] = groupElem
+                continue
+            partnerType, connect, partition, nodesTags, elementsTags = partnerData
+            partner = GroupElemFactory.Create(
+                partnerType, connect, np.zeros((Ncoords, 3))
+            )
+            partner._Set_partition(**partition)
+            for tag, nodes in nodesTags.items():
+                partner.Set_Tag(nodes, tag, elementsTags.get(tag))
+            partners[groupElem] = partner
+        dofNodes = _FunctionSpace.__Get_dofNodes(partners, mesh.Nn)
+        space = _FunctionSpace(dofNodes, partners)
+        space._Update_coord()
         return space
 
     @staticmethod
