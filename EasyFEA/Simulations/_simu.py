@@ -2832,9 +2832,15 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 stale += 1
             _iterations.Write_memory(self.__list_results, folder, comm)
 
-        # Save simulation
-        with open(path_simu, "wb") as file:
-            pickle.dump(self, file)
+        def dump() -> None:
+            with open(path_simu, "wb") as file:
+                pickle.dump(self, file)
+
+        if comm is None:
+            dump()
+        else:
+            # every rank's file written before any rank loads one
+            _iterations._Collectively(comm, dump)
 
         # Save simulation summary
         path_summary = Folder.Join(folder, "summary.txt", mkdir=True)
