@@ -344,8 +344,6 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         saved = state.Saved(self.dofFields, self.timeScheme.roles, self._externalNames)
         scalars = {**extras, "indexMesh": self.__indexMesh, **state.dict_record}
         comm = self.mesh.comm
-        if comm is not None and self.folder != "":
-            self.__Write_rank_mesh(comm.Get_rank())
         _iterations.Append(self.__list_results, saved, scalars, self.folder, comm)
         self.__Niter += 1
 
@@ -446,12 +444,16 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 mesh = mesh._Shared()
         return mesh
 
-    def __Write_rank_mesh(self, rank: int) -> None:
-        """Writes the rank's current mesh once to ``folder/Rank{rank}/Meshes/``, where saved iterations find the rows of the other ranks."""
+    def __Write_mesh(self) -> None:
+        """Writes the current mesh to ``folder/Meshes/``, a rank's partition to ``folder/Rank{r}/Meshes/``, once per mesh index, where the iterations saved on it find it; nothing without a folder."""
+        if self.folder == "" or not self.__listMesh:
+            return
         index = self.__indexMesh
         if isinstance(self.__listMesh[index], str):
             return
-        path = Folder.Join(f"Rank{rank}", "Meshes", f"mesh{index}.pickle")
+        comm = self.mesh.comm
+        root = "" if comm is None else f"Rank{comm.Get_rank()}"
+        path = Folder.Join(root, "Meshes", f"mesh{index}.pickle")
         self.mesh._Dump(Folder.Join(self.folder, path, mkdir=True))
         self.__listMesh[index] = path
 
@@ -664,6 +666,11 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         self.__model = model
 
+        self.__NindexMesh: int = -1
+        """Current mesh index in self.__listMesh"""
+        self.__listMesh: list[str | Mesh] = []
+        """Each mesh index's mesh, or its file in `folder` once written."""
+
         self.folder = folder
 
         self.__dim: int = model.dim
@@ -674,10 +681,6 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Saved iterations, see :data:`_iterations.Entry`."""
         self.__state = SimuState.Initial({}, {})
 
-        # Fill in the first mesh
-        self.__NindexMesh: int = -1
-        """Current mesh index in self.__listMesh"""
-        self.__listMesh: list[str | Mesh] = []
         self.mesh = mesh
 
         self.rho = 1.0
@@ -768,6 +771,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         if value != "" and not Folder.Exists(value):
             Folder.os.makedirs(value, exist_ok=True)
         self.__folder = value
+        self.__Write_mesh()
 
     @property
     def Niter(self) -> int:
@@ -846,6 +850,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 for problemType in self.problemTypes
             }
             self.__state = SimuState.Initial(sizes, self.__state.dict_record)
+            self.__Write_mesh()
 
     @property
     def Nmesh(self) -> int:

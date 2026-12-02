@@ -482,6 +482,45 @@ def test_Simu_Save_Iter_writes_to_the_folder_given_at_construction(tmp_path):
     assert os.path.isfile(os.path.join(folder, "Results", "results0.pickle"))
 
 
+def _mesh_files(folder: str) -> dict[str, int]:
+    """Every mesh file in `folder`, by path relative to it, with its modification time."""
+    return {
+        str(path.relative_to(folder)): path.stat().st_mtime_ns
+        for path in Path(folder).rglob("Meshes/*.pickle")
+    }
+
+
+def test_Simu_mesh_set_under_a_folder_is_on_disk_before_any_Save_Iter(tmp_path):
+    folder = str(tmp_path)
+    simu = Simulations.Elastic(_bar(), Models.Elastic.Isotropic(2), folder=folder)
+    simu.mesh = _bar()
+
+    assert _mesh_files(folder).keys() == {
+        os.path.join("Meshes", "mesh0.pickle"),
+        os.path.join("Meshes", "mesh1.pickle"),
+    }
+
+
+def test_Simu_folder_set_writes_the_current_mesh(tmp_path):
+    simu = Simulations.Elastic(_bar(), Models.Elastic.Isotropic(2))
+    simu.mesh = _bar()
+
+    simu.folder = str(tmp_path)
+
+    assert _mesh_files(simu.folder).keys() == {os.path.join("Meshes", "mesh1.pickle")}
+
+
+def test_Simu_Save_Iter_never_creates_or_rewrites_a_mesh_file(tmp_path):
+    folder = str(tmp_path)
+    simu = Simulations.Elastic(_bar(), Models.Elastic.Isotropic(2), folder=folder)
+    written = _mesh_files(folder)
+
+    simu.Save_Iter()
+    simu.Save_Iter()
+
+    assert _mesh_files(folder) == written
+
+
 def _saved_iterations(simu: Simulations._Simu) -> list[dict]:
     return [simu.Get_results(i) for i in range(simu.Niter)]
 
@@ -2877,6 +2916,19 @@ def test_Simu_Save_Iter_over_the_ranks_stores_each_row_once(folder):
     assert not Path(folder, "Results").exists()
     serial = _ranks.serial_run("bytes", "plastic")["bytes"]
     assert serial < size < serial * 1.05 + 1024 * comm.Get_size() * len(files)
+
+
+@pytest.mark.mpi
+def test_Simu_Save_Iter_over_the_ranks_never_creates_or_rewrites_a_mesh_file(folder):
+    simu = _ranks.history("plastic", folder, steps=[])
+    rankFolder = os.path.join(folder, f"Rank{simu.mesh.comm.Get_rank()}")
+    written = _mesh_files(rankFolder)
+
+    _ranks.load_steps(simu, "plastic", [1, 2])
+
+    assert written.keys() == {os.path.join("Meshes", "mesh0.pickle")}
+    assert _mesh_files(rankFolder) == written
+    assert not Path(folder, "Meshes").exists()
 
 
 @pytest.mark.mpi
