@@ -1453,6 +1453,15 @@ class Mesh(Observable):
 
     def _Dump(self, path: str) -> None:
         """Pickles the mesh to `path`, read back by `Load_Mesh`; a partitioned mesh, the rank's partition."""
+        data = self._Get_data()
+        # replaced at once: a rank reading it never sees it half written
+        tmp = f"{path}.tmp"
+        with open(tmp, "wb") as file:
+            pickle.dump(data, file)
+        Folder.os.replace(tmp, path)
+
+    def _Get_data(self) -> tuple:
+        """What `_Dump` pickles, from which `_From_data` rebuilds the mesh: each group's connect, coordinates, partition and node tags, and the non-isoparametric spaces; no observer."""
         coordinates = self.coord
         dict_groupElem_data: dict[ElemType, tuple] = {}
         for elemType, groupElem in self.dict_groupElem.items():
@@ -1466,13 +1475,36 @@ class Mesh(Observable):
                 _FunctionSpace._Get_partition(groupElem),
                 dict_nodes_tags,
             )
-        data = (dict_groupElem_data, self._Get_FunctionSpaces_data())
+        return (dict_groupElem_data, self._Get_FunctionSpaces_data())
 
-        # replaced at once: a rank reading it never sees it half written
-        tmp = f"{path}.tmp"
-        with open(tmp, "wb") as file:
-            pickle.dump(data, file)
-        Folder.os.replace(tmp, path)
+    @staticmethod
+    def _From_data(data: tuple) -> "Mesh":
+        """The mesh `_Get_data` gave, detached: its partition kept, shared by no rank."""
+        from ._group_elem import GroupElemFactory
+
+        dict_groupElem_data, dict_spaces_data = data
+        dict_groupElem: dict[ElemType, _GroupElem] = {}
+
+        for elemType, groupData in dict_groupElem_data.items():
+            # create the group of element
+            connect, coordinates = groupData[0]
+            groupElem = GroupElemFactory.Create(
+                elemType=elemType, connect=connect, coordinates=coordinates
+            )
+            # partition, detached
+            groupElem._Set_partition(**groupData[1])
+            # append tags
+            dict_nodes_tags = groupData[2]
+            for tag, nodes in dict_nodes_tags.items():
+                groupElem.Set_Tag(nodes, tag)
+
+            dict_groupElem[elemType] = groupElem
+
+        mesh = Mesh(dict_groupElem=dict_groupElem)
+        for problemType, spaceData in dict_spaces_data.items():
+            mesh._Set_FunctionSpace_from_data(problemType, spaceData)
+
+        return mesh
 
 
 def Load_Mesh(path: str) -> Mesh:
@@ -1491,33 +1523,10 @@ def Load_Mesh(path: str) -> Mesh:
 
     assert Folder.Exists(path), f"The file {path} cannot be found."
 
-    from ._group_elem import GroupElemFactory
-
     with open(path, "rb") as file:
-        dict_groupElem_data, dict_spaces_data = pickle.load(file)
+        data = pickle.load(file)
 
-    dict_groupElem: dict[ElemType, _GroupElem] = {}
-
-    for elemType, data in dict_groupElem_data.items():
-        # create the group of element
-        connect, coordinates = data[0]
-        groupElem = GroupElemFactory.Create(
-            elemType=elemType, connect=connect, coordinates=coordinates
-        )
-        # partition, detached
-        groupElem._Set_partition(**data[1])
-        # append tags
-        dict_nodes_tags = data[2]
-        for tag, nodes in dict_nodes_tags.items():
-            groupElem.Set_Tag(nodes, tag)
-
-        dict_groupElem[elemType] = groupElem
-
-    mesh = Mesh(dict_groupElem=dict_groupElem)
-    for problemType, data in dict_spaces_data.items():
-        mesh._Set_FunctionSpace_from_data(problemType, data)
-
-    return mesh
+    return Mesh._From_data(data)
 
 
 def Calc_projector(
