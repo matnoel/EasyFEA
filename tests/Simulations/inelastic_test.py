@@ -358,31 +358,39 @@ NEW_MESHES = {
 }
 
 
-def test_InElastic_internal_variables_do_not_follow_a_mesh_change(
+def test_InElastic_internal_variables_are_reset_by_a_mesh_change(
     subtests, mesh2D: Mesh
 ):
     elastic = _isotropic2D()
     for name, (size, elemType) in NEW_MESHES.items():
         with subtests.test(newMesh=name):
-            simu = Simulations.InElastic(mesh2D, _plastic(elastic))
-            _pull(simu, mesh2D)
             domain = Domain((0, 0), (L, H), size)
             newMesh = domain.Mesh_2D([], elemType)
+            fresh = Simulations.InElastic(newMesh, _plastic(elastic))
+            _pull(fresh, newMesh)
+            simu = Simulations.InElastic(mesh2D, _plastic(elastic))
+            _pull(simu, mesh2D)
             simu.mesh = newMesh
+            _pull(simu, newMesh)
 
-            with pytest.raises(
-                AssertionError, match="internal variables cannot follow"
-            ):
-                _pull(simu, newMesh)
+            assert np.allclose(
+                simu.Result("p", nodeValues=False),
+                fresh.Result("p", nodeValues=False),
+                rtol=1e-12,
+            )
 
 
-def test_InElastic_internal_variables_follow_the_same_mesh(mesh2D: Mesh):
+def test_InElastic_internal_variables_are_reset_by_setting_the_same_mesh(
+    mesh2D: Mesh,
+):
     simu = Simulations.InElastic(mesh2D, _plastic(_isotropic2D()))
     _pull(simu, mesh2D, 0.5)
     p = simu.Result("p", nodeValues=False)
-    simu.mesh = mesh2D
-    _pull(simu, mesh2D, 0.5)
+    simu.mesh = simu.mesh
 
+    assert not simu._variables.internals
+    assert np.all(simu.Result("p", nodeValues=False) == 0)
+    _pull(simu, mesh2D, 0.5)
     assert p.max() > 0
     assert np.allclose(simu.Result("p", nodeValues=False), p, rtol=1e-12)
 
@@ -499,15 +507,20 @@ def test_InElastic_Save_Iter_needs_the_external_variables(mesh2D: Mesh):
         _thermo(mesh2D).Save_Iter()
 
 
-def test_InElastic_external_variables_do_not_follow_a_mesh_change(
+def test_InElastic_external_variables_are_reset_by_a_mesh_change(
     mesh2D: Mesh, meshFine: Mesh
 ):
     simu = _thermo(mesh2D)
     simu.Set_external(T=np.full(mesh2D.Nn, 20.0))
+    _heat(simu)
     simu.mesh = meshFine
 
-    with pytest.raises(AssertionError, match="mesh change"):
+    assert not simu.external
+    with pytest.raises(AssertionError, match="external variables missing"):
         _heat(simu)
+    simu.Set_external(T=20.0)
+    _heat(simu)
+    assert np.allclose(simu.Result("T"), 20.0)
 
 
 def test_InElastic_external_variables_are_saved_with_each_iteration(

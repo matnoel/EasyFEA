@@ -900,10 +900,10 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             self.__Forget_mesh()
             mesh._Add_observer(self)
 
-            # Initialize boundary conditions
             self.Bc_Init()
-            # initialize the solutions
             self.__Init_Sols_n()
+            # the internal and external variables live on the old mesh
+            self.__variables = _iterations.Variables(record=self.__variables.record)
 
     @property
     def Nmesh(self) -> int:
