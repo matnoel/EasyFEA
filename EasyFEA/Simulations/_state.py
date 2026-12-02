@@ -75,7 +75,10 @@ class SimuState:
         load: _types.FloatArray | None = None,
     ) -> "SimuState":
         """With the vectors `u`, `v`, `a` split per problem type by `dict_slices` and copied; None `v` or `a` is kept, None `load` is forgotten for these problem types."""
-        dict_dofsValues = {role: dict(d) for role, d in self.dict_dofsValues.items()}
+        dict_dofsValues = {
+            role: dict(dict_roleValues)
+            for role, dict_roleValues in self.dict_dofsValues.items()
+        }
         dict_solvedLoads = dict(self.dict_solvedLoads)
         for problemType, dofs in dict_slices.items():
             for role, values in (("u", u), ("v", v), ("a", a)):
@@ -146,15 +149,15 @@ class SimuState:
 
     def Restored(self, dict_iterRecord: dict[str, Any]) -> "SimuState":
         """The state a simulation resumes from: copies, a role not saved zeros like u, loads unknown, next externals = externals, `dict_iterRecord` the record."""
-        u = self.dict_dofsValues["u"]
+        dict_uValues = self.dict_dofsValues["u"]
         dict_dofsValues = {
             role: {
-                k: (
-                    self.dict_dofsValues[role][k].copy()
-                    if k in self.dict_dofsValues.get(role, {})
-                    else np.zeros_like(v)
+                problemType: (
+                    self.dict_dofsValues[role][problemType].copy()
+                    if problemType in self.dict_dofsValues.get(role, {})
+                    else np.zeros_like(uValues)
                 )
-                for k, v in u.items()
+                for problemType, uValues in dict_uValues.items()
             }
             for role in ROLES
         }
@@ -250,8 +253,11 @@ class SimuState:
         }
         return cls(
             {
-                role: {problemType: dofsValues(role, problemType) for problemType in d}
-                for role, d in first.dict_dofsValues.items()
+                role: {
+                    problemType: dofsValues(role, problemType)
+                    for problemType in dict_roleValues
+                }
+                for role, dict_roleValues in first.dict_dofsValues.items()
             },
             dict_internals={
                 elemType: {name: internal(elemType, name) for name in names[elemType]}
@@ -272,7 +278,9 @@ class SimuState:
         store: dict[ProblemType, _types.FloatArray],
         problemTypes: ProblemType | tuple[ProblemType, ...],
     ) -> _types.FloatArray:
-        return np.concatenate([store[p] for p in _As_problemTypes(problemTypes)])
+        return np.concatenate(
+            [store[problemType] for problemType in _As_problemTypes(problemTypes)]
+        )
 
     @staticmethod
     def __Owned_nodes(

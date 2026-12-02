@@ -32,10 +32,10 @@ class Entry(NamedTuple):
 class Sizes(NamedTuple):
     """The rows a saved state holds on a mesh."""
 
-    dofs: dict[ProblemType, int]
-    """The dof values of each problem type."""
-    elements: dict[ElemType, int]
-    """The internal variables of each group."""
+    dict_dofsValuesSizes: dict[ProblemType, int]
+    """The number of dof values of each problem type."""
+    dict_elementsSizes: dict[ElemType, int]
+    """The number of elements of each group, the rows of its internal variables."""
     nodes: int
     """The external variables."""
 
@@ -188,7 +188,10 @@ def __Check_sizes(where: str, saved: SimuState, sizes: Sizes) -> None:
     for role, fields in saved.dict_dofsValues.items():
         for problemType, values in fields.items():
             __Check_rows(
-                where, f"{role} of {problemType}", values.size, sizes.dofs[problemType]
+                where,
+                f"{role} of {problemType}",
+                values.size,
+                sizes.dict_dofsValuesSizes[problemType],
             )
     for elemType, fields in saved.dict_internals.items():
         for name, values in fields.items():
@@ -196,7 +199,7 @@ def __Check_sizes(where: str, saved: SimuState, sizes: Sizes) -> None:
                 where,
                 f"internal variable {elemType.value}/{name}",
                 values.shape[0],
-                sizes.elements[elemType],
+                sizes.dict_elementsSizes[elemType],
             )
     for name, values in saved.dict_solvedExternals.items():
         __Check_rows(where, f"external variable {name}", values.shape[0], sizes.nodes)
