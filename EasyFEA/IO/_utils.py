@@ -32,6 +32,11 @@ def _Get_space_coord(
     return spaceCoord
 
 
+def _Sampled_iterations(Niter: int, N: int) -> _types.IntArray:
+    """At most `N` of `Niter` saved iterations, evenly spread, the first and last included."""
+    return np.linspace(0, Niter - 1, min(Niter, N), dtype=int)
+
+
 def _Check_gathered(simu: _Simu, name: str) -> None:
     """Raises unless ``simu`` holds the whole mesh: run by rank 0 alone, ``name`` would hang on the collectives of a partitioned simulation's results."""
     if not simu.isGathered:

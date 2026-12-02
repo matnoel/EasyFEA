@@ -16,7 +16,7 @@ from ..Utilities._mpi import rank0_only
 from ..FEM._group_elem import GroupElemFactory
 from ..FEM._utils import ElemType
 from . import Medit
-from ._utils import _Check_gathered
+from ._utils import _Check_gathered, _Sampled_iterations
 
 from ..Geoms._utils import (
     _Get_BaryCentric_Coordinates_In_Triangle,
@@ -524,7 +524,6 @@ def Save_simu(
     Niter = simu.Niter
     if N is None:
         N = Niter
-    N = np.min([Niter, N])
 
     # init sols files and make checks
     for result, type in zip(results, types):
@@ -536,7 +535,7 @@ def Save_simu(
         assert type in SOLUTION_TYPES
 
     with simu._Iter_Visit():
-        for i in np.linspace(0, Niter - 1, N, endpoint=True, dtype=int):
+        for i in _Sampled_iterations(Niter, N):
             # Update simulation iteration
             simu.Set_Iter(i)
 

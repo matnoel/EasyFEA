@@ -15,7 +15,7 @@ from ..Utilities._mpi import MPI_SIZE, MPI_RANK, MPI_COMM, Owned
 from ..Utilities import _types
 from ..FEM._kelvin_mandel import VTK_ORDER
 from ._vtk import DICT_EASYFEA_TO_VTK_INDEXES, DICT_ELEMTYPE_TO_VTK
-from ._utils import _Init_obj
+from ._utils import _Init_obj, _Sampled_iterations
 
 if TYPE_CHECKING:
     from ..Simulations._simu import _Simu
@@ -79,7 +79,7 @@ def Save_simu(
 
     Niter = simu.Niter
     N = np.min([Niter, N])
-    iterations = np.linspace(0, Niter - 1, N, endpoint=True, dtype=int)
+    iterations = _Sampled_iterations(Niter, N)
 
     folder = Folder.Join(folder, "Paraview")
 

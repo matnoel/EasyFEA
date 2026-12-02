@@ -14,6 +14,7 @@ import numpy as np
 from ..Utilities import Folder, Terminal, _types
 from ..Utilities._requires import Create_requires_decorator
 from ..FEM._mesh import Mesh
+from ._utils import _Sampled_iterations
 from ._meshio import (
     requires_meshio,
     _EasyFEA_to_Meshio,
@@ -219,13 +220,7 @@ def Save_simu(
     }
 
     Niter = simu.Niter
-    iterations = np.linspace(
-        0,
-        Niter - 1,
-        min(Niter, N),
-        endpoint=True,
-        dtype=int,
-    )
+    iterations = _Sampled_iterations(Niter, N)
 
     with simu._Iter_Visit():
         for i in iterations:

@@ -12,7 +12,7 @@ import numpy as np
 
 from ..Utilities._requires import Create_requires_decorator
 from ..Utilities._mpi import rank0_only
-from ._utils import _Check_gathered, _Init_obj
+from ._utils import _Check_gathered, _Init_obj, _Sampled_iterations
 from ._colors import _Get_colors_for_values, _Save_colorbar
 from .PyVista import Surface_reconstruction
 from .GLTF import _get_list_nodesValues
@@ -91,8 +91,7 @@ def Save_simu(
         staticMesh = Surface_reconstruction(mesh) if reconstructSurface else mesh
 
     Niter = simu.Niter
-    N = np.min([Niter, N])
-    iterations = np.linspace(0, Niter - 1, N, endpoint=True, dtype=int)
+    iterations = _Sampled_iterations(Niter, N)
 
     for result in results:
         # init list

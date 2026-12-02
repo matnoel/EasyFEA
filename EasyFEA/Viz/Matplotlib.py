@@ -13,7 +13,13 @@ import re
 from ..Utilities import Folder, Tic, _types
 from ..Utilities._mpi import rank0_only
 from ..Utilities.Terminal import MyPrint, MyPrintError
-from ..IO._utils import _Check_gathered, _Init_obj, _Get_values, _Get_space_coord
+from ..IO._utils import (
+    _Check_gathered,
+    _Init_obj,
+    _Get_values,
+    _Get_space_coord,
+    _Sampled_iterations,
+)
 from ._utils import tab10_colors as tab10_colors  # public
 from ._utils import tab20_colors as tab20_colors  # public
 from ._utils import (
@@ -1570,8 +1576,7 @@ def Plot_Energy(
         ecart = np.abs(Niter - len(load))
         if ecart != 0:
             Niter -= ecart
-    N = np.min([Niter, N])
-    iterations = np.linspace(0, Niter - 1, N, endpoint=True, dtype=int)
+    iterations = _Sampled_iterations(Niter, N)
 
     list_dict_energy: list[dict[str, float]] = []
     times = []
@@ -1863,8 +1868,7 @@ def Movie_simu(
     _Check_gathered(simu, "Movie_simu")
 
     Niter = simu.Niter
-    N = np.min([Niter, N])
-    iterations = np.linspace(0, Niter - 1, N, endpoint=True, dtype=int)
+    iterations = _Sampled_iterations(Niter, N)
 
     ax = Init_Axes(inDim)
     fig = ax.figure

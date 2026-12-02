@@ -21,7 +21,7 @@ import numpy as np
 
 from ..Utilities._requires import Create_requires_decorator
 from ..Utilities._mpi import rank0_only
-from ._utils import _Check_gathered, _Init_obj
+from ._utils import _Check_gathered, _Init_obj, _Sampled_iterations
 from ._colors import _Get_colors_for_values, _Save_colorbar
 from .PyVista import Surface_reconstruction
 
@@ -329,8 +329,7 @@ def Save_simu(
     if not updatedMesh:
         staticMesh = Surface_reconstruction(mesh) if reconstructSurface else mesh
     Niter = simu.Niter
-    N = np.min([Niter, N])
-    iterations = np.linspace(0, Niter - 1, N, endpoint=True, dtype=int)
+    iterations = _Sampled_iterations(Niter, N)
 
     for result in results:
         # init list
@@ -353,7 +352,7 @@ def Save_simu(
                 )
                 list_nodesValues_n.append(simu.Result(result).reshape(simu.mesh.Nn, -1))
 
-        if N > 1:
+        if iterations.size > 1:
             list_displacementMatrix.append(list_displacementMatrix[0])
             list_nodesValues_n.append(list_nodesValues_n[0])
             if updatedMesh:
