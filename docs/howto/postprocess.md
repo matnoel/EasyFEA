@@ -283,5 +283,5 @@ simu = Simulations.Load_Simu(folder_save)
 ```
 
 Iteration results are stored in `Results/results{N}.pickle` files when `simu.folder` is
-set. Only primary unknowns are stored (e.g. displacement, damage); derived quantities
-are recomputed on demand.
+set, each with the mesh it was solved on in `Meshes/`. Only primary unknowns are stored
+(e.g. displacement, damage); derived quantities are recomputed on demand.

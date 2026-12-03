@@ -160,11 +160,19 @@ pickled or saved mesh loads detached: `isPartitioned` False, `comm` None.
 {py:meth}`~EasyFEA.Simulations._Simu.Save_Iter` stores only the primary unknowns per
 iteration (e.g. displacement for elastic simulations, displacement and damage for
 phase-field). Derived quantities such as stress and strain are not stored — they are
-recomputed on demand by `Result()`. With a folder, each rank writes the rows it owns to
-`path/to/folder/Rank{r}/Results/results{i}.pickle`, mapped by its mesh in
-`Rank{r}/Meshes/`: nothing is stored twice. Reading an iteration back
-({py:meth}`~EasyFEA.Simulations._Simu.Set_Iter`, `Result(..., iter=i)`) is collective:
-every rank gets its rows, the ghost ones from their owners.
+recomputed on demand by `Result()`.
+
+An iteration is its rank's local state: the rank's numbering, ghost rows included. The
+partition stays in the mesh: each rank writes its mesh to
+`Rank{r}/Meshes/mesh{k}.pickle` when it becomes current, never in `Save_Iter`, and an
+iteration names the mesh it was solved on. Reading an iteration back
+({py:meth}`~EasyFEA.Simulations._Simu.Set_Iter`, `Result(..., iter=i)`) on the same
+number of ranks gives each rank its own state. Serially, a run saved over N ranks is
+assembled into the whole from its N rank meshes; on another rank count it raises.
+
+Editing the mesh with a folder set, once iterations are saved on it, starts a new mesh
+index: earlier iterations keep the mesh they were solved on. Without a folder, an edit
+is in place and in-memory iterations see it.
 
 Iteration results are kept in **memory** by default. To write them to **disk** and
 prevent memory issues, provide a folder at construction time or set it afterward:
@@ -289,8 +297,8 @@ if MPI_RANK == 0:
 Rank 0 receives the current state placed by global id: u, v, a of each problem, the
 internal and nodal external variables, the heterogeneous parameters (one value per
 element) and the iterations kept in memory; it then runs as a serial simulation.
-`Set_Iter` reads every saved iteration whole, those written to a folder from every
-`Rank{r}/Results/` file, so `Movie_simu` works after `_Gather`.
+`Set_Iter` reads every saved iteration whole, assembled from the `Rank{r}/Meshes/` and
+`Rank{r}/Results/` files, so `Movie_simu` works after `_Gather`.
 
 Explicit calls to {py:meth}`~EasyFEA.Simulations._Simu._Gather` are only necessary for
 in-memory post-processing within the script, and to avoid spawning multiple figures or
