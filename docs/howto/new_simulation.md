@@ -285,7 +285,8 @@ def _Trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
     internals = {}
     for groupElem in self._Get_FunctionSpace().Get_list_groupElem():
         psiP = self.__Calc_psiPlus_e_pg(groupElem)  # of the current displacement
-        H = self._variables.internals.get(groupElem, {}).get("H")  # none before a commit
+        # none before a commit
+        H = self._state.dict_internals.get(groupElem.elemType, {}).get("H")
         internals[groupElem] = {"H": psiP if H is None else np.maximum(psiP, H)}
     return internals
 
@@ -297,11 +298,12 @@ def _externalNames(self) -> tuple[str, ...]:
 
 At the end of a converged `Solve`, `_Commit_Internal_and_External_states()` makes the
 trial internal variables and the external variables set the committed
-`self._variables.internals` and `.externals`, which the next solve integrates from and
-results read; a `Solve` override calls `_Commit_Internal_and_External_states()` once
-converged. `Save_Iter` stores the committed ones, by kind, beside the dof fields and the
-scalars (`simu.Get_results(i)` shows them as `internal/<elemType>/<name>` and
-`external/<name>`), `Set_Iter` restores copies and drops every problem's contributions.
+`self._state.dict_internals` (keyed by `ElemType`) and `dict_solvedExternals`, which the
+next solve integrates from and results read; a `Solve` override calls
+`_Commit_Internal_and_External_states()` once converged. `Save_Iter` stores the
+committed ones, by kind, beside the dof fields and the scalars (`simu.Get_results(i)`
+shows them as `internal/<elemType>/<name>` and `external/<name>`), `Set_Iter` restores
+copies and drops every problem's contributions.
 
 Key the internal variables by the groups of the default problem's space, on which
 `Set_Iter` restores them. {py:class}`~EasyFEA.Simulations.PhaseField` is the full
