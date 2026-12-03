@@ -73,7 +73,7 @@ improvement.
 pytest                       # whole suite, in parallel
 pytest -n0 tests/FEM/...     # one file, serially (e.g. under a debugger)
 pytest --cov                 # with branch coverage; fails below `fail_under` (pyproject.toml)
-make test-mpi                # the `@pytest.mark.mpi` tests, on 2 ranks
+make test-mpi                # the `@pytest.mark.mpi` tests, on 3 ranks
 ```
 
 Plain `pytest` skips the MPI tests; CI runs them in a job of their own.
