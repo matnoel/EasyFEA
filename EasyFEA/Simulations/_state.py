@@ -193,9 +193,12 @@ class SimuState:
 
     @classmethod
     def Assembled(
-        cls, list_rankStateAndMesh: list[tuple["SimuState", Mesh]], wholeMesh: Mesh
+        cls,
+        list_rankStateAndMesh: list[tuple["SimuState", Mesh]],
+        wholeMesh: Mesh,
+        dict_dof_n: dict[ProblemType, int] | None = None,
     ) -> "SimuState":
-        """The state on `wholeMesh` from every rank's state on its mesh: the rows each rank owns placed at their global ids, both read from the rank mesh's partition. Dof values, internal, external and next external variables; loads and record dropped."""
+        """The state on `wholeMesh` from every rank's state on its mesh: the rows each rank owns placed at their global ids, both read from the rank mesh's partition. Dof values, internal, external and next external variables; loads and record dropped. `dict_dof_n` is the number of unknowns per node of each problem type, which a rank's dof values must match; without it, any multiple of the rank's nodes is accepted."""
         first = list_rankStateAndMesh[0][0]
         labels = [f"rank {r}" for r in range(len(list_rankStateAndMesh))]
 
@@ -205,7 +208,11 @@ class SimuState:
             for label, (state, mesh) in zip(labels, list_rankStateAndMesh):
                 space = mesh._Get_FunctionSpace(problemType)
                 values = state.dict_dofsValues[role][problemType]
-                dof_n = values.size // space.Nn
+                dof_n = (
+                    values.size // space.Nn
+                    if dict_dof_n is None
+                    else dict_dof_n[problemType]
+                )
                 kind = f"{role} of {problemType}"
                 SimuState.__Check_rows(label, kind, values.size, space.Nn * dof_n)
                 rows = values.reshape(space.Nn, dof_n)

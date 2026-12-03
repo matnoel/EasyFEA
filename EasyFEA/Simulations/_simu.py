@@ -393,7 +393,9 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         else:
             states = _iterations.Get_rankStates(entries, iter, self.folder)
             rankMeshes = self.__Get_rankMeshes(iter, index)
-            saved = SimuState.Assembled(list(zip(states, rankMeshes)), mesh)
+            saved = SimuState.Assembled(
+                list(zip(states, rankMeshes)), mesh, self.__Get_dof_n_dict()
+            )
         return saved, scalars
 
     def __Get_rankMeshes(self, iter: int, index: int) -> list[Mesh]:
@@ -403,6 +405,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             paths = _iterations.Rank_paths(self.__list_results, iter, self.folder, path)
             self.__dict_rankMeshes[index] = [Load_Mesh(p) for p in paths]
         return self.__dict_rankMeshes[index]
+
+    def __Get_dof_n_dict(self) -> dict[ProblemType, int]:
+        """The unknowns per node of each problem type of the simulation."""
+        return {
+            problemType: self.Get_dof_n(problemType)
+            for problemType in self.problemTypes
+        }
 
     def __Sizes(self, mesh: Mesh) -> _iterations.Sizes:
         """The rows a saved state holds on `mesh`."""
@@ -890,7 +899,9 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             self.__Forget_mesh()
 
             rankMeshes = self.__dict_rankMeshes[self.__indexMesh]
-            placed = SimuState.Assembled(list(zip(states, rankMeshes)), self.mesh)
+            placed = SimuState.Assembled(
+                list(zip(states, rankMeshes)), self.mesh, self.__Get_dof_n_dict()
+            )
             self.__state = replace(
                 placed.Restored(self.__state.dict_iterRecord),
                 dict_nextExternals=placed.dict_nextExternals,
@@ -913,7 +924,9 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 indexMesh = _iterations.Get_scalars(entries, index, None)["indexMesh"]
                 rankMeshes = self.__dict_rankMeshes[indexMesh]
                 whole = SimuState.Assembled(
-                    list(zip(states, rankMeshes)), self.__Get_mesh(indexMesh)
+                    list(zip(states, rankMeshes)),
+                    self.__Get_mesh(indexMesh),
+                    self.__Get_dof_n_dict(),
                 )
                 _iterations.Set_whole(entries, index, whole)
 
