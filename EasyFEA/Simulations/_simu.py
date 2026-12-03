@@ -980,6 +980,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """
 
         mesh = self.__Get_mesh(index)
+        mesh._Add_observer(self)
 
         self.__mesh = mesh
         self.__Forget_mesh()
