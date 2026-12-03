@@ -1428,6 +1428,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     ) -> None:
         """Sets the dof values of `problemTypes`, end to end in one vector, and the external load they were solved under (unknown if None); every problem sharing no field with them goes stale."""
         problemTypes = _As_problemTypes(problemTypes)
+        for problemType in problemTypes:
+            self.__Check_problemTypes(problemType)
         slices = DofLayout(self, problemTypes).slices
         self.__state = self.__state.With_solved_dofsValues(
             slices,
