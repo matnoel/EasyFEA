@@ -4,6 +4,16 @@ This document describes the changes made to the project.
 
 ## 9.0.0 (unreleased):
 
+### Simulation state (issue #79)
+
+- **Breaking:** a simulation's state is one `SimuState` per simulation, local to each
+  rank. Its internal variables are keyed by `ElemType`.
+- **Breaking:** `_Set_solutions` is renamed `_Set_dofsValues`.
+- **Breaking:** simulation pickles, results folders and mesh pickles saved before 9.0.0
+  no longer load.
+- A saved iteration is the rank's local state; the partition lives in the mesh, written
+  to `Meshes/` when it becomes current.
+
 ### Beam formulations (issue #78)
 
 - **Breaking:** the beam element is chosen per beam, as a `BeamFormulation` value:
