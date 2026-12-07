@@ -22,6 +22,7 @@ Each simulation exposes the DOF names it solves for via
 | HyperElastic 2D | `['x', 'y']`                                             |
 | Thermal         | `['t']`                                                  |
 | Beam (planar)   | `['x', 'y', 'rz']`                                       |
+| Shell           | `['x', 'y', 'z', 'rx', 'ry', 'rz']`                      |
 | PhaseField      | `['x', 'y']` for elastic sub-problem, `['d']` for damage |
 
 Pass these strings as the `unknowns` argument to every `add_*` method. You can also pass

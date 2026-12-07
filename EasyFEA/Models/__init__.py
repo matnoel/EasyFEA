@@ -6,6 +6,7 @@
 """Module implementing constitutive laws used in simulations."""
 
 from . import Beam
+from . import Shell
 from . import Elastic
 from . import HyperElastic
 from . import InElastic

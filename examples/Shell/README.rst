@@ -1,0 +1,8 @@
+.. _easyfea-examples-shell:
+
+Shell simulations
+=================
+
+Contains ``static`` examples of thin and thick plates and shells with :py:class:`~EasyFEA.Simulations.Shell`.
+
+Each ``QUAD4`` element is a flat shell with 6 dofs per node ``[x, y, z, rx, ry, rz]``: the membrane of Ibrahimbegović, Taylor & Wilson (1990), with Allman-type drilling rotations, plus the discrete-Kirchhoff plate DKQ of Batoz & Ben Tahar (1982) (``Models.Shell.Formulations.DKQ``) or the Mindlin–Reissner plate MITC4 of Dvorkin & Bathe (1984) (``Models.Shell.Formulations.MITC4``). The examples compare the results with closed-form solutions and published benchmarks under mesh refinement.

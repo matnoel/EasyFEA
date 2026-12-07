@@ -33,16 +33,19 @@ analysis that you can conduct using EasyFEA:
     frictionless `penalty` contact against a rigid obstacle
 06. [Euler-Bernoulli and Timoshenko beam simulations](https://easyfea.readthedocs.io/en/stable/examples/Beam/index.html):
     `static` and `dynamic`.
-07. [Thermal simulations](https://easyfea.readthedocs.io/en/stable/examples/Thermal/index.html):
+07. [Shell simulations](https://easyfea.readthedocs.io/en/stable/examples/Shell/index.html):
+    thin and thick `plates` and `shells` against closed-form solutions and published
+    benchmarks.
+08. [Thermal simulations](https://easyfea.readthedocs.io/en/stable/examples/Thermal/index.html):
     `static` and `transient`.
-08. [Phase-field damage simulations for quasi-static brittle fracture](https://easyfea.readthedocs.io/en/stable/examples/PhaseField/index.html):
+09. [Phase-field damage simulations for quasi-static brittle fracture](https://easyfea.readthedocs.io/en/stable/examples/PhaseField/index.html):
     advanced `2D` and `3D` simulations for `isotropic`, `transversely isotropic`, and
     `anisotropic` materials.
-09. [Weak forms simulations](https://easyfea.readthedocs.io/en/stable/examples/WeakForms/index.html):
+10. [Weak forms simulations](https://easyfea.readthedocs.io/en/stable/examples/WeakForms/index.html):
     `static` and `dynamic` for `linear` or `non-linear` problems.
-10. [Digital Image Correlation (DIC) analyses](https://easyfea.readthedocs.io/en/stable/examples/DIC/index.html).
-11. [Parameter identification](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-params).
-12. [Stochastic phase-field simulations](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-stochastic).
+11. [Digital Image Correlation (DIC) analyses](https://easyfea.readthedocs.io/en/stable/examples/DIC/index.html).
+12. [Parameter identification](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-params).
+13. [Stochastic phase-field simulations](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-stochastic).
 
 📸 Explore the interactive
 **[gallery](https://easyfea.readthedocs.io/en/stable/gallery/index.html)** to visualize
