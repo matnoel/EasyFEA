@@ -5,11 +5,11 @@
 
 import pytest
 
-from EasyFEA.Solvers import Newton
+from EasyFEA.solvers import Newton
 
 
 def test_Newton_checks_its_parameters():
     with pytest.raises(AssertionError, match="> 1"):
-        Newton(maxIter=1)
+        Newton(max_iter=1)
     with pytest.raises(AssertionError, match=r"\]0, 1\["):
-        Newton(absTol=2.0)
+        Newton(abs_tol=2.0)

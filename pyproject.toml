@@ -170,7 +170,7 @@ layers = [
     "Viz",
     "IO",
     "Simulations",
-    "Solvers",
+    "solvers",
     "models",
     "fem",
     "geoms",

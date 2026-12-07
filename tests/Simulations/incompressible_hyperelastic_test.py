@@ -511,7 +511,9 @@ def _assembled(
 ) -> tuple[sparse.csr_matrix, np.ndarray]:
     """Tangent and right-hand side of ``[u | p]`` at `x`, standing in for Newton's current solution."""
     size = simu.displacement.size
-    return simu._Solver_Get_A_b((U, PRESSURE), {U: x[:size], PRESSURE: x[size:]})
+    return simu._solver_assemble_system(
+        (U, PRESSURE), {U: x[:size], PRESSURE: x[size:]}
+    )
 
 
 def _fd(

@@ -21,19 +21,19 @@ class System:
         self,
         owners: _types.IntArray | None = None,
         rank: int = 0,
-        globalIds: _types.IntArray | None = None,
+        global_ids: _types.IntArray | None = None,
     ) -> None:
-        """`owners` and `globalIds` of the vector's rows, None when not partitioned."""
+        """`owners` and `global_ids` of the vector's rows, None when not partitioned."""
         self.__owners = owners
         self.__rank = rank
-        self.__globalIds = globalIds
+        self.__global_ids = global_ids
         self.__exchange: mpi.Exchange | None = None
         self.__known: _types.BoolArray | None = None
         self.rows: _types.IntArray = np.empty(0, dtype=int)
         """the owned unknowns, in PETSc order"""
         self.ids: _types.IntArray = np.empty(0, dtype=np.int64)
         """PETSc id of each dof, -1 for a known one"""
-        self.rowIds: _types.IntArray = np.empty(0, dtype=np.int64)
+        self.row_ids: _types.IntArray = np.empty(0, dtype=np.int64)
         """`ids`, -1 at the ghost rows"""
         self._petsc = _PETScSolver()
         """PETSc's KSP and Mat, kept for the PETSc backend"""
@@ -46,18 +46,20 @@ class System:
             "_petsc": _PETScSolver(),
         }
 
-    def Get_exchange(self, comm) -> mpi.Exchange | None:
+    def get_exchange(self, comm) -> mpi.Exchange | None:
         """mpi.Exchange of the vector's rows, None unless shared; built on first use. Collective on `comm`."""
-        if self.__exchange is None and self.__globalIds is not None:
+        if self.__exchange is None and self.__global_ids is not None:
             assert self.__owners is not None
-            self.__exchange = mpi._build_exchange(self.__globalIds, self.__owners, comm)
+            self.__exchange = mpi._build_exchange(
+                self.__global_ids, self.__owners, comm
+            )
         return self.__exchange
 
     def _scatter_forward(self, values: np.ndarray, comm) -> None:
         """Copies onto the ghost rows of a vector of the problem their owners' values. Collective on `comm`."""
-        mpi._scatter_forward(values, self.Get_exchange(comm))
+        mpi._scatter_forward(values, self.get_exchange(comm))
 
-    def Set_known(self, known: _types.BoolArray, comm) -> None:
+    def set_known(self, known: _types.BoolArray, comm) -> None:
         """Numbers the owned unknowns rank after rank, the multipliers last; kept while `known` holds. Collective on `comm`."""
         changed = self.__known is None or not np.array_equal(known, self.__known)
         if not mpi.reduce_max(changed, comm):
@@ -75,25 +77,25 @@ class System:
         )
         self._scatter_forward(ids, comm)
         self.ids = ids
-        self.rowIds = np.where(owned, ids, -1)
+        self.row_ids = np.where(owned, ids, -1)
 
     @property
     def known(self) -> _types.BoolArray:
-        """The known dofs `Set_known` numbered around."""
+        """The known dofs `set_known` numbered around."""
         assert self.__known is not None
         return self.__known
 
-    def Norm(self, values: _types.FloatArray, comm) -> float:
+    def norm(self, values: _types.FloatArray, comm) -> float:
         """2-norm of the owned rows of a vector of the problem, the same on every rank. Collective on `comm`."""
         return float(
             np.sqrt(mpi.sum_owned(values**2, self.__owners, self.__rank, comm))
         )
 
-    def Free(self) -> None:
+    def free(self) -> None:
         """Destroys the kept PETSc solver. Collective."""
-        self._petsc.Free()
+        self._petsc.free()
 
-    def Solve(
+    def solve(
         self,
         A: sparse.csr_matrix,
         b: _types.FloatArray,
@@ -104,55 +106,55 @@ class System:
     ) -> tuple[_types.FloatArray, float]:
         """dx of `A dx = b` at x, `x + dx` meeting the constraints, A and b grown by one row per Lagrange constraint; b's residual norm over the owned dof rows. Collective on `comm`."""
         tic = Tic()
-        list_lagrangeConstraint = constraints.list_lagrangeConstraint
+        list_lagrange_constraints = constraints.list_lagrange_constraints
         size = x.size
         assert b.size == size
-        if list_lagrangeConstraint:
+        if list_lagrange_constraints:
             shifted = [
-                lagrangeConstraint._replace(
+                lagrange_constraint._replace(
                     value=float(
-                        lagrangeConstraint.value
-                        - lagrangeConstraint.coefs @ x[lagrangeConstraint.dofs]
+                        lagrange_constraint.value
+                        - lagrange_constraint.coefs @ x[lagrange_constraint.dofs]
                     )
                 )
-                for lagrangeConstraint in list_lagrangeConstraint
+                for lagrange_constraint in list_lagrange_constraints
             ]
-            A, b = _Lagrange(A, b, shifted, comm)
-        knownDofs = constraints.knownDofs
+            A, b = _lagrange(A, b, shifted, comm)
+        known_dofs = constraints.known_dofs
         known = np.zeros(b.size, dtype=bool)
-        known[knownDofs] = True
+        known[known_dofs] = True
         dx = np.zeros(b.size)
-        dx[knownDofs] = constraints.knownValues - x[knownDofs]
+        dx[known_dofs] = constraints.known_values - x[known_dofs]
         # the known values of the ghosts from their owner
         self._scatter_forward(dx, comm)
         if constraints.resolution == ResolType.r3:
-            A, b, known = _Penalty(A, b, dx, known)
-        self.Set_known(known, comm)
+            A, b, known = _penalty(A, b, dx, known)
+        self.set_known(known, comm)
 
-        backend.Check_saddle_point(
-            lambda: bool(list_lagrangeConstraint) or self.__Has_zero_diagonal(A, comm)
+        backend.check_saddle_point(
+            lambda: bool(list_lagrange_constraints) or self.__has_zero_diagonal(A, comm)
         )
 
         # no known dof moved: no lift
         residual = b - A @ dx if dx.any() else b.copy()
         # the multipliers past the dofs
-        rhsNorm = _Residual_norm(residual[self.rows[self.rows < size]], comm)
+        rhs_norm = _residual_norm(residual[self.rows[self.rows < size]], comm)
 
-        dx += backend.Solve(A, residual, self, comm)
+        dx += backend.solve(A, residual, self, comm)
         self._scatter_forward(dx, comm)
         tic.tac("Solver", f"Solve ({type(backend).__name__})", False)
-        return dx[:size], rhsNorm
+        return dx[:size], rhs_norm
 
-    def __Has_zero_diagonal(self, A: sparse.csr_matrix, comm) -> bool:
+    def __has_zero_diagonal(self, A: sparse.csr_matrix, comm) -> bool:
         """Whether a numbered row has no diagonal entry, on any rank (a saddle point); only owned rows are complete under MPI."""
         diagonal = A.diagonal()[self.rows]
         return mpi.reduce_sum(int(np.count_nonzero(diagonal == 0)), comm) > 0
 
 
-def _Lagrange(
+def _lagrange(
     A: sparse.csr_matrix,
     b: _types.FloatArray,
-    list_lagrangeConstraint: list[LagrangeConstraint],
+    list_lagrange_constraints: list[LagrangeConstraint],
     comm,
 ) -> tuple[sparse.csr_matrix, _types.FloatArray]:
     """A and b grown by one row per Lagrange constraint, A augmented, both scaled by `max|A|`."""
@@ -162,16 +164,16 @@ def _Lagrange(
         )
     alpha = float(np.abs(A.data).max(initial=0.0))
     size = b.size
-    sizeAugmented = size + len(list_lagrangeConstraint)
-    b = np.concatenate([b, np.zeros(len(list_lagrangeConstraint))])
+    size_augmented = size + len(list_lagrange_constraints)
+    b = np.concatenate([b, np.zeros(len(list_lagrange_constraints))])
     rows, cols, values = [], [], []
-    for i, lagrangeConstraint in enumerate(list_lagrangeConstraint, size):
-        dofs = lagrangeConstraint.dofs
+    for i, lagrange_constraint in enumerate(list_lagrange_constraints, size):
+        dofs = lagrange_constraint.dofs
         line = np.full(dofs.size, i)
         rows += [line, dofs]
         cols += [dofs, line]
-        values += [alpha * lagrangeConstraint.coefs] * 2
-        b[i] = alpha * lagrangeConstraint.value
+        values += [alpha * lagrange_constraint.coefs] * 2
+        b[i] = alpha * lagrange_constraint.value
     # A's entries kept, explicit zeros included: the same pattern, the same ordering
     coo = A.tocoo()
     augmented = sparse.csr_matrix(
@@ -179,12 +181,12 @@ def _Lagrange(
             np.concatenate([coo.data, *values]),
             (np.concatenate([coo.row, *rows]), np.concatenate([coo.col, *cols])),
         ),
-        shape=(sizeAugmented, sizeAugmented),
+        shape=(size_augmented, size_augmented),
     )
     return augmented, b
 
 
-def _Penalty(
+def _penalty(
     A: sparse.csr_matrix,
     b: _types.FloatArray,
     x: _types.FloatArray,
@@ -197,9 +199,9 @@ def _Penalty(
     return A, b, np.zeros_like(known)
 
 
-def _Residual_norm(residual: _types.FloatArray, comm) -> float:
+def _residual_norm(residual: _types.FloatArray, comm) -> float:
     """2-norm of the ranks' rows of `residual`; raises on NaN/Inf. Collective on `comm`."""
-    rhsNorm = float(np.sqrt(mpi.reduce_sum(np.linalg.norm(residual) ** 2, comm)))
-    if not np.isfinite(rhsNorm):
+    rhs_norm = float(np.sqrt(mpi.reduce_sum(np.linalg.norm(residual) ** 2, comm)))
+    if not np.isfinite(rhs_norm):
         raise FloatingPointError("The residual has NaN or Inf entries.")
-    return rhsNorm
+    return rhs_norm

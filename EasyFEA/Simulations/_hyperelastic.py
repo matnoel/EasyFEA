@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 
 # simu
 from ..fem import _GroupElem
-from ..Solvers import Newton
+from ..solvers import Newton
 from ._simu import _Simu, UnknownValues
 from .TimeSchemes import Hyperbolic
 from .Problem._terms import Term
@@ -84,10 +84,10 @@ class HyperElastic(_Simu):
         mesh: "Mesh",
         model: "_HyperElastic",
         folder: str = "",
-        absTol: float = 1e-6,
-        relTol: float = 1e-10,
-        incTol: float = 1e-11,
-        maxIter: int = 20,
+        abs_tol: float = 1e-6,
+        rel_tol: float = 1e-10,
+        inc_tol: float = 1e-11,
+        max_iter: int = 20,
         verbosity: bool = False,
     ):
         """Creates a hyperelastic simulation.
@@ -100,13 +100,13 @@ class HyperElastic(_Simu):
             The hyperelatic model used.
         folder : str, optional
             save folder, by default "".
-        absTol : float, optional
+        abs_tol : float, optional
             absolute tolerance, by default 1e-6
-        relTol : float, optional
+        rel_tol : float, optional
             relative tolerance, by default 1e-10
-        incTol : float, optional
+        inc_tol : float, optional
             incremental tolerance, by default 1e-11
-        maxIter : int, optional
+        max_iter : int, optional
             maximum iteration, by default 20
         verbosity : bool, optional
             If True, iterative solvers can be used. Defaults to True.
@@ -119,7 +119,7 @@ class HyperElastic(_Simu):
         super().__init__(mesh, model, folder, verbosity)
 
         self.Solver_Set_Nonlinear_Strategy(
-            Newton(absTol=absTol, relTol=relTol, incTol=incTol, maxIter=maxIter)
+            Newton(abs_tol=abs_tol, rel_tol=rel_tol, inc_tol=inc_tol, max_iter=max_iter)
         )
 
         self.matrixType = MatrixType.rigi

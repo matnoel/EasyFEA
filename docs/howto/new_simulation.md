@@ -158,7 +158,7 @@ Ready-made operators live in {py:mod}`EasyFEA.fem.operators` (`Bilinear`, `Linea
 {py:class}`~EasyFEA.Simulations.Elastic` the same way:
 
 ```python
-from EasyFEA.Solvers import Newton
+from EasyFEA.solvers import Newton
 
 class RigidContact(Simulations.Elastic):
 
@@ -167,7 +167,7 @@ class RigidContact(Simulations.Elastic):
     def __init__(self, mesh, model, penalty):
         super().__init__(mesh, model)
         # contact makes the problem nonlinear: Newton-Raphson, so the `R` slot is used
-        self.Solver_Set_Nonlinear_Strategy(Newton(absTol=1e-5, maxIter=50))
+        self.Solver_Set_Nonlinear_Strategy(Newton(abs_tol=1e-5, max_iter=50))
         self.penalty = penalty
 
     def Get_terms(

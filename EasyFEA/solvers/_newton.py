@@ -27,30 +27,30 @@ class NonlinearStrategy(Protocol):
 class Newton:
     """Newton-Raphson, `x += dx` until b's norm, its ratio to the first or the owned `|dx|` is under its tolerance."""
 
-    absTol = _params.IntervalooScalarParameter(0, 1)
+    abs_tol = _params.IntervalooScalarParameter(0, 1)
     """tolerance on b's norm"""
 
-    relTol = _params.IntervalooScalarParameter(0, 1)
+    rel_tol = _params.IntervalooScalarParameter(0, 1)
     """tolerance on b's norm over the first"""
 
-    incTol = _params.IntervalooScalarParameter(0, 1)
+    inc_tol = _params.IntervalooScalarParameter(0, 1)
     """tolerance on the owned `|dx|`"""
 
-    maxIter = _params.IntAboveParameter(1)
+    max_iter = _params.IntAboveParameter(1)
     """iterations before `NotConvergedError`"""
 
     def __init__(
         self,
-        absTol: float = 1.0e-6,
-        relTol: float = 1.0e-10,
-        incTol: float = 1.0e-11,
-        maxIter: int = 20,
+        abs_tol: float = 1.0e-6,
+        rel_tol: float = 1.0e-10,
+        inc_tol: float = 1.0e-11,
+        max_iter: int = 20,
         verbosity: bool = True,
     ) -> None:
-        self.absTol = absTol
-        self.relTol = relTol
-        self.incTol = incTol
-        self.maxIter = maxIter
+        self.abs_tol = abs_tol
+        self.rel_tol = rel_tol
+        self.inc_tol = inc_tol
+        self.max_iter = max_iter
         self.verbosity = verbosity
 
     def __call__(
@@ -59,27 +59,27 @@ class Newton:
         system, comm = problem.system, problem.comm
         x = x0.copy()
         norms: list[float] = []
-        for _ in range(self.maxIter):
-            A, b = problem.Get_A_b(x)
-            dx, rhsNorm = system.Solve(
+        for _ in range(self.max_iter):
+            A, b = problem.assemble_system(x)
+            dx, rhs_norm = system.solve(
                 A,
                 b,
                 x,
-                problem.Constraints(x),
+                problem.constraints(x),
                 backend,
                 comm,
             )
             x += dx
-            norms.append(rhsNorm)
-            relNorm = rhsNorm / norms[0] if norms[0] > 0 else 0.0
+            norms.append(rhs_norm)
+            rel_norm = rhs_norm / norms[0] if norms[0] > 0 else 0.0
             if self.verbosity and mpi.RANK == 0:
                 print(
-                    f"At Newton iteration {len(norms)} relative norm is {relNorm:14.12e}"
+                    f"At Newton iteration {len(norms)} relative norm is {rel_norm:14.12e}"
                 )
             if (
-                rhsNorm < self.absTol
-                or relNorm < self.relTol
-                or system.Norm(dx, comm) < self.incTol
+                rhs_norm < self.abs_tol
+                or rel_norm < self.rel_tol
+                or system.norm(dx, comm) < self.inc_tol
             ):
                 return x, norms
         raise NotConvergedError(f"Newton did not converge in {len(norms)} iterations.")

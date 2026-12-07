@@ -18,7 +18,7 @@ from ..fem import Field, _GroupElem, _Form
 from .. import models
 
 # simu
-from ..Solvers import Newton
+from ..solvers import Newton
 from ._simu import _Simu, UnknownValues
 from .Problem._terms import Term
 from .Problem._problem_type import ProblemType
@@ -70,7 +70,9 @@ class WeakForms(_Simu):
         super().__init__(mesh, model, folder, verbosity)
 
         if isNonLinear:
-            self.Solver_Set_Nonlinear_Strategy(Newton(absTol=tolConv, maxIter=maxIter))
+            self.Solver_Set_Nonlinear_Strategy(
+                Newton(abs_tol=tolConv, max_iter=maxIter)
+            )
 
     def _Check_dim_mesh_material(self) -> None:
         pass

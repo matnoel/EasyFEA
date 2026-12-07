@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from EasyFEA import ElemType, Mesh, models, Simulations
-from EasyFEA.Solvers import Newton
+from EasyFEA.solvers import Newton
 
 from _numerics import nearest_rows, rel_error
 from ._simus import he_at1_model, measure

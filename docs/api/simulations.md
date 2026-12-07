@@ -240,28 +240,28 @@ can serve as a good starting point.
 ## Solvers API
 
 ```{eval-rst}
-.. automodule:: EasyFEA.Solvers
+.. automodule:: EasyFEA.solvers
    :no-members:
 
-.. autoclass:: EasyFEA.Solvers.ResolType
+.. autoclass:: EasyFEA.solvers.ResolType
    :members:
    :undoc-members:
 
-.. autoclass:: EasyFEA.Solvers.SolverType
+.. autoclass:: EasyFEA.solvers.SolverType
    :members:
    :undoc-members:
 
-.. autoclass:: EasyFEA.Solvers.Constraints
+.. autoclass:: EasyFEA.solvers.Constraints
 
-.. autoclass:: EasyFEA.Solvers.LagrangeConstraint
+.. autoclass:: EasyFEA.solvers.LagrangeConstraint
 
-.. autoclass:: EasyFEA.Solvers.System
+.. autoclass:: EasyFEA.solvers.System
    :members: Solve
 
-.. autoclass:: EasyFEA.Solvers.Backend
+.. autoclass:: EasyFEA.solvers.Backend
 
-.. autofunction:: EasyFEA.Solvers.Newton
+.. autofunction:: EasyFEA.solvers.Newton
 
-.. autoclass:: EasyFEA.Solvers.NotConvergedError
+.. autoclass:: EasyFEA.solvers.NotConvergedError
 
 ```

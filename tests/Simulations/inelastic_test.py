@@ -10,7 +10,7 @@ import pytest
 
 from EasyFEA import ElemType, Mesh, models, Simulations
 from EasyFEA.fem import MatrixType
-from EasyFEA.Solvers import Newton
+from EasyFEA.solvers import Newton
 from EasyFEA.geoms import Domain
 from EasyFEA.models.elastic import Isotropic
 from EasyFEA.models.inelastic import (
@@ -343,7 +343,7 @@ def test_InElastic_an_unconverged_solve_commits_nothing(mesh2D: Mesh):
     _pull(simu, mesh2D, 0.5)
     p = simu.Result("p", nodeValues=False)
     simu.Solver_Set_Nonlinear_Strategy(
-        Newton(absTol=1e-6, relTol=1e-10, incTol=1e-11, maxIter=2)
+        Newton(abs_tol=1e-6, rel_tol=1e-10, inc_tol=1e-11, max_iter=2)
     )
 
     with pytest.raises(AssertionError, match="Newton did not converge"):

@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from .utilities import terminal, paths, Tic, mpi
 from .fem import Mesher, ElemType, Mesh, MatrixType
 from . import models, Simulations, IO
-from .Solvers import SolverType
+from .solvers import SolverType
 from .Simulations import TimeSchemes
 from .__about__ import __version__
 

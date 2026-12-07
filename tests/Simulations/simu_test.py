@@ -30,7 +30,7 @@ from EasyFEA.fem import Field, LagrangeCondition, load_mesh
 from EasyFEA.geoms import Domain, Line
 from EasyFEA.Simulations import Integrate_terms
 from EasyFEA.Simulations.Problem import Problem
-from EasyFEA.Solvers import Backend, Newton
+from EasyFEA.solvers import Backend, Newton
 from EasyFEA.utilities import mpi
 
 from _builders import element_mesh
@@ -1215,7 +1215,7 @@ def test_Simu__Solver_Get_A_b_subtracts_an_internal_force_Assembly_leaves_out(
         terms = [Simulations.Term(slots, Ones)]
         monkeypatch.setattr(simu, "Get_terms", lambda x, problemType=None: terms)
         simu.need_update()
-        return simu.Assembly()[3], simu._Solver_Get_A_b()[1]
+        return simu.Assembly()[3], simu._solver_assemble_system()[1]
 
     simu.Solver_Set_Nonlinear_Strategy(Newton())
     (load, b_load), (F, b_force) = F_b("KF"), F_b("KR")
@@ -1277,7 +1277,7 @@ def test_Simu__Solver_Get_A_b_takes_the_matrices_of_a_term_declaring_no_R_at_the
     u = np.arange(mesh.num_nodes, dtype=float)
 
     K = simu.Assembly()[0]
-    _, b = simu._Solver_Get_A_b(x={simu.problemType: u})
+    _, b = simu._solver_assemble_system(x={simu.problemType: u})
 
     assert np.abs(b).max() > 0
     assert np.allclose(b, -K @ u)
@@ -1292,7 +1292,7 @@ def test_Simu__Solver_Get_A_b_reads_the_newton_iterate_on_the_field_space():
     u = np.arange(meshP1._get_function_space(simu.problemType).num_nodes, dtype=float)
 
     K = simu.Assembly()[0]
-    _, b = simu._Solver_Get_A_b(x={simu.problemType: u})
+    _, b = simu._solver_assemble_system(x={simu.problemType: u})
 
     assert u.size < meshP1.num_nodes
     assert np.abs(b).max() > 0
@@ -1309,7 +1309,7 @@ def test_Simu__Solver_Get_A_b_reads_a_block_term_on_its_column_field(monkeypatch
     simu.Solver_Set_Nonlinear_Strategy(Newton())
 
     K, _, _, F = simu.Assembly((U, D))
-    _, b = simu._Solver_Get_A_b((U, D), x)
+    _, b = simu._solver_assemble_system((U, D), x)
 
     x_ud = np.concatenate([x[U], x[D]])
     assert np.abs(K[2 * mesh.num_nodes :, : 2 * mesh.num_nodes] @ x[U]).max() > 0
@@ -1320,7 +1320,7 @@ def test_Simu_in_parallel_requires_petsc4py(monkeypatch: pytest.MonkeyPatch):
     _simu = importlib.import_module("EasyFEA.Simulations._simu")
     _mpi = importlib.import_module("EasyFEA.utilities.mpi")
     monkeypatch.setattr(_mpi, "SIZE", 2)
-    monkeypatch.setattr(_simu, "_Get_PETSc", lambda: None)
+    monkeypatch.setattr(_simu, "_get_petsc", lambda: None)
 
     with pytest.raises(ModuleNotFoundError, match="petsc4py"):
         _thermal()
@@ -1721,7 +1721,7 @@ def test_Simu_Solve_newton_accepts_a_zero_first_residual(recwarn):
 def test_Simu_Solve_newton_raises_when_it_does_not_converge():
     simu = _hyperelastic(False)
     simu.Solver_Set_Nonlinear_Strategy(
-        Newton(absTol=1e-14, relTol=1e-14, incTol=1e-14, maxIter=2)
+        Newton(abs_tol=1e-14, rel_tol=1e-14, inc_tol=1e-14, max_iter=2)
     )
     simu.Bc_Init()
     _reference.pull_bar(simu, 0.5)
@@ -1735,7 +1735,7 @@ def test_Simu__Solver_Get_A_b_is_the_load_when_static():
     nodes = simu.mesh.nodes_conditions(lambda x, y, z: x == L)
     simu.add_neumann(nodes, [5.0], ["y"])
 
-    _, b = simu._Solver_Get_A_b()
+    _, b = simu._solver_assemble_system()
 
     assert b.shape == (simu.mesh.num_nodes * 2,)
     assert np.array_equal(b, simu.Bc_vector_Neumann())

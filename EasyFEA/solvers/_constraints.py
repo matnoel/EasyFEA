@@ -37,19 +37,21 @@ class LagrangeConstraint(NamedTuple):
 
 @dataclass(frozen=True)
 class Constraints:
-    """The `knownDofs` (indices) at their `knownValues`, the Lagrange constraints and the `resolution`, None = r2 with Lagrange constraints, r1 without."""
+    """The `known_dofs` (indices) at their `known_values`, the Lagrange constraints and the `resolution`, None = r2 with Lagrange constraints, r1 without."""
 
-    knownDofs: _types.IntArray
-    knownValues: _types.FloatArray
-    list_lagrangeConstraint: tuple[LagrangeConstraint, ...] = ()
+    known_dofs: _types.IntArray
+    known_values: _types.FloatArray
+    list_lagrange_constraints: tuple[LagrangeConstraint, ...] = ()
     resolution: ResolType | None = None
 
     def __post_init__(self) -> None:
-        assert self.knownValues.size == self.knownDofs.size, "one value per known dof"
+        assert self.known_values.size == self.known_dofs.size, "one value per known dof"
         if self.resolution is None:
-            resolution = ResolType.r2 if self.list_lagrangeConstraint else ResolType.r1
+            resolution = (
+                ResolType.r2 if self.list_lagrange_constraints else ResolType.r1
+            )
             object.__setattr__(self, "resolution", resolution)
-        elif self.list_lagrangeConstraint and self.resolution != ResolType.r2:
+        elif self.list_lagrange_constraints and self.resolution != ResolType.r2:
             raise NotImplementedError(
                 f"{self.resolution} does not support Lagrange constraints."
             )

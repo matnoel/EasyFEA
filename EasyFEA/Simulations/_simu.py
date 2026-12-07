@@ -57,13 +57,13 @@ from .Problem._terms import (
 from .Problem._dof_layout import DofLayout, _Field_size
 from .Problem._problem import Problem
 from .TimeSchemes import _TimeScheme, Elliptic, Parabolic, Hyperbolic
-from ..Solvers import (
+from ..solvers import (
     SolverType,
     ResolType,
     Backend,
     NonlinearStrategy,
 )
-from ..Solvers._backends import CAN_USE_PYPARDISO, Get_backend, _Get_PETSc
+from ..solvers._backends import CAN_USE_PYPARDISO, get_backend, _get_petsc
 
 
 UnknownValues = dict[ProblemType, _types.FloatArray]
@@ -688,14 +688,14 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self.__dict_solver: dict[tuple[ProblemType, ...], SolverType] = {}
         """Solver of a monolithic problem overriding `solver`; kept across mesh changes."""
         if mpi.SIZE > 1:
-            if _Get_PETSc() is None:
+            if _get_petsc() is None:
                 raise ModuleNotFoundError(
                     "You must install petsc4py in order to run a simulation in parallel."
                 )
             self.solver = SolverType.petsc
         elif CAN_USE_PYPARDISO:
             self.solver = SolverType.pypardiso
-        elif _Get_PETSc() is not None:
+        elif _get_petsc() is not None:
             self.solver = SolverType.petsc
         else:
             self.solver = SolverType.scipy
@@ -1314,7 +1314,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         strategy: NonlinearStrategy | None,
         problemType: ProblemType | tuple[ProblemType, ...] | None = None,
     ) -> None:
-        """Solves the monolithic problem holding `problemType` (default every one) with `strategy`, e.g. :class:`Solvers.Newton`; `None` = linear again."""
+        """Solves the monolithic problem holding `problemType` (default every one) with `strategy`, e.g. :class:`solvers.Newton`; `None` = linear again."""
         if strategy is not None:
             if not callable(strategy):
                 raise TypeError(f"{strategy!r} is not a nonlinear strategy.")
@@ -1512,7 +1512,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             raise NotImplementedError(
                 "The solver's bounds hold the solution, a nonlinear strategy solves for its increment: solve this problem linearly, Solver_Set_Nonlinear_Strategy(None, problemType)."
             )
-        return Get_backend(
+        return get_backend(
             solverType,
             options,
             lb,
@@ -1532,14 +1532,14 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """External load of the monolithic problem holding `problemType`, Neumann + the terms' F, at the end of the step, of the problem's size."""
         return self.__Get_problem(problemType).Get_load()
 
-    def _Solver_Get_A_b(
+    def _solver_assemble_system(
         self,
         problemType: ProblemType | tuple[ProblemType, ...] | None = None,
         x: UnknownValues | None = None,
     ) -> tuple[sparse.csr_matrix, _types.FloatArray]:
         """A and b before Dirichlet and Lagrange rows of the monolithic problem holding `problemType` or of the fields given: linear, the kept A (the object the solve uses, never write into it) and b, `x` refused; nonlinear, K_t and R with the problem's fields at the trial solution `x` (default committed), the others committed, never kept."""
         problem = self.__Get_problem(problemType)
-        return problem.Get_A_b(
+        return problem.assemble_system(
             None if x is None else problem.dofLayout.Concatenate(x.__getitem__)
         )
 
@@ -1699,7 +1699,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         # ── External package availability ─────────────────────────────────────
         _external_pc = {"hypre", "ml"}
-        if (solverType != "petsc" or pcType in _external_pc) and _Get_PETSc():
+        if (solverType != "petsc" or pcType in _external_pc) and _get_petsc():
             if solverType != "petsc" and not _Simu.__PETSc_Has(solverType):
                 raise ValueError(
                     f"solverType='{solverType}' is not available in this PETSc build. "
@@ -2875,7 +2875,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     @cache
     def __PETSc_Has(package: str) -> bool:
         """Whether petsc4py is usable and its PETSc build ships `package`."""
-        PETSc = _Get_PETSc()
+        PETSc = _get_petsc()
         return PETSc is not None and PETSc.Sys.hasExternalPackage(package)
 
     @staticmethod

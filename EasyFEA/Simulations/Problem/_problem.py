@@ -11,9 +11,9 @@ import numpy as np
 from scipy import sparse
 
 from ...fem import BoundaryCondition, operators
-from ...Solvers import Constraints, LagrangeConstraint, System
-from ...Solvers._backends import Backend
-from ...Solvers._problem_protocol import _Problem
+from ...solvers import Constraints, LagrangeConstraint, System
+from ...solvers._backends import Backend
+from ...solvers._problem_protocol import _Problem
 from ...utilities import terminal, Tic, _types
 from ...utilities import mpi
 from ._assembly import Assembly
@@ -82,7 +82,7 @@ class Problem(_Problem):
     def Free(self) -> None:
         """Destroys the solver kept by the system. Collective."""
         if "system" in self.__dict__:
-            self.system.Free()
+            self.system.free()
 
     def Check_monolithic(self) -> None:
         """Rejects what fields solved side by side cannot run yet; nothing for a field alone."""
@@ -188,7 +188,7 @@ class Problem(_Problem):
             self.__ACoefs = coefs
         return self.__A
 
-    def Get_A_b(
+    def assemble_system(
         self, x: _types.FloatArray | None = None
     ) -> tuple[sparse.csr_matrix, _types.FloatArray]:
         """A and b of `A dx = b` at the iterate x (default committed); linear, at x = 0 and `x` refused."""
@@ -216,12 +216,12 @@ class Problem(_Problem):
 
     def Solve(self, backend: Backend) -> _types.FloatArray:
         """x of `A x = b`, one solve of a linear problem."""
-        A, b = self.Get_A_b()
-        x, _ = self.system.Solve(
+        A, b = self.assemble_system()
+        x, _ = self.system.solve(
             A,
             b,
             np.zeros(self.dofLayout.Ndof),
-            self.Constraints(),
+            self.constraints(),
             backend,
             self.simu.mesh.comm,
         )
@@ -241,7 +241,7 @@ class Problem(_Problem):
     # Solve
     # ----------------------------------------------
 
-    def Constraints(self, x: _types.FloatArray | None = None) -> Constraints:
+    def constraints(self, x: _types.FloatArray | None = None) -> Constraints:
         """The known dofs at the Dirichlet values, orphan and pinned ones at x (default 0), every one at x when the scheme solves for a; the Lagrange constraints."""
         simu = self.simu
         knownDofs = np.flatnonzero(~self.Get_unknown_mask())

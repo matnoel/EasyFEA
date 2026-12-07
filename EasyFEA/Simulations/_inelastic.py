@@ -21,7 +21,7 @@ from ._utils import (
 )
 from ..models.inelastic._behavior import _Behavior
 
-from ..Solvers import Newton
+from ..solvers import Newton
 from ._simu import _Simu, UnknownValues
 from .Problem._terms import Term
 from .Problem._problem_type import ProblemType
@@ -45,16 +45,16 @@ class InElastic(_Simu):
         model: _Behavior,
         folder: str = "",
         verbosity: bool = False,
-        absTol: float = 1e-6,
-        relTol: float = 1e-10,
-        incTol: float = 1e-11,
-        maxIter: int = 20,
+        abs_tol: float = 1e-6,
+        rel_tol: float = 1e-10,
+        inc_tol: float = 1e-11,
+        max_iter: int = 20,
     ):
         assert isinstance(model, _Behavior), "model must be a _Behavior"
         super().__init__(mesh, model, folder, verbosity)
 
         self.Solver_Set_Nonlinear_Strategy(
-            Newton(absTol=absTol, relTol=relTol, incTol=incTol, maxIter=maxIter)
+            Newton(abs_tol=abs_tol, rel_tol=rel_tol, inc_tol=inc_tol, max_iter=max_iter)
         )
 
         self.__dt = 0.0

@@ -33,7 +33,7 @@ except ModuleNotFoundError:
 
 
 @cache
-def _Get_PETSc() -> ModuleType | None:
+def _get_petsc() -> ModuleType | None:
     """Returns the initialized `petsc4py.PETSc` module, or None if petsc4py is unusable."""
     try:
         import petsc4py
@@ -91,22 +91,22 @@ class Backend(ABC):
         return str(self.type)
 
     @abstractmethod
-    def Solve(
+    def solve(
         self, A: sparse.csr_matrix, b: _types.FloatArray, system: "System", comm
     ) -> _types.FloatArray:
         """x of `A x = b` on the rows it solves, 0 elsewhere. Collective on `comm`."""
 
-    def _Factors_saddle(self) -> bool:
+    def _factors_saddle(self) -> bool:
         """Whether it factors a saddle point."""
         return False
 
-    def _Describe(self) -> str:
+    def _describe(self) -> str:
         """Its name in an error."""
         return str(self.type)
 
-    def Check_saddle_point(self, isSaddle: Callable[[], bool]) -> None:
-        """Rejects a backend that cannot factor a saddle point when `isSaddle()`: a direct one only, PETSc's LU through an external package (Mumps or SuperLU_dist under MPI)."""
-        if self._Factors_saddle() or not isSaddle():
+    def check_saddle_point(self, is_saddle: Callable[[], bool]) -> None:
+        """Rejects a backend that cannot factor a saddle point when `is_saddle()`: a direct one only, PETSc's LU through an external package (Mumps or SuperLU_dist under MPI)."""
+        if self._factors_saddle() or not is_saddle():
             return
         accepted = (
             "petsc with preonly, lu and mumps or superlu_dist"
@@ -114,10 +114,10 @@ class Backend(ABC):
             else "pypardiso, scipy or petsc with preonly, lu and an external package (mumps)"
         )
         raise ValueError(
-            f"A saddle point (a zero diagonal block or Lagrange multipliers) only a direct solver factors: use {accepted}, not {self._Describe()}."
+            f"A saddle point (a zero diagonal block or Lagrange multipliers) only a direct solver factors: use {accepted}, not {self._describe()}."
         )
 
-    def _X0(self, size: int) -> _types.FloatArray:
+    def _x0(self, size: int) -> _types.FloatArray:
         x0 = np.zeros(size)
         x0[: self.x0.size] = self.x0
         return x0
@@ -126,14 +126,14 @@ class Backend(ABC):
 class _Serial(Backend):
     """A serial backend, on every unknown."""
 
-    def Solve(self, A, b, system, comm):
+    def solve(self, A, b, system, comm):
         rows = np.flatnonzero(~system.known)
         x = np.zeros(b.size)
-        x[rows] = self._Solve_Axb(A[rows][:, rows], b[rows], self._X0(b.size)[rows])
+        x[rows] = self._solve_axb(A[rows][:, rows], b[rows], self._x0(b.size)[rows])
         return x
 
     @abstractmethod
-    def _Solve_Axb(
+    def _solve_axb(
         self, A: sparse.csr_matrix, b: _types.FloatArray, x0: _types.FloatArray
     ) -> _types.FloatArray: ...
 
@@ -141,21 +141,21 @@ class _Serial(Backend):
 class _Direct(_Serial):
     """scipy's or pypardiso's spsolve."""
 
-    def _Solve_Axb(self, A, b, x0):
+    def _solve_axb(self, A, b, x0):
         if self.type == SolverType.pypardiso and CAN_USE_PYPARDISO:
             return pypardiso.spsolve(A, b)
         if self.type == SolverType.scipy:
             return sla.spsolve(A, b)
         raise NotImplementedError(f"{self.type} is not implemented.")
 
-    def _Factors_saddle(self):
+    def _factors_saddle(self):
         return mpi.SIZE == 1
 
 
 class _Iterative(_Serial):
     """scipy's cg, bicg, gmres or lgmres."""
 
-    def _Solve_Axb(self, A, b, x0):
+    def _solve_axb(self, A, b, x0):
         if self.type == SolverType.cg:
             x, _ = sla.cg(A, b, x0, maxiter=None)
         elif self.type == SolverType.bicg:
@@ -175,7 +175,7 @@ class _LsqLinear(_Serial):
         self.lb = [] if lb is None else lb
         self.ub = [] if ub is None else ub
 
-    def _Solve_Axb(self, A, b, x0):
+    def _solve_axb(self, A, b, x0):
         lb, ub = self.lb, self.ub
         assert len(lb) == len(ub) != 0
         from scipy.optimize import lsq_linear
@@ -200,48 +200,48 @@ class _PETSc(Backend):
     def __str__(self) -> str:
         return ", ".join(self.options)
 
-    def Solve(self, A, b, system, comm):
+    def solve(self, A, b, system, comm):
         x = np.zeros(b.size)
-        x[system.rows] = system._petsc.Solve(
+        x[system.rows] = system._petsc.solve(
             A,
             b,
-            self._X0(b.size),
+            self._x0(b.size),
             system.ids,
-            system.rowIds,
+            system.row_ids,
             self.options,
             comm,
         )
         return x
 
-    def _Factors_saddle(self):
-        kspType, pcType, factor = self.options
+    def _factors_saddle(self):
+        ksp_type, pc_type, factor = self.options
         external = (
             factor in ("mumps", "superlu_dist") if mpi.SIZE > 1 else factor != "petsc"
         )
-        return kspType == "preonly" and pcType == "lu" and external
+        return ksp_type == "preonly" and pc_type == "lu" and external
 
-    def _Describe(self):
-        kspType, pcType, factor = self.options
-        return f"petsc ({kspType}, {pcType}, {factor})"
+    def _describe(self):
+        ksp_type, pc_type, factor = self.options
+        return f"petsc ({ksp_type}, {pc_type}, {factor})"
 
 
-def Get_backend(
-    solverType: SolverType | str,
+def get_backend(
+    solver_type: SolverType | str,
     options: tuple[str, str, str] | None = None,
     lb: _types.AnyArray | _types.Numbers | None = None,
     ub: _types.AnyArray | _types.Numbers | None = None,
     x0: _types.FloatArray | None = None,
 ) -> Backend:
     """The backend of a solver type: PETSc's `(ksp, pc, factor)` `options`, lsq_linear's bounds `lb`, `ub`, an initial guess `x0`."""
-    solverType = SolverType(solverType)
-    if solverType == SolverType.petsc:
+    solver_type = SolverType(solver_type)
+    if solver_type == SolverType.petsc:
         assert options is not None, "petsc needs its (ksp, pc, factor) options"
         return _PETSc(options, x0)
-    if solverType == SolverType.lsq_linear:
+    if solver_type == SolverType.lsq_linear:
         return _LsqLinear(x0, lb, ub)
-    if solverType in (SolverType.pypardiso, SolverType.scipy):
-        return _Direct(solverType, x0)
-    return _Iterative(solverType, x0)
+    if solver_type in (SolverType.pypardiso, SolverType.scipy):
+        return _Direct(solver_type, x0)
+    return _Iterative(solver_type, x0)
 
 
 class _PETScSolver:
@@ -251,37 +251,37 @@ class _PETScSolver:
         self.__ksp: Any = None
         self.__matrix: Any = None
         self.__layout: tuple = ()
-        """`(options, ids, rowIds, indptr, indices)` the Mat was laid out on, never written into"""
+        """`(options, ids, row_ids, indptr, indices)` the Mat was laid out on, never written into"""
         self.__data: _types.FloatArray | None = None
         """the values it was filled with, never written into"""
 
-    def Solve(
+    def solve(
         self,
         A: sparse.csr_matrix,
         b: _types.FloatArray,
         x0: _types.FloatArray,
         ids: _types.IntArray,
-        rowIds: _types.IntArray,
+        row_ids: _types.IntArray,
         options: tuple[str, str, str],
         comm,
     ) -> _types.FloatArray:
-        """x at the rows `rowIds` numbers of `A x = b`; `ids` numbers the columns, -1 dropped. Collective on `comm`."""
-        PETSc = _Get_PETSc()
-        assert PETSc is not None, "petsc4py is not available"
-        layout = (options, ids, rowIds, A.indptr, A.indices)
-        relayout = self.__ksp is None or not _Same(layout, self.__layout)
-        refill = relayout or not _Same((A.data,), (self.__data,))
+        """x at the rows `row_ids` numbers of `A x = b`; `ids` numbers the columns, -1 dropped. Collective on `comm`."""
+        petsc = _get_petsc()
+        assert petsc is not None, "petsc4py is not available"
+        layout = (options, ids, row_ids, A.indptr, A.indices)
+        relayout = self.__ksp is None or not _same(layout, self.__layout)
+        refill = relayout or not _same((A.data,), (self.__data,))
         relayout, refill = mpi.reduce_sum(np.array([relayout, refill], dtype=int), comm)
         if relayout:
             # two factorisations never held at once
-            self.Free()
-            self.__Create(PETSc, A, ids, rowIds, options, comm)
+            self.free()
+            self.__create(petsc, A, ids, row_ids, options, comm)
             self.__layout = layout
         if refill:
             self.__matrix.setValuesCOO(A.data)
             self.__data = A.data
 
-        rows = np.flatnonzero(rowIds >= 0)
+        rows = np.flatnonzero(row_ids >= 0)
         x, rhs = self.__matrix.createVecs()
         rhs.array[:] = b[rows]
         x.array[:] = x0[rows]
@@ -290,53 +290,53 @@ class _PETScSolver:
         x.destroy()
         rhs.destroy()
         if not self.__ksp.is_converged:
-            kspType, pcType, factor = options
+            ksp_type, pc_type, factor = options
             raise Exception(
-                f"petsc did not converge with ksp:{kspType}, pc:{pcType} and solver:{factor}."
+                f"petsc did not converge with ksp:{ksp_type}, pc:{pc_type} and solver:{factor}."
             )
         return values
 
-    def __Create(
+    def __create(
         self,
-        PETSc: ModuleType,
+        petsc: ModuleType,
         A: sparse.csr_matrix,
         ids: _types.IntArray,
-        rowIds: _types.IntArray,
+        row_ids: _types.IntArray,
         options: tuple[str, str, str],
         comm,
     ) -> None:
         """KSP and Mat laid out on A's pattern and the numbering, unfilled."""
-        kspType, pcType, factor = options
-        comm = comm or PETSc.COMM_SELF
-        size = int(np.count_nonzero(rowIds >= 0))
+        ksp_type, pc_type, factor = options
+        comm = comm or petsc.COMM_SELF
+        size = int(np.count_nonzero(row_ids >= 0))
         # -1 rows and columns are dropped: ghost rows, known dofs
-        rowMap = PETSc.LGMap().create(rowIds.astype(PETSc.IntType), comm=comm)
-        columnMap = PETSc.LGMap().create(ids.astype(PETSc.IntType), comm=comm)
-        matrix = PETSc.Mat().create(comm=comm)
+        row_map = petsc.LGMap().create(row_ids.astype(petsc.IntType), comm=comm)
+        column_map = petsc.LGMap().create(ids.astype(petsc.IntType), comm=comm)
+        matrix = petsc.Mat().create(comm=comm)
         matrix.setType("aij")
         matrix.setSizes(((size, None), (size, None)))
-        matrix.setLGMap(rowMap, columnMap)
-        rowMap.destroy()
-        columnMap.destroy()
+        matrix.setLGMap(row_map, column_map)
+        row_map.destroy()
+        column_map.destroy()
         # copies: PETSc overwrites them
-        rowsCoo = np.repeat(
-            np.arange(A.shape[0], dtype=PETSc.IntType), np.diff(A.indptr)
+        rows_coo = np.repeat(
+            np.arange(A.shape[0], dtype=petsc.IntType), np.diff(A.indptr)
         )
-        matrix.setPreallocationCOOLocal(rowsCoo, A.indices.astype(PETSc.IntType))
+        matrix.setPreallocationCOOLocal(rows_coo, A.indices.astype(petsc.IntType))
 
-        ksp = PETSc.KSP().create(comm=comm)
+        ksp = petsc.KSP().create(comm=comm)
         ksp.setOperators(matrix)
-        ksp.setType(kspType)
+        ksp.setType(ksp_type)
         pc = ksp.getPC()
-        pc.setType(pcType)
+        pc.setType(pc_type)
         pc.setFactorSolverType(factor)
-        petscOptions = PETSc.Options()
+        petsc_options = petsc.Options()
         if factor == "mumps":
-            if not petscOptions.hasName("mat_mumps_icntl_20"):
+            if not petsc_options.hasName("mat_mumps_icntl_20"):
                 # centralised right-hand side, see the warning; a no-op on one process
-                petscOptions.setValue("mat_mumps_icntl_20", 0)
+                petsc_options.setValue("mat_mumps_icntl_20", 0)
             elif (
-                comm.Get_size() > 1 and petscOptions.getInt("mat_mumps_icntl_20") == 10
+                comm.Get_size() > 1 and petsc_options.getInt("mat_mumps_icntl_20") == 10
             ):
                 warnings.warn(
                     "mat_mumps_icntl_20 10 (distributed right-hand side) gave wrong solutions with Mumps 5.8.2 and 5.9.1 over several processes: set it to 0.",
@@ -345,7 +345,7 @@ class _PETScSolver:
         ksp.setFromOptions()
         self.__ksp, self.__matrix = ksp, matrix
 
-    def Free(self) -> None:
+    def free(self) -> None:
         """Destroys the KSP and Mat. Collective on their communicator."""
         if self.__ksp is None:
             return
@@ -354,14 +354,14 @@ class _PETScSolver:
         self.__layout, self.__data = (), None
         # flush any remaining petsc4py reference cycles as suggested here:
         # https://gitlab.com/petsc/petsc/-/work_items/1309
-        PETSc = _Get_PETSc()
-        assert PETSc is not None
-        PETSc.garbage_cleanup(ksp.getComm())
+        petsc = _get_petsc()
+        assert petsc is not None
+        petsc.garbage_cleanup(ksp.getComm())
         ksp.destroy()
         matrix.destroy()
 
 
-def _Same(a: tuple, b: tuple) -> bool:
+def _same(a: tuple, b: tuple) -> bool:
     """Whether two tuples of arrays and values are equal item by item; the same array object is equal."""
     return len(a) == len(b) and all(
         u is v or (np.array_equal(u, v) if isinstance(u, np.ndarray) else u == v)

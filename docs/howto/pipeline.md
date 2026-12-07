@@ -13,8 +13,8 @@ full source.
 ```{note}
 The internals described here live in `EasyFEA/Simulations/_simu.py`,
 `EasyFEA/Simulations/Problem/` (terms, assembly, dof layout, `Problem`),
-`EasyFEA/Solvers/`, and `EasyFEA/fem/operators/`. The
-single-underscore methods (e.g. `_Solver_Get_A_b`) are advanced API;
+`EasyFEA/solvers/`, and `EasyFEA/fem/operators/`. The
+single-underscore methods (e.g. `_solver_assemble_system`) are advanced API;
 the double-underscore ones are private and should never be called directly.
 ```
 
@@ -33,7 +33,7 @@ one system $[\urm \mid p \mid \dots]$ (a single field by default, `[u | p]` for
 2. **Assemble** — the contributions are summed straight into the system matrix
    $\Arm = \alpha_\Krm\,\Krm + \alpha_\Crm\,\Crm + \alpha_\Mrm\,\Mrm$ and the right-hand
    side $\brm$ of $\Arm \, \xrm = \brm$. No global $\Krm$, $\Crm$ or $\Mrm$ is built.
-3. **Constrain and solve** — {py:meth}`~EasyFEA.Solvers.System.Solve` applies the
+3. **Constrain and solve** — {py:meth}`~EasyFEA.solvers.System.solve` applies the
    Dirichlet and Lagrange conditions and passes the system to the linear algebra backend
    (scipy, PETSc, pypardiso).
 4. **Store** — the solution is committed, ready for `Save_Iter`.
@@ -96,8 +96,8 @@ problem, built on each call and never read by a solve.
 ### Constraints
 
 Dirichlet conditions are not written into $\Arm$ and $\brm$.
-{py:meth}`~EasyFEA.Solvers.System.Solve` receives them as
-{py:class}`~EasyFEA.Solvers.Constraints`, the known dofs with their values plus the
+{py:meth}`~EasyFEA.solvers.System.solve` receives them as
+{py:class}`~EasyFEA.solvers.Constraints`, the known dofs with their values plus the
 Lagrange constraints, and applies them to the system it solves: the known dofs leave the
 unknowns and their values are lifted into $\brm$ (`ResolType.r1`); a Lagrange constraint
 (`r2`) adds one row; the penalty (`r3`) puts 1 on the diagonal of the known rows.
@@ -141,35 +141,35 @@ ______________________________________________________________________
 ## Non-linear convergence
 
 {py:meth}`~EasyFEA.Simulations._Simu._Solver_Solve_problemType` solves a linear problem
-with one {py:meth}`~EasyFEA.Solvers.System.Solve` of $\Arm \, \mathrm{x} = \brm$, its
+with one {py:meth}`~EasyFEA.solvers.System.solve` of $\Arm \, \mathrm{x} = \brm$, its
 known dofs at the Dirichlet values. A nonlinear one goes through its strategy, set by
-`Solver_Set_Nonlinear_Strategy`, e.g. {py:class}`~EasyFEA.Solvers.Newton`, given the
-problem (`problem.Get_A_b(x)`, `problem.Constraints(x)`); it iterates from the last
-converged solution, or from `simu.Solve(x0=...)`, repeating three moves — reassemble at
-the current iterate, solve for the correction, add it:
+`Solver_Set_Nonlinear_Strategy`, e.g. {py:class}`~EasyFEA.solvers.Newton`, given the
+problem (`problem.assemble_system(x)`, `problem.constraints(x)`); it iterates from the
+last converged solution, or from `simu.Solve(x0=...)`, repeating three moves —
+reassemble at the current iterate, solve for the correction, add it:
 
 ```python
-for _ in range(maxIter):
-    A, b = problem.Get_A_b(x)                   # integrated at x
-    dx, norm = system.Solve(
+for _ in range(max_iter):
+    A, b = problem.assemble_system(x)                   # integrated at x
+    dx, norm = system.solve(
         A,
         b,
         x,
-        problem.Constraints(x),
+        problem.constraints(x),
         backend,
         comm,
     )
     x += dx
-    if norm < absTol or relNorm < relTol or system.Norm(dx, comm) < incTol:
+    if norm < abs_tol or rel_norm < rel_tol or system.norm(dx, comm) < inc_tol:
         return x, norms
 ```
 
 Integrating at x is what makes this Newton rather than a fixed-point iteration: a
-nonlinear problem keeps no contributions, so each `Get_A_b(x)` re-evaluates the terms,
-giving the tangent **and** the residual at the new iterate, and a reader after the solve
-integrates again at the committed state. A linear problem keeps its contributions and
-$\Arm$ until a change marks them stale or the time-scheme coefficients change. The
-iterate reaches them as the trial solution,
+nonlinear problem keeps no contributions, so each `assemble_system(x)` re-evaluates the
+terms, giving the tangent **and** the residual at the new iterate, and a reader after
+the solve integrates again at the committed state. A linear problem keeps its
+contributions and $\Arm$ until a change marks them stale or the time-scheme coefficients
+change. The iterate reaches them as the trial solution,
 {py:data}`~EasyFEA.Simulations.UnknownValues`: a dict of each field's value, passed to
 {py:meth}`~EasyFEA.Simulations._Simu.Get_terms` — the solved fields at `x`, the others
 committed. {py:meth}`~EasyFEA.Simulations._Simu.Get_u_v_a` evaluates a field of it at
@@ -186,25 +186,25 @@ per-rank contributions are reduced across ranks.
 Because the unknown is $\Delta \urm$, the prescribed values are incremental too: the
 solve subtracts the current iterate and imposes $\urm_{\text{target}} - \urm$. The full
 boundary jump is therefore applied on the first iteration and decays to zero as $\urm$
-reaches the target — which is why the first residual is large, and why $\text{relNorm}$
+reaches the target — which is why the first residual is large, and why $\text{rel_norm}$
 reads as a fraction of the load step's initial imbalance.
 
 ### Stopping
 
 Three criteria, any one of which is enough:
 
-| Criterion               | Default | Meaning                               |
-| ----------------------- | ------- | ------------------------------------- |
-| `norm < absTol`         | `1e-6`  | absolute residual                     |
-| `relNorm < relTol`      | `1e-10` | residual relative to the step's first |
-| `norm_delta_u < incTol` | `1e-11` | the correction has stopped moving     |
+| Criterion                | Default | Meaning                               |
+| ------------------------ | ------- | ------------------------------------- |
+| `norm < abs_tol`         | `1e-6`  | absolute residual                     |
+| `rel_norm < rel_tol`     | `1e-10` | residual relative to the step's first |
+| `norm_delta_u < inc_tol` | `1e-11` | the correction has stopped moving     |
 
 The defaults are {py:class}`~EasyFEA.Simulations.HyperElastic`'s and are set per
-simulation. `absTol` compares a force in the model's own units, so it is
-scale-dependent: on a large or stiff model it may never fire and `relTol` does the work.
-`incTol` is the backstop for a residual that stalls on a round-off floor. Exhausting
-`maxIter` raises {py:class}`~EasyFEA.Solvers.NotConvergedError`, an `AssertionError`: a
-partially converged result is never returned.
+simulation. `abs_tol` compares a force in the model's own units, so it is
+scale-dependent: on a large or stiff model it may never fire and `rel_tol` does the
+work. `inc_tol` is the backstop for a residual that stalls on a round-off floor.
+Exhausting `max_iter` raises {py:class}`~EasyFEA.solvers.NotConvergedError`, an
+`AssertionError`: a partially converged result is never returned.
 
 ```{note}
 Convergence is tested on the residual at the iterate *before* `u += delta_u`, so on exit `u` has taken one more step than the last reported norm describes. The returned solution is slightly better than the printed value suggests.

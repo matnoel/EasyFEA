@@ -10,7 +10,7 @@ from EasyFEA import Simulations
 from EasyFEA.fem import operators, Mesh, MatrixType, _GroupElem, FeArray
 from EasyFEA.utilities import _params, _types
 from EasyFEA.Simulations import Term, UnknownValues
-from EasyFEA.Solvers import Newton
+from EasyFEA.solvers import Newton
 
 
 class RigidContact(Simulations.Elastic):
@@ -23,7 +23,7 @@ class RigidContact(Simulations.Elastic):
 
     def __init__(self, mesh, model, penalty, **kwargs):
         super().__init__(mesh, model, **kwargs)
-        self.Solver_Set_Nonlinear_Strategy(Newton(absTol=1e-5, maxIter=50))
+        self.Solver_Set_Nonlinear_Strategy(Newton(abs_tol=1e-5, max_iter=50))
         self.penalty = penalty
         self._contactMesh: Mesh = None
 

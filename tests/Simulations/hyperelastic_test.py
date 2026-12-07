@@ -41,7 +41,7 @@ def _clamped_block(material=None) -> Simulations.HyperElastic:
     nodesClamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
     if material is None:
         material = models.hyperelastic.NeoHookean(2, K=5.0e4)
-    simu = Simulations.HyperElastic(mesh, material, absTol=1e-4)
+    simu = Simulations.HyperElastic(mesh, material, abs_tol=1e-4)
     simu.add_dirichlet(nodesClamped, [0, 0], simu.Get_unknowns())
     return simu
 
@@ -84,7 +84,7 @@ def test_HyperElastic_autodiff_law_assembles_like_the_shipped_one():
 
     def assembled(material) -> tuple[np.ndarray, np.ndarray]:
         simu = Simulations.HyperElastic(mesh, material)
-        K, b = simu._Solver_Get_A_b(x={simu.problemType: u})
+        K, b = simu._solver_assemble_system(x={simu.problemType: u})
         return K.toarray(), b
 
     K_autodiff, F_autodiff = assembled(
@@ -315,7 +315,7 @@ def test_HyperElastic_K_per_element_reaches_the_assembly(subtests):
 
     def tangent(K: float | np.ndarray) -> np.ndarray:
         simu = Simulations.HyperElastic(mesh, models.hyperelastic.NeoHookean(2, K))
-        return simu._Solver_Get_A_b(x={simu.problemType: u})[0].toarray()
+        return simu._solver_assemble_system(x={simu.problemType: u})[0].toarray()
 
     with subtests.test("a uniform array is the scalar"):
         assert np.array_equal(tangent(np.array([3.0, 3.0])), tangent(3.0))
