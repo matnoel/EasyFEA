@@ -14,12 +14,12 @@ from typing import Callable, NamedTuple, Sequence
 
 import numpy as np
 
-from EasyFEA import ElemType, Mesh, Models, Simulations
+from EasyFEA import ElemType, Mesh, models, Simulations
 from EasyFEA.fem import BiLinearForm, Field, LinearForm
 from EasyFEA.geoms import Domain, Line
-from EasyFEA.Models.InElastic import Plasticity
-from EasyFEA.Models.InElastic.IsotropicHardening import Linear as LinearHardening
-from EasyFEA.Models.InElastic.Yield import VonMises
+from EasyFEA.models.inelastic import Plasticity
+from EasyFEA.models.inelastic.isotropic_hardening import Linear as LinearHardening
+from EasyFEA.models.inelastic.yield_surfaces import VonMises
 from EasyFEA.utilities import mpi
 
 from _owned import owned_nodes
@@ -40,8 +40,8 @@ def order_mesh(order: int) -> Mesh:
     return mesh._with_function_space(Simulations.Elastic.problemType, order)
 
 
-def _steel() -> Models.Elastic.Isotropic:
-    return Models.Elastic.Isotropic(2, E=210e3, v=0.3)
+def _steel() -> models.elastic.Isotropic:
+    return models.elastic.Isotropic(2, E=210e3, v=0.3)
 
 
 def _plasticity() -> Plasticity:
@@ -63,7 +63,7 @@ def elastic() -> Simulations.Elastic:
     mesh = _cracked_plate(ElemType.TRI6)
     group = mesh.group_elem
     E_e = np.where(mesh.coord[group.connect].mean(1)[:, 0] < 0.7, 70e3, 210e3)
-    simu = Simulations.Elastic(mesh, Models.Elastic.Isotropic(2, E=E_e, v=0.3))
+    simu = Simulations.Elastic(mesh, models.elastic.Isotropic(2, E=E_e, v=0.3))
     _clamped_and_pulled(simu, [1e-3, -2e-3], ["x", "y"])
     simu.Solve()
     return simu
@@ -80,7 +80,7 @@ def _newmark() -> Simulations.Elastic:
 
 def _newton() -> Simulations.HyperElastic:
     simu = Simulations.HyperElastic(
-        _cracked_plate(ElemType.TRI3), Models.HyperElastic.NeoHookean(2, K=5e3)
+        _cracked_plate(ElemType.TRI3), models.hyperelastic.NeoHookean(2, K=5e3)
     )
     _clamped_and_pulled(simu, [0.4, 0.2], ["x", "y"])
     simu.Solve()
@@ -131,7 +131,7 @@ def _exact(simu) -> None:
 
 def _phasefield(folder: str = "") -> Simulations.PhaseField:
     """Pulled until the damage grows around the crack, in one step, saved."""
-    pfm = Models.PhaseField(
+    pfm = models.PhaseField(
         _steel(),
         "Miehe",
         "AT2",
@@ -149,7 +149,7 @@ def _phasefield(folder: str = "") -> Simulations.PhaseField:
 def _thermal(folder: str = "") -> Simulations.Thermal:
     """Heated through the crack's side, cooled at x = 2, transient."""
     mesh = _cracked_plate(ElemType.TRI6)
-    simu = Simulations.Thermal(mesh, Models.Thermal(1.0, 2.0), folder)
+    simu = Simulations.Thermal(mesh, models.Thermal(1.0, 2.0), folder)
     _exact(simu)
     simu.rho = 1.5
     simu.Solver_Set_Parabolic_Algorithm(0.05)
@@ -178,8 +178,8 @@ def _source(v: Field):
 def _weakforms(folder: str = "") -> Simulations.WeakForms:
     """A Poisson problem written as forms, ∫ ∇u·∇v = ∫ f v, u = 0 at x = 0."""
     mesh = _cracked_plate(ElemType.TRI3)
-    weakForms = Models.WeakForms(
-        Field(mesh.group_elem, 1), _laplacian, computeF=_source
+    weakForms = models.WeakForms(
+        Field(mesh.group_elem, 1), _laplacian, compute_f=_source
     )
     simu = Simulations.WeakForms(mesh, weakForms, folder)
     _exact(simu)

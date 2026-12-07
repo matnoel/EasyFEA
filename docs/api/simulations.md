@@ -4,7 +4,7 @@
 
 The {py:mod}`EasyFEA.Simulations` module provides essential tools for creating and
 managing simulations. These simulations are built using a {py:class}`~EasyFEA.fem.Mesh`
-and a {py:class}`~EasyFEA.Models._IModel` (see {ref}`models`).
+and a {py:class}`~EasyFEA.models._IModel` (see {ref}`models`).
 
 In the simulation workflow, {py:class}`~EasyFEA.Simulations._Simu` is the **central
 step**: it takes a mesh and a model, exposes boundary-condition methods
@@ -92,15 +92,15 @@ assemble $\Krm_T = \int \Brm^T \Crm_{alg} \Brm$ and the residual $-\int \Brm^T \
 solve, repeat.
 
 *Locally*, at every Gauss point, the material is a
-{py:class}`~EasyFEA.Models.InElastic._Behavior`: one `Update(eps, z, dt)` written at one
+{py:class}`~EasyFEA.models.inelastic._Behavior`: one `Update(eps, z, dt)` written at one
 3D point in `jax.numpy`, returning the stress and the new internal state. EasyFEA lifts
 it to every Gauss point (`vmap`), derives $\Crm_{alg}$ by `jacfwd` through `Update`,
 pads plane strain, and under plane stress solves $\varepsilon_{zz}$ at each point so
 that $\sigma_{zz} = 0$, the tangent going through that solve too.
 
-A return mapping is a {py:func}`~EasyFEA.Models.InElastic.Newton` on the internal state
+A return mapping is a {py:func}`~EasyFEA.models.inelastic.Newton` on the internal state
 increments, differentiable through its root, so the consistent tangent needs no
-hand-written Jacobian. {py:class}`~EasyFEA.Models.InElastic.Plasticity` writes
+hand-written Jacobian. {py:class}`~EasyFEA.models.inelastic.Plasticity` writes
 
 $$
 \begin{aligned}
@@ -109,9 +109,9 @@ r_f &= f(\Sig, R(p_n + \Delta p)) / \sigma_y
 \end{aligned}
 $$
 
-with $\Nrm$ from `jax.grad` of the surface; {py:class}`~EasyFEA.Models.InElastic.Norton`
+with $\Nrm$ from `jax.grad` of the surface; {py:class}`~EasyFEA.models.inelastic.Norton`
 subtracts the overstress its creep rate sustains from $r_f$, and
-{py:class}`~EasyFEA.Models.InElastic.Chaboche` reads the surface at $\Sig - \Xrm$ and
+{py:class}`~EasyFEA.models.inelastic.Chaboche` reads the surface at $\Sig - \Xrm$ and
 adds one row per back-stress. A point on the surface flows, so that it gets the loading
 tangent whatever the roundoff in $f$.
 
@@ -169,7 +169,7 @@ Any other displacement element raises. On a linear mesh, raise the displacement'
 first (see {ref}`howto-function-spaces`):
 
 ```python
-from EasyFEA import ElemType, Models, Simulations
+from EasyFEA import ElemType, models, Simulations
 from EasyFEA.geoms import Domain
 
 contour = Domain((0, 0), (1, 1), 0.1)
@@ -177,7 +177,7 @@ mesh = contour.mesh_2d([], ElemType.QUAD4, is_organised=True)
 meshQ2 = mesh._with_function_space(Simulations.IncompressibleHyperElastic.U, 2)
 
 # here K is a shear coefficient, not a bulk modulus: the pressure enforces J = 1
-material = Models.HyperElastic.NeoHookean(2, K=0.5)
+material = models.hyperelastic.NeoHookean(2, K=0.5)
 simu = Simulations.IncompressibleHyperElastic(meshQ2, material)
 
 U = Simulations.IncompressibleHyperElastic.U

@@ -12,7 +12,7 @@ Frame with two beams.
 
 import matplotlib.pyplot as plt
 
-from EasyFEA import terminal, Matplotlib, Models, Mesher, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, models, Mesher, ElemType, Simulations
 from EasyFEA.geoms import Domain, Line
 
 if __name__ == "__main__":
@@ -49,8 +49,8 @@ if __name__ == "__main__":
     p3 = (L / 2, L)
     line1 = Line(p1, p2, L / 9)
     line2 = Line(p2, p3, L / 9)
-    beam1 = Models.Beam.Isotropic(3, line1, section, E, v)
-    beam2 = Models.Beam.Isotropic(3, line2, section, E, v)
+    beam1 = models.beam.Isotropic(3, line1, section, E, v)
+    beam2 = models.beam.Isotropic(3, line2, section, E, v)
     list_beam = [beam1, beam2]
 
     mesh = mesher.mesh_beams(list_beam, elem_type=elemType)

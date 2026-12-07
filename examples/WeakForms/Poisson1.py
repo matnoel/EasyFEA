@@ -14,7 +14,7 @@ Reference: https://scikit-fem.readthedocs.io/en/latest/listofexamples.html#examp
 
 import matplotlib.pyplot as plt
 
-from EasyFEA import terminal, Matplotlib, ElemType, Models, Simulations
+from EasyFEA import terminal, Matplotlib, ElemType, models, Simulations
 from EasyFEA.fem import Field, BiLinearForm, LinearForm
 from EasyFEA.geoms import Domain
 
@@ -45,7 +45,7 @@ if __name__ == "__main__":
     def linear_form(v: Field):
         return 1.0 * v
 
-    weakForms = Models.WeakForms(field, computeK=bilinear_form, computeF=linear_form)
+    weakForms = models.WeakForms(field, compute_k=bilinear_form, compute_f=linear_form)
 
     # ----------------------------------------------
     # Simulation

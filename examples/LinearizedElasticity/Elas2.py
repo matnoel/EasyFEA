@@ -13,7 +13,7 @@ Bending bracket component.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, Models, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, models, ElemType, Simulations
 from EasyFEA.geoms import Point, Points
 
 if __name__ == "__main__":
@@ -63,7 +63,7 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
 
-    material = Models.Elastic.Isotropic(dim, E, v, planeStress=True, thickness=h)
+    material = models.elastic.Isotropic(dim, E, v, plane_stress=True, thickness=h)
     simu = Simulations.Elastic(mesh, material)
 
     simu.add_dirichlet(nodes_x0, [0] * dim, simu.Get_unknowns())

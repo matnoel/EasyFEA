@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 from scipy import sparse
 
-from EasyFEA import ElemType, Mesh, Models, Simulations
+from EasyFEA import ElemType, Mesh, models, Simulations
 from EasyFEA.fem import operators
 from EasyFEA.geoms import Circle, Domain
 from EasyFEA.Simulations import Integrate_terms, ProblemType, Term, UnknownValues
@@ -58,7 +58,7 @@ def Two_arrays(groupElem):
 def Simu() -> Simulations.Thermal:
     domain = Domain((0, 0), (1, 1))
     mesh = domain.mesh_2d()
-    return Simulations.Thermal(mesh, Models.Thermal(1, 1))
+    return Simulations.Thermal(mesh, models.Thermal(1, 1))
 
 
 def Integrate(slots: str, fn) -> list:
@@ -209,7 +209,7 @@ def test_Term_Scaled_routes_a_copy_to_other_slots():
 
 
 def test_Term__Get_problemTypes_groups_restricts_to_the_term_group_and_tag():
-    simu = Simulations.Thermal(_inclusion_mesh(), Models.Thermal(1, 1))
+    simu = Simulations.Thermal(_inclusion_mesh(), models.Thermal(1, 1))
     mesh = simu.mesh
     groupElem = mesh.group_elem
 
@@ -225,7 +225,7 @@ def test_Term__Get_problemTypes_groups_restricts_to_the_term_group_and_tag():
 def test_Term__Get_problemTypes_groups_rejects_a_group_of_another_mesh():
     groupElem = _inclusion_mesh().group_elem
     term = Term("K", Operator, groupElem=groupElem)
-    simu = Simulations.Thermal(_inclusion_mesh(), Models.Thermal(1, 1))
+    simu = Simulations.Thermal(_inclusion_mesh(), models.Thermal(1, 1))
 
     with pytest.raises(ValueError, match="not a group"):
         term._Get_problemTypes_groups(simu, ())
@@ -429,7 +429,7 @@ def test_Integrate_terms_rejects_the_reversed_order():
 
 def test_Integrate_terms_sums_tagged_masses_to_the_whole_one():
     mesh = _inclusion_mesh()
-    simu = Simulations.Thermal(mesh, Models.Thermal(1, 1))
+    simu = Simulations.Thermal(mesh, models.Thermal(1, 1))
 
     def Mass(*tags: str) -> float:
         terms = [Term("M", operators.bilinear.uv, tag=tag) for tag in tags]
@@ -484,7 +484,7 @@ def test_Integrate_terms_hands_operators_the_group_of_the_field_space():
     domain = Domain((0, 0), (1, 1))
     mesh = domain.mesh_2d([], ElemType.TRI3)
     meshP2 = mesh._with_function_space(Simulations.Thermal.problemType, 2)
-    simu = Simulations.Thermal(meshP2, Models.Thermal(1, 1))
+    simu = Simulations.Thermal(meshP2, models.Thermal(1, 1))
     groupElem = meshP2.group_elem
 
     K_e = Array(Integrate_terms(simu, [Term("K", One_array)]), "K")
@@ -600,7 +600,7 @@ class Heated(Simulations.Thermal):
     def __init__(self):
         domain = Domain((0, 0), (1, 1))
         mesh = domain.mesh_2d()
-        super().__init__(mesh, Models.Thermal(1, 1))
+        super().__init__(mesh, models.Thermal(1, 1))
         self.source = 1.0
 
     @property
@@ -753,8 +753,8 @@ class MixedElastic(Simulations.Elastic):
         ]
 
 
-def _material(E: float = 210000.0) -> Models.Elastic.Isotropic:
-    return Models.Elastic.Isotropic(2, E=E, v=0.3, planeStress=True)
+def _material(E: float = 210000.0) -> models.elastic.Isotropic:
+    return models.elastic.Isotropic(2, E=E, v=0.3, plane_stress=True)
 
 
 def _K(simu) -> np.ndarray:

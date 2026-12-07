@@ -22,7 +22,7 @@ from enum import Enum
 
 import numpy as np
 
-from EasyFEA import Models, Matplotlib
+from EasyFEA import models, Matplotlib
 
 # ----------------------------------------------
 # Configuration
@@ -32,7 +32,7 @@ sigma_y = 250.0  # MPa
 C_kin = 20000.0  # MPa, kinematic modulus
 gamma = 200.0  # ArmstrongFrederick recall
 
-elastic = Models.Elastic.Isotropic(3, E=E, v=v)
+elastic = models.elastic.Isotropic(3, E=E, v=v)
 eps_y = sigma_y / E
 
 # two and a half cycles
@@ -63,20 +63,20 @@ class Laws(str, Enum):
 
 # Prager is Chaboche with no recall
 laws = {
-    Laws.Isotropic: Models.InElastic.Plasticity(
+    Laws.Isotropic: models.inelastic.Plasticity(
         elastic,
-        Models.InElastic.Yield.VonMises(sigma_y),
-        Models.InElastic.IsotropicHardening.Linear(C_kin),
+        models.inelastic.yield_surfaces.VonMises(sigma_y),
+        models.inelastic.isotropic_hardening.Linear(C_kin),
     ),
-    Laws.Prager: Models.InElastic.Chaboche(
+    Laws.Prager: models.inelastic.Chaboche(
         elastic,
-        Models.InElastic.Yield.VonMises(sigma_y),
+        models.inelastic.yield_surfaces.VonMises(sigma_y),
         C_X=C_kin,
         gamma=0.0,
     ),
-    Laws.ArmstrongFrederick: Models.InElastic.Chaboche(
+    Laws.ArmstrongFrederick: models.inelastic.Chaboche(
         elastic,
-        Models.InElastic.Yield.VonMises(sigma_y),
+        models.inelastic.yield_surfaces.VonMises(sigma_y),
         C_X=C_kin,
         gamma=gamma,
     ),
@@ -94,7 +94,7 @@ def Elastic_span(res) -> float:
 ax = Matplotlib.Init_Axes()
 runs = {}
 for label, law in laws.items():
-    res = Models.InElastic.MaterialPoint(law).Run(strain={"xx": path})
+    res = models.inelastic.MaterialPoint(law).run(strain={"xx": path})
     runs[label] = res
     ax.plot(res["strain"][:, 0] * 100, res["stress"][:, 0], label=label, lw=1.2)
 

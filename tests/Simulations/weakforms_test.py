@@ -8,7 +8,7 @@
 import numpy as np
 import pytest
 
-from EasyFEA import ElemType, Mesh, Models, Simulations, SolverType
+from EasyFEA import ElemType, Mesh, models, Simulations, SolverType
 from EasyFEA.fem import BiLinearForm, FeArray, Field, LinearForm, sym_grad, trace
 from EasyFEA.geoms import Domain
 
@@ -24,7 +24,9 @@ E, v = 210000.0, 0.3
 def _poisson(mesh: Mesh, linearForm: LinearForm) -> Simulations.WeakForms:
     """-Δu = f on the square, u = 0 on its edges."""
     field = Field(mesh.group_elem, 1)
-    weakForms = Models.WeakForms(field, computeK=laplacian_form(), computeF=linearForm)
+    weakForms = models.WeakForms(
+        field, compute_k=laplacian_form(), compute_f=linearForm
+    )
     simu = Simulations.WeakForms(mesh, weakForms)
     simu.solver = SolverType.scipy
     nodesEdges = mesh.nodes_tags(["L0", "L1", "L2", "L3"])
@@ -42,7 +44,7 @@ def test_WeakForms_poisson1_is_Thermal_under_a_unit_source(unit_square):
 
     simu = _poisson(mesh, unit)
 
-    thermal = Simulations.Thermal(mesh, Models.Thermal(k=1.0))
+    thermal = Simulations.Thermal(mesh, models.Thermal(k=1.0))
     thermal.solver = SolverType.scipy
     nodesEdges = mesh.nodes_tags(["L0", "L1", "L2", "L3"])
     thermal.add_dirichlet(nodesEdges, [0], ["t"])
@@ -55,7 +57,7 @@ def test_WeakForms_poisson1_is_Thermal_under_a_unit_source(unit_square):
 def test_WeakForms_on_one_group_of_two_leaves_the_other_group_known():
     mesh = quads_beside_tris(ElemType.QUAD4, ElemType.TRI3)
     field = Field(mesh.dict_group_elem[ElemType.QUAD4], 1)
-    weakForms = Models.WeakForms(field, computeK=laplacian_form())
+    weakForms = models.WeakForms(field, compute_k=laplacian_form())
     simu = Simulations.WeakForms(mesh, weakForms)
     simu.solver = SolverType.scipy
     nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
@@ -96,7 +98,7 @@ def test_WeakForms_poisson2_converges_at_the_element_order(subtests, unit_square
 
 def _elastic_forms(mesh: Mesh, rho: float = 0.0, damping: float = 0.0):
     """The linear elastic K, and with `rho` the mass M and Rayleigh C = damping·(K + M)."""
-    material = Models.Elastic.Isotropic(2, E, v, planeStress=True)
+    material = models.elastic.Isotropic(2, E, v, plane_stress=True)
     lmbda, mu = material.get_lambda(), material.get_mu()
     field = Field(mesh.group_elem, 2)
 
@@ -117,8 +119,8 @@ def _elastic_forms(mesh: Mesh, rho: float = 0.0, damping: float = 0.0):
         return damping * (computeK(u, v) + computeM(u, v))
 
     if rho == 0.0:
-        return Models.WeakForms(field, computeK), material
-    return Models.WeakForms(field, computeK, computeC, computeM), material
+        return models.WeakForms(field, computeK), material
+    return models.WeakForms(field, computeK, computeC, computeM), material
 
 
 def _cantilever_mesh(elemType: ElemType) -> Mesh:
@@ -176,7 +178,7 @@ def test_WeakForms_linear_elasticity2_is_Elastic_in_dynamics():
 
 def test_WeakForms_weakForms_is_the_given_model(unit_square):
     mesh = unit_square(1 / 2, ElemType.TRI3)
-    weakForms = Models.WeakForms(Field(mesh.group_elem, 1), laplacian_form())
+    weakForms = models.WeakForms(Field(mesh.group_elem, 1), laplacian_form())
 
     assert Simulations.WeakForms(mesh, weakForms).weakForms is weakForms
 
@@ -185,7 +187,7 @@ def test_WeakForms_rejects_a_model_that_is_not_weak_forms(unit_square):
     mesh = unit_square(1 / 2, ElemType.TRI3)
 
     with pytest.raises(AssertionError, match="weak"):
-        Simulations.WeakForms(mesh, Models.Thermal(1.0))
+        Simulations.WeakForms(mesh, models.Thermal(1.0))
 
 
 def test_WeakForms_u_is_the_nodal_solution():

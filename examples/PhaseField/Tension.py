@@ -17,7 +17,7 @@ from EasyFEA import (
     paths,
     terminal,
     Matplotlib,
-    Models,
+    models,
     Tic,
     ElemType,
     Simulations,
@@ -48,14 +48,14 @@ if __name__ == "__main__":
     # phasefield
     maxIter = 1000
     tolConv = 1e-0  # 1e-1, 1e-2, 1e-3
-    pfmSolver = Models.PhaseField.SolverType.History
+    pfmSolver = models.PhaseField.SolverType.History
 
     # Available splits: Bourdin, Amor, Miehe, Stress (isotropic)
     #                   He, AnisotStrain, AnisotStress, Zhang (anisotropic)
-    split = Models.PhaseField.SplitType.Bourdin
+    split = models.PhaseField.SplitType.Bourdin
 
     # Available regus: AT1, AT2
-    regu = Models.PhaseField.ReguType.AT1
+    regu = models.PhaseField.ReguType.AT1
 
     # ----------------------------------------------
     # Geometry
@@ -151,10 +151,10 @@ if __name__ == "__main__":
         # ----------------------------------------------
         # Material
         # ----------------------------------------------
-        material = Models.Elastic.Isotropic(
-            dim, E=E, v=v, planeStress=False, thickness=thickness
+        material = models.elastic.Isotropic(
+            dim, E=E, v=v, plane_stress=False, thickness=thickness
         )
-        pfm = Models.PhaseField(material, split, regu, Gc=Gc, l0=l0, solver=pfmSolver)
+        pfm = models.PhaseField(material, split, regu, Gc=Gc, l0=l0, solver=pfmSolver)
 
         # ----------------------------------------------
         # Boundary conditions

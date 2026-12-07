@@ -10,7 +10,7 @@ Contact2
 Frictionless contact between a deformable block and a rigid indenter.
 """
 
-from EasyFEA import terminal, paths, Models, ElemType, PyVista
+from EasyFEA import terminal, paths, models, ElemType, PyVista
 from EasyFEA.geoms import Point, Domain, Points
 
 from _utils import RigidContact
@@ -84,8 +84,8 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
-    material = Models.Elastic.Isotropic(
-        dim, E=210000, v=0.3, planeStress=True, thickness=thickness
+    material = models.elastic.Isotropic(
+        dim, E=210000, v=0.3, plane_stress=True, thickness=thickness
     )
     simu = RigidContact(mesh, material, penalty)
 

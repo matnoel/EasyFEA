@@ -13,7 +13,7 @@ A bi-fixed beam undergoing bending deformation.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, Models, Mesher, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, models, Mesher, ElemType, Simulations
 from EasyFEA.geoms import Line, Point, Points
 
 if __name__ == "__main__":
@@ -69,7 +69,7 @@ if __name__ == "__main__":
     pL = Point(x=L * 0.75)
     p2 = Point(x=L)
     line = Line(p1, p2, L / 9)
-    beam = Models.Beam.Isotropic(beamDim, line, section, E, v)
+    beam = models.beam.Isotropic(beamDim, line, section, E, v)
 
     list_beam = [beam]
     mesh = Mesher().mesh_beams(list_beam, additional_points=[pL])

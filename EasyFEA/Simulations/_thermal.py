@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 from ..fem import operators
 
 # models
-from .. import Models
+from .. import models
 
 # simu
 from ._simu import _Simu, UnknownValues
@@ -55,7 +55,7 @@ class Thermal(_Simu):
     dofFields = {T: ("thermal", "thermalDot")}
 
     def __init__(
-        self, mesh: "Mesh", model: Models.Thermal, folder: str = "", verbosity=False
+        self, mesh: "Mesh", model: models.Thermal, folder: str = "", verbosity=False
     ):
         """Creates a thermal simulation.
 
@@ -71,7 +71,7 @@ class Thermal(_Simu):
             If True, the simulation can write in the terminal. Defaults to False.
         """
 
-        assert isinstance(model, Models.Thermal), "model must be a thermal model"
+        assert isinstance(model, models.Thermal), "model must be a thermal model"
         super().__init__(mesh, model, folder, verbosity)
 
     def Get_unknowns(self, problemType=None) -> list[str]:
@@ -92,7 +92,7 @@ class Thermal(_Simu):
         return nodesField, elementsField
 
     @property
-    def thermalModel(self) -> Models.Thermal:
+    def thermalModel(self) -> models.Thermal:
         """Thermal simulation model."""
         return self.model  # type: ignore [return-value]
 

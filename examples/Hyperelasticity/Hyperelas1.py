@@ -12,7 +12,7 @@ A cantilever beam undergoing bending deformation.
 
 # sphinx_gallery_thumbnail_number = -1
 
-from EasyFEA import terminal, ElemType, Models, Simulations, PyVista
+from EasyFEA import terminal, ElemType, models, Simulations, PyVista
 from EasyFEA.geoms import Domain
 
 if __name__ == "__main__":
@@ -48,7 +48,7 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
 
-    mat = Models.HyperElastic.SaintVenantKirchhoff(3, lmbda, mu)
+    mat = models.hyperelastic.SaintVenantKirchhoff(3, lmbda, mu)
 
     simu = Simulations.HyperElastic(mesh, mat)
 

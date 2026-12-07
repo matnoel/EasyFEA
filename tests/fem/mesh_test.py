@@ -9,7 +9,7 @@ import pytest
 import numpy as np
 from scipy.spatial import cKDTree
 
-from EasyFEA import paths, Mesher, Models, Simulations
+from EasyFEA import paths, Mesher, models, Simulations
 from EasyFEA.fem import (
     ElemType,
     MatrixType,
@@ -844,7 +844,7 @@ def _tets_under_prisms(unit_box, tetra: ElemType, prism: ElemType) -> Mesh:
 
 
 def _elastic(mesh: Mesh) -> Simulations.Elastic:
-    return Simulations.Elastic(mesh, Models.Elastic.Isotropic(3))
+    return Simulations.Elastic(mesh, models.elastic.Isotropic(3))
 
 
 def _assert_same_numbering(mesh: Mesh, other: Mesh) -> None:
@@ -1111,7 +1111,7 @@ def test_Mesh__get_function_space_get_dof_nodes_skips_the_nodes_without_a_DOF(su
     ):
         with subtests.test(name):
             assert np.array_equal(space.get_dof_nodes(ids), expected)
-    simu = Simulations.Elastic(meshP1, Models.Elastic.Isotropic(2))
+    simu = Simulations.Elastic(meshP1, models.elastic.Isotropic(2))
     nodesLeft = meshP1.nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodesLeft, [0, 0], ["x", "y"])
     assert simu.Bc_dofs_Dirichlet(ELASTIC).size == 4

@@ -61,13 +61,13 @@ out of the material, and ends there otherwise. A zero value is a marker:
 ```{eval-rst}
 .. jupyter-execute::
 
-    from EasyFEA import Matplotlib, ElemType, Models, Simulations
+    from EasyFEA import Matplotlib, ElemType, models, Simulations
     from EasyFEA.geoms import Circle, Domain, Point
 
     L, H = 2.0, 1.0
     domain = Domain((0, 0), (L, H), mesh_size=0.25)
     mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
-    material = Models.Elastic.Isotropic(2)
+    material = models.elastic.Isotropic(2)
     simu = Simulations.Elastic(mesh, material)
 
     nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
@@ -84,7 +84,7 @@ on the top of a thermal simulation:
 .. jupyter-execute::
 
     nodesTop = mesh.nodes_conditions(lambda x, y, z: y == H)
-    simuThermal = Simulations.Thermal(mesh, Models.Thermal(k=1.0, c=1.0))
+    simuThermal = Simulations.Thermal(mesh, models.Thermal(k=1.0, c=1.0))
     simuThermal.add_dirichlet(nodesTop, [100.0], ["t"])
     Matplotlib.Plot_BoundaryConditions(simuThermal, title="temperature")
 ```
@@ -223,13 +223,13 @@ mid-edge nodes of the end sides, whose two vertices are selected (see
 ```{eval-rst}
 .. jupyter-execute::
 
-    from EasyFEA import Matplotlib, ElemType, Models, Simulations
+    from EasyFEA import Matplotlib, ElemType, models, Simulations
     from EasyFEA.geoms import Domain
 
     U = Simulations.Elastic.U
     domain = Domain((0, 0), (3, 1), mesh_size=1.0)
     mesh = domain.mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
-    material = Models.Elastic.Isotropic(2)
+    material = models.elastic.Isotropic(2)
 
     simu = Simulations.Elastic(mesh, material)
     nodes = mesh.nodes_conditions(lambda x, y, z: (y == 0) | (y == 1), problem_type=U)

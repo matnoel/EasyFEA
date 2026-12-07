@@ -15,7 +15,7 @@ Perform homogenization on several RVE.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, Models, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, models, ElemType, Simulations
 from EasyFEA.geoms import Point, Points, Line
 from EasyFEA.fem import FeArray, MatrixType
 
@@ -223,7 +223,7 @@ if __name__ == "__main__":
     Matplotlib.Plot(mesh, E * 1e-9, nodeValues=False, title="E [GPa]")
     Matplotlib.Plot(mesh, v, nodeValues=False, title="v")
 
-    material = Models.Elastic.Isotropic(2, E, v, planeStress=False)
+    material = models.elastic.Isotropic(2, E, v, plane_stress=False)
 
     simu = Simulations.Elastic(mesh, material)
 

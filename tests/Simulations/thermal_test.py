@@ -8,7 +8,7 @@ import importlib.util
 import numpy as np
 import pytest
 
-from EasyFEA import ElemType, Mesh, Models, Simulations, SolverType
+from EasyFEA import ElemType, Mesh, models, Simulations, SolverType
 from EasyFEA.geoms import Domain
 
 from _numerics import rel_error
@@ -27,7 +27,7 @@ def _slab_mesh() -> Mesh:
 def _held_slab(k: float = 1.0, thickness: float = 1.0) -> Simulations.Thermal:
     """Held at T0 on x=0 and TL on x=L, its steady temperature injected: never solved."""
     mesh = _slab_mesh()
-    simu = Simulations.Thermal(mesh, Models.Thermal(k, 1.0, thickness=thickness))
+    simu = Simulations.Thermal(mesh, models.Thermal(k, 1.0, thickness=thickness))
     nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
     nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
     simu.add_dirichlet(nodesX0, [T0], ["t"])
@@ -62,7 +62,7 @@ def test_Thermal_flux_through_a_slab_does_not_depend_on_the_thickness(subtests):
     nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
     for thickness in (1.0, 2.5):
         with subtests.test(thickness=thickness):
-            simu = Simulations.Thermal(mesh, Models.Thermal(k, thickness=thickness))
+            simu = Simulations.Thermal(mesh, models.Thermal(k, thickness=thickness))
             simu.add_dirichlet(nodesX0, [0], ["t"])
             simu.add_surfLoad(nodesXL, [q], ["t"])
             K = simu.Assembly()[0]
@@ -98,7 +98,7 @@ def test_Thermal_thermalDot_of_an_insulated_heated_body_is_r_over_rho_c():
     """c·ṫ = r: a uniform rate r / (rho c) balances the source."""
     rho, c, r = 2.0, 3.0, 12.0
     mesh = _slab_mesh()
-    simu = Simulations.Thermal(mesh, Models.Thermal(1.0, c))
+    simu = Simulations.Thermal(mesh, models.Thermal(1.0, c))
     simu.rho = rho
     simu.Solver_Set_Parabolic_Algorithm(0.1, alpha=1.0)
     simu.add_volumeLoad(mesh.nodes, [r], ["t"])
@@ -111,7 +111,7 @@ def test_Thermal_thermalDot_of_an_insulated_heated_body_is_r_over_rho_c():
 
 def test_Thermal_thermalModel_is_the_given_model():
     domain = Domain((0, 0), (1, 1))
-    model = Models.Thermal(1, 1)
+    model = models.Thermal(1, 1)
 
     simu = Simulations.Thermal(domain.mesh_2d(), model)
 
@@ -124,7 +124,7 @@ def test_Thermal_thermalModel_change_flags_reassembly(
     mesh = make_mesh_2D()
     for name, factor in (("k", 2.0), ("c", 0.2)):
         with subtests.test(change=name):
-            model = Models.Thermal(1, 1)
+            model = models.Thermal(1, 1)
             simu = Simulations.Thermal(mesh, model)
 
             assert_change_flags_reassembly(
@@ -152,7 +152,7 @@ def test_Thermal_every_solver_gives_the_slab_temperature(subtests):
         with subtests.test(solver=str(solver)):
             if module is not None and importlib.util.find_spec(module) is None:
                 pytest.skip(f"{module} not installed")
-            simu = Simulations.Thermal(mesh, Models.Thermal(1.0, 1.0))
+            simu = Simulations.Thermal(mesh, models.Thermal(1.0, 1.0))
             simu.solver = solver
             simu.add_dirichlet(nodesX0, [T0], ["t"])
             simu.add_dirichlet(nodesXL, [TL], ["t"])

@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, Models, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, models, ElemType, Simulations
 from EasyFEA.geoms import Points, Circle
 from EasyFEA.fem import LagrangeCondition, FeArray, MatrixType
 
@@ -180,7 +180,7 @@ if __name__ == "__main__":
         E[elements_inclusion] = 50
         v[elements_inclusion] = 0.3
 
-    material = Models.Elastic.Isotropic(2, E, v, planeStress=False)
+    material = models.elastic.Isotropic(2, E, v, plane_stress=False)
 
     simu = Simulations.Elastic(mesh, material)
 

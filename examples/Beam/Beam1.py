@@ -13,7 +13,7 @@ Beam subjected to pure tensile loading.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, Models, Mesher, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, models, Mesher, ElemType, Simulations
 from EasyFEA.geoms import Domain, Line
 
 if __name__ == "__main__":
@@ -51,7 +51,7 @@ if __name__ == "__main__":
     p1 = (0, 0)
     p2 = (L, 0)
     line = Line(p1, p2, L / nL)
-    beam = Models.Beam.Isotropic(beamDim, line, section, E, v)
+    beam = models.beam.Isotropic(beamDim, line, section, E, v)
 
     list_beam = [beam]
     mesh = mesher.mesh_beams(list_beam, elem_type=ElemType.SEG2)

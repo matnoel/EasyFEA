@@ -15,7 +15,7 @@ from ..fem import (
     operators,
     _GroupElem,
 )
-from ..Models.HyperElastic._laws import _HyperElastic
+from ..models.hyperelastic._laws import _HyperElastic
 from ..utilities import _types
 from ..Solvers import Newton
 from .Problem._problem_type import ProblemType
@@ -65,7 +65,7 @@ class IncompressibleHyperElastic(_Simu):
         """Creates an incompressible simulation; ``matrixType`` defaults to ``MatrixType.mass``, ``rigi`` integrating the coupling too low on curved tetrahedra to keep the constant p a mode."""
         if not isinstance(model, _HyperElastic):
             raise TypeError("model must be a hyperelastic law.")
-        for name in model._volumetricParameters:
+        for name in model._volumetric_parameters:
             if np.any(getattr(model, name) != 0):
                 raise ValueError(
                     f"{type(model).__name__} has a bulk term, which locks against the pressure: set {name} to 0."
@@ -283,7 +283,7 @@ class IncompressibleHyperElastic(_Simu):
         for groupElem in space_u.get_list_group_elem():
             kinematics = self.__Solved_kinematics(groupElem, matrixType)
             wJ_e_pg = groupElem.get_weighted_jacobian(matrixType)
-            W_e_pg: FeArray = wJ_e_pg * self.material.Compute_W(kinematics)
+            W_e_pg: FeArray = wJ_e_pg * self.material.compute_w(kinematics)
             list_W.append(self.thickness * W_e_pg.integrate())
         if not returnScalar:
             return np.concatenate(list_W)
@@ -305,7 +305,7 @@ class IncompressibleHyperElastic(_Simu):
         """Green-Lagrange strain (Ne, pg, 6) in Kelvin-Mandel form, at ``self.matrixType`` by default: an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
         space_u = self._Get_FunctionSpace(self.U)
         return _Field_per_groupElem(
-            lambda groupElem: self.material.Compute_Epsilon_3D(
+            lambda groupElem: self.material.compute_epsilon_3d(
                 self.__Solved_kinematics(groupElem, matrixType)
             ),
             space_u.get_list_group_elem(),
@@ -325,7 +325,7 @@ class IncompressibleHyperElastic(_Simu):
             p_e_pg = pGroups[groupElem].interpolate_e_q(
                 space_p.get_node_values(self.pressure, 1), kinematics.matrix_type
             )
-            return self.material.Compute_Sigma_3D(kinematics, p_e_pg)
+            return self.material.compute_sigma_3d(kinematics, p_e_pg)
 
         return _Field_per_groupElem(S_e_pg, list_groupElem)
 

@@ -169,7 +169,7 @@ Lagrange elements of another order, on the same geometry. "P2 on TRI3" below mea
 quadratic field on a linear mesh, "P1 on TRI6" the opposite.
 
 ```python
-from EasyFEA import ElemType, Models, Simulations
+from EasyFEA import ElemType, models, Simulations
 from EasyFEA.geoms import Domain
 
 contour = Domain((0, 0), (1, 1), 0.1)
@@ -177,7 +177,7 @@ mesh = contour.mesh_2d([], ElemType.TRI3)
 # u on TRI6, the geometry on TRI3
 meshP2 = mesh._with_function_space(Simulations.Elastic.U, 2)
 
-material = Models.Elastic.Isotropic(2, E=210000, v=0.3)
+material = models.elastic.Isotropic(2, E=210000, v=0.3)
 simu = Simulations.Elastic(meshP2, material)
 ```
 

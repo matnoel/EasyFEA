@@ -118,7 +118,7 @@ class SimuState:
     def Solved_externals(
         self, externalNames: tuple[str, ...]
     ) -> dict[str, _types.FloatArray]:
-        """External variables of the last converged solve, those set for the next before any; all of `externalNames`, or raises."""
+        """External variables of the last converged solve, those set for the next before any; all of `external_names`, or raises."""
         return SimuState.__Checked(
             self.dict_solvedExternals or self.dict_nextExternals, externalNames
         )

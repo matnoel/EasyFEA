@@ -23,9 +23,9 @@ first alone, then with the self-weight.
 
 from typing import NamedTuple
 
-from EasyFEA import ElemType, Models, PyVista, Simulations
+from EasyFEA import ElemType, models, PyVista, Simulations
 from EasyFEA.geoms import Point, Line, Contour
-from EasyFEA.Models.InElastic import _Behavior, ONE
+from EasyFEA.models.inelastic import _Behavior, ONE
 from EasyFEA.utilities import _params
 
 # ----------------------------------------------
@@ -60,7 +60,7 @@ nodesHot = mesh.nodes_conditions(lambda x, y, z: (y == H) & (0 < x) & (x < L))
 # ----------------------------------------------
 # Thermal problem
 # ----------------------------------------------
-thermal = Simulations.Thermal(mesh, Models.Thermal(k=1.0))
+thermal = Simulations.Thermal(mesh, models.Thermal(k=1.0))
 thermal.add_dirichlet(nodesCold, [0], ["t"])
 thermal.add_dirichlet(nodesHot, [dT], ["t"])
 thermal.Solve()
@@ -81,26 +81,26 @@ class ThermoElastic(_Behavior):
 
     def __init__(
         self,
-        elastic: Models.Elastic.Isotropic,
+        elastic: models.elastic.Isotropic,
         alpha: float,
     ):
         super().__init__(elastic)
         self.alpha = alpha
 
-    def Update(self, eps, z, dt, T):
-        return self.Stress(eps, z, T=T), z
+    def update(self, eps, z, dt, T):
+        return self.stress(eps, z, T=T), z
 
-    def Stress(self, eps, z, T):
+    def stress(self, eps, z, T):
         return self.C @ (eps - self.alpha * T * ONE)
 
 
 # plane strain
 material = ThermoElastic(
-    Models.Elastic.Isotropic(
+    models.elastic.Isotropic(
         2,
         E=E,
         v=v,
-        planeStress=False,
+        plane_stress=False,
     ),
     alpha,
 )

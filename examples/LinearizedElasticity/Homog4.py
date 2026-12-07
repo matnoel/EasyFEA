@@ -15,7 +15,7 @@ Conduct 3d homogenization on a simple RVE.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Models, Mesh, ElemType, Simulations, PyVista
+from EasyFEA import terminal, models, Mesh, ElemType, Simulations, PyVista
 from EasyFEA.geoms import Points, Circle
 from EasyFEA.fem import LagrangeCondition, FeArray, MatrixType
 
@@ -260,7 +260,7 @@ if __name__ == "__main__":
         E[elements_inclusion] = 50
         v[elements_inclusion] = 0.3
 
-    material = Models.Elastic.Isotropic(3, E, v)
+    material = models.elastic.Isotropic(3, E, v)
 
     simu = Simulations.Elastic(mesh, material)
 

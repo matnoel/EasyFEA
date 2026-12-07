@@ -13,7 +13,7 @@ A cylindrical conduit exposed to uniform pressure.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, Models, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, models, ElemType, Simulations
 from EasyFEA.geoms import Point, Line, Circle, CircleArc, Contour
 
 if __name__ == "__main__":
@@ -87,8 +87,8 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
-    material = Models.Elastic.Isotropic(
-        dim, E=210000, v=0.3, planeStress=False, thickness=thickness
+    material = models.elastic.Isotropic(
+        dim, E=210000, v=0.3, plane_stress=False, thickness=thickness
     )
     simu = Simulations.Elastic(mesh, material)
 

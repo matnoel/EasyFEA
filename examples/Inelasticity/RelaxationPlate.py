@@ -31,7 +31,7 @@ discrete form and holds to machine precision.
 
 import numpy as np
 
-from EasyFEA import paths, ElemType, Models, Simulations, Matplotlib, PyVista
+from EasyFEA import paths, ElemType, models, Simulations, Matplotlib, PyVista
 from EasyFEA.geoms import Point, Points
 
 # ----------------------------------------------
@@ -77,12 +77,12 @@ nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L / 2)
 # Simulation
 # ----------------------------------------------
 # no yield surface: this never flows, it only relaxes
-material = Models.InElastic.Maxwell(
-    Models.Elastic.Isotropic(
+material = models.inelastic.Maxwell(
+    models.elastic.Isotropic(
         2,
         E=E,
         v=v,
-        planeStress=True,
+        plane_stress=True,
         thickness=thickness,
     ),
     g,

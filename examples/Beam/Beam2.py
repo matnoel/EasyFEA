@@ -13,7 +13,7 @@ A cantilever beam undergoing bending deformation.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, Models, Mesher, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, models, Mesher, ElemType, Simulations
 from EasyFEA.geoms import Domain, Line
 
 if __name__ == "__main__":
@@ -33,7 +33,7 @@ if __name__ == "__main__":
     E = 210000
     v = 0.3
     beamDim = 2  # must be >= 2
-    formulation = Models.Beam.Formulations.Timoshenko
+    formulation = models.beam.formulations.Timoshenko
 
     # load
     F = -800  # applied tip force in y (negative = downward)
@@ -49,7 +49,7 @@ if __name__ == "__main__":
     p1 = (0, 0)
     p2 = (L, 0)
     line = Line(p1, p2, L / nL)
-    beam = Models.Beam.Isotropic(
+    beam = models.beam.Isotropic(
         beamDim,
         line,
         section,
@@ -97,7 +97,7 @@ if __name__ == "__main__":
 
     x = np.linspace(0, L, 100)
     uy_x_eb = lambda x: F * (L * x**2 / 2 - x**3 / 6) / (E * Iz)
-    if beam.formulation == Models.Beam.Formulations.Timoshenko:
+    if beam.formulation == models.beam.formulations.Timoshenko:
         kappa = beam.ky
         uy_x = lambda x: uy_x_eb(x) + F * x / (kappa * G * A)
     else:

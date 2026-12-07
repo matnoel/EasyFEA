@@ -8,7 +8,7 @@ import pytest
 import pyvista as pv
 from PIL import Image
 
-from EasyFEA import ElemType, Mesh, Models, PyVista, Simulations
+from EasyFEA import ElemType, Mesh, models, PyVista, Simulations
 from EasyFEA.fem import GroupElemFactory
 from EasyFEA.geoms import Circle, CircleArc, Domain, Line, Point, Points
 
@@ -397,7 +397,7 @@ def test_Plot_BoundaryConditions_draws_one_arrow_for_a_load_on_every_node(bar_si
 
 def test_Plot_BoundaryConditions_marks_a_temperature_with_points(bar_simu):
     mesh = bar_simu.mesh
-    simu = Simulations.Thermal(mesh, Models.Thermal(1.0))
+    simu = Simulations.Thermal(mesh, models.Thermal(1.0))
     nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodesLeft, [1.0], ["t"])
 

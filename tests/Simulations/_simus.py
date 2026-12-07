@@ -7,7 +7,7 @@
 
 import numpy as np
 
-from EasyFEA import ElemType, Mesh, Models, Simulations
+from EasyFEA import ElemType, Mesh, models, Simulations
 from EasyFEA.fem import BiLinearForm, Field
 from EasyFEA.geoms import Domain
 
@@ -22,7 +22,7 @@ LOADS = (10.0, 20.0, 30.0)
 
 def pulled_bar(mesh: Mesh, loads=LOADS, withBCs: bool = False) -> Simulations.Elastic:
     """Isotropic bar (E = 210000, v = 0.3, plane stress) under uniaxial σxx = `load`, its exact displacement injected and saved once per load; `withBCs` also declares the clamp and pull, never solved."""
-    material = Models.Elastic.Isotropic(mesh.dim)
+    material = models.elastic.Isotropic(mesh.dim)
     simu = Simulations.Elastic(mesh, material)
     length = mesh.coord[:, 0].max()
     nodesClamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
@@ -49,9 +49,9 @@ def laplacian_form() -> BiLinearForm:
     return laplacian
 
 
-def laplacian(mesh: Mesh, dof_n: int = 1) -> Models.WeakForms:
+def laplacian(mesh: Mesh, dof_n: int = 1) -> models.WeakForms:
     """`laplacian_form` on a `dof_n` field of the mesh's main group."""
-    return Models.WeakForms(Field(mesh.group_elem, dof_n), laplacian_form())
+    return models.WeakForms(Field(mesh.group_elem, dof_n), laplacian_form())
 
 
 def measure(mesh: Mesh) -> float:
@@ -59,10 +59,10 @@ def measure(mesh: Mesh) -> float:
     return mesh.area if mesh.dim == 2 else mesh.volume
 
 
-def he_at1_model() -> Models.PhaseField:
+def he_at1_model() -> models.PhaseField:
     """2D He split, AT1, Gc = 1, l0 = 0.01."""
-    return Models.PhaseField(
-        Models.Elastic.Isotropic(2),
+    return models.PhaseField(
+        models.elastic.Isotropic(2),
         "He",
         "AT1",
         1,
@@ -101,7 +101,7 @@ def incompressible(
     mesh: Mesh, K: float = 1.0
 ) -> Simulations.IncompressibleHyperElastic:
     """NeoHookean (`K` = μ/2) u/p simulation of `mesh`."""
-    material = Models.HyperElastic.NeoHookean(mesh.dim, K)
+    material = models.hyperelastic.NeoHookean(mesh.dim, K)
     return Simulations.IncompressibleHyperElastic(mesh, material)
 
 

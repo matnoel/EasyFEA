@@ -12,7 +12,7 @@ Transient thermal simulation.
 
 # sphinx_gallery_thumbnail_number = -1
 
-from EasyFEA import terminal, paths, Models, ElemType, Simulations, PyVista
+from EasyFEA import terminal, paths, models, ElemType, Simulations, PyVista
 from EasyFEA.geoms import Circle, Domain, Point
 
 if __name__ == "__main__":
@@ -57,7 +57,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
-    thermalModel = Models.Thermal(k=1, c=1, thickness=1)
+    thermalModel = models.Thermal(k=1, c=1, thickness=1)
     simu = Simulations.Thermal(mesh, thermalModel)
     simu.rho = 1
 

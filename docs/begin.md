@@ -13,7 +13,7 @@ package:
 ```{eval-rst}
 .. jupyter-execute::
 
-    from EasyFEA import Matplotlib, ElemType, Models, Simulations
+    from EasyFEA import Matplotlib, ElemType, models, Simulations
     from EasyFEA.geoms import Domain
 ```
 
@@ -25,7 +25,7 @@ The most commonly used modules in EasyFEA are:
 .. autosummary::
     ~EasyFEA.Viz.Matplotlib
     ~EasyFEA.fem.ElemType
-    ~EasyFEA.Models
+    ~EasyFEA.models
     ~EasyFEA.Simulations
     ~EasyFEA.geoms
 ```
@@ -49,7 +49,7 @@ domain:
 
 ______________________________________________________________________
 
-Next, define a linear {py:class}`~EasyFEA.Models.Elastic.Isotropic` material and set up
+Next, define a linear {py:class}`~EasyFEA.models.elastic.Isotropic` material and set up
 the {py:class}`~EasyFEA.Simulations.Elastic` simulation:
 
 ```{eval-rst}
@@ -62,7 +62,7 @@ the {py:class}`~EasyFEA.Simulations.Elastic` simulation:
     v = 0.3
     F = -800  # N
 
-    mat = Models.Elastic.Isotropic(2, E, v, planeStress=True, thickness=h)
+    mat = models.elastic.Isotropic(2, E, v, plane_stress=True, thickness=h)
 
     simu = Simulations.Elastic(mesh, mat)
 ```

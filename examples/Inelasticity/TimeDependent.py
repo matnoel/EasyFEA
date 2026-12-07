@@ -24,7 +24,7 @@ from enum import Enum
 
 import numpy as np
 
-from EasyFEA import Matplotlib, Models
+from EasyFEA import Matplotlib, models
 
 # ----------------------------------------------
 # Configuration
@@ -33,7 +33,7 @@ E, v = 210000.0, 0.3  # MPa
 sigma_y = 250.0  # MPa
 Hm = 2000.0  # MPa, isotropic hardening
 
-elastic = Models.Elastic.Isotropic(3, E=E, v=v)
+elastic = models.elastic.Isotropic(3, E=E, v=v)
 eps_y = sigma_y / E
 
 # hold a fixed strain and let time pass; the first sample is one step in, not at t = 0
@@ -65,10 +65,10 @@ chains = {
 
 ax = Matplotlib.Init_Axes()
 for label, branches in chains.items():
-    law = Models.InElastic.Maxwell(
+    law = models.inelastic.Maxwell(
         elastic, g=[g for g, _ in branches], tau=[t for _, t in branches]
     )
-    sig = Models.InElastic.MaterialPoint(law).Run(strain={"xx": hold}, dt=dt)["stress"][
+    sig = models.inelastic.MaterialPoint(law).run(strain={"xx": hold}, dt=dt)["stress"][
         :, 0
     ]
     ax.plot(time, sig, label=label.value)
@@ -107,15 +107,15 @@ rateIndependent = (sigma_y + Hm * eps_0) / (1 + Hm / E)
 
 ax = Matplotlib.Init_Axes()
 for A in (1e-3, 1e-2, 1e-1):
-    law = Models.InElastic.Norton(
+    law = models.inelastic.Norton(
         elastic,
-        Models.InElastic.Yield.VonMises(sigma_y),
-        Models.InElastic.IsotropicHardening.Linear(Hm),
+        models.inelastic.yield_surfaces.VonMises(sigma_y),
+        models.inelastic.isotropic_hardening.Linear(Hm),
         A=A,
         n=1.0,
         sigma_0=sigma_y,
     )
-    sig = Models.InElastic.MaterialPoint(law).Run(strain={"xx": hold}, dt=dt)["stress"][
+    sig = models.inelastic.MaterialPoint(law).run(strain={"xx": hold}, dt=dt)["stress"][
         :, 0
     ]
     ax.plot(time, sig, label=f"Norton, $A$ = {A:g}")
@@ -138,9 +138,9 @@ ax.grid(alpha=0.3)
 # Creep — the same law, holding the stress instead
 # ----------------------------------------------
 A = 1e-2
-law = Models.InElastic.Norton(
+law = models.inelastic.Norton(
     elastic,
-    Models.InElastic.Yield.VonMises(sigma_y),
+    models.inelastic.yield_surfaces.VonMises(sigma_y),
     A=A,
     n=1.0,
     sigma_0=sigma_y,
@@ -151,7 +151,7 @@ for held in (1.2 * sigma_y, 1.4 * sigma_y):
     # yz is pinned only because one component must be strain-driven; it carries no stress
     # here, so the state stays uniaxial. Pinning yy instead would constrain the lateral
     # contraction and make it biaxial, which changes the answer.
-    res = Models.InElastic.MaterialPoint(law).Run(
+    res = models.inelastic.MaterialPoint(law).run(
         strain={"yz": np.zeros(nStep)},
         stress={"xx": np.full(nStep, held)},
         dt=dt,

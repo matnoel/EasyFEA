@@ -17,7 +17,7 @@ from EasyFEA import (
     paths,
     terminal,
     Matplotlib,
-    Models,
+    models,
     ElemType,
     Simulations,
     PyVista,
@@ -59,8 +59,8 @@ if __name__ == "__main__":
     Gc = 100
     nL = 100
     l0 = L / nL
-    split = Models.PhaseField.SplitType.Miehe
-    regu = Models.PhaseField.ReguType.AT1
+    split = models.PhaseField.SplitType.Miehe
+    regu = models.PhaseField.ReguType.AT1
 
     folder_save = Simulations.PhaseField.folder(
         f"{folder}{dim}D", "", split, regu, "", 1, "", meshTest, optimMesh, nL=nL
@@ -156,9 +156,9 @@ if __name__ == "__main__":
     # Simu
     # ----------------------------------------------
 
-    mat = Models.Elastic.Isotropic(dim, thickness=thickness, planeStress=True)
+    mat = models.elastic.Isotropic(dim, thickness=thickness, plane_stress=True)
 
-    pfm = Models.PhaseField(mat, split, regu, Gc, l0)
+    pfm = models.PhaseField(mat, split, regu, Gc, l0)
 
     if doSimu:
         displacements = np.linspace(0, L / 40, 30)

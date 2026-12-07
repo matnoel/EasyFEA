@@ -15,7 +15,7 @@ Note that this simulation is also performed in `examples/Dynamic/Dynamic1.py`.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import paths, terminal, ElemType, Models, Simulations, PyVista
+from EasyFEA import paths, terminal, ElemType, models, Simulations, PyVista
 from EasyFEA.fem import Field, BiLinearForm, FeArray, sym_grad, trace
 from EasyFEA.geoms import Domain
 
@@ -37,7 +37,7 @@ if __name__ == "__main__":
     h = 13
 
     # model
-    elastic = Models.Elastic.Isotropic(dim, 210000, 0.3, planeStress=True, thickness=h)
+    elastic = models.elastic.Isotropic(dim, 210000, 0.3, plane_stress=True, thickness=h)
     lmbda = elastic.get_lambda()
     mu = elastic.get_mu()
     rho = 8100 * 1e-9
@@ -91,7 +91,7 @@ if __name__ == "__main__":
         C = K * 1e-3 + M * 1e-3
         return C
 
-    weakForms = Models.WeakForms(field, computeK, computeC, computeM)
+    weakForms = models.WeakForms(field, computeK, computeC, computeM)
 
     # ----------------------------------------------
     # Simulations

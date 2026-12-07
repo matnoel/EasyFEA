@@ -41,7 +41,7 @@ from ..fem import (
 from ..fem._function_space import _FunctionSpace
 
 # materials
-from ..Models import _IModel
+from ..models import _IModel
 
 # simu
 from .Problem._problem_type import ProblemType, _As_problemTypes

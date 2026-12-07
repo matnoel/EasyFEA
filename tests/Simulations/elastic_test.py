@@ -8,7 +8,7 @@ from typing import Callable
 import numpy as np
 import pytest
 
-from EasyFEA import ElemType, Mesh, Models, Simulations, TimeSchemes
+from EasyFEA import ElemType, Mesh, models, Simulations, TimeSchemes
 from EasyFEA.geoms import Circle
 
 from _numerics import mandel, rel_error
@@ -45,7 +45,7 @@ def _pulled_bar(mesh: Mesh) -> Simulations.Elastic:
 
 def test_Elastic_stiffness_holds_the_rigid_motions(make_mesh_2D):
     mesh = _quad4_bar(make_mesh_2D)
-    simu = Simulations.Elastic(mesh, Models.Elastic.Isotropic(2, E, v))
+    simu = Simulations.Elastic(mesh, models.elastic.Isotropic(2, E, v))
     x, y = mesh.coord[:, 0], mesh.coord[:, 1]
     rigid = {
         "x": np.column_stack([np.ones_like(x), 0 * x]),
@@ -73,7 +73,7 @@ def test_Elastic_stiffness_stores_half_E_eps2_V_in_a_pulled_bar(make_mesh_2D):
 
 def test_Elastic_rejects_a_model_that_is_not_elastic(make_mesh_2D):
     with pytest.raises(AssertionError, match="elastic model"):
-        Simulations.Elastic(make_mesh_2D(), Models.Thermal(1.0))
+        Simulations.Elastic(make_mesh_2D(), models.Thermal(1.0))
 
 
 def test_Elastic_displacement_of_the_pulled_bar_gives_its_exact_stress(make_mesh_2D):
@@ -93,7 +93,7 @@ def test_Elastic_displacement_of_the_pulled_bar_gives_its_exact_stress(make_mesh
 def _dynamic(make_mesh_2D) -> tuple[Simulations.Elastic, np.ndarray]:
     """A Newmark simulation with u, 2u and 3u injected; returns it and u."""
     mesh = _quad4_bar(make_mesh_2D)
-    simu = Simulations.Elastic(mesh, Models.Elastic.Isotropic(2, E, v))
+    simu = Simulations.Elastic(mesh, models.elastic.Isotropic(2, E, v))
     simu.Solver_Set_Hyperbolic_Algorithm(0.1)
     u = np.linspace(0, 1, mesh.num_nodes * 2)
     simu._Set_dofsValues(simu.problemType, u, 2 * u, 3 * u)
@@ -113,19 +113,19 @@ def test_Elastic_accel_is_the_acceleration_dof_vector(make_mesh_2D):
 
 
 def test_Elastic_material_is_the_given_model(make_mesh_2D):
-    material = Models.Elastic.Isotropic(2)
+    material = models.elastic.Isotropic(2)
 
     simu = Simulations.Elastic(make_mesh_2D(), material)
 
     assert simu.material is material
 
 
-def _isotropic() -> Models.Elastic.Isotropic:
-    return Models.Elastic.Isotropic(2)
+def _isotropic() -> models.elastic.Isotropic:
+    return models.elastic.Isotropic(2)
 
 
-def _transversely_isotropic() -> Models.Elastic.TransverselyIsotropic:
-    return Models.Elastic.TransverselyIsotropic(
+def _transversely_isotropic() -> models.elastic.TransverselyIsotropic:
+    return models.elastic.TransverselyIsotropic(
         2,
         El=10,
         Et=10,
@@ -135,20 +135,20 @@ def _transversely_isotropic() -> Models.Elastic.TransverselyIsotropic:
     )
 
 
-def _anisotropic() -> Models.Elastic.Anisotropic:
-    P = Models.Get_Pmat(np.array([0.0, 1.0]), np.array([-1.0, 0.0]))
-    C = Models.Apply_Pmat(P, _transversely_isotropic().C)
-    return Models.Elastic.Anisotropic(2, C, False)
+def _anisotropic() -> models.elastic.Anisotropic:
+    P = models.get_pmat(np.array([0.0, 1.0]), np.array([-1.0, 0.0]))
+    C = models.apply_pmat(P, _transversely_isotropic().C)
+    return models.elastic.Anisotropic(2, C, False)
 
 
 def _toggle_plane_stress(material) -> None:
-    material.planeStress = not material.planeStress
+    material.plane_stress = not material.plane_stress
 
 
 CHANGES: dict[str, tuple[Callable, Callable]] = {
     "isotropic E": (_isotropic, lambda m: setattr(m, "E", 2 * m.E)),
     "isotropic v": (_isotropic, lambda m: setattr(m, "v", 0.2)),
-    "isotropic planeStress": (_isotropic, _toggle_plane_stress),
+    "isotropic plane_stress": (_isotropic, _toggle_plane_stress),
     "transversely isotropic El": (
         _transversely_isotropic,
         lambda m: setattr(m, "El", 2 * m.El),
@@ -169,13 +169,13 @@ CHANGES: dict[str, tuple[Callable, Callable]] = {
         _transversely_isotropic,
         lambda m: setattr(m, "vt", 0.4),
     ),
-    "transversely isotropic planeStress": (
+    "transversely isotropic plane_stress": (
         _transversely_isotropic,
         _toggle_plane_stress,
     ),
     "anisotropic C": (
         _anisotropic,
-        lambda m: m.Set_C(_isotropic().C, False),
+        lambda m: m.set_c(_isotropic().C, False),
     ),
 }
 
@@ -195,7 +195,7 @@ def test_Elastic_material_change_flags_reassembly(
 INVALID = {
     "negative E": ("E", -10),
     "v above 0.5": ("v", 10),
-    "planeStress not a bool": ("planeStress", 10),
+    "plane_stress not a bool": ("plane_stress", 10),
 }
 
 
@@ -217,7 +217,7 @@ def test_Elastic_material_rejected_change_does_not_flag_reassembly(
 
 
 def test_Elastic_Set_Rayleigh_Damping_Coefs_builds_C_from_K_and_M(make_mesh_2D):
-    simu = Simulations.Elastic(make_mesh_2D(), Models.Elastic.Isotropic(2))
+    simu = Simulations.Elastic(make_mesh_2D(), models.elastic.Isotropic(2))
     simu.rho = 7.8
     K, C, M, _ = simu.Assembly()
     assert not C.data.any()
@@ -283,7 +283,7 @@ def test_Elastic_Results_Get_Iteration_Summary_reports_the_energy_and_extremes(
 def test_Elastic_Results_nodeFields_elementFields_adds_speed_and_accel_when_dynamic(
     make_mesh_2D,
 ):
-    simu = Simulations.Elastic(make_mesh_2D(), Models.Elastic.Isotropic(2))
+    simu = Simulations.Elastic(make_mesh_2D(), models.elastic.Isotropic(2))
     static = simu.Results_nodeFields_elementFields(details=True)
 
     simu.Solver_Set_Hyperbolic_Algorithm(0.1, TimeSchemes.Hyperbolic.Midpoint)
@@ -313,14 +313,14 @@ def _cylinder(elemType: ElemType) -> Mesh:
 
 def _stretched(mesh: Mesh) -> Simulations.Elastic:
     """Stretched unevenly along x, injected: never solved."""
-    simu = Simulations.Elastic(mesh, Models.Elastic.Isotropic(3, E=1.0, v=0.3))
+    simu = Simulations.Elastic(mesh, models.elastic.Isotropic(3, E=1.0, v=0.3))
     inject_uneven_stretch(simu, 0.02)
     return simu
 
 
 def _patch_error(mesh: Mesh, isBoundary: Callable) -> float:
     """Relative residual of u = G x on the DOFs off the nodes `isBoundary` selects."""
-    simu = Simulations.Elastic(mesh, Models.Elastic.Isotropic(3, E=1.0, v=0.3))
+    simu = Simulations.Elastic(mesh, models.elastic.Isotropic(3, E=1.0, v=0.3))
     space = mesh._get_function_space(ELASTIC)
     nodesBoundary = mesh.nodes_conditions(isBoundary, problem_type=ELASTIC)
     dofsBoundary = simu.Bc_dofs_nodes(nodesBoundary, ["x", "y", "z"], ELASTIC)
@@ -388,7 +388,7 @@ def _affine_elastic(mesh: Mesh, material) -> Simulations.Elastic:
 
 
 def _rotated_transversely_isotropic(dim: int, planeStress: bool = False):
-    return Models.Elastic.TransverselyIsotropic(
+    return models.elastic.TransverselyIsotropic(
         dim,
         El=30e3,
         Et=10e3,
@@ -397,13 +397,15 @@ def _rotated_transversely_isotropic(dim: int, planeStress: bool = False):
         vt=0.35,
         axis_l=(np.cos(0.4), np.sin(0.4), 0),
         axis_t=(-np.sin(0.4), np.cos(0.4), 0),
-        planeStress=planeStress,
+        plane_stress=planeStress,
     )
 
 
 def test_Elastic_2D_plane_strain_results_are_the_3D_ones(subtests):
     cases = {
-        "Isotropic": lambda dim: Models.Elastic.Isotropic(dim, E, v, planeStress=False),
+        "Isotropic": lambda dim: models.elastic.Isotropic(
+            dim, E, v, plane_stress=False
+        ),
         "rotated TransverselyIsotropic": _rotated_transversely_isotropic,
     }
     for name, material in cases.items():
@@ -417,7 +419,7 @@ def test_Elastic_2D_plane_strain_results_are_the_3D_ones(subtests):
 
 def test_Elastic_isotropic_plane_strain_Szz_is_v_times_the_in_plane_trace():
     simu = _affine_elastic(
-        unit_square(), Models.Elastic.Isotropic(2, E, v, planeStress=False)
+        unit_square(), models.elastic.Isotropic(2, E, v, plane_stress=False)
     )
 
     expected = v * (result_e(simu, "Sxx") + result_e(simu, "Syy"))
@@ -428,7 +430,7 @@ def test_Elastic_isotropic_plane_strain_Szz_is_v_times_the_in_plane_trace():
 
 def test_Elastic_isotropic_plane_stress_Ezz_is_the_poisson_contraction():
     simu = _affine_elastic(
-        unit_square(), Models.Elastic.Isotropic(2, E, v, planeStress=True)
+        unit_square(), models.elastic.Isotropic(2, E, v, plane_stress=True)
     )
     Exx, Eyy, Ezz, Exy = (result_e(simu, name) for name in ("Exx", "Eyy", "Ezz", "Exy"))
 
@@ -452,7 +454,7 @@ def test_Elastic_rotated_orthotropic_plane_stress_has_no_out_of_plane_stress():
 
 def test_Elastic_2D_only_C_offers_no_out_of_plane_stress():
     C = _rotated_transversely_isotropic(2).C
-    simu = _affine_elastic(unit_square(), Models.Elastic.Anisotropic(2, C, False))
+    simu = _affine_elastic(unit_square(), models.elastic.Anisotropic(2, C, False))
 
     available = simu.Results_Available()
     summary = simu.Results_Get_Iteration_Summary()

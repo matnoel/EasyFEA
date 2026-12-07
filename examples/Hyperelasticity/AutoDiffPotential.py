@@ -22,8 +22,8 @@ Reference: Holzapfel & Ogden, Phil. Trans. R. Soc. A 367 (2009).
 
 import numpy as np
 
-from EasyFEA import terminal, Models, ElemType, MatrixType
-from EasyFEA.Models._autodiff import Enable_x64
+from EasyFEA import terminal, models, ElemType, MatrixType
+from EasyFEA.models._autodiff import enable_x64
 from EasyFEA.fem import Kinematics, FeArray
 from EasyFEA.geoms import Domain, Point
 
@@ -32,7 +32,7 @@ try:
 except ModuleNotFoundError as err:
     raise Exception("jax must be installed!") from err
 
-Enable_x64()
+enable_x64()
 
 
 def rel(a, b) -> float:
@@ -140,31 +140,31 @@ if __name__ == "__main__":
     # Every law, autodiff vs hand-written
     # ----------------------------------------------
     LAWS = (
-        (NeoHookean, Models.HyperElastic.NeoHookean(3, K=K), ()),
-        (MooneyRivlin, Models.HyperElastic.MooneyRivlin(3, K1=K1, K2=K2, K=K), ()),
+        (NeoHookean, models.hyperelastic.NeoHookean(3, K=K), ()),
+        (MooneyRivlin, models.hyperelastic.MooneyRivlin(3, K1=K1, K2=K2, K=K), ()),
         (
             CiarletGeymonat,
-            Models.HyperElastic.CiarletGeymonat(3, K1=K1, K2=K2, K=K),
+            models.hyperelastic.CiarletGeymonat(3, K1=K1, K2=K2, K=K),
             (),
         ),
         (
             SaintVenantKirchhoff,
-            Models.HyperElastic.SaintVenantKirchhoff(3, lmbda=lmbda, mu=mu, K=K),
+            models.hyperelastic.SaintVenantKirchhoff(3, lmbda=lmbda, mu=mu, K=K),
             (),
         ),  # fmt: skip
         (
             HolzapfelOgden,
-            Models.HyperElastic.HolzapfelOgden(3, T1=T1, T2=T2, **HO),
+            models.hyperelastic.HolzapfelOgden(3, T1=T1, T2=T2, **HO),
             (T1, T2),
         ),  # fmt: skip
     )
 
     print(f"{'law':24s}{'W':>12s}{'dWde':>12s}{'d2Wde':>12s}")
     for potential, shipped, aux in LAWS:
-        W, dWde, d2Wde = Models.HyperElastic.HyperElasticPotential(potential)
+        W, dWde, d2Wde = models.hyperelastic.hyper_elastic_potential(potential)
         errors = (
-            rel(W(kinematics, *aux), shipped.Compute_W(kinematics)),
-            rel(dWde(kinematics, *aux), shipped.Compute_dWde(kinematics)),
-            rel(d2Wde(kinematics, *aux), shipped.Compute_d2Wde(kinematics)),
+            rel(W(kinematics, *aux), shipped.compute_w(kinematics)),
+            rel(dWde(kinematics, *aux), shipped.compute_dw_de(kinematics)),
+            rel(d2Wde(kinematics, *aux), shipped.compute_d2w_de(kinematics)),
         )
         print(f"{type(shipped).__name__:24s}" + "".join(f"{e:12.2e}" for e in errors))

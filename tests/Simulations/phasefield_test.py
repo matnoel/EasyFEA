@@ -9,7 +9,7 @@ from typing import Callable
 import numpy as np
 import pytest
 
-from EasyFEA import ElemType, Mesh, Models, Simulations
+from EasyFEA import ElemType, Mesh, models, Simulations
 from EasyFEA.Solvers import Newton
 
 from _numerics import nearest_rows, rel_error
@@ -43,8 +43,8 @@ def _simu(
     strain: float = STRAIN,
 ) -> Simulations.PhaseField:
     """A bar pulled by `strain`, its exact displacement and a uniform damage `d` injected: never solved."""
-    material = Models.Elastic.Isotropic(mesh.dim, E, v, planeStress=True)
-    pfm = Models.PhaseField(
+    material = models.elastic.Isotropic(mesh.dim, E, v, plane_stress=True)
+    pfm = models.PhaseField(
         material,
         split,
         regularization,
@@ -69,7 +69,7 @@ def _simu(
 def test_PhaseField_bounded_damage_refuses_a_nonlinear_strategy(make_mesh_2D):
     mesh = _quad4(make_mesh_2D)
     simu = _simu(mesh)
-    simu.phaseFieldModel.solver = Models.PhaseField.SolverType.BoundConstrain
+    simu.phaseFieldModel.solver = models.PhaseField.SolverType.BoundConstrain
     simu.Solver_Set_Nonlinear_Strategy(Newton())
 
     with pytest.raises(NotImplementedError, match="bounds"):
@@ -81,7 +81,7 @@ def test_PhaseField_refuses_BoundConstrain_over_the_ranks(make_mesh_2D):
     pytest.importorskip("petsc4py")
     mesh = _quad4(make_mesh_2D)
     simu = _simu(mesh)
-    simu.phaseFieldModel.solver = Models.PhaseField.SolverType.BoundConstrain
+    simu.phaseFieldModel.solver = models.PhaseField.SolverType.BoundConstrain
     nodesClamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodesClamped, [0, 0], ["x", "y"])
 
@@ -97,7 +97,7 @@ def test_PhaseField_uniform_history_drives_a_uniform_damage(subtests, make_mesh_
     """Unsplit, the history is E·eps²/2; d = f / r then balances the damage system, its gradient term vanishing."""
     mesh = _quad4(make_mesh_2D)
     psiP = E * STRAIN**2 / 2
-    for regularization in Models.PhaseField.ReguType:
+    for regularization in models.PhaseField.ReguType:
         with subtests.test(regularization=str(regularization)):
             simu = _simu(mesh, regularization=regularization)
             Kd, _, _, Fd = simu.Assembly(simu.D)
@@ -112,7 +112,7 @@ def test_PhaseField_uniform_history_drives_a_uniform_damage(subtests, make_mesh_
 
 def test_PhaseField_rejects_a_model_that_is_not_a_phase_field(make_mesh_2D):
     with pytest.raises(AssertionError, match="phase field"):
-        Simulations.PhaseField(make_mesh_2D(), Models.Elastic.Isotropic(2))
+        Simulations.PhaseField(make_mesh_2D(), models.elastic.Isotropic(2))
 
 
 def test_PhaseField_uz_is_the_z_displacement(make_mesh_3D):
@@ -394,8 +394,8 @@ def _pulled_steps(
 
 
 def _two_groups() -> Simulations.PhaseField:
-    material = Models.Elastic.Isotropic(2, E, v, planeStress=True)
-    pfm = Models.PhaseField(material, "Bourdin", "AT2", GC, L0)
+    material = models.elastic.Isotropic(2, E, v, plane_stress=True)
+    pfm = models.PhaseField(material, "Bourdin", "AT2", GC, L0)
     return Simulations.PhaseField(bar_mesh("QUAD4+TRI3"), pfm)
 
 
@@ -437,8 +437,8 @@ def test_PhaseField_Result_psiP_between_steps_leaves_the_next_step_alone():
 def _affine_phasefield(
     mesh: Mesh, split: str, d: float = DAMAGE
 ) -> Simulations.PhaseField:
-    material = Models.Elastic.Isotropic(mesh.dim, E, v, planeStress=False)
-    pfm = Models.PhaseField(
+    material = models.elastic.Isotropic(mesh.dim, E, v, plane_stress=False)
+    pfm = models.PhaseField(
         material,
         split,
         "AT2",
@@ -476,7 +476,7 @@ def test_PhaseField_plane_stress_Ezz_is_the_undamaged_poisson_contraction(subtes
     for split in ("Bourdin", "Zhang"):
         with subtests.test(split):
             simu = _affine_phasefield(unit_square(), split)
-            simu.phaseFieldModel.material.planeStress = True
+            simu.phaseFieldModel.material.plane_stress = True
 
             trace = result_e(simu, "Exx") + result_e(simu, "Eyy")
 
@@ -495,7 +495,7 @@ def test_PhaseField_offers_zz_only_where_the_split_defines_it(subtests):
     for (split, planeStress), missing in cases.items():
         with subtests.test(split=split, planeStress=planeStress):
             simu = _affine_phasefield(unit_square(), split)
-            simu.phaseFieldModel.material.planeStress = planeStress
+            simu.phaseFieldModel.material.plane_stress = planeStress
 
             available = simu.Results_Available()
 

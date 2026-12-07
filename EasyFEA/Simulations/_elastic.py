@@ -22,7 +22,7 @@ from ._utils import (
     Strain_names,
     _Field_per_groupElem,
 )
-from ..Models.Elastic._laws import _Elastic
+from ..models.elastic._laws import _Elastic
 
 # simu
 from ._simu import _Simu, UnknownValues
@@ -195,7 +195,7 @@ class Elastic(_Simu):
             (
                 thickness
                 * groupElem.get_weighted_jacobian(matrixType)
-                * self.material.Compute_Psi(Kinematics(groupElem, u, matrixType))
+                * self.material.compute_psi(Kinematics(groupElem, u, matrixType))
             ).sum(1)
             for groupElem in space.get_list_group_elem(self.dim)
         ]
@@ -211,7 +211,7 @@ class Elastic(_Simu):
         space = self._Get_FunctionSpace()
         u = space.get_node_values(self.displacement, self.dim)
         return _Field_per_groupElem(
-            lambda groupElem: self.material.Compute_Epsilon_3D(
+            lambda groupElem: self.material.compute_epsilon_3d(
                 Kinematics(groupElem, u, matrixType)
             ),
             space.get_list_group_elem(),
@@ -226,9 +226,9 @@ class Elastic(_Simu):
 
         def Sigma_e_pg(groupElem: _GroupElem) -> FeArray.FeArrayALike:
             kinematics = Kinematics(groupElem, u, matrixType)
-            if self.material.hasSigma3D:
-                return self.material.Compute_Sigma_3D(kinematics)
-            return expand_vector(self.material.Compute_Sigma(kinematics), self.dim)
+            if self.material.has_sigma3d:
+                return self.material.compute_sigma_3d(kinematics)
+            return expand_vector(self.material.compute_sigma(kinematics), self.dim)
 
         return _Field_per_groupElem(Sigma_e_pg, space.get_list_group_elem())
 
@@ -246,7 +246,7 @@ class Elastic(_Simu):
         Wdef = self.Result("Wdef_e", nodeValues=False).sum()  # type: ignore [union-attr]
         summary += f"\nW def = {Wdef:.2f}"
 
-        if self.material.hasSigma3D:
+        if self.material.has_sigma3d:
             Svm = self.Result("Svm", nodeValues=False)
             summary += f"\n\nSvm max = {Svm.max():.2f}"  # type: ignore [union-attr]
 

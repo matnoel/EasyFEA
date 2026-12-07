@@ -15,7 +15,7 @@ Note that this simulation is also performed in `examples/Elastic/Elas1.py`.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, ElemType, Models, Simulations
+from EasyFEA import terminal, Matplotlib, ElemType, models, Simulations
 from EasyFEA.fem import Field, BiLinearForm, FeArray, sym_grad, trace
 from EasyFEA.geoms import Domain
 
@@ -39,7 +39,7 @@ if __name__ == "__main__":
     E = 210000  # MPa
     v = 0.3
 
-    elastic = Models.Elastic.Isotropic(dim, E, v, planeStress=True, thickness=h)
+    elastic = models.elastic.Isotropic(dim, E, v, plane_stress=True, thickness=h)
     lmbda = elastic.get_lambda()
     mu = elastic.get_mu()
 
@@ -75,7 +75,7 @@ if __name__ == "__main__":
         Eps = sym_grad(v)
         return Sig.ddot(Eps)
 
-    weakForms = Models.WeakForms(field, ComputeK)
+    weakForms = models.WeakForms(field, ComputeK)
 
     # ----------------------------------------------
     # Simulations

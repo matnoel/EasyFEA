@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 from ..fem import Field, _GroupElem, _Form
 
 # models
-from .. import Models
+from .. import models
 
 # simu
 from ..Solvers import Newton
@@ -39,7 +39,7 @@ class WeakForms(_Simu):
     def __init__(
         self,
         mesh: "Mesh",
-        model: Models.WeakForms,
+        model: models.WeakForms,
         folder: str = "",
         isNonLinear=False,
         tolConv=1e-5,
@@ -66,7 +66,7 @@ class WeakForms(_Simu):
             If True, the simulation can write in the terminal. Defaults to False.
         """
 
-        assert isinstance(model, Models.WeakForms), "model must be a weakf form manager"
+        assert isinstance(model, models.WeakForms), "model must be a weakf form manager"
         super().__init__(mesh, model, folder, verbosity)
 
         if isNonLinear:
@@ -99,7 +99,7 @@ class WeakForms(_Simu):
         return nodesField, elementsField
 
     @property
-    def weakForms(self) -> Models.WeakForms:
+    def weakForms(self) -> models.WeakForms:
         """Weak form manager."""
         return self.model  # type: ignore [return-value]
 
@@ -126,7 +126,7 @@ class WeakForms(_Simu):
     def Get_terms(self, x: UnknownValues, problemType=None) -> list[Term]:
         """One term per form the user supplied; :func:`~EasyFEA.Simulations.Problem._terms.Integrate_terms` applies :py:attr:`thickness` to each.
 
-        The K/C/M forms declare no ``R``, so they are linear: b takes ``-K·u_t`` / ``-C·v_t`` / ``-M·a_t`` from them. ``computeF`` is a load, hence the ``F`` slot.
+        The K/C/M forms declare no ``R``, so they are linear: b takes ``-K·u_t`` / ``-C·v_t`` / ``-M·a_t`` from them. ``compute_f`` is a load, hence the ``F`` slot.
         """
         weakForms = self.weakForms
 
@@ -142,10 +142,10 @@ class WeakForms(_Simu):
             )
 
         forms = {
-            "K": weakForms.computeK,
-            "C": weakForms.computeC,
-            "M": weakForms.computeM,
-            "F": weakForms.computeF,
+            "K": weakForms.compute_k,
+            "C": weakForms.compute_c,
+            "M": weakForms.compute_m,
+            "F": weakForms.compute_f,
         }
 
         return [

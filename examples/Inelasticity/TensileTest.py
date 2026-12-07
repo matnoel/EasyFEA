@@ -23,7 +23,7 @@ tension. The exact uniaxial comparison is in :ref:`StressStrain`.
 
 import numpy as np
 
-from EasyFEA import paths, ElemType, Models, PyVista, Simulations
+from EasyFEA import paths, ElemType, models, PyVista, Simulations
 from EasyFEA.geoms import Point, Line, CircleArc, Contour, Domain
 
 # ----------------------------------------------
@@ -73,10 +73,10 @@ top = np.where(np.isclose(y, y.max()))[0]
 # ----------------------------------------------
 # Simulation
 # ----------------------------------------------
-material = Models.InElastic.Plasticity(
-    Models.Elastic.Isotropic(3, E=E, v=v),
-    Models.InElastic.Yield.VonMises(sigma_y),
-    Models.InElastic.IsotropicHardening.Voce(Q, b),
+material = models.inelastic.Plasticity(
+    models.elastic.Isotropic(3, E=E, v=v),
+    models.inelastic.yield_surfaces.VonMises(sigma_y),
+    models.inelastic.isotropic_hardening.Voce(Q, b),
 )
 simu = Simulations.InElastic(mesh, material)
 

@@ -16,7 +16,7 @@ An educational implementation of topology optimization inspired by `Week 10- Top
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, paths, PyVista, ElemType, Models, Simulations
+from EasyFEA import terminal, Matplotlib, paths, PyVista, ElemType, models, Simulations
 from EasyFEA.fem import FeArray, Field, BiLinearForm, sym_grad, trace
 from EasyFEA.geoms import Domain
 
@@ -91,7 +91,7 @@ if __name__ == "__main__":
     # Formulations
     # ----------------------------------------------
 
-    elastic = Models.Elastic.Isotropic(dim, E=1, v=0.3, planeStress=True)
+    elastic = models.elastic.Isotropic(dim, E=1, v=0.3, plane_stress=True)
     mu = elastic.get_mu()
     lmbda = elastic.get_lambda()
 
@@ -113,7 +113,7 @@ if __name__ == "__main__":
         return simpScaling * ComputeK(u, v)
 
     field = Field(mesh.group_elem, dim)
-    model = Models.WeakForms(field, ComputePenalizedK, thickness=H)
+    model = models.WeakForms(field, ComputePenalizedK, thickness=H)
 
     # ----------------------------------------------
     # Simulation

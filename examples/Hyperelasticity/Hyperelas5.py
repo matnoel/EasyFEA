@@ -12,7 +12,7 @@ A perfectly incompressible beam clamped at one end and sheared by an imposed dis
 
 # sphinx_gallery_thumbnail_number = -1
 
-from EasyFEA import terminal, ElemType, Models, Simulations, PyVista
+from EasyFEA import terminal, ElemType, models, Simulations, PyVista
 from EasyFEA.geoms import Domain
 
 if __name__ == "__main__":
@@ -57,7 +57,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # no bulk term: the pressure enforces J = 1
-    mat = Models.HyperElastic.NeoHookean(3, K=mu / 2)
+    mat = models.hyperelastic.NeoHookean(3, K=mu / 2)
 
     simu = Simulations.IncompressibleHyperElastic(mesh, mat)
     unknowns = ["x", "y", "z"]

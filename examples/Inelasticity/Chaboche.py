@@ -26,17 +26,17 @@ from enum import Enum
 
 import numpy as np
 
-from EasyFEA import Matplotlib, Models
+from EasyFEA import Matplotlib, models
 
 # ----------------------------------------------
 # Material
 # ----------------------------------------------
 E, v = 210000.0, 0.3  # MPa
 sigma_y = 250.0  # MPa
-elastic = Models.Elastic.Isotropic(3, E=E, v=v)
+elastic = models.elastic.Isotropic(3, E=E, v=v)
 eps_y = sigma_y / E
 
-MP = Models.InElastic.MaterialPoint
+MP = models.inelastic.MaterialPoint
 
 # three components: fast knee, intermediate curvature, linear tail
 components = [
@@ -62,9 +62,9 @@ laws = {
 
 def Behaviour(kinematic):
     C_X, gamma = zip(*kinematic)
-    return Models.InElastic.Chaboche(
+    return models.inelastic.Chaboche(
         elastic,
-        Models.InElastic.Yield.VonMises(sigma_y),
+        models.inelastic.yield_surfaces.VonMises(sigma_y),
         C_X=C_X,
         gamma=gamma,
     )
@@ -85,7 +85,7 @@ path = np.concatenate(
 
 ax = Matplotlib.Init_Axes()
 for label, kinematic in laws.items():
-    res = MP(Behaviour(kinematic)).Run(strain={"xx": path})
+    res = MP(Behaviour(kinematic)).run(strain={"xx": path})
     ax.plot(res["strain"][:, 0] * 100, res["stress"][:, 0], lw=1.2, label=label)
 
 ax.set_xlabel("axial strain [%]")
@@ -98,7 +98,7 @@ ax.grid(alpha=0.3)
 # The components that make it up
 # ----------------------------------------------
 behaviour = Behaviour(components)
-res = MP(behaviour).Run(strain={"xx": path})
+res = MP(behaviour).run(strain={"xx": path})
 
 ax = Matplotlib.Init_Axes()
 total = np.zeros_like(res["strain"][:, 0])

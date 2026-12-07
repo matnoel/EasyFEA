@@ -12,7 +12,7 @@ Mesh of a 2D cracked part.
 
 # sphinx_gallery_thumbnail_number = 3
 
-from EasyFEA import terminal, ElemType, Models, Simulations, PyVista
+from EasyFEA import terminal, ElemType, models, Simulations, PyVista
 from EasyFEA.geoms import Point, Line, Points, Domain
 
 if __name__ == "__main__":
@@ -54,7 +54,7 @@ if __name__ == "__main__":
     # SIMU
     # ----------------------------------------------
 
-    material = Models.Elastic.Isotropic(2)
+    material = models.elastic.Isotropic(2)
     simu = Simulations.Elastic(mesh, material)
 
     simu.add_dirichlet(

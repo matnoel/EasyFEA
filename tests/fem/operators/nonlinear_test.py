@@ -13,8 +13,8 @@ import pytest
 from EasyFEA.fem import ElemType, MatrixType, FeArray, Kinematics, operators
 from EasyFEA.geoms import Circle
 
-# the operators integrate a hyperelastic law, and laws live in Models (rule 7 exception)
-from EasyFEA.Models.HyperElastic import NeoHookean
+# the operators integrate a hyperelastic law, and laws live in models (rule 7 exception)
+from EasyFEA.models.hyperelastic import NeoHookean
 
 from _builders import element_mesh
 from _numerics import (
@@ -62,7 +62,7 @@ def _material(groupElem, eta: float = 0.0, tau: float = 0.0) -> NeoHookean:
     if tau:
         Nq = groupElem.get_gauss(MatrixType.rigi).num_quadrature_points
         fiber_e_q = np.broadcast_to(FIBER, (groupElem.num_elements, Nq, 3))
-        material.Set_active_stress_vec(FeArray.asfearray(fiber_e_q))
+        material.set_active_stress_vec(FeArray.asfearray(fiber_e_q))
         material.active_stress = tau
     return material
 
@@ -118,7 +118,7 @@ def test_second_piola_kirchhoff_stress_tensor_residual_does_the_virtual_work_of_
             H = np.zeros((3, 3))
             H[:dim, :dim] = H3[:dim, :dim]
             dE = mandel(F.T @ H, dim)
-            S = np.asarray(mat.Compute_dWde(kinematics))[0, 0]
+            S = np.asarray(mat.compute_dw_de(kinematics))[0, 0]
             assert (
                 rel_error(
                     element_dot(groupElem, R, affine(groupElem.coord, H3[:dim, :dim])),

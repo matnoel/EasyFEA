@@ -96,10 +96,10 @@ class _HasZz(Protocol):
     def dim(self) -> int: ...
 
     @property
-    def hasSigma3D(self) -> bool: ...
+    def has_sigma3d(self) -> bool: ...
 
     @property
-    def hasEpsilon3D(self) -> bool: ...
+    def has_epsilon3d(self) -> bool: ...
 
 
 def __Names(prefix: str, dim: int, tensor: str, hasZz: bool) -> list[str]:
@@ -112,13 +112,13 @@ def __Names(prefix: str, dim: int, tensor: str, hasZz: bool) -> list[str]:
 
 
 def Stress_names(model: _HasZz, tensor: str = "Stress") -> list[str]:
-    """Stress results of ``model``: the components ``Sxx``…, ``Svm`` and the whole 6-component ``tensor``; in 2D without ``hasSigma3D``, only ``Sxx``, ``Syy``, ``Sxy``."""
-    return __Names("S", model.dim, tensor, model.hasSigma3D)
+    """Stress results of ``model``: the components ``Sxx``…, ``Svm`` and the whole 6-component ``tensor``; in 2D without ``has_sigma3d``, only ``Sxx``, ``Syy``, ``Sxy``."""
+    return __Names("S", model.dim, tensor, model.has_sigma3d)
 
 
 def Strain_names(model: _HasZz, tensor: str = "Strain") -> list[str]:
     """Strain results of ``model``, as `Stress_names`; ``Evm`` is the von Mises formula on ε, √(3/2 e:e), not the equivalent strain √(2/3 e:e)."""
-    return __Names("E", model.dim, tensor, model.hasEpsilon3D)
+    return __Names("E", model.dim, tensor, model.has_epsilon3d)
 
 
 def Result_strain_or_stress_field_e(

@@ -22,7 +22,7 @@ import matplotlib.pyplot as plt
 from PIL import Image  # matplotlib dependency
 import numpy as np
 
-from EasyFEA import Matplotlib, paths, Models
+from EasyFEA import Matplotlib, paths, models
 from EasyFEA.Simulations import Elastic, DIC
 from EasyFEA.geoms import Circle, Domain
 
@@ -87,7 +87,7 @@ if __name__ == "__main__":
     dic = DIC(mesh, imgRef, lr, verbosity=True)
 
     # Generate an elastic simulation to streamline the visualization of results.
-    simu = Elastic(mesh, Models.Elastic.Isotropic(2, E=1, v=0.3))
+    simu = Elastic(mesh, models.elastic.Isotropic(2, E=1, v=0.3))
 
     for image in images[1:]:
         imgStr = image.removeprefix(imagesDir)

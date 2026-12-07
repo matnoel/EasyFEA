@@ -14,7 +14,7 @@ Mesh of a 3D cracked part.
 
 import matplotlib.pyplot as plt
 
-from EasyFEA import terminal, ElemType, Models, Simulations, PyVista
+from EasyFEA import terminal, ElemType, models, Simulations, PyVista
 from EasyFEA.geoms import Point, Line, Points, Domain, Contour
 
 if __name__ == "__main__":
@@ -57,7 +57,7 @@ if __name__ == "__main__":
     # SIMU
     # ----------------------------------------------
 
-    material = Models.Elastic.Isotropic(3)
+    material = models.elastic.Isotropic(3)
     simu = Simulations.Elastic(mesh, material)
 
     simu.add_dirichlet(

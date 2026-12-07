@@ -15,7 +15,7 @@ from ..fem import Mesh, MatrixType, FeArray, Kinematics, operators, _GroupElem
 from ..fem._kelvin_mandel import expand_vector
 
 # models
-from .. import Models
+from .. import models
 from ._utils import (
     Result_strain_or_stress_field_e,
     Stress_names,
@@ -90,7 +90,7 @@ class PhaseField(_Simu):
     """quadrature of psi+ and of the history field H, shared by the damage reaction and source that read them; mass, otherwise they are under-integrated"""
 
     def __init__(
-        self, mesh: Mesh, model: Models.PhaseField, folder: str = "", verbosity=False
+        self, mesh: Mesh, model: models.PhaseField, folder: str = "", verbosity=False
     ):
         """Creates a damage simulation.
 
@@ -106,7 +106,7 @@ class PhaseField(_Simu):
             If True, the simulation can write in the terminal. Defaults to False.
         """
 
-        assert isinstance(model, Models.PhaseField), "model must be a phase field model"
+        assert isinstance(model, models.PhaseField), "model must be a phase field model"
         super().__init__(mesh, model, folder, verbosity)
 
         self.need_update()
@@ -150,7 +150,7 @@ class PhaseField(_Simu):
     ) -> tuple[_types.FloatArray, _types.FloatArray]:
         if problemType == self.D:
             solver = self.phaseFieldModel.solver
-            if solver == Models.PhaseField.SolverType.BoundConstrain:
+            if solver == models.PhaseField.SolverType.BoundConstrain:
                 lb = self.damage
                 lb[np.where(lb >= 1)] = 1 - np.finfo(float).eps
                 ub = np.ones(lb.shape)
@@ -162,7 +162,7 @@ class PhaseField(_Simu):
         return lb, ub
 
     @property
-    def phaseFieldModel(self) -> Models.PhaseField:
+    def phaseFieldModel(self) -> models.PhaseField:
         """damage model"""
         return self.model  # type: ignore [return-value]
 
@@ -222,7 +222,7 @@ class PhaseField(_Simu):
         old_damage = self.damage
 
         solver = self.phaseFieldModel.solver
-        if solver == Models.PhaseField.SolverType.BoundConstrain:
+        if solver == models.PhaseField.SolverType.BoundConstrain:
             if mpi.SIZE > 1:
                 raise NotImplementedError(
                     "BoundConstrain bounds the damage with lsq_linear, which is serial: use History or HistoryDamage under MPI."
@@ -307,7 +307,7 @@ class PhaseField(_Simu):
             else:
                 converged = convIter <= tolConv
 
-        solverTypes = Models.PhaseField.SolverType
+        solverTypes = models.PhaseField.SolverType
 
         if solver == solverTypes.HistoryDamage:
             oldAndNewDamage = np.zeros((d_np1.shape[0], 2))
@@ -358,7 +358,7 @@ class PhaseField(_Simu):
         kinematics = Kinematics(
             groupElem, spaceU.get_node_values(self.displacement, self.dim), matrixType
         )
-        c_e_pg = phaseFieldModel.Compute_C(
+        c_e_pg = phaseFieldModel.compute_c(
             kinematics, spaceD.get_node_values(self.damage, 1)
         )
 
@@ -402,14 +402,14 @@ class PhaseField(_Simu):
         )
 
         # Compute the elastic energy densities.
-        psiP_e_pg, _ = phaseFieldModel.Compute_psi(kinematics)
+        psiP_e_pg, _ = phaseFieldModel.compute_psi(kinematics)
 
         return psiP_e_pg
 
     def __Calc_H_e_pg(self, groupElem: _GroupElem) -> FeArray:
         """Damage driving energy on `groupElem` of the displacement's space: psi^+, with the History solver its running max with the committed history field H."""
         psiP_e_pg = self.__Calc_psiPlus_e_pg(groupElem)
-        if self.phaseFieldModel.solver != Models.PhaseField.SolverType.History:
+        if self.phaseFieldModel.solver != models.PhaseField.SolverType.History:
             return psiP_e_pg
         # none before the first solve, nor on a new mesh's groups
         H_e_pg = self._state.dict_internals.get(groupElem.elem_type, {}).get("H")
@@ -430,7 +430,7 @@ class PhaseField(_Simu):
 
     def _Trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
         """The history field H per group of the displacement's space, with the History solver."""
-        if self.phaseFieldModel.solver != Models.PhaseField.SolverType.History:
+        if self.phaseFieldModel.solver != models.PhaseField.SolverType.History:
             return {}
         return {
             groupElem: {"H": self.__Calc_H_e_pg(groupElem)}
@@ -451,11 +451,11 @@ class PhaseField(_Simu):
 
         matrixType = self.__historyMatrixType
         reaction_e = operators.bilinear.uv(
-            groupElem, pfm.Get_r_e_pg(PsiP_e_pg), matrix_type=matrixType
+            groupElem, pfm.get_reaction(PsiP_e_pg), matrix_type=matrixType
         )
         diffusion_e = operators.bilinear.grad_u_a_grad_v(groupElem, pfm.A, pfm.k)
         source_e = operators.linear.v(
-            groupElem, pfm.Get_f_e_pg(PsiP_e_pg), matrix_type=matrixType
+            groupElem, pfm.get_source(PsiP_e_pg), matrix_type=matrixType
         )
 
         tic.tac("Matrix", "Construct Kd_e and Fd_e", self._verbosity)
@@ -601,8 +601,8 @@ class PhaseField(_Simu):
 
         def Epsilon_e_pg(groupElem: _GroupElem) -> FeArray.FeArrayALike:
             kinematics = Kinematics(groupElem, u, matrixType)
-            if model.hasEpsilon3D:
-                return model.Compute_Epsilon_3D(kinematics)
+            if model.has_epsilon3d:
+                return model.compute_epsilon_3d(kinematics)
             return kinematics.compute_epsilon_3d()
 
         return _Field_per_groupElem(Epsilon_e_pg, space.get_list_group_elem())
@@ -618,9 +618,9 @@ class PhaseField(_Simu):
 
         def Sigma_e_pg(groupElem: _GroupElem) -> FeArray.FeArrayALike:
             kinematics = Kinematics(groupElem, u, matrixType)
-            if model.hasSigma3D:
-                return model.Compute_Sigma_3D(kinematics, d)
-            return expand_vector(model.Compute_Sigma(kinematics, d), self.dim)
+            if model.has_sigma3d:
+                return model.compute_sigma_3d(kinematics, d)
+            return expand_vector(model.compute_sigma(kinematics, d), self.dim)
 
         return _Field_per_groupElem(Sigma_e_pg, spaceU.get_list_group_elem())
 
@@ -784,7 +784,7 @@ class PhaseField(_Simu):
             name += "_optimMesh"
 
         if solver != "History" and solver != "":
-            assert solver in Models.PhaseField.Get_solvers()
+            assert solver in models.PhaseField.get_solvers()
             name += "_" + solver
 
         if tolConv < 1:

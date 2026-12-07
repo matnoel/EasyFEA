@@ -23,7 +23,7 @@ The contact pressure is obtained directly from the penalty contact as ``p = Îµâ‚
 import numpy as np
 import matplotlib.pyplot as plt
 
-from EasyFEA import terminal, paths, Models, ElemType, Mesh, PyVista
+from EasyFEA import terminal, paths, models, ElemType, Mesh, PyVista
 from EasyFEA.geoms import Domain, Points, Circle
 from EasyFEA.fem import MatrixType, FeArray
 
@@ -163,7 +163,7 @@ if __name__ == "__main__":
 
     PyVista.Plot_Mesh(mesh).show()
 
-    material = Models.Elastic.Isotropic(2, E=E, v=v, planeStress=False)
+    material = models.elastic.Isotropic(2, E=E, v=v, plane_stress=False)
 
     # ----------------------------------------------
     # Solve each case and compare FE pressure to theory

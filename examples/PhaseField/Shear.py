@@ -18,7 +18,7 @@ from EasyFEA import (
     paths,
     terminal,
     Matplotlib,
-    Models,
+    models,
     Tic,
     ElemType,
     Simulations,
@@ -53,14 +53,14 @@ if __name__ == "__main__":
 
     tolConv = 1e-0  # 1e-1, 1e-2, 1e-3
 
-    pfmSolver = Models.PhaseField.SolverType.History
+    pfmSolver = models.PhaseField.SolverType.History
 
     # Available splits: Bourdin, Amor, Miehe, Stress (isotropic)
     #                   He, AnisotStrain, AnisotStress, Zhang (anisotropic)
-    split = Models.PhaseField.SplitType.Miehe
+    split = models.PhaseField.SplitType.Miehe
 
     # Available regus: AT1, AT2
-    regu = Models.PhaseField.ReguType.AT1
+    regu = models.PhaseField.ReguType.AT1
 
     # ----------------------------------------------
     # Geometry
@@ -98,7 +98,7 @@ if __name__ == "__main__":
         if optimMesh:
             clD = clC * 4
             gap = L * 0.05
-            h = L if split == Models.PhaseField.SplitType.Bourdin else L / 2 + gap
+            h = L if split == models.PhaseField.SplitType.Bourdin else L / 2 + gap
             refineDomain = Domain(Point(L / 2 - gap, 0), Point(L, h, thickness), clC)
         else:
             clD = clC
@@ -152,10 +152,10 @@ if __name__ == "__main__":
         # ----------------------------------------------
         # Material
         # ----------------------------------------------
-        material = Models.Elastic.Isotropic(
-            dim, E=E, v=v, planeStress=False, thickness=thickness
+        material = models.elastic.Isotropic(
+            dim, E=E, v=v, plane_stress=False, thickness=thickness
         )
-        pfm = Models.PhaseField(material, split, regu, Gc, l0, pfmSolver)
+        pfm = models.PhaseField(material, split, regu, Gc, l0, pfmSolver)
 
         # ----------------------------------------------
         # Boundary conditions

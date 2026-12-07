@@ -16,7 +16,7 @@ import numpy as np
 from EasyFEA import (
     terminal,
     Matplotlib,
-    Models,
+    models,
     Mesher,
     ElemType,
     Simulations,
@@ -60,7 +60,7 @@ if __name__ == "__main__":
     section = Mesher().mesh_2d(contour)
 
     list_beam = [
-        Models.Beam.Isotropic(
+        models.beam.Isotropic(
             beamDim,
             line,
             section,

@@ -14,7 +14,7 @@ A cantilever cylinder undergoing torsion, loaded either by a surface traction.
 
 import numpy as np
 
-from EasyFEA import terminal, ElemType, Models, Simulations, PyVista
+from EasyFEA import terminal, ElemType, models, Simulations, PyVista
 from EasyFEA.geoms import Circle
 
 if __name__ == "__main__":
@@ -38,7 +38,7 @@ if __name__ == "__main__":
     # Simu
     # --------------------------------------------
 
-    model = Models.Elastic.Isotropic(3, E=210000, v=0.3)
+    model = models.elastic.Isotropic(3, E=210000, v=0.3)
     simu = Simulations.Elastic(mesh, model)
 
     nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)

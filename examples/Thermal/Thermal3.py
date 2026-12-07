@@ -14,7 +14,7 @@ Transient thermal simulation.
 
 import numpy as np
 
-from EasyFEA import terminal, paths, Models, ElemType, Simulations, PyVista
+from EasyFEA import terminal, paths, models, ElemType, Simulations, PyVista
 from EasyFEA.geoms import Domain, Point
 
 if __name__ == "__main__":
@@ -63,7 +63,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
-    thermalModel = Models.Thermal(k=1, c=1)
+    thermalModel = models.Thermal(k=1, c=1)
     simu = Simulations.Thermal(mesh, thermalModel)
     simu.rho = 1
 

@@ -171,7 +171,7 @@ layers = [
     "IO",
     "Simulations",
     "Solvers",
-    "Models",
+    "models",
     "fem",
     "geoms",
     "utilities",

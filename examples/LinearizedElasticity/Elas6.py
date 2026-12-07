@@ -13,7 +13,7 @@ A bi-fixed beam undergoing bending deformation.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, Models, Mesher, ElemType, Simulations, PyVista
+from EasyFEA import terminal, Matplotlib, models, Mesher, ElemType, Simulations, PyVista
 from EasyFEA.geoms import Point, Points, Line
 
 if __name__ == "__main__":
@@ -82,7 +82,7 @@ if __name__ == "__main__":
     # Beam simulation
     # ----------------------------------------------
 
-    beam = Models.Beam.Isotropic(
+    beam = models.beam.Isotropic(
         2, Line(Point(-L / 2), Point(L / 2), L / 10), meshSection, E, v
     )
 
@@ -113,7 +113,7 @@ if __name__ == "__main__":
     # Elastic simulation
     # ----------------------------------------------
 
-    material = Models.Elastic.Isotropic(3, E, v)
+    material = models.elastic.Isotropic(3, E, v)
     simu = Simulations.Elastic(mesh, material)
 
     simu.add_dirichlet(nodes_fixed, [0] * 3, simu.Get_unknowns())

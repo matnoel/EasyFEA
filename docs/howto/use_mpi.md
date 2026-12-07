@@ -117,7 +117,7 @@ from mpi4py import MPI
 
 comm = MPI.COMM_WORLD
 for E in list_E[comm.Get_rank() :: comm.Get_size()]:
-    simu = Simulations.Elastic(mesh, Models.Elastic.Isotropic(3, E=E, v=0.3))
+    simu = Simulations.Elastic(mesh, models.elastic.Isotropic(3, E=E, v=0.3))
     ...
     simu.Save(f"results/E{E}")
 ```
@@ -334,7 +334,7 @@ ______________________________________________________________________
 
 - **Beam simulations.** {py:class}`~EasyFEA.Simulations.Beam` simulations are not
   supported in MPI mode: the section properties of a
-  {py:class}`~EasyFEA.Models.Beam.Isotropic` beam are computed serially, and a
+  {py:class}`~EasyFEA.models.beam.Isotropic` beam are computed serially, and a
   partitioned section raises `NotImplementedError`.
 
 - **DIC analyses.** {py:class}`~EasyFEA.Simulations.DIC` analyses are not yet supported

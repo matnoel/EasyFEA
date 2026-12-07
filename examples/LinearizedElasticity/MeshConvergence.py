@@ -17,7 +17,7 @@ from EasyFEA import (
     paths,
     terminal,
     Matplotlib,
-    Models,
+    models,
     Tic,
     ElemType,
     Simulations,
@@ -48,7 +48,7 @@ if __name__ == "__main__":
     # model
     E = 210000  # MPa (Young's modulus)
     v = 0.25  # Poisson's ratio
-    material = Models.Elastic.Isotropic(dim, thickness=b, E=E, v=v, planeStress=True)
+    material = models.elastic.Isotropic(dim, thickness=b, E=E, v=v, plane_stress=True)
 
     # load
     P = 800  # N

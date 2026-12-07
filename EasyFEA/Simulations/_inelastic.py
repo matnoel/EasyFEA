@@ -19,7 +19,7 @@ from ._utils import (
     Strain_names,
     _Field_per_groupElem,
 )
-from ..Models.InElastic._behavior import _Behavior
+from ..models.inelastic._behavior import _Behavior
 
 from ..Solvers import Newton
 from ._simu import _Simu, UnknownValues
@@ -28,7 +28,7 @@ from .Problem._problem_type import ProblemType
 
 
 class InElastic(_Simu):
-    r"""Quasi-static mechanics :math:`\diver{\Sig} + \fb = 0` by Newton-Raphson, the stress coming from a :class:`~EasyFEA.Models.InElastic._Behavior`.
+    r"""Quasi-static mechanics :math:`\diver{\Sig} + \fb = 0` by Newton-Raphson, the stress coming from a :class:`~EasyFEA.models.inelastic._Behavior`.
 
     A converged :meth:`Solve` is a step: it commits the internal variables, which the next step integrates from and :meth:`Result` reads; :meth:`Save_Iter` only records them.
     """
@@ -71,7 +71,7 @@ class InElastic(_Simu):
 
     @property
     def _externalNames(self) -> tuple[str, ...]:
-        return self.material.externalNames
+        return self.material.external_names
 
     @property
     def material(self) -> _Behavior:
@@ -91,7 +91,7 @@ class InElastic(_Simu):
         elementsField = ["Svm", "Stress", "Strain"] if details else ["Svm", "Stress"]
         available = self.Results_Available()
         elementsField = [f for f in elementsField if f in available]
-        return ["displacement", *self.material.externalNames], elementsField
+        return ["displacement", *self.material.external_names], elementsField
 
     # --------------------------------------------------------------------------
     # Integration
@@ -109,7 +109,7 @@ class InElastic(_Simu):
         internals = self._state.dict_internals
         if not internals:
             nPg = groupElem.get_gauss(MatrixType.rigi).num_quadrature_points
-            return self.material.Virgin_internals_e_pg(groupElem.num_elements, nPg)
+            return self.material.virgin_internals_e_q(groupElem.num_elements, nPg)
         internal = internals.get(groupElem.elem_type)
         # they could be projected onto the new mesh instead
         assert internal is not None, (
@@ -136,7 +136,7 @@ class InElastic(_Simu):
     def __Integrate(
         self, u: _types.FloatArray, groupElem: _GroupElem
     ) -> tuple[FeArray, FeArray, dict[str, FeArray]]:
-        return self.material.Integrate(
+        return self.material.integrate(
             Kinematics(groupElem, u),
             self.__Internal_e_pg(groupElem),
             self.__dt,
@@ -148,7 +148,7 @@ class InElastic(_Simu):
     ) -> FeArray.FeArrayALike | dict:
         """Total strain (Ne, pg, 6) under the committed internal state: an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
         return _Field_per_groupElem(
-            lambda groupElem: self.material.Compute_Epsilon_3D(
+            lambda groupElem: self.material.compute_epsilon_3d(
                 Kinematics(
                     groupElem, self.__Node_values(self.displacement), matrixType
                 ),
@@ -165,7 +165,7 @@ class InElastic(_Simu):
             "the internal state lives at the rigi points"
         )
         return _Field_per_groupElem(
-            lambda groupElem: self.material.Compute_Sigma_3D(
+            lambda groupElem: self.material.compute_sigma_3d(
                 Kinematics(
                     groupElem, self.__Node_values(self.displacement), matrixType
                 ),
@@ -206,7 +206,7 @@ class InElastic(_Simu):
     # --------------------------------------------------------------------------
 
     def __Scalar_states(self) -> list[str]:
-        virgin = self.material.Virgin_internals_e_pg(1, 1)
+        virgin = self.material.virgin_internals_e_q(1, 1)
         return [name for name, v in virgin.items() if v.shape == (1, 1)]
 
     def Results_Available(self) -> list[str]:
@@ -217,13 +217,13 @@ class InElastic(_Simu):
         ]
         # scalar internal variables are plottable
         results.extend(self.__Scalar_states())
-        results.extend(self.material.externalNames)
+        results.extend(self.material.external_names)
         return results
 
     def _Result(
         self, result: str, nodeValues: bool = True
     ) -> _types.FloatArray | float:
-        if result in self.material.externalNames:
+        if result in self.material.external_names:
             values = self.__Solved_externals()[result]
             return self.Results_Reshape_values_n(values, nodeValues)
 

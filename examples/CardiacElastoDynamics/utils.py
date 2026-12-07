@@ -24,7 +24,7 @@ from EasyFEA import (
     paths,
     MatrixType,
     Mesher,
-    Models,
+    models,
     PyVista,
     Simulations,
     TimeSchemes,
@@ -65,7 +65,7 @@ def __Compute_transmural_distance(
     epiNodes: IntArray,
 ) -> FloatArray:
     """Solve the transmural Laplace problem `-div(grad t) = 0` with `t = 0` on the endocardium and `t = 1` on the epicardium. Returns the nodal field `t in [0, 1]` (shape `(Nn,)`), the normalised wall coordinate that drives the fibre rotation. Posed as a steady heat-conduction problem (`k = 1`, `c = 0`, no source), so it reduces to the same Laplace operator as `transmural_distance_problem` in cardiac_benchmark_toolkit."""
-    thermalModel = Models.Thermal(k=1.0, c=0.0)
+    thermalModel = models.Thermal(k=1.0, c=0.0)
     simu = Simulations.Thermal(mesh, thermalModel)
     simu.add_dirichlet(endoNodes, [0.0], ["t"])
     simu.add_dirichlet(epiNodes, [1.0], ["t"])
@@ -512,7 +512,7 @@ def Get_material(
     a_s: float,
     eta: float = 100.0,
     useJax: bool = False,
-) -> Models.HyperElastic._HyperElastic:
+) -> models.hyperelastic._HyperElastic:
     """Holzapfel-Ogden for passive myocardium, with the active-stress direction registered.
 
     ``useJax=True`` derives the stress and tangent by automatic differentiation instead: same answer to ~1e-16, and faster on large meshes. Needs ``pip install easyfea[jax]``.
@@ -540,26 +540,26 @@ def Get_material(
     T2 = normalize(sheets_e_pg)
 
     if useJax:
-        from EasyFEA.Models._autodiff import Enable_x64
+        from EasyFEA.models._autodiff import enable_x64
 
         # without this the exponentials overflow to NaN: jax defaults to float32
-        Enable_x64()
+        enable_x64()
 
         W = partial(
             _Holzapfel_ogden,
             C0=C0, C1=C1, C2=C2, C3=C3, C4=C4, C5=C5, C6=C6, C7=C7,
             K=K, Mu1=Mu1, Mu2=Mu2, ks=ks,
         )  # fmt: skip
-        material = Models.HyperElastic.AutoDiff(3, W, (T1, T2))
+        material = models.hyperelastic.AutoDiff(3, W, (T1, T2))
     else:
-        material = Models.HyperElastic.HolzapfelOgden(
+        material = models.hyperelastic.HolzapfelOgden(
             dim=3,
             C0=C0, C1=C1, C2=C2, C3=C3, C4=C4, C5=C5, C6=C6, C7=C7,
             K=K, Mu1=Mu1, Mu2=Mu2, T1=T1, T2=T2, ks=ks,
         )  # fmt: skip
 
     material.eta = eta
-    material.Set_active_stress_vec(T1)
+    material.set_active_stress_vec(T1)
 
     return material
 
@@ -585,7 +585,7 @@ class _Ventricle(Simulations.HyperElastic):
     def __init__(
         self,
         mesh: Mesh,
-        material: Models.HyperElastic._HyperElastic,
+        material: models.hyperelastic._HyperElastic,
         dt: float,
         matrixType: MatrixType = MatrixType.rigi,
         folder: str = "",
@@ -654,7 +654,7 @@ class MonoVentricle(_Ventricle):
     def __init__(
         self,
         mesh: Mesh,
-        material: Models.HyperElastic._HyperElastic,
+        material: models.hyperelastic._HyperElastic,
         dt: float,
         matrixType: MatrixType = MatrixType.rigi,
         folder: str = "",
@@ -693,7 +693,7 @@ class BiVentricle(_Ventricle):
     def __init__(
         self,
         mesh: Mesh,
-        material: Models.HyperElastic._HyperElastic,
+        material: models.hyperelastic._HyperElastic,
         dt: float,
         matrixType: MatrixType = MatrixType.rigi,
         folder: str = "",

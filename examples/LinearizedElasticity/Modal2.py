@@ -19,7 +19,7 @@ from scipy.sparse import linalg, eye
 from EasyFEA import (
     terminal,
     Matplotlib,
-    Models,
+    models,
     Mesher,
     ElemType,
     Mesh,
@@ -133,7 +133,7 @@ if __name__ == "__main__":
     E = np.ones(mesh.num_elements) * E_cuve
     E[elems_pilars] = E_pilars
 
-    material = Models.Elastic.Isotropic(3, E, 0.3)
+    material = models.elastic.Isotropic(3, E, 0.3)
 
     # ----------------------------------------------
     # Simulation

@@ -15,7 +15,7 @@ Reference: https://scikit-fem.readthedocs.io/en/latest/gettingstarted.html
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, ElemType, Models, Simulations
+from EasyFEA import terminal, Matplotlib, ElemType, models, Simulations
 from EasyFEA.fem import Field, BiLinearForm, LinearForm
 from EasyFEA.geoms import Domain
 
@@ -48,7 +48,7 @@ if __name__ == "__main__":
         f = np.sin(np.pi * x) * np.sin(np.pi * y)
         return f * v
 
-    weakForms = Models.WeakForms(field, computeK=bilinear_form, computeF=linear_form)
+    weakForms = models.WeakForms(field, compute_k=bilinear_form, compute_f=linear_form)
 
     # ----------------------------------------------
     # Simulation

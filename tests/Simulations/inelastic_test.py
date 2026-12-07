@@ -8,24 +8,24 @@
 import numpy as np
 import pytest
 
-from EasyFEA import ElemType, Mesh, Models, Simulations
+from EasyFEA import ElemType, Mesh, models, Simulations
 from EasyFEA.fem import MatrixType
 from EasyFEA.Solvers import Newton
 from EasyFEA.geoms import Domain
-from EasyFEA.Models.Elastic import Isotropic
-from EasyFEA.Models.InElastic import (
+from EasyFEA.models.elastic import Isotropic
+from EasyFEA.models.inelastic import (
     _Behavior,
     MaterialPoint,
     Maxwell,
     Norton,
     Plasticity,
 )
-from EasyFEA.Models.InElastic.IsotropicHardening import Linear as LinearHardening
-from EasyFEA.Models.InElastic.IsotropicHardening import Perfect
-from EasyFEA.Models.InElastic.Yield import VonMises
+from EasyFEA.models.inelastic.isotropic_hardening import Linear as LinearHardening
+from EasyFEA.models.inelastic.isotropic_hardening import Perfect
+from EasyFEA.models.inelastic.yield_surfaces import VonMises
 
 from _numerics import rel_error, nearest_rows
-from Models._reference import ALPHA, ThermoElastic
+from models._reference import ALPHA, ThermoElastic
 from . import _reference
 from ._fields import (
     STRAIN_NAMES,
@@ -49,16 +49,16 @@ G, TAU, DT = [0.3, 0.2], [1.0, 10.0], 0.5
 
 
 class Linear(_Behavior):
-    def Update(
+    def update(
         self,
         eps,
         z,
         dt,
         **external,
     ):
-        return self.Stress(eps, z), z
+        return self.stress(eps, z), z
 
-    def Stress(self, eps, z, **external):
+    def stress(self, eps, z, **external):
         return self.C @ eps
 
 
@@ -87,7 +87,7 @@ def _isotropic2D(planeStress: bool = False) -> Isotropic:
         2,
         E=E,
         v=nu,
-        planeStress=planeStress,
+        plane_stress=planeStress,
         thickness=H,
     )
 
@@ -328,7 +328,7 @@ def test_InElastic_a_second_solve_under_the_same_load_is_one_more_step(mesh3D: M
     for _ in range(2):
         _pull_bar(viscous, eps_xx, save=False)
         sxx.append(viscous.Result("Sxx", nodeValues=False))
-    ref = MaterialPoint(Maxwell(ELASTIC, 0.5, 1.0)).Run(
+    ref = MaterialPoint(Maxwell(ELASTIC, 0.5, 1.0)).run(
         strain={"xx": np.full(2, eps_xx)}, dt=DT
     )
 
@@ -405,7 +405,7 @@ def test_InElastic_every_assembly_integrates_from_the_last_committed_state(
     nGroups = len(mesh2D.get_list_group_elem(2))
 
     calls: list[tuple[dict, dict]] = []
-    Integrate = behavior.Integrate
+    Integrate = behavior.integrate
 
     def Spy(kinematics, z, dt=0.0, **external):
         out = Integrate(kinematics, z, dt, **external)
@@ -417,7 +417,7 @@ def test_InElastic_every_assembly_integrates_from_the_last_committed_state(
         )
         return out
 
-    monkeypatch.setattr(behavior, "Integrate", Spy)
+    monkeypatch.setattr(behavior, "integrate", Spy)
 
     # by element count, since the mesh has several groups
     committed: dict[int, dict] = {}
@@ -583,7 +583,7 @@ STRAIN = 1e-4  # below the plastic yield strain
 
 def _stretched_plastic(mesh: Mesh) -> Simulations.InElastic:
     """The bar's exact elastic displacement at STRAIN injected, nothing committed: never solved. Plane strain in 2D, since plane stress commits eps_zz."""
-    elastic = Models.Elastic.Isotropic(mesh.dim, E, nu, planeStress=False)
+    elastic = models.elastic.Isotropic(mesh.dim, E, nu, plane_stress=False)
     simu = Simulations.InElastic(mesh, _plastic(elastic))
     lateral = nu / (1 - nu) if mesh.dim == 2 else nu
     u = _reference.bar_displacement(
@@ -642,7 +642,7 @@ def _one_element(elemType: ElemType) -> Mesh:
 
 def _past_yield(mesh: Mesh) -> Simulations.InElastic:
     """A unit square clamped at x=0, pulled past yield at x=1 in 3 saved steps."""
-    elastic = Models.Elastic.Isotropic(2, E, nu, planeStress=False)
+    elastic = models.elastic.Isotropic(2, E, nu, plane_stress=False)
     simu = Simulations.InElastic(mesh, _plastic(elastic))
     U = Simulations.InElastic.U
     nodesClamped = mesh.nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
@@ -695,7 +695,7 @@ def test_InElastic__Calc_Sigma_lives_at_the_rigi_points(mesh2D: Mesh):
 
 def _plastic_steps(mesh: Mesh, grads: np.ndarray, planeStress: bool = False):
     """Plasticity driven through the in-plane gradients ``grads``: in-plane ``u`` on the edges, the centre free; in 3D uz = 0, only on the bottom face under plane stress."""
-    elastic = Isotropic(mesh.dim, E=E, v=nu, planeStress=planeStress)
+    elastic = Isotropic(mesh.dim, E=E, v=nu, plane_stress=planeStress)
     simu = Simulations.InElastic(mesh, Plasticity(elastic, VonMises(200.0), Perfect()))
     nodesEdge = mesh.nodes_conditions(lambda x, y, z: (x * (1 - x) * y * (1 - y)) == 0)
     if planeStress:

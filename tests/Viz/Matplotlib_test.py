@@ -14,7 +14,7 @@ from matplotlib.quiver import Quiver
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 from PIL import Image
 
-from EasyFEA import ElemType, Matplotlib, Mesher, Models, Simulations, Tic
+from EasyFEA import ElemType, Matplotlib, Mesher, models, Simulations, Tic
 from EasyFEA.geoms import Circle, CircleArc, Domain, Line, Point
 from _owned import owned_nodes
 
@@ -523,7 +523,7 @@ def test_Plot_BoundaryConditions_draws_the_nodes_a_space_adds():
     mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)._with_function_space(
         U, 2
     )
-    simu = Simulations.Elastic(mesh, Models.Elastic.Isotropic(2))
+    simu = Simulations.Elastic(mesh, models.elastic.Isotropic(2))
     nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
     nodesRight = mesh.nodes_conditions(lambda x, y, z: x == 1, problem_type=U)
     simu.add_dirichlet(nodesLeft, [0.1, 0], ["x", "y"])
@@ -599,7 +599,7 @@ def test_Plot_BoundaryConditions_draws_one_arrow_for_a_load_on_every_node(
 
 def test_Plot_BoundaryConditions_marks_a_temperature_with_a_dot(bar_simu):
     mesh = bar_simu.mesh
-    simu = Simulations.Thermal(mesh, Models.Thermal(1.0))
+    simu = Simulations.Thermal(mesh, models.Thermal(1.0))
     nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodesLeft, [1.0], ["t"], description="hot")
 
@@ -619,7 +619,7 @@ def test_Plot_BoundaryConditions_draws_the_z_load_of_a_3D_beam_in_a_plane():
     # planar geometry, 3D axes
     domain = Domain((-0.1, -0.1), (0.1, 0.1))
     section = domain.mesh_2d([], ElemType.TRI3)
-    beam = Models.Beam.Isotropic(3, Line((0, 0), (0, L), L), section, 210e3, 0.3)
+    beam = models.beam.Isotropic(3, Line((0, 0), (0, L), L), section, 210e3, 0.3)
     list_beam = [beam]
     mesh = Mesher().mesh_beams(list_beam)
     simu = Simulations.Beam(mesh, list_beam)
@@ -763,7 +763,7 @@ def test_Plot_Energy_leaves_the_simulation_where_it_is(bar_simu):
 
 
 def test_Plot_Energy_draws_nothing_for_a_simulation_without_energy(bar_simu):
-    simu = Simulations.Thermal(bar_simu.mesh, Models.Thermal(1.0))
+    simu = Simulations.Thermal(bar_simu.mesh, models.Thermal(1.0))
 
     Matplotlib.Plot_Energy(simu)
 

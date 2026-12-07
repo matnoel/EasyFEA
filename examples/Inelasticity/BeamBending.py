@@ -34,7 +34,7 @@ Chakrabarty, *Theory of Plasticity*, 3rd ed., Elsevier (2006), ch. 3.
 import numpy as np
 from scipy.integrate import simpson
 
-from EasyFEA import paths, Matplotlib, ElemType, Models, PyVista, Simulations
+from EasyFEA import paths, Matplotlib, ElemType, models, PyVista, Simulations
 from EasyFEA.geoms import Domain, Line
 
 # ----------------------------------------------
@@ -83,9 +83,9 @@ yMid = yMid[order]
 # Simulation
 # ----------------------------------------------
 # perfectly plastic
-material = Models.InElastic.Plasticity(
-    Models.Elastic.Isotropic(2, E=E, v=v, planeStress=True, thickness=w),
-    Models.InElastic.Yield.VonMises(sigma_y),
+material = models.inelastic.Plasticity(
+    models.elastic.Isotropic(2, E=E, v=v, plane_stress=True, thickness=w),
+    models.inelastic.yield_surfaces.VonMises(sigma_y),
 )
 simu = Simulations.InElastic(mesh, material)
 

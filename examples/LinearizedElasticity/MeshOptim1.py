@@ -19,7 +19,7 @@ from EasyFEA import (
     paths,
     terminal,
     Matplotlib,
-    Models,
+    models,
     ElemType,
     Mesh,
     Simulations,
@@ -39,7 +39,7 @@ def ZZ1(simu: Simulations.Elastic) -> tuple[float, np.ndarray]:
         Kinematics(groupElem, simu.displacement, MatrixType.rigi)
         for groupElem in mesh.get_list_group_elem(simu.dim)
     ]
-    list_Sigma = [material.Compute_Sigma(kinematics) for kinematics in list_kinematics]
+    list_Sigma = [material.compute_sigma(kinematics) for kinematics in list_kinematics]
     # element stresses averaged at the nodes
     Sigma_n = mesh.get_node_values(
         np.concatenate([np.mean(Sigma, 1) for Sigma in list_Sigma])
@@ -123,7 +123,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Material and Simulation
     # ----------------------------------------------
-    material = Models.Elastic.Isotropic(dim, E=210000, v=0.3, thickness=b)
+    material = models.elastic.Isotropic(dim, E=210000, v=0.3, thickness=b)
     simu = Simulations.Elastic(mesh, material)
     simu.rho = 8100 * 1e-9
 

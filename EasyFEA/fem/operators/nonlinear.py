@@ -14,7 +14,7 @@ from .._kinematics import Kinematics
 
 if TYPE_CHECKING:
     from .._group_elem import _GroupElem
-    from ...Models.HyperElastic._laws import _HyperElastic
+    from ...models.hyperelastic._laws import _HyperElastic
 
 
 # ----------------------------------------------------------------------------
@@ -121,8 +121,8 @@ def second_piola_kirchhoff_stress_tensor(
     The operator pulls
 
     - ``De_e_q`` from ``kinematics.compute_de()`` — kinematic operator,
-    - ``dWde_e_q`` from ``material.Compute_dWde(kinematics)`` — PK2 in Kelvin-Mandel vector form (strictly ``∂W/∂e``; the non-conservative stresses have their own operators),
-    - ``d2Wde_e_q`` from ``material.Compute_d2Wde(kinematics)`` — consistent tangent in Kelvin-Mandel matrix form,
+    - ``dWde_e_q`` from ``material.compute_dw_de(kinematics)`` — PK2 in Kelvin-Mandel vector form (strictly ``∂W/∂e``; the non-conservative stresses have their own operators),
+    - ``d2Wde_e_q`` from ``material.compute_d2w_de(kinematics)`` — consistent tangent in Kelvin-Mandel matrix form,
 
     and assembles::
 
@@ -137,7 +137,7 @@ def second_piola_kirchhoff_stress_tensor(
     Parameters
     ----------
     material
-        Hyperelastic constitutive law — supplies ``Compute_dWde(kinematics)`` and ``Compute_d2Wde(kinematics)``.
+        Hyperelastic constitutive law — supplies ``compute_dw_de(kinematics)`` and ``compute_d2w_de(kinematics)``.
     kinematics
         Hyperelastic kinematics — owns the mesh and the current displacement.
 
@@ -156,8 +156,8 @@ def second_piola_kirchhoff_stress_tensor(
     return __second_piola_block(
         wJ_e_q,
         kinematics,
-        material.Compute_dWde(kinematics),
-        material.Compute_d2Wde(kinematics),
+        material.compute_dw_de(kinematics),
+        material.compute_d2w_de(kinematics),
     )
 
 
@@ -167,7 +167,7 @@ def active_stress_tensor(
 ) -> tuple[np.ndarray, np.ndarray]:
     r"""Active-stress contributions ``(Kgeo_e, R_e)`` for the fiber stress :math:`\Sigma_{act} = \tau \, \hat{T} \otimes \hat{T}`.
 
-    A contractile stress of magnitude ``τ`` (``material.active_stress``) along the unit fiber direction ``T̂``, typical of cardiac mechanics. It is **not** a derivative of the stored energy ``W``, so it is assembled here instead of being folded into ``material.Compute_dWde`` — the same separation Kelvin–Voigt viscosity gets in :func:`kelvin_voigt_damping`, and for the same reason: it keeps ``Compute_dWde == ∂(Compute_W)/∂e``, which every energy-based algorithm relies on.
+    A contractile stress of magnitude ``τ`` (``material.active_stress``) along the unit fiber direction ``T̂``, typical of cardiac mechanics. It is **not** a derivative of the stored energy ``W``, so it is assembled here instead of being folded into ``material.compute_dw_de`` — the same separation Kelvin–Voigt viscosity gets in :func:`kelvin_voigt_damping`, and for the same reason: it keeps ``compute_dw_de == ∂(compute_w)/∂e``, which every energy-based algorithm relies on.
 
     Since ``Σ_act`` is independent of ``e`` there is **no material tangent**; it does however stiffen the structure geometrically::
 
@@ -179,7 +179,7 @@ def active_stress_tensor(
     Parameters
     ----------
     material
-        Hyperelastic constitutive law — supplies ``active_stress`` and ``Compute_active_stress(kinematics)``.
+        Hyperelastic constitutive law — supplies ``active_stress`` and ``compute_active_stress(kinematics)``.
     kinematics
         Hyperelastic kinematics at the evaluation point of the time scheme (the midpoint kinematics ``ū`` for :class:`~EasyFEA.TimeSchemes.Hyperbolic.Midpoint`), owning the mesh and that displacement.
 
@@ -197,7 +197,7 @@ def active_stress_tensor(
     wJ_e_q = group_elem.get_weighted_jacobian(kinematics.matrix_type)
     ndof = group_elem.num_nodes_per_element * group_elem.dim
 
-    sig_e_q = material.Compute_active_stress(kinematics)
+    sig_e_q = material.compute_active_stress(kinematics)
 
     _, B_e_q = __block_grad_b(kinematics)
     R_e = einsum("eq,eqi,eqij->ej", wJ_e_q, sig_e_q, B_e_q)

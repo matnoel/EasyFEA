@@ -16,7 +16,7 @@ from EasyFEA import (
     paths,
     terminal,
     Matplotlib,
-    Models,
+    models,
     Mesher,
     Simulations,
     PyVista,
@@ -70,7 +70,7 @@ if __name__ == "__main__":
     p1 = (0, 0)
     p2 = (L, 0)
     line = Line(p1, p2, L / nL)
-    beam = Models.Beam.Isotropic(beamDim, line, section, E, v)
+    beam = models.beam.Isotropic(beamDim, line, section, E, v)
 
     list_beam = [beam]
     mesh = Mesher().mesh_beams(list_beam)

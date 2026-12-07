@@ -40,7 +40,7 @@ one is perfectly plastic.
 import numpy as np
 from scipy.optimize import brentq
 
-from EasyFEA import paths, ElemType, Models, Simulations, PyVista, Matplotlib
+from EasyFEA import paths, ElemType, models, Simulations, PyVista, Matplotlib
 from EasyFEA.geoms import CircleArc, Contour, Line, Circle
 
 # ----------------------------------------------
@@ -105,9 +105,9 @@ nodesY0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
 bore = mesh.nodes_circle(Circle((0, 0), diam=2 * a))
 
 # perfectly plastic, as Hill assumes
-material = Models.InElastic.Plasticity(
-    Models.Elastic.Isotropic(2, E=E, v=v, planeStress=False),
-    Models.InElastic.Yield.VonMises(sigma_y),
+material = models.inelastic.Plasticity(
+    models.elastic.Isotropic(2, E=E, v=v, plane_stress=False),
+    models.inelastic.yield_surfaces.VonMises(sigma_y),
 )
 
 

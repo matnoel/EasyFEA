@@ -18,7 +18,7 @@ tangent, and the material decides what that means.
 
 import numpy as np
 
-from EasyFEA import paths, ElemType, Models, Simulations, PyVista
+from EasyFEA import paths, ElemType, models, Simulations, PyVista
 from EasyFEA.geoms import Point, Points
 
 # ----------------------------------------------
@@ -57,10 +57,10 @@ nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L / 2)
 # ----------------------------------------------
 # Simulation
 # ----------------------------------------------
-material = Models.InElastic.Plasticity(
-    Models.Elastic.Isotropic(2, E=E, v=v, planeStress=True, thickness=thickness),
-    Models.InElastic.Yield.VonMises(sigma_y),
-    Models.InElastic.IsotropicHardening.Voce(120.0, 40.0),
+material = models.inelastic.Plasticity(
+    models.elastic.Isotropic(2, E=E, v=v, plane_stress=True, thickness=thickness),
+    models.inelastic.yield_surfaces.VonMises(sigma_y),
+    models.inelastic.isotropic_hardening.Voce(120.0, 40.0),
 )
 
 simu = Simulations.InElastic(mesh, material)

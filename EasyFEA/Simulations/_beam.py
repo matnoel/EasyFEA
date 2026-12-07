@@ -17,8 +17,8 @@ if TYPE_CHECKING:
 from ..fem import MatrixType, ElemType, LagrangeCondition, FeArray, Kinematics
 
 # models
-from ..Models.Beam._beam import _BeamStructure, _Beam
-from ..Models.Beam import Formulations
+from ..models.beam._beam import _BeamStructure, _Beam
+from ..models.beam import formulations
 
 # simu
 from ._simu import _Simu, SolverType, UnknownValues
@@ -26,8 +26,8 @@ from ._state import ROLES
 from .Problem._terms import Term
 from .Problem._problem_type import ProblemType
 
-# rows of a beam's Get_D(), keyed by dim: strains, then internal forces
-_STRAINS = Formulations.BeamFormulation.STRAINS
+# rows of a beam's get_stiffness_matrix(), keyed by dim: strains, then internal forces
+_STRAINS = formulations.BeamFormulation.STRAINS
 _FORCES = {
     1: ["N"],
     2: ["N", "Mz", "Ty"],
@@ -98,7 +98,7 @@ class Beam(_Simu):
 
         # SEG2 + Timoshenko is valid (Abaqus B31 / ANSYS BEAM188) but only O(h²) accurate
         if (
-            any(beam.formulation == Formulations.Timoshenko for beam in list_beam)
+            any(beam.formulation == formulations.Timoshenko for beam in list_beam)
             and mesh.get_list_group_elem(dim=1)[0].elem_type is ElemType.SEG2
         ):
             terminal.print_color(
@@ -124,7 +124,7 @@ class Beam(_Simu):
         return nodesField, elementsField
 
     def Get_unknowns(self, problemType=None) -> list[str]:
-        return self._structure.Get_unknowns()
+        return self._structure.get_unknowns()
 
     @property
     def list_beam(self) -> list[_Beam]:
@@ -180,7 +180,7 @@ class Beam(_Simu):
         beamStructure = self._structure
         groupElem = self.mesh.group_elem
         all_unknowns = self.Get_unknowns(problemType)
-        dof_n = beamStructure.dof_n
+        dof_n = beamStructure.num_dofs_per_node
         matrixType = MatrixType.beam
 
         elements = groupElem.get_elements_nodes(nodes, exclusively=True)
@@ -233,14 +233,16 @@ class Beam(_Simu):
         """Each element's formulation N on global dofs, in global components: (Ne, nPg, dof_n, dof_n·nPe)."""
         structure = self._structure
         groupElem = self.mesh.group_elem
-        frame_e = structure.Get_frame_e(groupElem)
-        dof_n = structure.dof_n
+        frame_e = structure.get_frame(groupElem)
+        dof_n = structure.num_dofs_per_node
         nPg = groupElem.get_gauss(MatrixType.beam).num_quadrature_points
         N_e_pg = FeArray.zeros(
             groupElem.num_elements, nPg, dof_n, dof_n * groupElem.num_nodes_per_element
         )
-        for formulation, elems in structure.Get_formulations_e(groupElem).items():
-            values_e_pg = formulation.Get_N_e_pg(groupElem, frame_e, structure.dim)
+        for formulation, elems in structure.get_formulations(groupElem).items():
+            values_e_pg = formulation.get_shape_functions(
+                groupElem, frame_e, structure.dim
+            )
             N_e_pg[elems] = values_e_pg[elems]
         return N_e_pg
 
@@ -368,15 +370,15 @@ class Beam(_Simu):
         """One stiffness and one mass per formulation, on its beams' elements, each element with its beam's D and M."""
         structure = self._structure
         groupElem = self.mesh.group_elem
-        frame_e = structure.Get_frame_e(groupElem)
-        D_e = structure.Get_D_e(groupElem)
-        M_e = structure.Get_M_e(groupElem)
+        frame_e = structure.get_frame(groupElem)
+        D_e = structure.get_element_stiffness_matrices(groupElem)
+        M_e = structure.get_element_mass_matrices(groupElem)
         terms = []
-        for formulation, elements in structure.Get_formulations_e(groupElem).items():
+        for formulation, elements in structure.get_formulations(groupElem).items():
             terms.append(
                 Term(
                     "K",
-                    formulation.Compute_K_e,
+                    formulation.compute_element_stiffness,
                     dim=1,
                     D_e=D_e,
                     frame_e=frame_e,
@@ -386,7 +388,7 @@ class Beam(_Simu):
             terms.append(
                 Term(
                     "M",
-                    formulation.Compute_M_e,
+                    formulation.compute_element_mass,
                     dim=1,
                     M_e=M_e,
                     frame_e=frame_e,
@@ -462,7 +464,7 @@ class Beam(_Simu):
     def _Result(
         self, result: str, nodeValues: bool = True
     ) -> _types.FloatArray | float:
-        dof_n = self._structure.dof_n
+        dof_n = self._structure.num_dofs_per_node
         space = self._Get_FunctionSpace()
         dofs = space.num_nodes * dof_n
         norms = {
@@ -518,21 +520,21 @@ class Beam(_Simu):
     ) -> FeArray.FeArrayALike:
         """Internal forces (Ne, pg, n) on the single beam group."""
         kinematics = Kinematics(self.mesh.group_elem, self.displacement, matrixType)
-        return self._structure.Compute_InternalForces(kinematics)
+        return self._structure.compute_internal_forces(kinematics)
 
     def _Calc_Epsilon(
         self, matrixType: MatrixType = MatrixType.beam
     ) -> FeArray.FeArrayALike:
         """Generalized strains (Ne, pg, n) on the single beam group."""
         kinematics = Kinematics(self.mesh.group_elem, self.displacement, matrixType)
-        return self._structure.Compute_Epsilon(kinematics)
+        return self._structure.compute_epsilon(kinematics)
 
     def _Calc_Sigma(
         self, matrixType: MatrixType = MatrixType.beam
     ) -> FeArray.FeArrayALike:
         """Stresses (Ne, pg, 1, 3 or 6 components) on the single beam group."""
         kinematics = Kinematics(self.mesh.group_elem, self.displacement, matrixType)
-        return self._structure.Compute_Sigma(kinematics)
+        return self._structure.compute_sigma(kinematics)
 
     def _indexResult(self, result: str) -> int:
         # "Beam1D" : ["ux" "fx"]

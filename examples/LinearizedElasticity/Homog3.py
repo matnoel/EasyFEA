@@ -15,7 +15,7 @@ Conduct full-field homogenization.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, Models, geoms, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, models, geoms, ElemType, Simulations
 from EasyFEA.fem import FeArray, MatrixType
 
 from Homog1 import Compute_ukl, Plot_Paired_Nodes
@@ -113,12 +113,12 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # elastic behavior of the beam
-    material_inclsuion = Models.Elastic.Isotropic(
-        2, E=E, v=v, planeStress=True, thickness=b
+    material_inclsuion = models.elastic.Isotropic(
+        2, E=E, v=v, plane_stress=True, thickness=b
     )
     CMandel = material_inclsuion.C
 
-    material = Models.Elastic.Anisotropic(2, CMandel, False)
+    material = models.elastic.Anisotropic(2, CMandel, False)
     testC = np.linalg.norm(material_inclsuion.C - material.C) / np.linalg.norm(
         material_inclsuion.C
     )
@@ -188,7 +188,7 @@ if __name__ == "__main__":
     if testSym >= 1e-12 and testSym <= 1e-3:
         C_hom = 1 / 2 * (C_hom.T + C_hom)
 
-    material.Set_C(C_hom, False)
+    material.set_c(C_hom, False)
     Simulation(simu, "hom")
 
     # ax = Matplotlib.Plot(simu, "uy")

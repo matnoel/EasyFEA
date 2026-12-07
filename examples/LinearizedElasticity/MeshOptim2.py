@@ -19,7 +19,7 @@ from EasyFEA import (
     paths,
     terminal,
     Matplotlib,
-    Models,
+    models,
     ElemType,
     Mesh,
     Simulations,
@@ -110,7 +110,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Material and Simulation
     # ----------------------------------------------
-    material = Models.Elastic.Isotropic(dim, E=210000, v=0.3, thickness=b)
+    material = models.elastic.Isotropic(dim, E=210000, v=0.3, thickness=b)
     simu = Simulations.Elastic(mesh, material)
     simu.rho = 8100 * 1e-9
 

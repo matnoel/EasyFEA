@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 
-from EasyFEA import ElemType, Mesher, Models, Simulations
+from EasyFEA import ElemType, Mesher, models, Simulations
 from EasyFEA.geoms import Domain, Line
 
 from Simulations._simus import pulled_bar
@@ -39,8 +39,8 @@ def bar_simu_3D(make_mesh_3D) -> Simulations.Elastic:
 def phasefield_simu(make_mesh_2D) -> Simulations.PhaseField:
     """QUAD4 bar, its damage injected twice: half-way, then broken at x=L."""
     mesh = make_mesh_2D(L=L, H=H, elemType=ElemType.QUAD4, isOrganised=True)
-    material = Models.Elastic.Isotropic(2, 210e3, 0.3, planeStress=True)
-    pfm = Models.PhaseField(material, "Bourdin", "AT2", 2.7, 0.1)
+    material = models.elastic.Isotropic(2, 210e3, 0.3, plane_stress=True)
+    pfm = models.PhaseField(material, "Bourdin", "AT2", 2.7, 0.1)
     simu = Simulations.PhaseField(mesh, pfm)
     x = mesh.coord[:, 0]
     for d_max in (0.5, 1.0):
@@ -61,7 +61,7 @@ def frame_simu() -> Simulations.Beam:
     line1 = Line(origin, corner, L / 4)
     line2 = Line(corner, tip, L / 4)
     list_beam = [
-        Models.Beam.Isotropic(2, line, section, 210e3, 0.3) for line in (line1, line2)
+        models.beam.Isotropic(2, line, section, 210e3, 0.3) for line in (line1, line2)
     ]
     mesh = Mesher().mesh_beams(list_beam)
     simu = Simulations.Beam(mesh, list_beam)
