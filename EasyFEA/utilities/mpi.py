@@ -272,8 +272,8 @@ def _place_rows(parts: list[tuple[np.ndarray, np.ndarray]], size: int) -> np.nda
 def _concatenate_array(array: np.ndarray) -> np.ndarray:
     """Returns the rank-ordered concatenation of every rank's ``array``.
 
-    Equivalent to ``np.concatenate(COMM.allgather(array))`` but uses a buffer-based ``allgatherv`` instead of pickled ``allgather``. The small
-    int-array case (owned-DOF indices) is the hot caller; switching to ``allgatherv`` avoids the per-rank pickle/unpickle round-trip.
+    Equivalent to ``np.concatenate(COMM.allgather(array))`` but uses a buffer-based ``Allgatherv`` instead of pickled ``allgather``. The small
+    int-array case (owned-DOF indices) is the hot caller; switching to ``Allgatherv`` avoids the per-rank pickle/unpickle round-trip.
 
     Ranks may contribute arrays of different sizes — ``counts`` and ``displs`` drive the variable layout. All ranks must agree on the trailing dims;
     only the leading dim (size) may vary per rank.
@@ -288,7 +288,7 @@ def _concatenate_array(array: np.ndarray) -> np.ndarray:
 
     mpi_type = MPI._typedict[array.dtype.char]
     buf = np.empty(total, dtype=array.dtype)
-    COMM.allgatherv(
+    COMM.Allgatherv(
         sendbuf=[array, mpi_type],
         recvbuf=[buf, counts, displs, mpi_type],
     )

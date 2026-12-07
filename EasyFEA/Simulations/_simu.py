@@ -2807,9 +2807,9 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         gather=False,
         additionalInfos: str = "",
     ) -> str | None:
-        """Saves the simulation as 'filename.pickle' and its summary in the folder; on a partitioned mesh, each rank its partition in 'Rank{r}/', the iterations kept in memory written to it as `Save_Iter` would. Collective unless `mpi.gather`."""
+        """Saves the simulation as 'filename.pickle' and its summary in the folder; on a partitioned mesh, each rank its partition in 'Rank{r}/', the iterations kept in memory written to it as `Save_Iter` would. Collective unless `gather`."""
 
-        if mpi.gather:
+        if gather:
             self._gather()
             if mpi.RANK != 0:
                 return None
@@ -2908,8 +2908,8 @@ def Load_Simu(folder: str, filename: str = "simulation", gather=False) -> _Simu:
         simulation's folder.
     filename : str, optional
         The simualtion's name, by default "simulation".
-    mpi.gather : bool, optional
-        mpi.gather simu on root rank, by default False.
+    gather : bool, optional
+        Gather simu on root rank, by default False.
 
     Returns
     -------
@@ -2947,7 +2947,7 @@ def Load_Simu(folder: str, filename: str = "simulation", gather=False) -> _Simu:
     # the same partition on the same ranks: shared again
     simu.mesh.is_partitioned = mpi.SIZE > 1
 
-    if mpi.gather:
+    if gather:
         simu._gather()
     return simu
 
