@@ -73,7 +73,7 @@ if __name__ == "__main__":
     beam = Models.Beam.Isotropic(beamDim, line, section, E, v)
 
     list_beam = [beam]
-    mesh = Mesher().Mesh_Beams(list_beam)
+    mesh = Mesher().mesh_beams(list_beam)
 
     # ----------------------------------------------
     # Simulation
@@ -85,8 +85,8 @@ if __name__ == "__main__":
     dof_n = simu.Get_dof_n()
 
     # Apply boundary conditions
-    simu.add_dirichlet(mesh.Nodes_Point(p1), [0] * dof_n, simu.Get_unknowns())
-    simu.add_neumann(mesh.Nodes_Point(p2), [-load], ["y"])
+    simu.add_dirichlet(mesh.nodes_point(p1), [0] * dof_n, simu.Get_unknowns())
+    simu.add_neumann(mesh.nodes_point(p2), [-load], ["y"])
 
     # Solve the beam problem and get displacement results
     sol = simu.Solve()
@@ -94,7 +94,7 @@ if __name__ == "__main__":
 
     simu.Solver_Set_Hyperbolic_Algorithm(dt)
     simu.Bc_Init()
-    simu.add_dirichlet(mesh.Nodes_Point(p1), [0] * dof_n, simu.Get_unknowns())
+    simu.add_dirichlet(mesh.nodes_point(p1), [0] * dof_n, simu.Get_unknowns())
 
     for _ in range(N):
         simu.Solve()

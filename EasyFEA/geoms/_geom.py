@@ -12,7 +12,7 @@ import copy
 
 from ._utils import Point, rotate, symmetry, as_coords, distance_to_polyline
 
-from ..FEM._utils import ElemType
+from ..fem._utils import ElemType
 from typing import Iterable, TYPE_CHECKING, TypeAlias
 from ..utilities import _types, _params
 
@@ -269,13 +269,13 @@ class _Geom(ABC):
         Mesh
             Created mesh
         """
-        from ..FEM._mesher import Mesher
+        from ..fem._mesher import Mesher
 
         mesher = Mesher()
-        mesh = mesher.Mesh_1D(
+        mesh = mesher.mesh_1d(
             [self],
-            elemType=elem_type,
-            additionalPoints=additional_points,
+            elem_type=elem_type,
+            additional_points=additional_points,
             path=path,
         )
         return mesh
@@ -320,19 +320,19 @@ class _Geom(ABC):
         Mesh
             Created mesh
         """
-        from ..FEM._mesher import Mesher
+        from ..fem._mesher import Mesher
 
         mesher = Mesher()
-        mesh = mesher.Mesh_2D(
+        mesh = mesher.mesh_2d(
             self,
             inclusions=inclusions,
-            elemType=elem_type,
+            elem_type=elem_type,
             cracks=cracks,
-            refineGeoms=refine_geoms,
-            isOrganised=is_organised,
-            additionalSurfaces=additional_surfaces,
-            additionalLines=additional_lines,
-            additionalPoints=additional_points,
+            refine_geoms=refine_geoms,
+            is_organised=is_organised,
+            additional_surfaces=additional_surfaces,
+            additional_lines=additional_lines,
+            additional_points=additional_points,
             path=path,
         )
         return mesh
@@ -383,21 +383,21 @@ class _Geom(ABC):
         Mesh
             Created mesh
         """
-        from ..FEM._mesher import Mesher
+        from ..fem._mesher import Mesher
 
         mesher = Mesher()
-        mesh = mesher.Mesh_Extrude(
+        mesh = mesher.mesh_extrude(
             self,
             inclusions=inclusions,
             extrude=extrude,
             layers=layers,
-            elemType=elem_type,
+            elem_type=elem_type,
             cracks=cracks,
-            refineGeoms=refine_geoms,
-            isOrganised=is_organised,
-            additionalSurfaces=additional_surfaces,
-            additionalLines=additional_lines,
-            additionalPoints=additional_points,
+            refine_geoms=refine_geoms,
+            is_organised=is_organised,
+            additional_surfaces=additional_surfaces,
+            additional_lines=additional_lines,
+            additional_points=additional_points,
             path=path,
         )
         return mesh
@@ -454,23 +454,23 @@ class _Geom(ABC):
         Mesh
             Created mesh
         """
-        from ..FEM._mesher import Mesher
+        from ..fem._mesher import Mesher
 
         mesher = Mesher()
-        mesh = mesher.Mesh_Revolve(
+        mesh = mesher.mesh_revolve(
             self,
             inclusions=inclusions,
             point=point,
             direction=direction,
             angle=angle,
             layers=layers,
-            elemType=elem_type,
+            elem_type=elem_type,
             cracks=cracks,
-            refineGeoms=refine_geoms,
-            isOrganised=is_organised,
-            additionalSurfaces=additional_surfaces,
-            additionalLines=additional_lines,
-            additionalPoints=additional_points,
+            refine_geoms=refine_geoms,
+            is_organised=is_organised,
+            additional_surfaces=additional_surfaces,
+            additional_lines=additional_lines,
+            additional_points=additional_points,
             path=path,
         )
         return mesh

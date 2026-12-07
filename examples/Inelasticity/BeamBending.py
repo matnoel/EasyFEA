@@ -70,10 +70,10 @@ mesh = domain.mesh_2d(
 )
 # mesh = domain.mesh_2d([], ElemType.QUAD8, is_organised=True)
 
-nodesX0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-nodesXL = mesh.Nodes_Conditions(lambda x, y, z: x == L)
-nodesMid = mesh.Nodes_Conditions(lambda x, y, z: np.isclose(x, L / 2))
-origin = mesh.Nodes_Conditions(lambda x, y, z: (x == 0) & (np.abs(y) < 1e-9))
+nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
+nodesMid = mesh.nodes_conditions(lambda x, y, z: np.isclose(x, L / 2))
+origin = mesh.nodes_conditions(lambda x, y, z: (x == 0) & (np.abs(y) < 1e-9))
 
 yMid = mesh.coord[nodesMid, 1]
 order = np.argsort(yMid)

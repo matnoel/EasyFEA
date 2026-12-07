@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import terminal, Matplotlib, paths, PyVista, ElemType, Models, Simulations
-from EasyFEA.FEM import FeArray, Field, BiLinearForm, Sym_Grad, Trace
+from EasyFEA.fem import FeArray, Field, BiLinearForm, sym_grad, trace
 from EasyFEA.geoms import Domain
 
 if __name__ == "__main__":
@@ -57,11 +57,11 @@ if __name__ == "__main__":
             [], [0, 0, H], [H / meshSize], ElemType.HEXA8, is_organised=True
         )
 
-    nodesX0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
+    nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
 
     zMean = 0 if dim == 2 else H / 2
-    nodesLoad = mesh.Nodes_Point((L, H / 2, zMean))
-    # nodesLoad = mesh.Nodes_Conditions(lambda x, y, z: y == H)
+    nodesLoad = mesh.nodes_point((L, H / 2, zMean))
+    # nodesLoad = mesh.nodes_conditions(lambda x, y, z: y == H)
 
     # ----------------------------------------------
     # Mesh-Independence Sensitivity Filter (Sigmund, 1998)
@@ -71,11 +71,11 @@ if __name__ == "__main__":
     coord_e = mesh.coord[mesh.connect].mean(1)
 
     # compute Hij
-    elements = mesh.groupElem.elements
+    elements = mesh.group_elem.elements
     Hij = np.array(
         [
             np.maximum(0, rMin - np.linalg.norm(coord_e[i] - coord_e, axis=-1) + 1e-12)
-            for i in range(mesh.Ne)
+            for i in range(mesh.num_elements)
         ]
     )
 
@@ -96,15 +96,15 @@ if __name__ == "__main__":
     lmbda = elastic.get_lambda()
 
     def S(u: Field) -> FeArray:
-        Eps = Sym_Grad(u)
-        return 2 * mu * Eps + lmbda * Trace(Eps) * np.eye(dim)
+        Eps = sym_grad(u)
+        return 2 * mu * Eps + lmbda * trace(Eps) * np.eye(dim)
 
-    p_e = np.ones(mesh.Ne, dtype=float) * volFrac
+    p_e = np.ones(mesh.num_elements, dtype=float) * volFrac
 
     @BiLinearForm
     def ComputeK(u: Field, v: Field):
         Sig = S(u)
-        Eps = Sym_Grad(v)
+        Eps = sym_grad(v)
         return Sig.ddot(Eps)
 
     @BiLinearForm
@@ -112,7 +112,7 @@ if __name__ == "__main__":
         simpScaling = FeArray.asfearray(np.reshape(p_e**penal, (-1, 1)))
         return simpScaling * ComputeK(u, v)
 
-    field = Field(mesh.groupElem, dim)
+    field = Field(mesh.group_elem, dim)
     model = Models.WeakForms(field, ComputePenalizedK, thickness=H)
 
     # ----------------------------------------------
@@ -143,8 +143,8 @@ if __name__ == "__main__":
         simu.Save_Iter()
 
         # compute compliance for elements
-        u_e = field.groupElem.Locates_sol_e(u, dim)
-        K_e = ComputeK.Integrate_e(field)
+        u_e = field.group_elem.locates_sol_e(u, dim)
+        K_e = ComputeK.integrate_e(field)
         uKu_e = np.einsum("ei,eij,ej->e", u_e, K_e, u_e, optimize="optimal")
         c = (p_e**penal * uKu_e).sum()
 
@@ -174,7 +174,7 @@ if __name__ == "__main__":
                 ),
             )
             # update lambda to fit volume fraction
-            if pNew_e.sum() - volFrac * mesh.Ne > 0:
+            if pNew_e.sum() - volFrac * mesh.num_elements > 0:
                 lmin = lmid
             else:
                 lmax = lmid
@@ -207,7 +207,7 @@ if __name__ == "__main__":
     def get_thresh(p_e: np.ndarray, min=0.5, max=1.0):
         grid = PyVista._pvMesh(mesh, p_e, nodeValues=False)
         for result in simu.Results_Available():
-            grid[result] = simu.Result(result).reshape(mesh.Nn, -1)
+            grid[result] = simu.Result(result).reshape(mesh.num_nodes, -1)
         thresh = grid.threshold((min, max))
         return thresh
 

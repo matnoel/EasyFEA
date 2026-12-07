@@ -147,10 +147,10 @@ if __name__ == "__main__":
 
     # PyVista.Plot_Mesh(mesh).show()
 
-    nodes_1 = mesh.Nodes_Cylinder(circle1)
-    nodes_2 = mesh.Nodes_Cylinder(circle2)
+    nodes_1 = mesh.nodes_cylinder(circle1)
+    nodes_2 = mesh.nodes_cylinder(circle2)
 
-    nodes_xL = mesh.Nodes_Conditions(lambda x, y, z: x == L)
+    nodes_xL = mesh.nodes_conditions(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Simu

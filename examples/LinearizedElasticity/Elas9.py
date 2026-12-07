@@ -73,9 +73,9 @@ if __name__ == "__main__":
         volume = mesh.volume - L * b * h
         area = mesh.area - (L * h * 4 + 2 * b * h)
 
-    nodes_0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-    nodes_L = mesh.Nodes_Conditions(lambda x, y, z: x == L)
-    nodes_h = mesh.Nodes_Conditions(lambda x, y, z: y == h / 2)
+    nodes_0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_L = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_h = mesh.nodes_conditions(lambda x, y, z: y == h / 2)
 
     # ----------------------------------------------
     # Simulation

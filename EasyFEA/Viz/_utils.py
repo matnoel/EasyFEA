@@ -12,12 +12,12 @@ import numpy as np
 from scipy.sparse import csr_matrix
 from scipy.spatial import cKDTree
 
-from ..FEM._utils import MatrixType
+from ..fem._utils import MatrixType
 
 if TYPE_CHECKING:
-    from ..FEM._boundary_conditions import BoundaryCondition
-    from ..FEM._group_elem import _GroupElem
-    from ..FEM._mesh import Mesh
+    from ..fem._boundary_conditions import BoundaryCondition
+    from ..fem._group_elem import _GroupElem
+    from ..fem._mesh import Mesh
     from ..geoms._geom import _Geom
     from ..Simulations._simu import _Simu
     from ..utilities import _types
@@ -63,11 +63,11 @@ def _Get_bc_vectors(
     simu: _Simu, bc: BoundaryCondition, nodes: _types.IntArray
 ) -> tuple[_types.FloatArray, _types.FloatArray]:
     """Translation and rotation (len(nodes), 3) of ``bc`` on ``nodes``, its values summed per DOF, each scaled by its largest norm."""
-    problemType = bc.problemType
+    problemType = bc.problem_type
     availableUnknowns = simu.Get_unknowns(problemType)
-    nDof = simu._Get_FunctionSpace(problemType).Nn * simu.Get_dof_n(problemType)
+    nDof = simu._Get_FunctionSpace(problemType).num_nodes * simu.Get_dof_n(problemType)
     summedValues = csr_matrix(
-        (bc.dofsValues, (bc.dofs, np.zeros_like(bc.dofs))), (nDof, 1)
+        (bc.dofs_values, (bc.dofs, np.zeros_like(bc.dofs))), (nDof, 1)
     ).toarray()
 
     unknowns_rot = ["rx", "ry", "rz"]
@@ -92,9 +92,9 @@ def _Get_outward_face_normals(
     faces: _GroupElem, mainGroups: list[_GroupElem], coord: _types.FloatArray
 ) -> _types.FloatArray:
     """Normals (Ne, 3) of ``faces``, whose sign is ambiguous, turned away from the element holding each, ``coord`` indexed by node id; zero on a face two elements hold."""
-    normal_e = faces.Get_normals_e_pg(MatrixType.mass).mean(1)
+    normal_e = faces.get_normals(MatrixType.mass).mean(1)
     center_e = coord[faces.connect].mean(1)
-    nVertex, Ne = faces.Nvertex, faces.Ne
+    nVertex, Ne = faces.num_vertices, faces.num_elements
 
     sign_e = np.zeros(Ne)
     nHolder_e = np.zeros(Ne, dtype=int)
@@ -102,8 +102,10 @@ def _Get_outward_face_normals(
         # number of the face's vertices each element holds (Ne, group.Ne)
         rows = np.repeat(np.arange(Ne), nVertex)
         columns = faces.connect[:, :nVertex].ravel()
-        faces_n = csr_matrix((np.ones(rows.size), (rows, columns)), (Ne, group.Nn))
-        shared = (faces_n @ group.Get_connect_n_e()).tocoo()
+        faces_n = csr_matrix(
+            (np.ones(rows.size), (rows, columns)), (Ne, group.num_nodes)
+        )
+        shared = (faces_n @ group.get_connectivity()).tocoo()
         isHolder = shared.data == nVertex
         rows, elements = shared.row[isHolder], shared.col[isHolder]
 
@@ -133,7 +135,7 @@ def _Get_tag_name_positions(
 ) -> dict[str, _types.FloatArray]:
     """Where each tag's name goes, on its elements: furthest from the lower dimension's nodes for a surface, nearest the mean for a line."""
     lowerGroups = (
-        mesh.Get_list_groupElem(groupElem.dim - 1) if groupElem.dim > 1 else []
+        mesh.get_list_group_elem(groupElem.dim - 1) if groupElem.dim > 1 else []
     )
     tree = None
     if len(lowerGroups) > 0:
@@ -143,8 +145,8 @@ def _Get_tag_name_positions(
 
     center_e = np.mean(coord[groupElem.connect], axis=1)
     positions = {}
-    for tag in groupElem.elementTags:
-        elements = groupElem.Get_Elements_Tag(tag)
+    for tag in groupElem.element_tags:
+        elements = groupElem.get_elements_tag(tag)
         if elements.size == 0:
             continue
         if tree is None:
@@ -167,11 +169,11 @@ def _Get_tags_to_draw(
 ) -> list[_Tag]:
     """The tags of ``dimElems``, by default the mesh's two highest dimensions, plus the lines without their names, with their style: dark points and lines, with the cycler the highest surfaces or volumes drawn loop on the colors, see-through surfaces in 3D."""
     dims = [mesh.dim, mesh.dim - 1] if dimElems is None else dimElems
-    surfaceOpacity = alpha * 0.3 if mesh.inDim == 3 or useColorCycler else alpha
+    surfaceOpacity = alpha * 0.3 if mesh.in_dim == 3 or useColorCycler else alpha
     colorIndex = 0
 
     tags = []
-    for groupElem in mesh.dict_groupElem.values():
+    for groupElem in mesh.dict_group_elem.values():
         dim = groupElem.dim
         if dim not in dims and dim != 1:
             continue
@@ -186,8 +188,8 @@ def _Get_tags_to_draw(
                 _Tag(
                     groupElem,
                     name,
-                    groupElem.Get_Elements_Tag(name),
-                    groupElem.Get_Nodes_Tag(name),
+                    groupElem.get_elements_tag(name),
+                    groupElem.get_nodes_tag(name),
                     color,
                     surfaceOpacity,
                     position if dim in dims else None,
@@ -210,17 +212,17 @@ def _Get_arrow_tails(
     if dim < 2:
         return tails
 
-    space = simu._Get_FunctionSpace(bc.problemType)
+    space = simu._Get_FunctionSpace(bc.problem_type)
     coord = space.coord
     isSelected = np.zeros(coord.shape[0], dtype=bool)
     isSelected[nodes] = True
     # normals by node: from the faces the selection holds, so that a corner of a side keeps the side's; from all the faces around for a point load
     selected, around = np.zeros((2, isSelected.size, 3))
-    for faces in space.Get_list_groupElem(dim - 1):
+    for faces in space.get_list_group_elem(dim - 1):
         normal_e = _Get_outward_face_normals(
-            faces, space.Get_list_groupElem(dim), coord
+            faces, space.get_list_group_elem(dim), coord
         )
-        isHeld = isSelected[faces.connect[:, : faces.Nvertex]].all(axis=1)
+        isHeld = isSelected[faces.connect[:, : faces.num_vertices]].all(axis=1)
         np.add.at(around, faces.connect, normal_e[:, None])
         np.add.at(selected, faces.connect[isHeld], normal_e[isHeld, None])
 
@@ -280,19 +282,23 @@ def _View_box(bounds: _types.Numbers) -> _types.FloatArray:
 def _Gauss_points_averaged(
     mesh: Mesh, result: str | _types.AnyArray | dict | None
 ) -> str | _types.AnyArray | None:
-    """An ``(Ne, nPg)`` array, or ``{_GroupElem: scalar | (Ne_g,) | (Ne_g, nPg)}``, keyed by the mesh's groups or a field's, flattened in ``Get_list_groupElem(dim)`` order, as ``(Ne,)`` with the Gauss points averaged; any other ``result`` as is."""
-    if isinstance(result, np.ndarray) and result.ndim == 2 and len(result) == mesh.Ne:
+    """An ``(Ne, nPg)`` array, or ``{_GroupElem: scalar | (Ne_g,) | (Ne_g, nPg)}``, keyed by the mesh's groups or a field's, flattened in ``get_list_group_elem(dim)`` order, as ``(Ne,)`` with the Gauss points averaged; any other ``result`` as is."""
+    if (
+        isinstance(result, np.ndarray)
+        and result.ndim == 2
+        and len(result) == mesh.num_elements
+    ):
         return result.mean(1)
     if not isinstance(result, dict):
         return result
     values = []
-    for groups in zip(*mesh._Get_lists_groupElem(mesh.dim)):
+    for groups in zip(*mesh._get_lists_group_elem(mesh.dim)):
         groupElem = groups[0]
         key = next((group for group in groups if group in result), None)
         if key is None:
-            raise KeyError(f"no value given for the {groupElem.elemType} group")
+            raise KeyError(f"no value given for the {groupElem.elem_type} group")
         value = np.asarray(result[key], dtype=float)
         if value.ndim == 2:
             value = value.mean(1)
-        values.append(np.broadcast_to(value, (groupElem.Ne,)))
+        values.append(np.broadcast_to(value, (groupElem.num_elements,)))
     return np.concatenate(values)

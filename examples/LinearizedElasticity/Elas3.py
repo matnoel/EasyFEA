@@ -53,8 +53,8 @@ if __name__ == "__main__":
             f"error volume = {np.abs(mesh.volume - h**2 / 2 * thickness) / mesh.volume:.3e}"
         )
 
-    nodes_x0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-    nodes_y0 = mesh.Nodes_Conditions(lambda x, y, z: y == 0)
+    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
 
     # ----------------------------------------------
     # Simulation

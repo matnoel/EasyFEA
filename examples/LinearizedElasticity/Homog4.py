@@ -17,7 +17,7 @@ import numpy as np
 
 from EasyFEA import terminal, Models, Mesh, ElemType, Simulations, PyVista
 from EasyFEA.geoms import Points, Circle
-from EasyFEA.FEM import LagrangeCondition, FeArray, MatrixType
+from EasyFEA.fem import LagrangeCondition, FeArray, MatrixType
 
 
 def Compute_ukl(
@@ -68,7 +68,7 @@ def Compute_ukl(
 
         # remove rigid body motion
         nodes = mesh.nodes
-        vect = np.ones(mesh.Nn) * 1 / mesh.Nn
+        vect = np.ones(mesh.num_nodes) * 1 / mesh.num_nodes
         for direction in directions:
             # sum d_i / Nn = 0
             dofs = simu.Bc_dofs_nodes(nodes, [direction])
@@ -102,12 +102,12 @@ def Get_nodes(mesh: Mesh, tol=1e-6, plotSurfaces=False):
 
     # PyVista.Plot_Tags(mesh).show()
     coord = mesh.coord
-    nodesXm = mesh.Nodes_Conditions(lambda x, y, z: x <= coord[:, 0].min() + tol)
-    nodesXp = mesh.Nodes_Conditions(lambda x, y, z: x >= coord[:, 0].max() - tol)
-    nodesYm = mesh.Nodes_Conditions(lambda x, y, z: y <= coord[:, 1].min() + tol)
-    nodesYp = mesh.Nodes_Conditions(lambda x, y, z: y >= coord[:, 1].max() - tol)
-    nodesZm = mesh.Nodes_Conditions(lambda x, y, z: z <= coord[:, 2].min() + tol)
-    nodesZp = mesh.Nodes_Conditions(lambda x, y, z: z >= coord[:, 2].max() - tol)
+    nodesXm = mesh.nodes_conditions(lambda x, y, z: x <= coord[:, 0].min() + tol)
+    nodesXp = mesh.nodes_conditions(lambda x, y, z: x >= coord[:, 0].max() - tol)
+    nodesYm = mesh.nodes_conditions(lambda x, y, z: y <= coord[:, 1].min() + tol)
+    nodesYp = mesh.nodes_conditions(lambda x, y, z: y >= coord[:, 1].max() - tol)
+    nodesZm = mesh.nodes_conditions(lambda x, y, z: z <= coord[:, 2].min() + tol)
+    nodesZp = mesh.nodes_conditions(lambda x, y, z: z >= coord[:, 2].max() - tol)
 
     if plotSurfaces:
         plotter = PyVista.Plot(mesh, alpha=0.1)
@@ -222,7 +222,7 @@ if __name__ == "__main__":
 
     elemType = ElemType.PRISM18
     mesh = contour.mesh_extrude([inclusion], [0, 0, 1], [1 / meshSize], elemType)
-    mesh.Translate(*-mesh.center)  # center mesh on 0,0,0
+    mesh.translate(*-mesh.center)  # center mesh on 0,0,0
 
     plotter = PyVista.Plot_Mesh(mesh)
     plotter.show_grid()
@@ -246,12 +246,12 @@ if __name__ == "__main__":
     # Material and Simulation
     # ----------------------------------------------
     elements_inclusion = (
-        np.array([]) if not inclusion.is_filled else mesh.Elements_Tags(["V1"])
+        np.array([]) if not inclusion.is_filled else mesh.elements_tags(["V1"])
     )
-    elements_matrix = mesh.Elements_Tags(["V0"])
+    elements_matrix = mesh.elements_tags(["V0"])
 
-    E = np.zeros_like(mesh.groupElem.elements, dtype=float)
-    v = np.zeros_like(mesh.groupElem.elements, dtype=float)
+    E = np.zeros_like(mesh.group_elem.elements, dtype=float)
+    v = np.zeros_like(mesh.group_elem.elements, dtype=float)
 
     E[elements_matrix] = 1  # MPa
     v[elements_matrix] = 0.45
@@ -323,15 +323,15 @@ if __name__ == "__main__":
 
     matrixType = MatrixType.mass
     u_e = np.stack(
-        [mesh.Locates_sol_e(u) for u in (u11, u22, u33, u23, u13, u12)],
+        [mesh.locates_sol_e(u) for u in (u11, u22, u33, u23, u13, u12)],
         axis=-1,
     )  # (Ne, nPe·dim, 6)
 
     # ----------------------------------------------
     # Effective elasticity tensor (C_hom)
     # ----------------------------------------------
-    wJ_e_pg = mesh.groupElem.Get_weightedJacobian_e_pg(matrixType)
-    B_e_pg = mesh.groupElem.Get_B_e_pg(matrixType)
+    wJ_e_pg = mesh.group_elem.get_weighted_jacobian(matrixType)
+    B_e_pg = mesh.group_elem.get_strain_matrix(matrixType)
 
     Ne, nPg, nS, _ = B_e_pg.shape
     u_e_pg = FeArray.from_e(u_e, nPg)

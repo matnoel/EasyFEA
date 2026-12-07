@@ -43,8 +43,8 @@ if __name__ == "__main__":
             [], [0, 0, h], [h / meshSize], ElemType.HEXA8, is_organised=True
         )
 
-    nodesX0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-    nodesXL = mesh.Nodes_Conditions(lambda x, y, z: x == L)
+    nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Simulation

@@ -35,9 +35,9 @@ if __name__ == "__main__":
     else:
         mesh = domain.mesh_extrude([circle], [0, 0, -a], [4], ElemType.PRISM18)
 
-    nodesX0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-    nodesXa = mesh.Nodes_Conditions(lambda x, y, z: x == a)
-    nodesCircle = mesh.Nodes_Cylinder(circle, direction=[0, 0, -1])
+    nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodesXa = mesh.nodes_conditions(lambda x, y, z: x == a)
+    nodesCircle = mesh.nodes_cylinder(circle, direction=[0, 0, -1])
 
     if dim == 3:
         print(f"Volume: {mesh.volume:.3}")

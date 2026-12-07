@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import terminal, paths, Models, Simulations, IO, PyVista
-from EasyFEA.FEM import FeArray, MatrixType
+from EasyFEA.fem import FeArray, MatrixType
 
 from Homog4 import Compute_ukl, Get_nodes, Get_pairedNodes
 
@@ -41,7 +41,7 @@ if __name__ == "__main__":
 
     gmshFile = paths.join(meshes_dir, "octet_truss.msh")
     mesh = IO.Gmsh.Load_mesh(gmshFile)
-    mesh.Translate(*-mesh.center)  # center mesh on 0,0,0
+    mesh.translate(*-mesh.center)  # center mesh on 0,0,0
 
     plotter = PyVista.Plot_Mesh(mesh)
     plotter.show_grid()
@@ -124,15 +124,15 @@ if __name__ == "__main__":
 
     matrixType = MatrixType.mass
     u_e = np.stack(
-        [mesh.Locates_sol_e(u) for u in (u11, u22, u33, u23, u13, u12)],
+        [mesh.locates_sol_e(u) for u in (u11, u22, u33, u23, u13, u12)],
         axis=-1,
     )  # (Ne, nPe·dim, 6)
 
     # ----------------------------------------------
     # Effective elasticity tensor (C_hom)
     # ----------------------------------------------
-    wJ_e_pg = mesh.groupElem.Get_weightedJacobian_e_pg(matrixType)
-    B_e_pg = mesh.groupElem.Get_B_e_pg(matrixType)
+    wJ_e_pg = mesh.group_elem.get_weighted_jacobian(matrixType)
+    B_e_pg = mesh.group_elem.get_strain_matrix(matrixType)
 
     Ne, nPg, nS, _ = B_e_pg.shape
     u_e_pg = FeArray.from_e(u_e, nPg)

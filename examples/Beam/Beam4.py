@@ -42,7 +42,7 @@ if __name__ == "__main__":
 
     # Create a section object for the beam mesh
     mesher = Mesher()
-    section = mesher.Mesh_2D(Domain((0, 0), (b, h)))
+    section = mesher.mesh_2d(Domain((0, 0), (b, h)))
 
     p1 = (0, 0)
     p2 = (0, L)
@@ -53,7 +53,7 @@ if __name__ == "__main__":
     beam2 = Models.Beam.Isotropic(3, line2, section, E, v)
     list_beam = [beam1, beam2]
 
-    mesh = mesher.Mesh_Beams(list_beam, elemType=elemType)
+    mesh = mesher.mesh_beams(list_beam, elem_type=elemType)
 
     # ----------------------------------------------
     # Simulation
@@ -64,10 +64,10 @@ if __name__ == "__main__":
     dof_n = simu.Get_dof_n()
 
     # Apply boundary conditions
-    simu.add_dirichlet(mesh.Nodes_Point(p1), [0] * dof_n, simu.Get_unknowns())
-    simu.add_neumann(mesh.Nodes_Point(p3), [-load, load], ["y", "z"])
+    simu.add_dirichlet(mesh.nodes_point(p1), [0] * dof_n, simu.Get_unknowns())
+    simu.add_neumann(mesh.nodes_point(p3), [-load, load], ["y", "z"])
     if len(list_beam) > 1:
-        simu.add_connection_fixed(mesh.Nodes_Point(p2))
+        simu.add_connection_fixed(mesh.nodes_point(p2))
 
     # Solve the beam problem and get displacement results
     sol = simu.Solve()

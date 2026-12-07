@@ -14,13 +14,13 @@ from ..utilities import terminal, paths, Tic
 from ..utilities import mpi
 
 from ..utilities import _types
-from ..FEM._kelvin_mandel import VTK_ORDER
+from ..fem._kelvin_mandel import VTK_ORDER
 from ._vtk import DICT_EASYFEA_TO_VTK_INDEXES, DICT_ELEMTYPE_TO_VTK
 from ._utils import _Init_obj, _Sampled_iterations
 
 if TYPE_CHECKING:
     from ..Simulations._simu import _Simu
-    from ..FEM._mesh import Mesh
+    from ..fem._mesh import Mesh
 
 
 # ----------------------------------------------
@@ -116,7 +116,7 @@ def Save_simu(
                 nodeResults[nodeField] = array
 
             # get elementResults, on the mesh of this iteration
-            Ne = simu.mesh.Ne
+            Ne = simu.mesh.num_elements
             elementResults: dict[str, _types.AnyArray] = {}
             for elementField in savedElementFields:
                 array = simu.Result(elementField, False)
@@ -245,9 +245,9 @@ def __Make_vtu(
     filename = paths.join(rank_folder, f"solution_{iter}.vtu")
 
     # get mesh data
-    Ne = mesh.Ne
-    Ncoords = mesh.Nn
-    inDim = mesh.inDim
+    Ne = mesh.num_elements
+    Ncoords = mesh.num_nodes
+    inDim = mesh.in_dim
 
     # Several element groups can share the main dimension (e.g. QUAD4 + TRI3). VTK represents such heterogeneous grids with a per-cell `types` array and cumulative `offsets`, so the cells are built by iterating over the groups (this collapses to the single-type case for a uniform mesh). The groups share one point set -- mesh.nodes, the union of their nodes, sorted -- with a local-compacted numbering, which works in serial and in MPI (where mesh.nodes are this rank's nodes, ghosts included).
     nodes = mesh.nodes
@@ -258,28 +258,30 @@ def __Make_vtu(
     list_types: list[_types.IntArray] = []
     list_nPe_e: list[_types.IntArray] = []  # node count per cell, to build the offsets
     list_ghostCells: list[np.ndarray] = []
-    # Get_list_groupElem order matches mesh.Ne / element results
-    for groupElem in mesh.Get_list_groupElem(mesh.dim):
-        elemType = groupElem.elemType
-        nPe = groupElem.nPe
+    # get_list_group_elem order matches mesh.num_elements / element results
+    for groupElem in mesh.get_list_group_elem(mesh.dim):
+        elemType = groupElem.elem_type
+        nPe = groupElem.num_nodes_per_element
 
         # reorder gmsh idx to vtk indexes
         if elemType in DICT_EASYFEA_TO_VTK_INDEXES:
             vtkIndexes = DICT_EASYFEA_TO_VTK_INDEXES[elemType]
         else:
             vtkIndexes = np.arange(nPe).tolist()
-        # map node ids to the shared compacted numbering (equivalent to groupElem._nodesIdx since mesh.nodes is sorted)
+        # map node ids to the shared compacted numbering (equivalent to groupElem._nodes_idx since mesh.nodes is sorted)
         connect_e = np.searchsorted(nodes, groupElem.connect[:, vtkIndexes])
         list_connect.append(connect_e.ravel())
         list_types.append(
-            np.full(groupElem.Ne, DICT_ELEMTYPE_TO_VTK[elemType].value, dtype=int)
+            np.full(
+                groupElem.num_elements, DICT_ELEMTYPE_TO_VTK[elemType].value, dtype=int
+            )
         )
-        list_nPe_e.append(np.full(groupElem.Ne, nPe, dtype=np.uint64))
+        list_nPe_e.append(np.full(groupElem.num_elements, nPe, dtype=np.uint64))
 
         # Ghost data (MPI only): vtkGhostType marks cells/points shared with neighbours; value 1 means duplicate cells or points.
         if mpi.SIZE > 1:
-            gc = np.ones(groupElem.Ne, dtype=np.uint8)
-            gc[mpi._owned(groupElem._elementOwners, groupElem.rank)] = 0
+            gc = np.ones(groupElem.num_elements, dtype=np.uint8)
+            gc[mpi._owned(groupElem._element_owners, groupElem.rank)] = 0
             list_ghostCells.append(gc)
 
     # connect as a vector (e.g (n1^1, n2^1, n3^1, ..., n1^e, n2^e, n3^e))
@@ -292,12 +294,12 @@ def __Make_vtu(
     if mpi.SIZE > 1:
         ghostCells = np.concatenate(list_ghostCells)
         ghostPoints = np.ones(Nn, dtype=np.uint8)
-        space = mesh._Get_FunctionSpace()
-        is_owned = np.zeros(mesh.Nn, dtype=bool)
-        is_owned[mpi._owned(space._dofOwners, space.rank)] = True
+        space = mesh._get_function_space()
+        is_owned = np.zeros(mesh.num_nodes, dtype=bool)
+        is_owned[mpi._owned(space._dof_owners, space.rank)] = True
         ghostPoints[is_owned[nodes]] = 0
 
-    globalPointIds = mesh.globalNodes[nodes].astype(np.uint64)
+    globalPointIds = mesh.global_nodes[nodes].astype(np.uint64)
 
     endian_paraview = "LittleEndian"  # 'LittleEndian' 'BigEndian'
 

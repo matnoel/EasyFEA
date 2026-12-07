@@ -8,7 +8,7 @@
 import numpy as np
 
 from EasyFEA import ElemType, Mesh
-from EasyFEA.FEM import FeArray, MatrixType
+from EasyFEA.fem import FeArray, MatrixType
 from EasyFEA.geoms import Domain, Point
 
 from _numerics import affine
@@ -33,15 +33,15 @@ def component(
     field, mesh: Mesh, index: int, matrixType: MatrixType = MatrixType.rigi
 ) -> np.ndarray:
     """Component `index` at every Gauss point, after checking `field` is an FeArray on one group and {groupElem: FeArray} on several."""
-    groups = mesh.Get_list_groupElem()
+    groups = mesh.get_list_group_elem()
     if len(groups) == 1:
         assert isinstance(field, FeArray)
         field = {groups[0]: field}
     assert isinstance(field, dict) and list(field) == groups
     for groupElem, field_e_pg in field.items():
         assert isinstance(field_e_pg, FeArray)
-        nPg = groupElem.Get_gauss(matrixType).nPg
-        assert field_e_pg.shape[:2] == (groupElem.Ne, nPg)
+        nPg = groupElem.get_gauss(matrixType).num_quadrature_points
+        assert field_e_pg.shape[:2] == (groupElem.num_elements, nPg)
     return np.concatenate([np.ravel(f[..., index]) for f in field.values()])
 
 
@@ -83,7 +83,7 @@ def affine_u(coord: np.ndarray, dim: int, grad: np.ndarray = GRAD) -> np.ndarray
 
 def inject_affine(simu, problemType, grad: np.ndarray = GRAD) -> None:
     """`affine_u` set as the `problemType` solution, never solved."""
-    coord = simu.mesh._Get_FunctionSpace(problemType).Get_mesh().coord
+    coord = simu.mesh._get_function_space(problemType).get_mesh().coord
     simu._Set_dofsValues(problemType, affine_u(coord, simu.dim, grad))
 
 

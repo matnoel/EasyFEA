@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import terminal, Matplotlib, ElemType, Models, Simulations
-from EasyFEA.FEM import Field, BiLinearForm, FeArray, Sym_Grad, Trace
+from EasyFEA.fem import Field, BiLinearForm, FeArray, sym_grad, trace
 from EasyFEA.geoms import Domain
 
 if __name__ == "__main__":
@@ -56,23 +56,23 @@ if __name__ == "__main__":
             [], [0, 0, h], [3], ElemType.HEXA27, is_organised=True
         )
 
-    nodesX0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-    nodesXL = mesh.Nodes_Conditions(lambda x, y, z: x == L)
+    nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Formulations
     # ----------------------------------------------
 
-    field = Field(mesh.groupElem, dim)
+    field = Field(mesh.group_elem, dim)
 
     def S(u: Field) -> FeArray:
-        Eps = Sym_Grad(u)
-        return 2 * mu * Eps + lmbda * Trace(Eps) * np.eye(dim)
+        Eps = sym_grad(u)
+        return 2 * mu * Eps + lmbda * trace(Eps) * np.eye(dim)
 
     @BiLinearForm
     def ComputeK(u: Field, v: Field):
         Sig = S(u)
-        Eps = Sym_Grad(v)
+        Eps = sym_grad(v)
         return Sig.ddot(Eps)
 
     weakForms = Models.WeakForms(field, ComputeK)
@@ -102,10 +102,10 @@ if __name__ == "__main__":
             xy = Stress[..., 0, 1]
             return np.sqrt(xx**2 + yy**2 - xx * yy + 3 * xy**2)
         else:
-            Stress_d = Stress - 1 / 3 * Trace(Stress) * np.eye(3)
+            Stress_d = Stress - 1 / 3 * trace(Stress) * np.eye(3)
             return np.sqrt(3 / 2 * Stress_d.ddot(Stress_d))
 
-    Svm_e = field.Evaluate_e(von_mises_stress, simu.u)
+    Svm_e = field.evaluate_e(von_mises_stress, simu.u)
 
     Matplotlib.Plot(simu, Svm_e, plotMesh=True, nColors=11)
 

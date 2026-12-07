@@ -16,7 +16,7 @@ from ..utilities._observers import Observable, _IObserver
 from ..utilities._requires import create_requires_decorator, _is_available
 
 # fem
-from ..FEM import Mesh, BoundaryCondition, FeArray, MatrixType
+from ..fem import Mesh, BoundaryCondition, FeArray, MatrixType
 
 CAN_USE_CV2 = _is_available("cv2")
 requires_cv2 = create_requires_decorator("cv2", libraries=["opencv-python"])
@@ -56,7 +56,7 @@ class DIC(_IObserver):
 
         # mesh
         assert mesh.dim == 2, "Must be a 2D mesh."
-        if mesh.isPartitioned:
+        if mesh.is_partitioned:
             raise ValueError(
                 "DIC is serial: correlate on a mesh the ranks do not share, made with EASYFEA_MPI=off."
             )
@@ -180,9 +180,9 @@ class DIC(_IObserver):
 
         # pixels used in elements, each in a single element, with their coordinates
         # an element holds its pixels on [min, max) along each axis
-        groupElem = mesh.groupElem
+        groupElem = mesh.group_elem
         max_e = np.ceil(mesh.coord[groupElem.connect].max(1))  # (Ne, 3)
-        element_n, coordPixelInElem = groupElem._Get_containing_elements(
+        element_n, coordPixelInElem = groupElem._get_containing_elements(
             coordPixel,
             keep=lambda pixels_p, elements_p: (
                 coordPixel[pixels_p, :2] < max_e[elements_p, :2]
@@ -192,9 +192,9 @@ class DIC(_IObserver):
         # group the pixels by element
         pixels = np.flatnonzero(element_n >= 0)
         order = pixels[np.argsort(element_n[pixels], kind="stable")]
-        start_e = np.searchsorted(element_n[order], np.arange(mesh.Ne + 1))
-        connectPixel = np.empty(mesh.Ne, dtype=object)  # (Ne, ?)
-        for e in range(mesh.Ne):
+        start_e = np.searchsorted(element_n[order], np.arange(mesh.num_elements + 1))
+        connectPixel = np.empty(mesh.num_elements, dtype=object)  # (Ne, ?)
+        for e in range(mesh.num_elements):
             connectPixel[e] = order[start_e[e] : start_e[e + 1]]
 
         self.__connectPixel = connectPixel
@@ -223,13 +223,13 @@ class DIC(_IObserver):
         """Initializes shape functions and the Laplacian operator."""
 
         mesh = self.__mesh
-        groupElem = mesh.groupElem
-        Ne = groupElem.Ne
-        nPe = groupElem.nPe
+        groupElem = mesh.group_elem
+        Ne = groupElem.num_elements
+        nPe = groupElem.num_nodes_per_element
 
         connectPixel = self.__connectPixel
         coordInElem = self.__coordPixelInElem
-        Ntild = groupElem._N()
+        Ntild = groupElem._shape_functions()
 
         # ----------------------------------------------
         # Build the shape function matrix for pixels (N)
@@ -258,7 +258,7 @@ class DIC(_IObserver):
 
             # line construction
             rowsX = (
-                BoundaryCondition.Get_dofs_nodes(["x", "y"], nodes, ["x"])
+                BoundaryCondition.get_dofs_nodes(["x", "y"], nodes, ["x"])
                 .reshape(-1, 1)
                 .repeat(pixels.size)
             )
@@ -276,7 +276,7 @@ class DIC(_IObserver):
         values = np.concatenate(list_values, dtype=float)
 
         dim = 2
-        Ndof = groupElem.Nn * dim
+        Ndof = groupElem.num_nodes * dim
         Npixels = coordInElem.shape[0]
 
         self._N_x = sparse.csr_matrix((values, (rowsX, columns)), (Ndof, Npixels))
@@ -295,8 +295,8 @@ class DIC(_IObserver):
         # Build the Laplacian operator (R)
         # ----------------------------------------------
         matrixType = MatrixType.mass
-        wJ_e_pg = groupElem.Get_weightedJacobian_e_pg(matrixType)  # (Ne, nPg)
-        dN_e_pg = groupElem.Get_dN_e_pg(matrixType)  # (Ne, nPg, dim, nPe)
+        wJ_e_pg = groupElem.get_weighted_jacobian(matrixType)  # (Ne, nPg)
+        dN_e_pg = groupElem.get_shape_derivatives(matrixType, 1)  # (Ne, nPg, dim, nPe)
 
         dNdx = dN_e_pg[:, :, 0]
         dNdy = dN_e_pg[:, :, 1]
@@ -317,8 +317,8 @@ class DIC(_IObserver):
 
         B_e = Bx_e + By_e
 
-        rows = groupElem.Get_rows_e(dim).ravel()
-        columns = groupElem.Get_columns_e(dim).ravel()
+        rows = groupElem.get_rows(dim).ravel()
+        columns = groupElem.get_columns(dim).ravel()
 
         self._R = sparse.csr_matrix((B_e.ravel(), (rows, columns)), (Ndof, Ndof))
         """Laplacian operator"""
@@ -329,7 +329,7 @@ class DIC(_IObserver):
         """Get the characteristic length of the mesh, i.e. coef * the average mesh size."""
 
         assert coef > 0
-        l_dic = coef * float(self.__mesh.Get_meshSize(False).mean())
+        l_dic = coef * float(self.__mesh.get_mesh_size(False).mean())
 
         return l_dic
 
@@ -465,9 +465,9 @@ class DIC(_IObserver):
             if CAN_USE_CV2:
                 u0 = self._Get_u_from_images(imgRef, img)
             else:
-                u0 = np.zeros(self.__mesh.Nn * 2, dtype=float)
+                u0 = np.zeros(self.__mesh.num_nodes * 2, dtype=float)
         else:
-            assert u0.size == self.__mesh.Nn * 2, (
+            assert u0.size == self.__mesh.num_nodes * 2, (
                 "u0 must be a vector of dimension (2*Nn, 1)"
             )
         u = u0.copy()
@@ -569,8 +569,8 @@ class DIC(_IObserver):
     ) -> tuple[_types.FloatArray, _types.FloatArray]:
         """Computes pixel displacements based on the finite element displacement field."""
 
-        assert u.size == self.__mesh.Nn * 2, (
-            f"The displacement vector field has the wrong size. It must be of size {self.__mesh.Nn * 2}"
+        assert u.size == self.__mesh.num_nodes * 2, (
+            f"The displacement vector field has the wrong size. It must be of size {self.__mesh.num_nodes * 2}"
         )
 
         ux_p = u @ self._N_x

@@ -332,37 +332,18 @@ def _assert_transforms(
                         assert rel_error(geom.coord, expected) < 1e-12
 
 
-# Mesher is renamed with the fem layer: geom name -> Mesher name, Mesher param -> geom param
-_MESHER_NAMES = {
-    "mesh_1d": "Mesh_1D",
-    "mesh_2d": "Mesh_2D",
-    "mesh_extrude": "Mesh_Extrude",
-    "mesh_revolve": "Mesh_Revolve",
-}
-_MESHER_PARAMS = {
-    "elemType": "elem_type",
-    "refineGeoms": "refine_geoms",
-    "isOrganised": "is_organised",
-    "additionalSurfaces": "additional_surfaces",
-    "additionalLines": "additional_lines",
-    "additionalPoints": "additional_points",
-}
-
-
 def _assert_matches_mesher(name: str) -> None:
     """The geom-side meshing methods restate the Mesher signature so that editors can see the arguments; this pins the two copies together."""
 
     # drop self, and on the Mesher side the leading geometry argument that the geom provides
     geomParams = list(inspect.signature(getattr(_Geom, name)).parameters.values())[1:]
-    # Mesher keeps its old spelling until the fem layer is renamed
-    mesherName = _MESHER_NAMES.get(name, name)
-    mesherParams = list(
-        inspect.signature(getattr(Mesher, mesherName)).parameters.values()
-    )[2:]
+    mesherParams = list(inspect.signature(getattr(Mesher, name)).parameters.values())[
+        2:
+    ]
 
     assert [(p.name, p.kind) for p in geomParams] == [
-        (_MESHER_PARAMS.get(p.name, p.name), p.kind) for p in mesherParams
-    ], f"_Geom.{name} and Mesher.{mesherName} no longer take the same arguments."
+        (p.name, p.kind) for p in mesherParams
+    ], f"_Geom.{name} and Mesher.{name} no longer take the same arguments."
 
     doc = getattr(_Geom, name).__doc__
     for param in geomParams:
@@ -380,7 +361,7 @@ def test_Geom_mesh_1d_meshes_the_length():
     mesh = line.mesh_1d(ElemType.SEG3)
 
     assert mesh.length == pytest.approx(2)
-    assert mesh.Ne == 4
+    assert mesh.num_elements == 4
 
 
 def test_Geom_mesh_2d_takes_the_Mesher_arguments():
@@ -392,7 +373,7 @@ def test_Geom_mesh_2d_meshes_the_area():
     mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
 
     assert mesh.area == pytest.approx(2)
-    assert mesh.Ne == 8
+    assert mesh.num_elements == 8
 
 
 def test_Geom_mesh_2d_refines_inside_a_Domain():
@@ -403,7 +384,7 @@ def test_Geom_mesh_2d_refines_inside_a_Domain():
     refined = contour.mesh_2d([], ElemType.TRI3, refine_geoms=[refineZone])
     coarse = contour.mesh_2d([], ElemType.TRI3)
 
-    assert refined.Ne > coarse.Ne
+    assert refined.num_elements > coarse.num_elements
     assert refined.area == pytest.approx(16)
 
 
@@ -422,7 +403,7 @@ def test_Geom_mesh_extrude_meshes_the_volume():
     )
 
     assert mesh.volume == pytest.approx(6)
-    assert mesh.Ne == 24
+    assert mesh.num_elements == 24
 
 
 def test_Geom_mesh_revolve_takes_the_Mesher_arguments():

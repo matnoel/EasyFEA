@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 from scipy import sparse
 
-from ...FEM import BoundaryCondition, Operators
+from ...fem import BoundaryCondition, operators
 from ...Solvers import Constraints, LagrangeConstraint, System
 from ...Solvers._backends import Backend
 from ...Solvers._problem_protocol import _Problem
@@ -257,11 +257,11 @@ class Problem(_Problem):
         list_lagrangeConstraint = tuple(
             LagrangeConstraint(
                 condition.dofs,
-                condition.lagrangeCoefs.ravel(),
-                float(condition.dofsValues[0]),
+                condition.lagrange_coefs.ravel(),
+                float(condition.dofs_values[0]),
             )
             for condition in simu.Bc_Lagrange
-            if condition.problemType in self.problemTypes
+            if condition.problem_type in self.problemTypes
         )
         return Constraints(
             knownDofs, target[knownDofs], list_lagrangeConstraint, simu._resolution
@@ -305,7 +305,7 @@ class Problem(_Problem):
                         termRows[self.assembly.Dofs_e(rows, groupElem)] = True
             self.__termRows = termRows
         lagrange = self.dofLayout.Concatenate_dofs(
-            lambda problemType: BoundaryCondition.Get_dofs(
+            lambda problemType: BoundaryCondition.get_dofs(
                 problemType,
                 self.simu.Bc_Lagrange,  # type: ignore [arg-type]
             )
@@ -381,8 +381,8 @@ class Problem(_Problem):
             scale = mpi.reduce_sum(A_rc.multiply(A_rc).sum(), comm)
             if constant <= (1e-10) ** 2 * scale:
                 space = simu._Get_FunctionSpace(problemType)
-                node = space.Get_dof_nodes(np.flatnonzero(space.globalNodes == 0))
-                pinned.extend(dofs.start + space.Get_dofs(node, 1))
+                node = space.get_dof_nodes(np.flatnonzero(space.global_nodes == 0))
+                pinned.extend(dofs.start + space.get_dofs(node, 1))
                 weights[problemType] = self.__Get_weights(problemType)
         return np.asarray(pinned, dtype=np.int64), weights
 
@@ -390,13 +390,13 @@ class Problem(_Problem):
         """``∫ N_i dΩ`` of each node of a scalar field."""
         simu = self.simu
         space = simu._Get_FunctionSpace(problemType)
-        weights = np.zeros(space.Nn)
+        weights = np.zeros(space.num_nodes)
         dim = simu.mesh.dim
         for groupElem, spaceGroup in zip(
-            simu.mesh.Get_list_groupElem(dim), space.Get_list_groupElem(dim)
+            simu.mesh.get_list_group_elem(dim), space.get_list_group_elem(dim)
         ):
-            V_e = Operators.Linear.V(spaceGroup)
-            np.add.at(weights, space.Get_assembly_e(groupElem, 1), V_e)
+            V_e = operators.linear.v(spaceGroup)
+            np.add.at(weights, space.get_assembly(groupElem, 1), V_e)
         return weights
 
     def Shift_pinned(self, x: _types.FloatArray) -> None:

@@ -14,13 +14,13 @@ from Simulations._simus import LOADS
 
 
 def test_Get_BaryCentric_Coordinates_rebuild_the_local_coordinates(mesh_of, subtests):
-    for elemType in ElemType.Get_1D() + ElemType.Get_2D() + ElemType.Get_3D():
+    for elemType in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
         if elemType.topology not in ("SEG", "TRI", "TETRA"):
             continue
         with subtests.test(elemType=str(elemType)):
-            groupElem = mesh_of(elemType).groupElem
-            local_coords = groupElem.Get_Local_Coords()
-            vertices = local_coords[: groupElem.Nvertex]
+            groupElem = mesh_of(elemType).group_elem
+            local_coords = groupElem.get_local_coords()
+            vertices = local_coords[: groupElem.num_vertices]
 
             barycentric = IO.Vizir._Get_BaryCentric_Coordinates(groupElem)
 
@@ -29,7 +29,7 @@ def test_Get_BaryCentric_Coordinates_rebuild_the_local_coordinates(mesh_of, subt
 
 
 def test_Get_BaryCentric_Coordinates_rejects_a_quadrangle(make_mesh_2D):
-    groupElem = make_mesh_2D(elemType=ElemType.QUAD4).groupElem
+    groupElem = make_mesh_2D(elemType=ElemType.QUAD4).group_elem
 
     with pytest.raises(TypeError):
         IO.Vizir._Get_BaryCentric_Coordinates(groupElem)
@@ -48,12 +48,12 @@ def test_Get_empty_groupElem_gives_the_element_of_the_requested_order(
     ]
     for elemType, order, expected in cases:
         with subtests.test(elemType=str(elemType), order=order):
-            groupElem = mesh_of(elemType).groupElem
+            groupElem = mesh_of(elemType).group_elem
 
             emptyGroupElem = IO.Vizir._Get_empty_groupElem(groupElem, order)
 
-            assert emptyGroupElem.elemType == expected
-            assert emptyGroupElem.Ne == 0
+            assert emptyGroupElem.elem_type == expected
+            assert emptyGroupElem.num_elements == 0
 
 
 def read_solution(path: str, keyword: str, nRows: int, nHeader: int = 3) -> np.ndarray:
@@ -70,7 +70,7 @@ def test_Write_solution_file_writes_each_element_corner_values(make_mesh_2D, tmp
     path = IO.Vizir._Write_solution_file(
         mesh,
         ux,
-        mesh.Get_assembly_e(1),
+        mesh.get_assembly(1),
         1,
         1,
         str(tmp_path),
@@ -78,7 +78,7 @@ def test_Write_solution_file_writes_each_element_corner_values(make_mesh_2D, tmp
     )
 
     assert path == str(tmp_path / "ux.sol")
-    values = read_solution(path, "HOSolAtTrianglesP1", mesh.Ne)
+    values = read_solution(path, "HOSolAtTrianglesP1", mesh.num_elements)
     np.testing.assert_allclose(values, ux[mesh.connect])
 
 
@@ -89,14 +89,16 @@ def test_Write_solution_file_pads_a_2D_vector_to_3_components(make_mesh_2D, tmp_
     path = IO.Vizir._Write_solution_file(
         mesh,
         u,
-        mesh.Get_assembly_e(2),
+        mesh.get_assembly(2),
         2,
         1,
         str(tmp_path),
         "u",
     )
 
-    values = read_solution(path, "HOSolAtTrianglesP1", mesh.Ne).reshape(mesh.Ne, -1, 3)
+    values = read_solution(path, "HOSolAtTrianglesP1", mesh.num_elements).reshape(
+        mesh.num_elements, -1, 3
+    )
     np.testing.assert_allclose(values[..., :2], mesh.coord[mesh.connect, :2])
     np.testing.assert_allclose(values[..., 2], 0)
 
@@ -111,7 +113,7 @@ def test_Write_solution_file_writes_the_warp_vector_and_its_factor(
     path = IO.Vizir._Write_solution_file(
         mesh,
         mesh.coord[:, 0],
-        mesh.Get_assembly_e(1),
+        mesh.get_assembly(1),
         1,
         1,
         str(folder),
@@ -120,7 +122,7 @@ def test_Write_solution_file_writes_the_warp_vector_and_its_factor(
         5.0,
     )
 
-    values = read_solution(path, "SolAtVertices", mesh.Nn, 2)
+    values = read_solution(path, "SolAtVertices", mesh.num_nodes, 2)
     np.testing.assert_allclose(values, warp)
     assert (tmp_path / "default.vizir").read_text(encoding="utf-8").split() == [
         "WarpVec",
@@ -136,7 +138,7 @@ def test_Write_solution_file_rejects_an_unknown_solution_type(make_mesh_2D, tmp_
         IO.Vizir._Write_solution_file(
             mesh,
             mesh.coord[:, 0],
-            mesh.Get_assembly_e(1),
+            mesh.get_assembly(1),
             3,
             1,
             str(tmp_path),

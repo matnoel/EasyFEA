@@ -18,11 +18,11 @@ SUBDIVIDED = (ElemType.TRI10, ElemType.TRI15)
 
 
 def boundary_area(mesh: Mesh) -> float:
-    return sum(groupElem.area for groupElem in mesh.Get_list_groupElem(2))
+    return sum(groupElem.area for groupElem in mesh.get_list_group_elem(2))
 
 
 def test_Surface_reconstruction_rebuilds_the_boundary_faces(mesh_of, subtests):
-    for elemType in ElemType.Get_3D():
+    for elemType in ElemType.get_3d():
         with subtests.test(elemType=str(elemType)):
             mesh = mesh_of(elemType)
 
@@ -30,9 +30,9 @@ def test_Surface_reconstruction_rebuilds_the_boundary_faces(mesh_of, subtests):
 
             check_mesh(mesh, newMesh)
             for groupElem1, groupElem2 in zip(
-                mesh.Get_list_groupElem(2), newMesh.Get_list_groupElem(2)
+                mesh.get_list_group_elem(2), newMesh.get_list_group_elem(2)
             ):
-                assert groupElem1.Ne == groupElem2.Ne
+                assert groupElem1.num_elements == groupElem2.num_elements
             assert rel_error(boundary_area(newMesh), boundary_area(mesh)) < 1e-12
 
 
@@ -52,14 +52,14 @@ def test_Surface_reconstruction_rebuilds_the_skin_of_a_volume_only_mesh(make_mes
 
 
 def test_Get_pyvista_cell_gives_one_cell_per_element(mesh_of, subtests):
-    for elemType in ElemType.Get_1D() + ElemType.Get_2D() + ElemType.Get_3D():
+    for elemType in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
         with subtests.test(elemType=str(elemType)):
-            groupElem = mesh_of(elemType).groupElem
+            groupElem = mesh_of(elemType).group_elem
 
             cellType, connect = IO.PyVista._Get_pyvista_cell(groupElem)
 
             if elemType in SUBDIVIDED:
-                nTriangles = groupElem.Ne * np.size(groupElem.triangles) // 3
+                nTriangles = groupElem.num_elements * np.size(groupElem.triangles) // 3
                 assert cellType == pv.CellType.TRIANGLE
                 assert connect.shape == (nTriangles, 3)
             else:
@@ -72,7 +72,7 @@ def test_Get_pyvista_cell_gives_one_cell_per_element(mesh_of, subtests):
 
 
 def test_EasyFEA_to_PyVista_round_trips_through_PyVista_to_EasyFEA(mesh_of, subtests):
-    for elemType in ElemType.Get_1D() + ElemType.Get_2D() + ElemType.Get_3D():
+    for elemType in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
         with subtests.test(elemType=str(elemType)):
             mesh = mesh_of(elemType)
 
@@ -91,7 +91,7 @@ def test_EasyFEA_to_PyVista_main_group_only_aligns_cells_with_elements(make_mesh
 
     pvMesh = IO.PyVista.EasyFEA_to_PyVista(mesh, useAllElements=False)
 
-    assert pvMesh.n_cells == mesh.Ne
+    assert pvMesh.n_cells == mesh.num_elements
     assert np.array_equal(pvMesh.cells_dict[pv.CellType.TRIANGLE], mesh.connect)
 
 
@@ -113,8 +113,8 @@ def test_EasyFEA_to_PyVista_rejects_coordinates_of_the_wrong_shape(make_mesh_2D)
 
 def test_GroupElem_to_PyVista_numbers_the_group_nodes_locally(make_mesh_2D):
     mesh = make_mesh_2D()
-    groupElem = mesh.Get_list_groupElem(1)[0]
-    elements = groupElem.Get_Elements_Tag("L1")
+    groupElem = mesh.get_list_group_elem(1)[0]
+    elements = groupElem.get_elements_tag("L1")
 
     pvMesh = IO.PyVista._GroupElem_to_PyVista(groupElem, elements)
 
@@ -131,7 +131,7 @@ def test_PyVista_to_EasyFEA_merges_blocks_and_tags_the_nodes_of_each(make_mesh_2
 
     newMesh = IO.PyVista.PyVista_to_EasyFEA(pv.MultiBlock([pvMesh, pvMesh]))
 
-    assert newMesh.Ne == 2 * mesh.Ne
+    assert newMesh.num_elements == 2 * mesh.num_elements
     assert get_tags(newMesh) == ["0", "1"]
 
 

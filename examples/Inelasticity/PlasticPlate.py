@@ -50,9 +50,9 @@ contour = Points(
 )
 mesh = contour.mesh_2d([], ElemType.TRI6)
 
-nodesX0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-nodesY0 = mesh.Nodes_Conditions(lambda x, y, z: y == 0)
-nodesXL = mesh.Nodes_Conditions(lambda x, y, z: x == L / 2)
+nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+nodesY0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
+nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L / 2)
 
 # ----------------------------------------------
 # Simulation
@@ -74,7 +74,7 @@ for u in np.linspace(uMax / nStep, uMax, nStep):
     simu.Save_Iter()
 
 p_field = simu.Result("p", nodeValues=False)
-print(f"yielded elements: {np.count_nonzero(p_field > 0)} / {mesh.Ne}")
+print(f"yielded elements: {np.count_nonzero(p_field > 0)} / {mesh.num_elements}")
 print(f"max accumulated plastic strain: {p_field.max():.4f}")
 
 # ----------------------------------------------

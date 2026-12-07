@@ -20,7 +20,7 @@ from ...utilities._cache import cached_computed_values
 if TYPE_CHECKING:
     from typing import Concatenate
 
-    from ...FEM import _GroupElem
+    from ...fem import _GroupElem
     from .._simu import _Simu
     from ._problem_type import ProblemType
 
@@ -104,7 +104,7 @@ class Term:
 
     ``slots`` names where the returned arrays go — one letter of ``KCMFR`` per array, in order, so an operator returning two arrays takes exactly two letters. Slots *route* arrays; they never copy one into several, so ``"KC"`` on an operator returning a single matrix is an error, not a request to damp with the stiffness::
 
-        Term("K", Bilinear.LinearizedElasticity, C=material.C)
+        Term("K", bilinear.linearized_elasticity, C=material.C)
         Term("KR", self.__Stress)                # R is an *internal* force: F -= R
 
     ``fn`` is called as ``fn(groupElem, **kwargs)``, so any operator whose first positional argument is a ``_GroupElem`` can be named directly. Anything needing per-group work — a hyperelastic state, a contact projection — is a named method of the simulation with the same shape.
@@ -138,7 +138,7 @@ class Term:
         slots : str
             Where ``fn``'s returned arrays go, one letter of ``KCMFR`` per returned array — see :py:data:`_SLOTS`.
         fn : Callable
-            The operator, called as ``fn(groupElem, **kwargs)``, so its first positional parameter must be a :py:class:`~EasyFEA.FEM._GroupElem`.
+            The operator, called as ``fn(groupElem, **kwargs)``, so its first positional parameter must be a :py:class:`~EasyFEA.fem._GroupElem`.
         dim : int, optional
             Dimension of the element groups this term integrates over, `groupElem`'s or ``mesh.dim`` by default.
         tag : str, optional
@@ -163,7 +163,7 @@ class Term:
 
         if groupElem is not None and dim not in (None, groupElem.dim):
             raise ValueError(
-                f"dim={dim} contradicts groupElem={groupElem.elemType}, of dimension {groupElem.dim}."
+                f"dim={dim} contradicts groupElem={groupElem.elem_type}, of dimension {groupElem.dim}."
             )
 
         if constant:
@@ -246,7 +246,7 @@ class Term:
         group = (
             ""
             if self.__groupElem is None
-            else f", groupElem={self.__groupElem.elemType}"
+            else f", groupElem={self.__groupElem.elem_type}"
         )
         blocks = (
             ""
@@ -308,25 +308,25 @@ class Term:
         self, simu: "_Simu", problemTypes: tuple["ProblemType", ...]
     ) -> list[tuple["_GroupElem", ...]]:
         """Each mesh group this term integrates over (its group, its tag), followed by the group of each of `problemTypes` on its elements."""
-        list_groupElem = simu.mesh.Get_list_groupElem(self.__dim)
+        list_groupElem = simu.mesh.get_list_group_elem(self.__dim)
         if self.__groupElem is not None and not any(
             groupElem is self.__groupElem for groupElem in list_groupElem
         ):
             raise ValueError(
-                f"{self!r}: its {self.__groupElem.elemType} group is not a group of the "
+                f"{self!r}: its {self.__groupElem.elem_type} group is not a group of the "
                 f"simulation's mesh in dimension {self.__dim}, e.g. a group of another mesh "
                 "or of a mesh replaced since."
             )
         # matched by position: a space has no lookup from a mesh group to its own
         lists = [
-            simu._Get_FunctionSpace(problemType).Get_list_groupElem(self.__dim)
+            simu._Get_FunctionSpace(problemType).get_list_group_elem(self.__dim)
             for problemType in problemTypes
         ]
         return [
             (groupElem, *spaceGroups)
             for groupElem, *spaceGroups in zip(list_groupElem, *lists)
             if (self.__groupElem is None or groupElem is self.__groupElem)
-            and (self.__tag is None or self.__tag in groupElem.elementTags)
+            and (self.__tag is None or self.__tag in groupElem.element_tags)
         ]
 
     def _Get_problemType_blocks(self, problemType: "ProblemType") -> tuple[_Block, ...]:
@@ -344,7 +344,7 @@ class Term:
         """Calls the operator on `spaceGroups`, the group of each problem type on `groupElem`'s elements, with its kwargs and, when tagged, ``elements``."""
         kwargs = self.__kwargs
         if self.__tag is not None:
-            kwargs = {**kwargs, "elements": groupElem.Get_Elements_Tag(self.__tag)}
+            kwargs = {**kwargs, "elements": groupElem.get_elements_tag(self.__tag)}
         return self.__fn(*spaceGroups, **kwargs)
 
 
@@ -432,9 +432,9 @@ def _Check_shape(
             "returns them."
         )
     shape = (
-        groupElem.Ne,
+        groupElem.num_elements,
         *(
-            simu._Get_FunctionSpace(problemType).Get_connect(groupElem).shape[1]
+            simu._Get_FunctionSpace(problemType).get_connect(groupElem).shape[1]
             * simu.Get_dof_n(problemType)
             for problemType in (block if isMatrix else block[:1])
         ),

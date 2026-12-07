@@ -59,7 +59,7 @@ if __name__ == "__main__":
     p11 = DoSym(p4, (1, 0))
     p12 = DoSym(p3, (1, 0))
     contour = Points([p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12], e / 3)
-    section = Mesher().Mesh_2D(contour, elemType=ElemType.TRI3)
+    section = Mesher().mesh_2d(contour, elem_type=ElemType.TRI3)
 
     # ----------------------------------------------
     # Mesh
@@ -72,7 +72,7 @@ if __name__ == "__main__":
     beam = Models.Beam.Isotropic(beamDim, line, section, E, v)
 
     list_beam = [beam]
-    mesh = Mesher().Mesh_Beams(list_beam, additionalPoints=[pL])
+    mesh = Mesher().mesh_beams(list_beam, additional_points=[pL])
 
     # ----------------------------------------------
     # Simulation
@@ -83,9 +83,9 @@ if __name__ == "__main__":
     dof_n = simu.Get_dof_n()
 
     # Apply boundary conditions
-    simu.add_dirichlet(mesh.Nodes_Point(p1), [0] * dof_n, simu.Get_unknowns())
-    simu.add_dirichlet(mesh.Nodes_Point(p2), [0] * dof_n, simu.Get_unknowns())
-    simu.add_neumann(mesh.Nodes_Point(pL), [F], ["y"])
+    simu.add_dirichlet(mesh.nodes_point(p1), [0] * dof_n, simu.Get_unknowns())
+    simu.add_dirichlet(mesh.nodes_point(p2), [0] * dof_n, simu.Get_unknowns())
+    simu.add_neumann(mesh.nodes_point(pL), [F], ["y"])
 
     # Solve the beam problem and get displacement results
     sol = simu.Solve()

@@ -294,7 +294,7 @@ beam = Models.Beam.Isotropic(
 )
 
 list_beam = [beam]
-mesh = Mesher().Mesh_Beams(list_beam)
+mesh = Mesher().mesh_beams(list_beam)
 simu = Simulations.Beam(mesh, list_beam)
 ```
 
@@ -354,9 +354,9 @@ ______________________________________________________________________
 defined with `@BiLinearForm` / `@LinearForm` decorators:
 
 ```python
-from EasyFEA.FEM import Field, BiLinearForm
+from EasyFEA.fem import Field, BiLinearForm
 
-field = Field(mesh.groupElem, dof_n=1)
+field = Field(mesh.group_elem, Ndpn=1)
 
 @BiLinearForm
 def a(u: Field, v: Field):
@@ -388,8 +388,8 @@ element group. Both shapes plot as element values with `nodeValues=False`.
     inclusion = Circle((0.5, 0.5), 0.4, 1 / 20, is_filled=True)
     mesh = domain.mesh_2d([inclusion], ElemType.TRI6)  # tags S0 (matrix), S1 (inclusion)
 
-    E = np.full(mesh.Ne, 1.0)
-    E[mesh.Elements_Tags(["S1"])] = 50.0
+    E = np.full(mesh.num_elements, 1.0)
+    E[mesh.elements_tags(["S1"])] = 50.0
     material = Models.Elastic.Isotropic(2, E, v=0.3)
 
     Matplotlib.Plot(mesh, E, nodeValues=False, title="E (Ne,)")
@@ -405,7 +405,7 @@ stiffness.
 
     from EasyFEA import MatrixType
 
-    x_e_pg = mesh.groupElem.Get_GaussCoordinates_e_pg(MatrixType.rigi)[..., 0]  # (Ne, nPg)
+    x_e_pg = mesh.group_elem.get_quadrature_coordinates(MatrixType.rigi)[..., 0]  # (Ne, nPg)
     E = 1.0 + 49.0 * x_e_pg
     material = Models.Elastic.Isotropic(2, E, v=0.3)
 
@@ -435,7 +435,7 @@ triangles (`(Ne,)` values here; `(Ne, nPg)` values work the same):
 .. jupyter-execute::
 
     from EasyFEA import Simulations
-    from EasyFEA.FEM import Operators, _GroupElem
+    from EasyFEA.fem import operators, _GroupElem
     from EasyFEA.geoms import Points
     from EasyFEA.Simulations import Term
 
@@ -444,9 +444,9 @@ triangles (`(Ne,)` values here; `(Ne, nPg)` values work the same):
     mesh = contour.mesh_2d([], ElemType.QUAD8)  # QUAD8 + TRI6
 
     materials: dict[_GroupElem, Models.Elastic.Isotropic] = {}
-    for groupElem in mesh.Get_list_groupElem():
+    for groupElem in mesh.get_list_group_elem():
         value = 15e9 if groupElem.topology == "QUAD" else 30e9
-        E = np.full(groupElem.Ne, value)
+        E = np.full(groupElem.num_elements, value)
         materials[groupElem] = Models.Elastic.Isotropic(
             2,
             E,
@@ -466,7 +466,7 @@ triangles (`(Ne,)` values here; `(Ne, nPg)` values work the same):
             return [
                 Term(
                     "K",
-                    Operators.Bilinear.LinearizedElasticity,
+                    operators.bilinear.linearized_elasticity,
                     groupElem=groupElem,
                     C=material.C,
                     constant=True,
@@ -475,8 +475,8 @@ triangles (`(Ne,)` values here; `(Ne, nPg)` values work the same):
             ]
 
 
-    nodesClamped = mesh.Nodes_Conditions(lambda x, y, z: y == 0)
-    nodesWater = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
+    nodesClamped = mesh.nodes_conditions(lambda x, y, z: y == 0)
+    nodesWater = mesh.nodes_conditions(lambda x, y, z: x == 0)
 
     simu = MixedElastic(mesh, materials)
     simu.add_dirichlet(nodesClamped, [0, 0], ["x", "y"])

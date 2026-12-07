@@ -56,8 +56,8 @@ if __name__ == "__main__":
     elif dim == 3:
         mesh = contour.mesh_extrude([], [0, 0, -h], [4], elem_type=ElemType.TETRA10)
 
-    nodes_x0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-    nodes_xL = mesh.Nodes_Conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_xL = mesh.nodes_conditions(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Simulation

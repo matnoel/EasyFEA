@@ -24,13 +24,13 @@ The most commonly used modules in EasyFEA are:
 ```{eval-rst}
 .. autosummary::
     ~EasyFEA.Viz.Matplotlib
-    ~EasyFEA.FEM.ElemType
+    ~EasyFEA.fem.ElemType
     ~EasyFEA.Models
     ~EasyFEA.Simulations
     ~EasyFEA.geoms
 ```
 
-Let's now create a 2D {py:class}`~EasyFEA.FEM._mesh.Mesh` using a simple rectangular
+Let's now create a 2D {py:class}`~EasyFEA.fem._mesh.Mesh` using a simple rectangular
 domain:
 
 ```{eval-rst}
@@ -75,8 +75,8 @@ and visualizing the results is straightforward.
 ```{eval-rst}
 .. jupyter-execute::
     
-    nodesX0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-    nodesXL = mesh.Nodes_Conditions(lambda x, y, z: x == L)
+    nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
 
     simu.add_dirichlet(nodesX0, [0, 0], ["x", "y"])
     simu.add_surfLoad(nodesXL, [F / h / h], ["y"])

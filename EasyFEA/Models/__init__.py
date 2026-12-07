@@ -14,4 +14,4 @@ from ._thermal import Thermal
 from ._weakforms import WeakForms
 
 from ._utils import _IModel, Heterogeneous_Array
-from ..FEM._kelvin_mandel import Get_Pmat, Apply_Pmat
+from ..fem._kelvin_mandel import Get_Pmat, Apply_Pmat

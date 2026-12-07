@@ -39,8 +39,8 @@ from ._utils import (
 if TYPE_CHECKING:
     from typing import Unpack
     from ..Simulations._simu import _Simu
-    from ..FEM._mesh import Mesh
-    from ..FEM._group_elem import _GroupElem
+    from ..fem._mesh import Mesh
+    from ..fem._group_elem import _GroupElem
     from ..geoms._geom import _Geom
 
 from ..utilities._requires import create_requires_decorator
@@ -82,23 +82,23 @@ def __Get_vertices(
         dimElem = 2 if dimElem == 3 else dimElem
         if dimElem == 1:
             list_connect: list[_types.IntArray] = []
-            for groupElem in mesh.Get_list_groupElem(dimElem):
+            for groupElem in mesh.get_list_group_elem(dimElem):
                 list_connect.extend(groupElem.connect[:, groupElem.segments[0]])
             vertices = coord[list_connect]
         else:
             # construct the surface connection matrix across every 2D element group
             list_connect = []
-            list_groupElem = mesh.Get_list_groupElem(dimElem)
+            list_groupElem = mesh.get_list_group_elem(dimElem)
             list_surfaces = _Get_list_surfaces(mesh, dimElem)
             for groupElem, surfaces in zip(list_groupElem, list_surfaces):
                 list_connect.extend(groupElem.connect[:, surfaces])  # type: ignore [attr-defined]
             vertices = coord[list_connect]
     else:
-        # one or several element groups of dimension dimElem; build the polygons (or segments) following Get_list_groupElem(dimElem) order so they match the element ordering of any per-element field. When the groups mix element types (e.g. QUAD4 + TRI3) the polygons have different vertex counts, so a ragged list is returned instead of an ndarray.
+        # one or several element groups of dimension dimElem; build the polygons (or segments) following get_list_group_elem(dimElem) order so they match the element ordering of any per-element field. When the groups mix element types (e.g. QUAD4 + TRI3) the polygons have different vertex counts, so a ragged list is returned instead of an ndarray.
         list_verts: list[_types.FloatArray] = []
         nPts: int | None = None
         homogeneous = True
-        for groupElem in mesh.Get_list_groupElem(dimElem):
+        for groupElem in mesh.get_list_group_elem(dimElem):
             idx = groupElem.segments[0] if dimElem == 1 else groupElem.surfaces[0]
             verts = coord[groupElem.connect[:, idx], :2]  # (Ne_g, nPts_g, 2)
             if nPts is None:
@@ -197,7 +197,7 @@ def _Node_to_element_values(
 ) -> _types.FloatArray:
     """Averages nodal values over each element of dimension ``dimElem`` (used for 3D surface display)."""
     elementValues: list = []
-    for groupElem in mesh.Get_list_groupElem(dimElem):
+    for groupElem in mesh.get_list_group_elem(dimElem):
         elementValues.extend(np.mean(values[groupElem.connect], axis=1))
     return np.asarray(elementValues)
 
@@ -435,7 +435,7 @@ def Plot(
             triangulation = np.concatenate(
                 [
                     np.reshape(groupElem.connect[:, groupElem.triangles], (-1, 3))
-                    for groupElem in mesh.Get_list_groupElem(mesh.dim)
+                    for groupElem in mesh.get_list_group_elem(mesh.dim)
                 ]
             )
             pc = ax.tricontourf(  # type: ignore [call-overload]
@@ -981,7 +981,7 @@ def Plot_Elements(
     plotDim = np.max([inDim, 2])
 
     # list of element group associated with the dimension
-    list_groupElem = mesh.Get_list_groupElem(dimElem)
+    list_groupElem = mesh.get_list_group_elem(dimElem)
     if len(list_groupElem) == 0:
         return None  # type: ignore
 
@@ -990,9 +990,9 @@ def Plot_Elements(
     for groupElem in list_groupElem:
         # get the elements associated with the nodes
         if nodes is not None and len(nodes) > 0:
-            elements = groupElem.Get_Elements_Nodes(nodes)
+            elements = groupElem.get_elements_nodes(nodes)
         else:
-            elements = np.arange(groupElem.Ne)
+            elements = np.arange(groupElem.num_elements)
 
         if elements.size == 0:
             continue
@@ -1145,13 +1145,13 @@ def Plot_BoundaryConditions(
     plotDim = 3 if ax.name == "3d" else 2
 
     for bc in BoundaryConditions:
-        dofsValues = bc.dofsValues
+        dofsValues = bc.dofs_values
         unknowns = bc.unknowns
         nDir = len(unknowns)
         # every node, those a non-isoparametric space adds included
         nodes = np.asarray(list(set(bc.nodes)), dtype=int)
-        bcCoord = _Get_space_coord(simu, bc.problemType, coord, deformFactor)
-        nAll = simu._Get_FunctionSpace(bc.problemType).Nn
+        bcCoord = _Get_space_coord(simu, bc.problem_type, coord, deformFactor)
+        nAll = simu._Get_FunctionSpace(bc.problem_type).num_nodes
         description = bc.description
 
         marker = "."
@@ -1210,11 +1210,11 @@ def Plot_BoundaryConditions(
 
         # one arrow for a condition on every node
         if isOnEveryNode:
-            factor = simu.mesh._Get_realistic_vector_magnitude(0.5)
+            factor = simu.mesh._get_realistic_vector_magnitude(0.5)
             arrows = vector.mean(0, keepdims=True) * factor
             tails = points - arrows
         else:
-            factor = simu.mesh._Get_realistic_vector_magnitude(0.1)
+            factor = simu.mesh._get_realistic_vector_magnitude(0.1)
             arrows = vector * factor
             tails = _Get_arrow_tails(
                 simu,
@@ -1395,12 +1395,12 @@ def Plot_Tags(
 
     # check if there is available tags in the mesh
     nTtags = [
-        np.max([len(groupElem.nodeTags), len(groupElem.elementTags)])
-        for groupElem in mesh.dict_groupElem.values()
+        np.max([len(groupElem.node_tags), len(groupElem.element_tags)])
+        for groupElem in mesh.dict_group_elem.values()
     ]
     if np.max(nTtags) == 0:
         MyPrintError(
-            "There is no tags available in the mesh, so don't forget to use the '_Set_PhysicalGroups()' function before meshing your geometry with in the gmsh interface."
+            "There is no tags available in the mesh, so don't forget to use the '_set_physical_groups()' function before meshing your geometry with in the gmsh interface."
         )
         return None  # type: ignore [return-value]
 
@@ -2029,7 +2029,7 @@ def _Get_list_surfaces(mesh, dimElem: int) -> list[list[int]]:
     list_len: list[int] = []  # list that store the size for each faces
 
     # get faces and nodes per element for each element group
-    for groupElem in mesh.Get_list_groupElem(dimElem):
+    for groupElem in mesh.get_list_group_elem(dimElem):
         list_surfaces.append(groupElem.surfaces.ravel().tolist())
         list_len.append(groupElem.surfaces.size)
 

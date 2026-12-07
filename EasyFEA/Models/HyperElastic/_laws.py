@@ -10,14 +10,14 @@ import numpy as np
 from typing import Callable
 
 # utilities
-from ...FEM import FeArray, TensorProd, Normalize
-from ...FEM import Kinematics
+from ...fem import FeArray, tensor_prod, normalize
+from ...fem import Kinematics
 
 # others
 from .._utils import _IModel
-from ...FEM import _kelvin_mandel
-from ...FEM._kelvin_mandel import Matrix_to_Vector, Tensor_to_Kelvin
-from ...FEM._kinematics import _Kinematics3D
+from ...fem import _kelvin_mandel
+from ...fem._kelvin_mandel import matrix_to_vector, tensor_to_kelvin
+from ...fem._kinematics import _Kinematics3D
 from ...utilities import _params, _types
 
 # ----------------------------------------------
@@ -39,12 +39,12 @@ class _HyperElastic(_IModel, ABC):
 
     eta: float = _params.PositiveScalarParameter()
     """Kelvin–Voigt viscosity. ``0`` (default) → purely elastic
-    When ``> 0`` and a velocity field is available, the viscous contribution is delivered via the damping matrix :func:`Operators.NonLinear.KelvinVoigtDamping`.
+    When ``> 0`` and a velocity field is available, the viscous contribution is delivered via the damping matrix :func:`operators.nonlinear.kelvin_voigt_damping`.
     The simulation handles both the residual contribution (``b -= C @ v_t``) and the linear tangent piece (``coefC · C`` in the global assembly) — same uniform pattern as Rayleigh damping in :class:`Elastic`."""
 
     active_stress: float | _types.FloatArray = _params.ScalarOrFieldParameter()
     """Active stress magnitude. ``0`` (default) → inactive.
-    When non-zero and the direction tensor has been registered via :meth:`Set_active_stress_vec`, the PK2 contribution ``active_stress · (T̂ ⊗ T̂)`` is delivered by :func:`Operators.NonLinear.ActiveStressTensor` — **not** by :meth:`Compute_dWde`, which stays the derivative of :meth:`Compute_W` (see :meth:`Compute_active_stress`).
+    When non-zero and the direction tensor has been registered via :meth:`Set_active_stress_vec`, the PK2 contribution ``active_stress · (T̂ ⊗ T̂)`` is delivered by :func:`operators.nonlinear.active_stress_tensor` — **not** by :meth:`Compute_dWde`, which stays the derivative of :meth:`Compute_W` (see :meth:`Compute_active_stress`).
     Typical cardiac use: precompute the fiber direction tensor once with :meth:`Set_active_stress_vec`, then update only this scalar between :meth:`Solve` calls — ``material.active_stress = float(tau_values[i])``."""
 
     def __init__(self, dim: int, thickness: float):
@@ -67,15 +67,15 @@ class _HyperElastic(_IModel, ABC):
             Direction tensor at every Gauss point, shape ``(Ne, nPg, 3)``. Need not be unit-norm — divided by ``|T|`` per Gauss point internally.
         """
         # Per-Gauss-point unit normalisation (axis=-1 is the per-vector length).
-        T_hat = Normalize(T)
+        T_hat = normalize(T)
         # The fiber pattern doesn't move with time, so this is precomputed
         # once and only `active_stress` is updated each step.
-        self.__TxT = Matrix_to_Vector(TensorProd(T_hat, T_hat))  # (Ne, nPg, 6)
+        self.__TxT = matrix_to_vector(tensor_prod(T_hat, T_hat))  # (Ne, nPg, 6)
 
     def Compute_active_stress(self, kinematics: Kinematics) -> FeArray:
         r"""Active PK2 contribution ``τ · (T̂ ⊗ T̂)`` in Kelvin-Mandel vector form, shape ``(Ne, pg, d)`` with ``d = 1, 3, 6`` for a `1D`, `2D` or `3D` solution — same layout as :meth:`Compute_dWde`.
 
-        Strain-independent, hence **not** derivable from :meth:`Compute_W`: it is a non-conservative stress, delivered by its own operator :func:`Operators.NonLinear.ActiveStressTensor` exactly as Kelvin–Voigt viscosity is delivered by :func:`Operators.NonLinear.KelvinVoigtDamping`. Folding it into :meth:`Compute_dWde` would break ``Compute_dWde == ∂(Compute_W)/∂e`` and silently corrupt every energy-based algorithm.
+        Strain-independent, hence **not** derivable from :meth:`Compute_W`: it is a non-conservative stress, delivered by its own operator :func:`operators.nonlinear.active_stress_tensor` exactly as Kelvin–Voigt viscosity is delivered by :func:`operators.nonlinear.kelvin_voigt_damping`. Folding it into :meth:`Compute_dWde` would break ``Compute_dWde == ∂(Compute_W)/∂e`` and silently corrupt every energy-based algorithm.
 
         The direction is registered in 3D once and for all, so the kinematics — which knows the solution dimension — supplies the slice (in `2D` the out-of-plane fiber component drops out, as it does for the elastic stress under plane strain).
         """
@@ -97,7 +97,7 @@ class _HyperElastic(_IModel, ABC):
             # a rank-0 field, so FeArray._align pads it to (Ne, nPg, 1) against __TxT's (Ne, nPg, 6)
             magnitude = FeArray.asfearray(magnitude)
 
-        return _kelvin_mandel.Reduce_vector(magnitude * self.__TxT, kinematics.dim)
+        return _kelvin_mandel.reduce_vector(magnitude * self.__TxT, kinematics.dim)
 
     @property
     def hasSigma3D(self) -> bool:
@@ -119,19 +119,19 @@ class _HyperElastic(_IModel, ABC):
         Below 3D the passive fibres stay in plane, as in ``Compute_dWde``, while the active stress keeps the whole ``T̂ ⊗ T̂``.
         """
         kinematics = _Kinematics3D(
-            kinematics.groupElem, kinematics.displacement, kinematics.matrixType
+            kinematics.group_elem, kinematics.displacement, kinematics.matrix_type
         )
         S_e_pg = self.Compute_dWde(kinematics)
         if np.any(self.active_stress != 0.0):
             S_e_pg = S_e_pg + self.Compute_active_stress(kinematics)
         if pressure is not None:
-            dJdE_e_pg = kinematics.Compute_dI3dC() / kinematics.Compute_J()
+            dJdE_e_pg = kinematics.compute_di3_dc() / kinematics.compute_j()
             S_e_pg = S_e_pg - pressure * dJdE_e_pg
         return S_e_pg
 
     def Compute_Epsilon_3D(self, kinematics: Kinematics) -> FeArray.FeArrayALike:
         """Green-Lagrange strain (Ne, nPg, 6) in Kelvin-Mandel form, Ezz = 0 below 3D."""
-        return Tensor_to_Kelvin(kinematics.Compute_GreenLagrange(), 2)
+        return tensor_to_kelvin(kinematics.compute_green_lagrange(), 2)
 
     # Model
     @staticmethod
@@ -173,8 +173,8 @@ class _HyperElastic(_IModel, ABC):
         **Invariant**: this is exactly the derivative of :meth:`Compute_W`. Stress
         contributions that are not derivatives of ``W`` — Kelvin-Voigt viscosity
         ``η·ė``, active stress ``τ·(T̂⊗T̂)`` — must never be added here; they have
-        their own operators (:func:`Operators.NonLinear.KelvinVoigtDamping`,
-        :func:`Operators.NonLinear.ActiveStressTensor`). Breaking the invariant
+        their own operators (:func:`operators.nonlinear.kelvin_voigt_damping`,
+        :func:`operators.nonlinear.active_stress_tensor`). Breaking the invariant
         silently corrupts every energy-based algorithm.
 
         Returns
@@ -230,25 +230,25 @@ class NeoHookean(_HyperElastic):
         self.K = K
 
     def Compute_W(self, kinematics: Kinematics) -> FeArray:
-        K = kinematics.Get_parameter_e_pg(self.K)
+        K = kinematics.get_parameter(self.K)
 
-        I1 = kinematics.Compute_I1()
-        I3 = kinematics.Compute_I3()
+        I1 = kinematics.compute_i1()
+        I3 = kinematics.compute_i3()
 
         W = K * (I1 / I3 ** (1 / 3) - 3)
 
         return W
 
     def Compute_dWde(self, kinematics: Kinematics) -> FeArray:
-        K = kinematics.Get_parameter_e_pg(self.K)
+        K = kinematics.get_parameter(self.K)
 
-        I1 = kinematics.Compute_I1()
-        I3 = kinematics.Compute_I3()
+        I1 = kinematics.compute_i1()
+        I3 = kinematics.compute_i3()
 
         dWdI1 = K / I3 ** (1 / 3)
         dWdI3 = -I1 * K / (3 * I3 ** (4 / 3))
-        dI1dC = kinematics.Compute_dI1dC()
-        dI3dC = kinematics.Compute_dI3dC()
+        dI1dC = kinematics.compute_di1_dc()
+        dI3dC = kinematics.compute_di3_dc()
 
         dWdI1 = K / I3 ** (1 / 3)
         dWdI3 = -I1 * K / (3 * I3 ** (4 / 3))
@@ -257,15 +257,15 @@ class NeoHookean(_HyperElastic):
         return dW
 
     def Compute_d2Wde(self, kinematics: Kinematics) -> FeArray:
-        K = kinematics.Get_parameter_e_pg(self.K)
+        K = kinematics.get_parameter(self.K)
 
-        I1 = kinematics.Compute_I1()
-        I3 = kinematics.Compute_I3()
+        I1 = kinematics.compute_i1()
+        I3 = kinematics.compute_i3()
 
-        dI1dC = kinematics.Compute_dI1dC()
-        dI3dC = kinematics.Compute_dI3dC()
-        d2I1dC = kinematics.Compute_d2I1dC()
-        d2I3dC = kinematics.Compute_d2I3dC()
+        dI1dC = kinematics.compute_di1_dc()
+        dI3dC = kinematics.compute_di3_dc()
+        d2I1dC = kinematics.compute_d2i1_dc()
+        d2I3dC = kinematics.compute_d2i3_dc()
 
         dWdI1 = K / I3 ** (1 / 3)
         d2WdI1dI3 = -K / (3 * I3 ** (4 / 3))
@@ -274,9 +274,9 @@ class NeoHookean(_HyperElastic):
         d2WdI3dI3 = 4 * I1 * K / (9 * I3 ** (7 / 3))
 
         d2W = 4 * (dWdI1 * d2I1dC + dWdI3 * d2I3dC) + 4 * (
-            d2WdI1dI3 * TensorProd(dI1dC, dI3dC)
-            + d2WdI3dI1 * TensorProd(dI3dC, dI1dC)
-            + d2WdI3dI3 * TensorProd(dI3dC, dI3dC)
+            d2WdI1dI3 * tensor_prod(dI1dC, dI3dC)
+            + d2WdI3dI1 * tensor_prod(dI3dC, dI1dC)
+            + d2WdI3dI3 * tensor_prod(dI3dC, dI3dC)
         )
 
         return d2W
@@ -330,13 +330,13 @@ class MooneyRivlin(_HyperElastic):
         self.K = K
 
     def Compute_W(self, kinematics: Kinematics) -> FeArray:
-        K = kinematics.Get_parameter_e_pg(self.K)
+        K = kinematics.get_parameter(self.K)
         K1 = self.K1
         K2 = self.K2
 
-        I1 = kinematics.Compute_I1()
-        I2 = kinematics.Compute_I2()
-        I3 = kinematics.Compute_I3()
+        I1 = kinematics.compute_i1()
+        I2 = kinematics.compute_i2()
+        I3 = kinematics.compute_i3()
 
         W = (
             K * (np.sqrt(I3) - 1) ** 2
@@ -347,17 +347,17 @@ class MooneyRivlin(_HyperElastic):
         return W
 
     def Compute_dWde(self, kinematics: Kinematics) -> FeArray:
-        K = kinematics.Get_parameter_e_pg(self.K)
+        K = kinematics.get_parameter(self.K)
         K1 = self.K1
         K2 = self.K2
 
-        I1 = kinematics.Compute_I1()
-        I2 = kinematics.Compute_I2()
-        I3 = kinematics.Compute_I3()
+        I1 = kinematics.compute_i1()
+        I2 = kinematics.compute_i2()
+        I3 = kinematics.compute_i3()
 
-        dI1dC = kinematics.Compute_dI1dC()
-        dI2dC = kinematics.Compute_dI2dC()
-        dI3dC = kinematics.Compute_dI3dC()
+        dI1dC = kinematics.compute_di1_dc()
+        dI2dC = kinematics.compute_di2_dc()
+        dI3dC = kinematics.compute_di3_dc()
 
         dWdI1 = K1 / I3 ** (1 / 3)
         dWdI2 = K2 / I3 ** (2 / 3)
@@ -372,21 +372,21 @@ class MooneyRivlin(_HyperElastic):
         return dW
 
     def Compute_d2Wde(self, kinematics: Kinematics) -> FeArray:
-        K = kinematics.Get_parameter_e_pg(self.K)
+        K = kinematics.get_parameter(self.K)
         K1 = self.K1
         K2 = self.K2
 
-        I1 = kinematics.Compute_I1()
-        I2 = kinematics.Compute_I2()
-        I3 = kinematics.Compute_I3()
+        I1 = kinematics.compute_i1()
+        I2 = kinematics.compute_i2()
+        I3 = kinematics.compute_i3()
 
-        dI1dC = kinematics.Compute_dI1dC()
-        dI2dC = kinematics.Compute_dI2dC()
-        dI3dC = kinematics.Compute_dI3dC()
+        dI1dC = kinematics.compute_di1_dc()
+        dI2dC = kinematics.compute_di2_dc()
+        dI3dC = kinematics.compute_di3_dc()
 
-        d2I1dC = kinematics.Compute_d2I1dC()
-        d2I2dC = kinematics.Compute_d2I2dC()
-        d2I3dC = kinematics.Compute_d2I3dC()
+        d2I1dC = kinematics.compute_d2i1_dc()
+        d2I2dC = kinematics.compute_d2i2_dc()
+        d2I3dC = kinematics.compute_d2i3_dc()
 
         dWdI1 = K1 / I3 ** (1 / 3)
         d2WdI1dI3 = -K1 / (3 * I3 ** (4 / 3))
@@ -407,11 +407,11 @@ class MooneyRivlin(_HyperElastic):
         )
 
         d2W = 4 * (dWdI1 * d2I1dC + dWdI2 * d2I2dC + dWdI3 * d2I3dC) + 4 * (
-            d2WdI1dI3 * TensorProd(dI1dC, dI3dC)
-            + d2WdI2dI3 * TensorProd(dI2dC, dI3dC)
-            + d2WdI3dI1 * TensorProd(dI3dC, dI1dC)
-            + d2WdI3dI2 * TensorProd(dI3dC, dI2dC)
-            + d2WdI3dI3 * TensorProd(dI3dC, dI3dC)
+            d2WdI1dI3 * tensor_prod(dI1dC, dI3dC)
+            + d2WdI2dI3 * tensor_prod(dI2dC, dI3dC)
+            + d2WdI3dI1 * tensor_prod(dI3dC, dI1dC)
+            + d2WdI3dI2 * tensor_prod(dI3dC, dI2dC)
+            + d2WdI3dI3 * tensor_prod(dI3dC, dI3dC)
         )
 
         return d2W
@@ -465,13 +465,13 @@ class CiarletGeymonat(_HyperElastic):
         self.K = K
 
     def Compute_W(self, kinematics: Kinematics) -> FeArray:
-        K = kinematics.Get_parameter_e_pg(self.K)
+        K = kinematics.get_parameter(self.K)
         K1 = self.K1
         K2 = self.K2
 
-        I1 = kinematics.Compute_I1()
-        I2 = kinematics.Compute_I2()
-        I3 = kinematics.Compute_I3()
+        I1 = kinematics.compute_i1()
+        I2 = kinematics.compute_i2()
+        I3 = kinematics.compute_i3()
 
         W = (
             K * (np.sqrt(I3) - np.log(np.sqrt(I3)) - 1)
@@ -482,17 +482,17 @@ class CiarletGeymonat(_HyperElastic):
         return W
 
     def Compute_dWde(self, kinematics: Kinematics) -> FeArray:
-        K = kinematics.Get_parameter_e_pg(self.K)
+        K = kinematics.get_parameter(self.K)
         K1 = self.K1
         K2 = self.K2
 
-        I1 = kinematics.Compute_I1()
-        I2 = kinematics.Compute_I2()
-        I3 = kinematics.Compute_I3()
+        I1 = kinematics.compute_i1()
+        I2 = kinematics.compute_i2()
+        I3 = kinematics.compute_i3()
 
-        dI1dC = kinematics.Compute_dI1dC()
-        dI2dC = kinematics.Compute_dI2dC()
-        dI3dC = kinematics.Compute_dI3dC()
+        dI1dC = kinematics.compute_di1_dc()
+        dI2dC = kinematics.compute_di2_dc()
+        dI3dC = kinematics.compute_di3_dc()
 
         dWdI1 = K1 / I3 ** (1 / 3)
         dWdI2 = K2 / I3 ** (2 / 3)
@@ -507,21 +507,21 @@ class CiarletGeymonat(_HyperElastic):
         return dW
 
     def Compute_d2Wde(self, kinematics: Kinematics) -> FeArray:
-        K = kinematics.Get_parameter_e_pg(self.K)
+        K = kinematics.get_parameter(self.K)
         K1 = self.K1
         K2 = self.K2
 
-        I1 = kinematics.Compute_I1()
-        I2 = kinematics.Compute_I2()
-        I3 = kinematics.Compute_I3()
+        I1 = kinematics.compute_i1()
+        I2 = kinematics.compute_i2()
+        I3 = kinematics.compute_i3()
 
-        dI1dC = kinematics.Compute_dI1dC()
-        dI2dC = kinematics.Compute_dI2dC()
-        dI3dC = kinematics.Compute_dI3dC()
+        dI1dC = kinematics.compute_di1_dc()
+        dI2dC = kinematics.compute_di2_dc()
+        dI3dC = kinematics.compute_di3_dc()
 
-        d2I1dC = kinematics.Compute_d2I1dC()
-        d2I2dC = kinematics.Compute_d2I2dC()
-        d2I3dC = kinematics.Compute_d2I3dC()
+        d2I1dC = kinematics.compute_d2i1_dc()
+        d2I2dC = kinematics.compute_d2i2_dc()
+        d2I3dC = kinematics.compute_d2i3_dc()
 
         dWdI1 = K1 / I3 ** (1 / 3)
         d2WdI1dI3 = -K1 / (3 * I3 ** (4 / 3))
@@ -541,11 +541,11 @@ class CiarletGeymonat(_HyperElastic):
         )
 
         d2W = 4 * (dWdI1 * d2I1dC + dWdI2 * d2I2dC + dWdI3 * d2I3dC) + 4 * (
-            d2WdI1dI3 * TensorProd(dI1dC, dI3dC)
-            + d2WdI2dI3 * TensorProd(dI2dC, dI3dC)
-            + d2WdI3dI1 * TensorProd(dI3dC, dI1dC)
-            + d2WdI3dI2 * TensorProd(dI3dC, dI2dC)
-            + d2WdI3dI3 * TensorProd(dI3dC, dI3dC)
+            d2WdI1dI3 * tensor_prod(dI1dC, dI3dC)
+            + d2WdI2dI3 * tensor_prod(dI2dC, dI3dC)
+            + d2WdI3dI1 * tensor_prod(dI3dC, dI1dC)
+            + d2WdI3dI2 * tensor_prod(dI3dC, dI2dC)
+            + d2WdI3dI3 * tensor_prod(dI3dC, dI3dC)
         )
 
         return d2W
@@ -599,11 +599,11 @@ class SaintVenantKirchhoff(_HyperElastic):
     def Compute_W(self, kinematics: Kinematics) -> FeArray:
         lmbda = self.lmbda
         mu = self.mu
-        K = kinematics.Get_parameter_e_pg(self.K)
+        K = kinematics.get_parameter(self.K)
 
-        I1 = kinematics.Compute_I1()
-        I2 = kinematics.Compute_I2()
-        I3 = kinematics.Compute_I3()
+        I1 = kinematics.compute_i1()
+        I2 = kinematics.compute_i2()
+        I3 = kinematics.compute_i3()
 
         W = (
             I1**2 * (lmbda / 8 + mu / 4)
@@ -619,14 +619,14 @@ class SaintVenantKirchhoff(_HyperElastic):
     def Compute_dWde(self, kinematics: Kinematics) -> FeArray:
         lmbda = self.lmbda
         mu = self.mu
-        K = kinematics.Get_parameter_e_pg(self.K)
+        K = kinematics.get_parameter(self.K)
 
-        I1 = kinematics.Compute_I1()
-        I3 = kinematics.Compute_I3()
+        I1 = kinematics.compute_i1()
+        I3 = kinematics.compute_i3()
 
-        dI1dC = kinematics.Compute_dI1dC()
-        dI2dC = kinematics.Compute_dI2dC()
-        dI3dC = kinematics.Compute_dI3dC()
+        dI1dC = kinematics.compute_di1_dc()
+        dI2dC = kinematics.compute_di2_dc()
+        dI3dC = kinematics.compute_di3_dc()
 
         dWdI1 = 2 * I1 * (lmbda / 8 + mu / 4) - 3 * lmbda / 4 - mu / 2
         dWdI2 = -mu / 2
@@ -639,17 +639,17 @@ class SaintVenantKirchhoff(_HyperElastic):
     def Compute_d2Wde(self, kinematics: Kinematics) -> FeArray:
         lmbda = self.lmbda
         mu = self.mu
-        K = kinematics.Get_parameter_e_pg(self.K)
+        K = kinematics.get_parameter(self.K)
 
-        I1 = kinematics.Compute_I1()
-        I3 = kinematics.Compute_I3()
+        I1 = kinematics.compute_i1()
+        I3 = kinematics.compute_i3()
 
-        dI1dC = kinematics.Compute_dI1dC()
-        dI3dC = kinematics.Compute_dI3dC()
+        dI1dC = kinematics.compute_di1_dc()
+        dI3dC = kinematics.compute_di3_dc()
 
-        d2I1dC = kinematics.Compute_d2I1dC()
-        d2I2dC = kinematics.Compute_d2I2dC()
-        d2I3dC = kinematics.Compute_d2I3dC()
+        d2I1dC = kinematics.compute_d2i1_dc()
+        d2I2dC = kinematics.compute_d2i2_dc()
+        d2I3dC = kinematics.compute_d2i3_dc()
 
         dWdI1 = 2 * I1 * (lmbda / 8 + mu / 4) - 3 * lmbda / 4 - mu / 2
         dWdI2 = -mu / 2
@@ -659,7 +659,8 @@ class SaintVenantKirchhoff(_HyperElastic):
         d2WdI3dI3 = 1.0 * K
 
         d2W = 4 * (dWdI1 * d2I1dC + dWdI2 * d2I2dC + dWdI3 * d2I3dC) + 4 * (
-            d2WdI1dI1 * TensorProd(dI1dC, dI1dC) + d2WdI3dI3 * TensorProd(dI3dC, dI3dC)
+            d2WdI1dI1 * tensor_prod(dI1dC, dI1dC)
+            + d2WdI3dI3 * tensor_prod(dI3dC, dI3dC)
         )
 
         return d2W
@@ -770,8 +771,8 @@ class HolzapfelOgden(_HyperElastic):
         self.Mu1 = Mu1
         self.Mu2 = Mu2
 
-        self.T1 = Normalize(T1)
-        self.T2 = Normalize(T2)
+        self.T1 = normalize(T1)
+        self.T2 = normalize(T2)
 
         self.__ks = ks
 
@@ -784,19 +785,19 @@ class HolzapfelOgden(_HyperElastic):
         C5 = self.C5
         C6 = self.C6
         C7 = self.C7
-        K = kinematics.Get_parameter_e_pg(self.K)
+        K = kinematics.get_parameter(self.K)
         Mu1 = self.Mu1
         Mu2 = self.Mu2
         T1 = self.T1
         T2 = self.T2
         ks = self.__ks
 
-        I1 = kinematics.Compute_I1()
-        I2 = kinematics.Compute_I2()
-        I3 = kinematics.Compute_I3()
-        I4 = kinematics.Compute_I4(T1)
-        I6 = kinematics.Compute_I6(T2)
-        I8 = kinematics.Compute_I8(T1, T2)
+        I1 = kinematics.compute_i1()
+        I2 = kinematics.compute_i2()
+        I3 = kinematics.compute_i3()
+        I4 = kinematics.compute_i4(T1)
+        I6 = kinematics.compute_i6(T2)
+        I8 = kinematics.compute_i8(T1, T2)
 
         W = (
             C0 * (np.exp(C1 * (I1 / I3 ** (1 / 3) - 3)) - 1)
@@ -819,26 +820,26 @@ class HolzapfelOgden(_HyperElastic):
         C5 = self.C5
         C6 = self.C6
         C7 = self.C7
-        K = kinematics.Get_parameter_e_pg(self.K)
+        K = kinematics.get_parameter(self.K)
         Mu1 = self.Mu1
         Mu2 = self.Mu2
         T1 = self.T1
         T2 = self.T2
         ks = self.__ks
 
-        I1 = kinematics.Compute_I1()
-        I2 = kinematics.Compute_I2()
-        I3 = kinematics.Compute_I3()
-        I4 = kinematics.Compute_I4(T1)
-        I6 = kinematics.Compute_I6(T2)
-        I8 = kinematics.Compute_I8(T1, T2)
+        I1 = kinematics.compute_i1()
+        I2 = kinematics.compute_i2()
+        I3 = kinematics.compute_i3()
+        I4 = kinematics.compute_i4(T1)
+        I6 = kinematics.compute_i6(T2)
+        I8 = kinematics.compute_i8(T1, T2)
 
-        dI1dC = kinematics.Compute_dI1dC()
-        dI2dC = kinematics.Compute_dI2dC()
-        dI3dC = kinematics.Compute_dI3dC()
-        dI4dC = kinematics.Compute_dI4dC(T1)
-        dI6dC = kinematics.Compute_dI6dC(T2)
-        dI8dC = kinematics.Compute_dI8dC(T1, T2)
+        dI1dC = kinematics.compute_di1_dc()
+        dI2dC = kinematics.compute_di2_dc()
+        dI3dC = kinematics.compute_di3_dc()
+        dI4dC = kinematics.compute_di4_dc(T1)
+        dI6dC = kinematics.compute_di6_dc(T2)
+        dI8dC = kinematics.compute_di8_dc(T1, T2)
 
         # see: examples/HyperElastic/HyperElasticLaws.py
         # Common subexpressions factored once (bit-identical to inlining).
@@ -883,30 +884,30 @@ class HolzapfelOgden(_HyperElastic):
         C5 = self.C5
         C6 = self.C6
         C7 = self.C7
-        K = kinematics.Get_parameter_e_pg(self.K)
+        K = kinematics.get_parameter(self.K)
         Mu1 = self.Mu1
         Mu2 = self.Mu2
         T1 = self.T1
         T2 = self.T2
         ks = self.__ks
 
-        I1 = kinematics.Compute_I1()
-        I2 = kinematics.Compute_I2()
-        I3 = kinematics.Compute_I3()
-        I4 = kinematics.Compute_I4(T1)
-        I6 = kinematics.Compute_I6(T2)
-        I8 = kinematics.Compute_I8(T1, T2)
+        I1 = kinematics.compute_i1()
+        I2 = kinematics.compute_i2()
+        I3 = kinematics.compute_i3()
+        I4 = kinematics.compute_i4(T1)
+        I6 = kinematics.compute_i6(T2)
+        I8 = kinematics.compute_i8(T1, T2)
 
-        dI1dC = kinematics.Compute_dI1dC()
-        dI2dC = kinematics.Compute_dI2dC()
-        dI3dC = kinematics.Compute_dI3dC()
-        dI4dC = kinematics.Compute_dI4dC(T1)
-        dI6dC = kinematics.Compute_dI6dC(T2)
-        dI8dC = kinematics.Compute_dI8dC(T1, T2)
+        dI1dC = kinematics.compute_di1_dc()
+        dI2dC = kinematics.compute_di2_dc()
+        dI3dC = kinematics.compute_di3_dc()
+        dI4dC = kinematics.compute_di4_dc(T1)
+        dI6dC = kinematics.compute_di6_dc(T2)
+        dI8dC = kinematics.compute_di8_dc(T1, T2)
 
-        d2I1dC = kinematics.Compute_d2I1dC()
-        d2I2dC = kinematics.Compute_d2I2dC()
-        d2I3dC = kinematics.Compute_d2I3dC()
+        d2I1dC = kinematics.compute_d2i1_dc()
+        d2I2dC = kinematics.compute_d2i2_dc()
+        d2I3dC = kinematics.compute_d2i3_dc()
         # d2I4dC = d2I6dC = d2I8dC = 0 (I4/I6/I8 are linear in C), so their
         # `dWdI* * d2I*dC` contributions below are identically zero and are
         # dropped (each would otherwise broadcast/allocate a full (Ne,nPg,6,6)
@@ -951,15 +952,15 @@ class HolzapfelOgden(_HyperElastic):
         # fmt: on
 
         d2W = 4 * (dWdI1 * d2I1dC + dWdI2 * d2I2dC + dWdI3 * d2I3dC) + 4 * (
-            d2WdI1dI1 * TensorProd(dI1dC, dI1dC)
-            + d2WdI1dI3 * TensorProd(dI1dC, dI3dC)
-            + d2WdI2dI3 * TensorProd(dI2dC, dI3dC)
-            + d2WdI3dI1 * TensorProd(dI3dC, dI1dC)
-            + d2WdI3dI2 * TensorProd(dI3dC, dI2dC)
-            + d2WdI3dI3 * TensorProd(dI3dC, dI3dC)
-            + d2WdI4dI4 * TensorProd(dI4dC, dI4dC)
-            + d2WdI6dI6 * TensorProd(dI6dC, dI6dC)
-            + d2WdI8dI8 * TensorProd(dI8dC, dI8dC)
+            d2WdI1dI1 * tensor_prod(dI1dC, dI1dC)
+            + d2WdI1dI3 * tensor_prod(dI1dC, dI3dC)
+            + d2WdI2dI3 * tensor_prod(dI2dC, dI3dC)
+            + d2WdI3dI1 * tensor_prod(dI3dC, dI1dC)
+            + d2WdI3dI2 * tensor_prod(dI3dC, dI2dC)
+            + d2WdI3dI3 * tensor_prod(dI3dC, dI3dC)
+            + d2WdI4dI4 * tensor_prod(dI4dC, dI4dC)
+            + d2WdI6dI6 * tensor_prod(dI6dC, dI6dC)
+            + d2WdI8dI8 * tensor_prod(dI8dC, dI8dC)
         )
 
         return d2W
@@ -998,18 +999,18 @@ def HyperElasticPotential(
     d2W_field = Vmap_e_pg(jax.hessian(W_kelvin), in_axes)
 
     def Kelvin_C(kinematics: Kinematics) -> FeArray.FeArrayALike:
-        return Matrix_to_Vector(kinematics.Compute_C())
+        return matrix_to_vector(kinematics.compute_c())
 
     def Compute_W(kinematics: Kinematics, *aux) -> FeArray:
         return W_field(Kelvin_C(kinematics), *aux)
 
     def Compute_dWde(kinematics: Kinematics, *aux) -> FeArray.FeArrayALike:
-        return _kelvin_mandel.Reduce_vector(
+        return _kelvin_mandel.reduce_vector(
             2 * dW_field(Kelvin_C(kinematics), *aux), kinematics.dim
         )
 
     def Compute_d2Wde(kinematics: Kinematics, *aux) -> FeArray.FeArrayALike:
-        return _kelvin_mandel.Reduce_matrix(
+        return _kelvin_mandel.reduce_matrix(
             4 * d2W_field(Kelvin_C(kinematics), *aux), kinematics.dim
         )
 

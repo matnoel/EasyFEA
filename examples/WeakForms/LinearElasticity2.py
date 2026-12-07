@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import paths, terminal, ElemType, Models, Simulations, PyVista
-from EasyFEA.FEM import Field, BiLinearForm, FeArray, Sym_Grad, Trace
+from EasyFEA.fem import Field, BiLinearForm, FeArray, sym_grad, trace
 from EasyFEA.geoms import Domain
 
 if __name__ == "__main__":
@@ -61,23 +61,23 @@ if __name__ == "__main__":
             [], [0, 0, h], [3], ElemType.HEXA8, is_organised=True
         )
 
-    nodesX0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-    nodesXL = mesh.Nodes_Conditions(lambda x, y, z: x == L)
+    nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Formulations
     # ----------------------------------------------
 
-    field = Field(mesh.groupElem, dim)
+    field = Field(mesh.group_elem, dim)
 
     def S(u: Field) -> FeArray:
-        Eps = Sym_Grad(u)
-        return 2 * mu * Eps + lmbda * Trace(Eps) * np.eye(dim)
+        Eps = sym_grad(u)
+        return 2 * mu * Eps + lmbda * trace(Eps) * np.eye(dim)
 
     @BiLinearForm
     def computeK(u: Field, v: Field):
         Sig = S(u)
-        Eps = Sym_Grad(v)
+        Eps = sym_grad(v)
         return Sig.ddot(Eps)
 
     @BiLinearForm

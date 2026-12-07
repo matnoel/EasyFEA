@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 from EasyFEA import ElemType, Mesh
-from EasyFEA.FEM import GroupElemFactory
+from EasyFEA.fem import GroupElemFactory
 from EasyFEA.geoms import Domain
 
 L = 2
@@ -22,18 +22,18 @@ def far_meshes() -> tuple[Mesh, Mesh]:
 
 def untagged(mesh: Mesh) -> Mesh:
     """`mesh`'s main group alone, rebuilt without any tag."""
-    groupElem = mesh.groupElem
-    rebuilt = GroupElemFactory.Create(
-        groupElem.elemType, groupElem.connect, groupElem.coord
+    groupElem = mesh.group_elem
+    rebuilt = GroupElemFactory.create(
+        groupElem.elem_type, groupElem.connect, groupElem.coord
     )
-    return Mesh({rebuilt.elemType: rebuilt})
+    return Mesh({rebuilt.elem_type: rebuilt})
 
 
 def element_tags(mesh: Mesh) -> list[str]:
     """Element tags holding at least one element, over every group."""
     return [
         tag
-        for groupElem in mesh.dict_groupElem.values()
-        for tag in groupElem.elementTags
-        if len(groupElem.Get_Elements_Tag(tag)) > 0
+        for groupElem in mesh.dict_group_elem.values()
+        for tag in groupElem.element_tags
+        if len(groupElem.get_elements_tag(tag)) > 0
     ]

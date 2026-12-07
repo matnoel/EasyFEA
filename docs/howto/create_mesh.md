@@ -3,8 +3,8 @@
 # Create a mesh
 
 A **mesh** is a discrete representation of the continuous simulation domain / geometry.
-Meshes are produced by {py:class}`~EasyFEA.FEM.Mesher` (which wraps
-[Gmsh](https://gmsh.info/)) and are accessible in the {py:mod}`EasyFEA.FEM` module.
+Meshes are produced by {py:class}`~EasyFEA.fem.Mesher` (which wraps
+[Gmsh](https://gmsh.info/)) and are accessible in the {py:mod}`EasyFEA.fem` module.
 
 ```{note}
 To import an existing mesh file instead of creating one from scratch, see
@@ -157,14 +157,14 @@ ______________________________________________________________________
 ## Element types
 
 The types of isoparametric geometric elements that can be used to discretize the domain
-are available in the {py:class}`~EasyFEA.FEM.ElemType` class.
+are available in the {py:class}`~EasyFEA.fem.ElemType` class.
 
 (howto-function-spaces)=
 
 ## Non-isoparametric fields
 
 By default a field uses the mesh's elements: it is isoparametric.
-`Mesh._With_FunctionSpace` returns a new mesh on which one field uses the complete
+`Mesh._with_function_space` returns a new mesh on which one field uses the complete
 Lagrange elements of another order, on the same geometry. "P2 on TRI3" below means a
 quadratic field on a linear mesh, "P1 on TRI6" the opposite.
 
@@ -175,7 +175,7 @@ from EasyFEA.geoms import Domain
 contour = Domain((0, 0), (1, 1), 0.1)
 mesh = contour.mesh_2d([], ElemType.TRI3)
 # u on TRI6, the geometry on TRI3
-meshP2 = mesh._With_FunctionSpace(Simulations.Elastic.U, 2)
+meshP2 = mesh._with_function_space(Simulations.Elastic.U, 2)
 
 material = Models.Elastic.Isotropic(2, E=210000, v=0.3)
 simu = Simulations.Elastic(meshP2, material)
@@ -192,7 +192,7 @@ On a non-isoparametric space, pass `problemType=` to the `Nodes_*` functions:
 
 ```python
 U = Simulations.Elastic.U
-nodesClamped = meshP2.Nodes_Conditions(lambda x, y, z: x == 0, problemType=U)
+nodesClamped = meshP2.nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
 simu.add_dirichlet(nodesClamped, [0, 0], ["x", "y"])
 ```
 
@@ -208,14 +208,14 @@ prints a warning. The figures select `x <= 0.5` both ways:
 
     U = Simulations.Elastic.U
     domain = Domain((0, 0), (1, 1), mesh_size=0.25)
-    mesh = domain.mesh_2d([], ElemType.TRI3)._With_FunctionSpace(U, 2)
-    meshU = mesh._Get_FunctionSpace(U).Get_mesh()
+    mesh = domain.mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
+    meshU = mesh._get_function_space(U).get_mesh()
 
-    nodes = mesh.Nodes_Conditions(lambda x, y, z: x <= 0.5)
+    nodes = mesh.nodes_conditions(lambda x, y, z: x <= 0.5)
     ax = Matplotlib.Plot_Mesh(mesh, alpha=0)
     Matplotlib.Plot_Nodes(meshU, nodes, title="without problemType", ax=ax)
 
-    nodes = mesh.Nodes_Conditions(lambda x, y, z: x <= 0.5, problemType=U)
+    nodes = mesh.nodes_conditions(lambda x, y, z: x <= 0.5, problem_type=U)
     ax = Matplotlib.Plot_Mesh(mesh, alpha=0)
     Matplotlib.Plot_Nodes(meshU, nodes, title="with problemType", ax=ax)
 ```
@@ -231,7 +231,7 @@ Two things to know about a selection made with `problemType=`:
 
 With P2 on TRI3 an edge stays straight, so its mid-edge node lies on the chord, not on
 the circle, and a test on the radius misses it. So when a space adds nodes,
-`Nodes_Conditions`, `Nodes_Circle` and `Nodes_Cylinder` with `problemType=` also take
+`nodes_conditions`, `nodes_circle` and `nodes_cylinder` with `problemType=` also take
 every node of a boundary edge or face whose vertices are all selected. On a partitioned
 mesh these calls are then collective under MPI: make them on every rank.
 
@@ -258,11 +258,11 @@ The figure selects the outer radius of a thick cylinder, mid-edge nodes included
     ).get_contour()
 
     U = Simulations.Elastic.U
-    mesh = contour.mesh_2d([], ElemType.TRI3)._With_FunctionSpace(U, 2)
+    mesh = contour.mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
 
-    meshU = mesh._Get_FunctionSpace(U).Get_mesh()
-    nodes = mesh.Nodes_Conditions(
-        lambda x, y, z: np.isclose(np.hypot(x, y), b), problemType=U
+    meshU = mesh._get_function_space(U).get_mesh()
+    nodes = mesh.nodes_conditions(
+        lambda x, y, z: np.isclose(np.hypot(x, y), b), problem_type=U
     )
     ax = Matplotlib.Plot_Mesh(mesh, alpha=0)
     Matplotlib.Plot_Geoms(
@@ -278,7 +278,7 @@ The figure selects the outer radius of a thick cylinder, mid-edge nodes included
 This rule only looks at vertices, so one call spanning two faces can take an edge
 between them: selecting the top and bottom of a strip one element thick also takes its
 end sides' mid-edge nodes ({ref}`see the figure <howto-check-selection>`). To avoid
-this, select one face per call, or by tag: here `mesh.Nodes_Tags("L2", problemType=U)`
+this, select one face per call, or by tag: here `mesh.nodes_tags("L2", problemType=U)`
 takes exactly the nodes of the outer arc. {py:func}`~EasyFEA.Viz.Matplotlib.Plot_Tags`
 shows that name:
 

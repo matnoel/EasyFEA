@@ -20,7 +20,7 @@ from .GLTF import _get_list_nodesValues
 from ..utilities import paths, terminal
 
 if TYPE_CHECKING:
-    from ..FEM._mesh import Mesh
+    from ..fem._mesh import Mesh
     from ..Simulations import _Simu
 
 requires_pxr = create_requires_decorator("pxr", libraries=["usd-core"])
@@ -86,7 +86,7 @@ def Save_simu(
     _Check_gathered(simu, "USD.Save_simu")
 
     updatedMesh = simu.Nmesh > 1
-    reconstructSurface = len(mesh.Get_list_groupElem(2)) == 0
+    reconstructSurface = len(mesh.get_list_group_elem(2)) == 0
     if not updatedMesh:
         staticMesh = Surface_reconstruction(mesh) if reconstructSurface else mesh
 
@@ -112,7 +112,9 @@ def Save_simu(
                 list_displacementMatrix.append(
                     deformFactor * simu.Results_displacement_matrix()
                 )
-                list_nodesValues_n.append(simu.Result(result).reshape(simu.mesh.Nn, -1))
+                list_nodesValues_n.append(
+                    simu.Result(result).reshape(simu.mesh.num_nodes, -1)
+                )
 
         dof_n = list_nodesValues_n[0].shape[1]
 
@@ -159,7 +161,7 @@ def _get_triangles(mesh: Mesh) -> np.ndarray:
     return np.concatenate(
         [
             groupElem.connect[:, groupElem.triangles].reshape(-1, 3)
-            for groupElem in mesh.Get_list_groupElem(2)
+            for groupElem in mesh.get_list_group_elem(2)
         ],
         axis=0,
     )
@@ -167,7 +169,7 @@ def _get_triangles(mesh: Mesh) -> np.ndarray:
 
 def _get_lines(mesh: Mesh) -> np.ndarray:
     list_lines = []
-    for groupElem in mesh.Get_list_groupElem(2):
+    for groupElem in mesh.get_list_group_elem(2):
         segments = groupElem.segments
         if segments.shape[1] > 2:
             repeats = [2] * segments.shape[1]
@@ -284,7 +286,7 @@ def Save_mesh(
 
     # get initial topology
     triangles = _get_triangles(mesh)
-    defaultColors = np.full((mesh.Nn, 3), 0.5, dtype=np.float32)
+    defaultColors = np.full((mesh.num_nodes, 3), 0.5, dtype=np.float32)
     if plotMesh:
         lines = _get_lines(mesh)
 
@@ -380,7 +382,7 @@ def Save_mesh(
                     list_nodesValues[i], vMax=vMax, vMin=vMin, cmap=cmap
                 ).astype(np.float32)
             else:
-                colors = np.full((mesh.Nn, 3), 0.5, dtype=np.float32)
+                colors = np.full((mesh.num_nodes, 3), 0.5, dtype=np.float32)
 
             color_primvar.Set(Vt.Vec3fArray.FromNumpy(colors), timecode)
 
@@ -390,7 +392,7 @@ def Save_mesh(
             if updatedMesh:
                 mesh = list_mesh[i]
                 triangles = _get_triangles(mesh)
-                defaultColors = np.full((mesh.Nn, 3), 0.5, dtype=np.float32)
+                defaultColors = np.full((mesh.num_nodes, 3), 0.5, dtype=np.float32)
                 if plotMesh:
                     lines = _get_lines(mesh)
 

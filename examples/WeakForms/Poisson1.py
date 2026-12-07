@@ -15,7 +15,7 @@ Reference: https://scikit-fem.readthedocs.io/en/latest/listofexamples.html#examp
 import matplotlib.pyplot as plt
 
 from EasyFEA import terminal, Matplotlib, ElemType, Models, Simulations
-from EasyFEA.FEM import Field, BiLinearForm, LinearForm
+from EasyFEA.fem import Field, BiLinearForm, LinearForm
 from EasyFEA.geoms import Domain
 
 if __name__ == "__main__":
@@ -29,13 +29,13 @@ if __name__ == "__main__":
 
     mesh = contour.mesh_2d([], ElemType.TRI3, is_organised=True)
 
-    nodes = mesh.Nodes_Tags(["L0", "L1", "L2", "L3"])
+    nodes = mesh.nodes_tags(["L0", "L1", "L2", "L3"])
 
     # ----------------------------------------------
     # Formulations
     # ----------------------------------------------
 
-    field = Field(mesh.groupElem, 1)
+    field = Field(mesh.group_elem, 1)
 
     @BiLinearForm
     def bilinear_form(u: Field, v: Field):

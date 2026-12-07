@@ -72,11 +72,11 @@ if __name__ == "__main__":
     # ----------------------------------------------
     mesh1 = section.mesh_extrude([], [L / 2, 0, 0], [50], elemType)
     mesh2 = mesh1.copy()
-    mesh2.Translate(-L / 2)
-    mesh = mesh1.Merge([mesh1, mesh2])
+    mesh2.translate(-L / 2)
+    mesh = mesh1.merge([mesh1, mesh2])
 
-    nodes_fixed = mesh.Nodes_Conditions(lambda x, y, z: (x == -L / 2) | (x == L / 2))
-    nodes_load = mesh.Nodes_Line(Line(p7, p8))
+    nodes_fixed = mesh.nodes_conditions(lambda x, y, z: (x == -L / 2) | (x == L / 2))
+    nodes_load = mesh.nodes_line(Line(p7, p8))
 
     # ----------------------------------------------
     # Beam simulation
@@ -87,17 +87,17 @@ if __name__ == "__main__":
     )
 
     list_beam = [beam]
-    mesh_beam = Mesher().Mesh_Beams(list_beam, ElemType.SEG3)
+    mesh_beam = Mesher().mesh_beams(list_beam, ElemType.SEG3)
 
     simu_beam = Simulations.Beam(mesh_beam, list_beam)
 
     simu_beam.add_dirichlet(
-        mesh_beam.Nodes_Conditions(lambda x, y, z: (x == -L / 2) | (x == L / 2)),
+        mesh_beam.nodes_conditions(lambda x, y, z: (x == -L / 2) | (x == L / 2)),
         [0] * simu_beam.Get_dof_n(),
         simu_beam.Get_unknowns(),
     )
     simu_beam.add_neumann(
-        mesh_beam.Nodes_Conditions(lambda x, y, z: x == 0), [-load], ["y"]
+        mesh_beam.nodes_conditions(lambda x, y, z: x == 0), [-load], ["y"]
     )
     simu_beam.Solve()
 

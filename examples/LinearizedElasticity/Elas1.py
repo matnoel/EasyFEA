@@ -57,8 +57,8 @@ if __name__ == "__main__":
             [], [0, 0, -h], [N], ElemType.HEXA27, is_organised=True
         )
 
-    nodes_x0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-    nodes_xL = mesh.Nodes_Conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_xL = mesh.nodes_conditions(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Simulation

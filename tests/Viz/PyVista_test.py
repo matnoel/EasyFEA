@@ -9,7 +9,7 @@ import pyvista as pv
 from PIL import Image
 
 from EasyFEA import ElemType, Mesh, Models, PyVista, Simulations
-from EasyFEA.FEM import GroupElemFactory
+from EasyFEA.fem import GroupElemFactory
 from EasyFEA.geoms import Circle, CircleArc, Domain, Line, Point, Points
 
 from ._simus import L, H, element_tags, far_meshes, untagged
@@ -59,7 +59,7 @@ def test_Plot_colors_the_elements_by_the_result(bar_simu):
 
 
 def test_Plot_averages_the_Gauss_points_of_an_element_array(bar_simu):
-    Ne = bar_simu.mesh.Ne
+    Ne = bar_simu.mesh.num_elements
     values = np.arange(Ne)[:, None] + np.array([-1.0, 0.0, 0.0, 1.0])
 
     plotter = PyVista.Plot(bar_simu, values, nodeValues=False)
@@ -71,7 +71,7 @@ def test_Plot_averages_the_Gauss_points_of_an_element_array(bar_simu):
 def test_Plot_spreads_a_per_group_value_over_its_elements(bar_simu):
     mesh = bar_simu.mesh
 
-    plotter = PyVista.Plot(mesh, {mesh.groupElem: 3.0}, nodeValues=False)
+    plotter = PyVista.Plot(mesh, {mesh.group_elem: 3.0}, nodeValues=False)
 
     (grid,) = _meshes(plotter)
     assert np.allclose(grid.cell_data["array"], 3.0)
@@ -110,7 +110,7 @@ def test_Plot_without_result_draws_solid_edged_faces(bar_simu):
     (grid,) = _meshes(plotter, pv.UnstructuredGrid)
     (edges,) = _meshes(plotter, pv.PolyData)
     prop = _actor(plotter, grid).prop
-    assert grid.n_cells == bar_simu.mesh.Ne
+    assert grid.n_cells == bar_simu.mesh.num_elements
     assert prop.color == pv.Color("red")
     assert prop.opacity == 0.5
     assert _actor(plotter, edges).prop.line_width == 3
@@ -123,7 +123,7 @@ def test_Plot_plotMesh_draws_each_element_outline_not_the_vtk_edges(subtests, me
     for elemType in (ElemType.TRI6, ElemType.QUAD8, ElemType.TETRA10, ElemType.HEXA8):
         with subtests.test(elemType=elemType):
             mesh = mesh_of(elemType)
-            groupElem = mesh.groupElem
+            groupElem = mesh.group_elem
 
             plotter = PyVista.Plot(mesh, plotMesh=True)
 
@@ -137,7 +137,7 @@ def test_Plot_plotMesh_draws_each_element_outline_not_the_vtk_edges(subtests, me
                 == [nPoly + 1] * edges.n_lines
             )
             if mesh.dim == 2:
-                assert edges.n_lines == mesh.Ne
+                assert edges.n_lines == mesh.num_elements
             else:
                 assert (
                     edges.n_lines
@@ -153,10 +153,10 @@ def _tetra_on_prism() -> Mesh:
         [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [0, 0, 2]],
         dtype=float,
     )
-    prism = GroupElemFactory.Create(
+    prism = GroupElemFactory.create(
         ElemType.PRISM6, np.array([[0, 1, 2, 3, 4, 5]]), coord
     )
-    tetra = GroupElemFactory.Create(ElemType.TETRA4, np.array([[3, 4, 5, 6]]), coord)
+    tetra = GroupElemFactory.create(ElemType.TETRA4, np.array([[3, 4, 5, 6]]), coord)
     return Mesh({ElemType.PRISM6: prism, ElemType.TETRA4: tetra})
 
 
@@ -234,7 +234,7 @@ def test_Plot_Mesh_draws_one_cell_per_element(subtests, mesh_of):
             plotter = PyVista.Plot_Mesh(mesh)
 
             (grid,) = _meshes(plotter, pv.UnstructuredGrid)
-            assert grid.n_cells == mesh.Ne
+            assert grid.n_cells == mesh.num_elements
             assert _actor(plotter, grid).prop.color == pv.Color("cyan")
 
 
@@ -264,7 +264,7 @@ def test_Plot_Mesh_view_covers_every_mesh_drawn():
 # ----------------------------------------------
 def test_Plot_Nodes_marks_the_given_nodes(bar_simu):
     mesh = bar_simu.mesh
-    nodes = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
+    nodes = mesh.nodes_conditions(lambda x, y, z: x == 0)
 
     plotter = PyVista.Plot_Nodes(mesh, nodes, color="blue")
 
@@ -316,7 +316,7 @@ def test_Plot_Nodes_returns_none_for_unusable_nodes(subtests, bar_simu):
 # ----------------------------------------------
 def test_Plot_Elements_draws_the_elements_made_of_the_nodes(bar_simu):
     mesh = bar_simu.mesh
-    nodes = mesh.Nodes_Conditions(lambda x, y, z: x < L / 4)
+    nodes = mesh.nodes_conditions(lambda x, y, z: x < L / 4)
 
     plotter = PyVista.Plot_Elements(mesh, nodes, showId=True, title="first column")
 
@@ -333,12 +333,12 @@ def test_Plot_Elements_dimElem_1_draws_the_edges(bar_simu):
     plotter = PyVista.Plot_Elements(mesh, dimElem=1)
 
     (grid,) = _meshes(plotter, pv.UnstructuredGrid)
-    assert grid.n_cells == mesh.Get_list_groupElem(1)[0].Ne
+    assert grid.n_cells == mesh.get_list_group_elem(1)[0].num_elements
 
 
 def test_Plot_Elements_draws_nothing_when_no_element_is_made_of_the_nodes(bar_simu):
     mesh = bar_simu.mesh
-    nodesRight = mesh.Nodes_Conditions(lambda x, y, z: x == L)
+    nodesRight = mesh.nodes_conditions(lambda x, y, z: x == L)
 
     plotter = PyVista.Plot_Elements(mesh, nodesRight)
 
@@ -350,13 +350,13 @@ def test_Plot_Elements_draws_nothing_when_no_element_is_made_of_the_nodes(bar_si
 # ----------------------------------------------
 def test_Plot_Arrows_draws_each_vector_from_its_node(bar_simu):
     mesh = bar_simu.mesh
-    nodesRight = mesh.Nodes_Conditions(lambda x, y, z: x == L)
+    nodesRight = mesh.nodes_conditions(lambda x, y, z: x == L)
     vectors = np.tile([1.0, 0, 0], (nodesRight.size, 1))
 
     plotter = PyVista.Plot_Arrows(mesh, nodesRight, vectors, magnitudeCoef=0.2)
 
     (arrows,) = _meshes(plotter)
-    magnitude = mesh._Get_realistic_vector_magnitude(0.2)
+    magnitude = mesh._get_realistic_vector_magnitude(0.2)
     assert np.isclose(arrows.bounds[0], L)
     assert np.isclose(arrows.bounds[1], L + magnitude)
 
@@ -373,7 +373,7 @@ def test_Plot_BoundaryConditions_starts_an_outward_load_arrow_on_its_nodes(bar_s
     plotter = PyVista.Plot_BoundaryConditions(bar_simu, title="bar")
 
     *_, clamp, load = _meshes(plotter, pv.PolyData)
-    nodesLeft = bar_simu.mesh.Nodes_Conditions(lambda x, y, z: x == 0)
+    nodesLeft = bar_simu.mesh.nodes_conditions(lambda x, y, z: x == 0)
     assert np.allclose(
         np.sort(clamp.points[:, 1]), np.sort(bar_simu.mesh.coord[nodesLeft, 1])
     )
@@ -398,7 +398,7 @@ def test_Plot_BoundaryConditions_draws_one_arrow_for_a_load_on_every_node(bar_si
 def test_Plot_BoundaryConditions_marks_a_temperature_with_points(bar_simu):
     mesh = bar_simu.mesh
     simu = Simulations.Thermal(mesh, Models.Thermal(1.0))
-    nodesLeft = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
+    nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodesLeft, [1.0], ["t"])
 
     plotter = PyVista.Plot_BoundaryConditions(simu)
@@ -633,7 +633,7 @@ def test_pvMesh_holds_the_result_on_nodes_or_elements(bar_simu):
 
 
 def test_pvMesh_names_an_array_result_array(bar_simu):
-    values = np.arange(bar_simu.mesh.Nn, dtype=float)
+    values = np.arange(bar_simu.mesh.num_nodes, dtype=float)
 
     grid = PyVista._pvMesh(bar_simu.mesh, values)
 
@@ -657,7 +657,7 @@ def test_pvEdges_outlines_each_element_through_its_mid_side_nodes():
     edges = PyVista._pvEdges(mesh, mesh.coord)
 
     # closed loops: [count, nodes..., first node]
-    loops = edges.lines.reshape(mesh.Ne, -1)
+    loops = edges.lines.reshape(mesh.num_elements, -1)
     assert np.all(loops[:, 0] == loops.shape[1] - 1)
     assert np.array_equal(loops[:, 1], loops[:, -1])
     for loop, connect in zip(loops, mesh.connect):

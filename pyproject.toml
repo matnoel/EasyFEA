@@ -172,11 +172,11 @@ layers = [
     "Simulations",
     "Solvers",
     "Models",
-    "FEM",
+    "fem",
     "geoms",
     "utilities",
 ]
 ignore_imports = [
-    "EasyFEA.geoms._geom -> EasyFEA.FEM._mesher",
-    "EasyFEA.geoms._geom -> EasyFEA.FEM._utils",
+    "EasyFEA.geoms._geom -> EasyFEA.fem._mesher",
+    "EasyFEA.geoms._geom -> EasyFEA.fem._utils",
 ]

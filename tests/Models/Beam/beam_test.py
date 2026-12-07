@@ -6,7 +6,7 @@
 import numpy as np
 import pytest
 
-from EasyFEA.FEM import ElemType, Kinematics, MatrixType, Mesh, Mesher
+from EasyFEA.fem import ElemType, Kinematics, MatrixType, Mesh, Mesher
 from EasyFEA.geoms import Circle, Domain, Line
 from EasyFEA.Models.Beam import Isotropic
 from EasyFEA.Models.Beam._beam import _BeamStructure
@@ -43,10 +43,10 @@ def _beam(dim: int = 3, line: Line | None = None, section=None, **kwargs) -> Iso
 def _partitioned_section():
     """One rank's piece of a rectangle, shared by the ranks."""
     mesher = Mesher()
-    mesher._Surfaces(Domain((0, 0), (B, H), B / 4))
-    mesher._Mesh_Generate(2, ElemType.TRI3)
-    piece = mesher._Mesh_Get_Meshes(2)[0]
-    piece.isPartitioned = True
+    mesher._surfaces(Domain((0, 0), (B, H), B / 4))
+    mesher._mesh_generate(2, ElemType.TRI3)
+    piece = mesher._mesh_get_meshes(2)[0]
+    piece.is_partitioned = True
     return piece
 
 
@@ -55,9 +55,9 @@ def _structure(dim: int, formulation=EulerBernoulli, list_beam=None):
     list_beam = [_beam(dim)] if list_beam is None else list_beam
     for beam in list_beam:
         beam.formulation = formulation
-    mesh = Mesher().Mesh_Beams(list_beam, elemType=ElemType.SEG3)
+    mesh = Mesher().mesh_beams(list_beam, elem_type=ElemType.SEG3)
     structure = _BeamStructure(list_beam)
-    return structure, mesh.groupElem, mesh.coord[:, 0]
+    return structure, mesh.group_elem, mesh.coord[:, 0]
 
 
 def _axial(structure, x, a: float) -> np.ndarray:
@@ -215,8 +215,8 @@ def test_BeamStructure_Get_frame_e_has_the_beam_axes_as_columns():
     diagonal = Line((0, 0), (1, 1), 0.5)
     beam = _beam(line=diagonal, yAxis=(0, 0, 1))
     list_beam = [beam]
-    mesh = Mesher().Mesh_Beams(list_beam, elemType=ElemType.SEG2)
-    for P in _BeamStructure(list_beam).Get_frame_e(mesh.groupElem):
+    mesh = Mesher().mesh_beams(list_beam, elem_type=ElemType.SEG2)
+    for P in _BeamStructure(list_beam).Get_frame_e(mesh.group_elem):
         assert rel_error(P.T @ P, np.eye(3)) < TOL
         assert np.allclose(P[:, 0], beam.xAxis) and np.allclose(P[:, 1], beam.yAxis)
         assert np.allclose(P[:, 2], np.cross(beam.xAxis, beam.yAxis))
@@ -261,7 +261,7 @@ def test_Beam_ky_kz_of_a_section_of_two_element_types_are_5_6(subtests):
         left.mesh_2d([], ElemType.TRI6, is_organised=True),
         right.mesh_2d([], ElemType.QUAD8, is_organised=True),
     ]
-    beam = _beam(section=Mesh.Merge(halves))
+    beam = _beam(section=Mesh.merge(halves))
     for name in ("ky", "kz"):
         with subtests.test(factor=name):
             assert abs(getattr(beam, name) - 5 / 6) < 1e-2
@@ -350,7 +350,7 @@ def test_BeamStructure_Get_D_e_gives_each_element_its_beam_D(subtests):
     D_e = structure.Get_D_e(groupElem)
     for index, beam in enumerate(list_beam):
         with subtests.test(beam=index):
-            elems = groupElem.Get_Elements_Tag(beam.name)
+            elems = groupElem.get_elements_tag(beam.name)
             D = np.broadcast_to(beam.Get_D(), D_e[elems].shape)
             assert rel_error(D_e[elems], D) < TOL
 
@@ -403,14 +403,14 @@ def test_BeamStructure_Get_axis_e_gives_each_element_its_beam_axes(subtests):
     horizontal = Line((0, 0), (L, 0), L / 4)
     vertical = Line((L, 0), (L, L), L / 4)
     list_beam = [_beam(3, line=horizontal), _beam(3, line=vertical, yAxis=(-1, 0, 0))]
-    mesh = Mesher().Mesh_Beams(list_beam, elemType=ElemType.SEG2)
-    xAxis_e, yAxis_e = _BeamStructure(list_beam).Get_axis_e(mesh.groupElem)
+    mesh = Mesher().mesh_beams(list_beam, elem_type=ElemType.SEG2)
+    xAxis_e, yAxis_e = _BeamStructure(list_beam).Get_axis_e(mesh.group_elem)
     for index, beam in enumerate(list_beam):
         with subtests.test(beam=index):
-            elems = mesh.groupElem.Get_Elements_Tag(beam.name)
+            elems = mesh.group_elem.get_elements_tag(beam.name)
             assert np.allclose(xAxis_e[elems], beam.xAxis)
             assert np.allclose(yAxis_e[elems], beam.yAxis)
 
 
 def test_BeamStructure_Get_axis_e_is_none_off_a_line_mesh():
-    assert _BeamStructure([_beam(3)]).Get_axis_e(_rectangle().groupElem) is None
+    assert _BeamStructure([_beam(3)]).Get_axis_e(_rectangle().group_elem) is None

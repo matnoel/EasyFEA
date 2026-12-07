@@ -13,7 +13,7 @@ full source.
 ```{note}
 The internals described here live in `EasyFEA/Simulations/_simu.py`,
 `EasyFEA/Simulations/Problem/` (terms, assembly, dof layout, `Problem`),
-`EasyFEA/Solvers/`, and `EasyFEA/FEM/Operators/`. The
+`EasyFEA/Solvers/`, and `EasyFEA/fem/operators/`. The
 single-underscore methods (e.g. `_Solver_Get_A_b`) are advanced API;
 the double-underscore ones are private and should never be called directly.
 ```
@@ -65,10 +65,10 @@ mesh group and returns one **contribution** per slot it fills:
 | `F`  | $\Frm_e$, an external load (a source)                  | $\brm$, added                       |
 | `R`  | $\Rrm_e$, an internal force, non-linear terms only     | $\brm$, subtracted                  |
 
-The operators are small functions in {py:mod}`EasyFEA.FEM.Operators` that integrate a
-form over the Gauss points: {py:mod}`~EasyFEA.FEM.Operators.Bilinear` (e.g.
-$\int \Brm^\top \, \bf{C} \, \Brm \, \dO$), {py:mod}`~EasyFEA.FEM.Operators.Linear` and
-{py:mod}`~EasyFEA.FEM.Operators.NonLinear`. A contribution carries its slot, its block
+The operators are small functions in {py:mod}`EasyFEA.fem.operators` that integrate a
+form over the Gauss points: {py:mod}`~EasyFEA.fem.operators.bilinear` (e.g.
+$\int \Brm^\top \, \bf{C} \, \Brm \, \dO$), {py:mod}`~EasyFEA.fem.operators.linear` and
+{py:mod}`~EasyFEA.fem.operators.nonlinear`. A contribution carries its slot, its block
 `(rows, cols)` of fields, its mesh group and the element array times the thickness and
 the term's scale.
 
@@ -115,7 +115,7 @@ linear term's $\Krm_e \, \urm_t + \Crm_e \, \vrm_t + \Mrm_e \, \arm_t$, a non-li
 term's own $\Rrm_e$. A non-linear term's matrices go to $\Arm$ only, so its $\Rrm_e$
 must be **complete**, damping included.
 
-Every operator in {py:mod}`~EasyFEA.FEM.Operators.NonLinear` is built for this and
+Every operator in {py:mod}`~EasyFEA.fem.operators.nonlinear` is built for this and
 returns its own $(\text{tangent}, \text{residual})$ pair, evaluated at the current
 iterate. Assembly is then the same two moves for each of them, whatever the physics:
 
@@ -126,13 +126,13 @@ iterate. Assembly is then the same two moves for each of them, whatever the phys
   $\Arm = \alpha_\Krm\,\Krm + \alpha_\Crm\,\Crm + \alpha_\Mrm\,\Mrm$ combination weights
   it correctly, with no time-scheme special-casing.
 
-| Operator                                                                     | Contributes                                                                                                                                             |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| {py:func}`~EasyFEA.FEM.Operators.NonLinear.SecondPiolaKirchhoffStressTensor` | consistent tangent (material + geometric) and internal residual $\int \Brm^\top \boldsymbol{\Sigma} \, \dO$                                             |
-| {py:func}`~EasyFEA.FEM.Operators.NonLinear.ActiveStressTensor`               | fiber active stress $\tau \, (\hat{\Tb} \otimes \hat{\Tb})$ — geometric tangent and residual, no material tangent                                       |
-| {py:func}`~EasyFEA.FEM.Operators.NonLinear.KelvinVoigtDamping`               | viscous stress $\boldsymbol{\Sigma}_{\text{visco}} = \eta \dot{\Erm}$ — configuration tangent and residual, plus the damping matrix for the $\Crm$ slot |
-| {py:func}`~EasyFEA.FEM.Operators.NonLinear.FollowingPressure`                | pressure tracking the deformed normal — non-symmetric tangent and follower load                                                                         |
-| {py:func}`~EasyFEA.FEM.Operators.NonLinear.PenaltyContact`                   | penalty tangent on the active contact set, and the force pushing the body out of the obstacle                                                           |
+| Operator                                                                         | Contributes                                                                                                                                             |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| {py:func}`~EasyFEA.fem.operators.nonlinear.second_piola_kirchhoff_stress_tensor` | consistent tangent (material + geometric) and internal residual $\int \Brm^\top \boldsymbol{\Sigma} \, \dO$                                             |
+| {py:func}`~EasyFEA.fem.operators.nonlinear.active_stress_tensor`                 | fiber active stress $\tau \, (\hat{\Tb} \otimes \hat{\Tb})$ — geometric tangent and residual, no material tangent                                       |
+| {py:func}`~EasyFEA.fem.operators.nonlinear.kelvin_voigt_damping`                 | viscous stress $\boldsymbol{\Sigma}_{\text{visco}} = \eta \dot{\Erm}$ — configuration tangent and residual, plus the damping matrix for the $\Crm$ slot |
+| {py:func}`~EasyFEA.fem.operators.nonlinear.following_pressure`                   | pressure tracking the deformed normal — non-symmetric tangent and follower load                                                                         |
+| {py:func}`~EasyFEA.fem.operators.nonlinear.penalty_contact`                      | penalty tangent on the active contact set, and the force pushing the body out of the obstacle                                                           |
 
 ______________________________________________________________________
 
@@ -250,7 +250,7 @@ python -m pip install -e .
 ```
 
 With an editable install, breakpoints set inside `EasyFEA/Simulations/_simu.py`,
-`EasyFEA/FEM/_forms.py`, or any other source file will be hit normally.
+`EasyFEA/fem/_forms.py`, or any other source file will be hit normally.
 
 ```{note}
 In editable mode, code-completion may stop working in some IDEs because the

@@ -132,12 +132,12 @@ if __name__ == "__main__":
             )
 
         # Nodes
-        nodes_upper = mesh.Nodes_Conditions(lambda x, y, z: y == L)
-        nodes_lower = mesh.Nodes_Conditions(lambda x, y, z: y == 0)
-        nodes_right = mesh.Nodes_Conditions(
+        nodes_upper = mesh.nodes_conditions(lambda x, y, z: y == L)
+        nodes_lower = mesh.nodes_conditions(lambda x, y, z: y == 0)
+        nodes_right = mesh.nodes_conditions(
             lambda x, y, z: (x == L) & (y > 0) & (y < L)
         )
-        nodes_crack = mesh.Nodes_Conditions(lambda x, y, z: (y == L / 2) & (x <= L / 2))
+        nodes_crack = mesh.nodes_conditions(lambda x, y, z: (y == L / 2) & (x <= L / 2))
         if openCrack:
             nodes_detect = mesh.nodes.copy()
         else:

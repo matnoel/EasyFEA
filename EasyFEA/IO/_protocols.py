@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol, Sequence
 
 if TYPE_CHECKING:
-    from ..FEM._mesh import Mesh
+    from ..fem._mesh import Mesh
     from ..Simulations._simu import _Simu
 
 

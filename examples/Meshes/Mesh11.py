@@ -71,9 +71,9 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     oldArea = mesh.area
-    mesh.Rotate(-45, mesh.center)
+    mesh.rotate(-45, mesh.center)
     assert np.abs(mesh.area - oldArea) / oldArea <= 1e-12
-    mesh.Rotate(45, mesh.center, (1, 0))
+    mesh.rotate(45, mesh.center, (1, 0))
     assert np.abs(mesh.area - oldArea) / oldArea <= 1e-12
 
     PyVista.Plot_Mesh(mesh).show()

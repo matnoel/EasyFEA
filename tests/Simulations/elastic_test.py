@@ -84,7 +84,7 @@ def test_Elastic_displacement_of_the_pulled_bar_gives_its_exact_stress(make_mesh
     Sxx = simu.Result("Sxx", nodeValues=False)
     Syy = simu.Result("Syy", nodeValues=False)
 
-    ux = simu.displacement.reshape(mesh.Nn, 2)[:, 0]
+    ux = simu.displacement.reshape(mesh.num_nodes, 2)[:, 0]
     assert np.array_equal(ux, UD / length * mesh.coord[:, 0])
     assert rel_error(Sxx, _reference.bar_stress(E, length, UD)) < 1e-12
     assert rel_error(Syy, 0.0, scale=E * UD) < 1e-12
@@ -95,7 +95,7 @@ def _dynamic(make_mesh_2D) -> tuple[Simulations.Elastic, np.ndarray]:
     mesh = _quad4_bar(make_mesh_2D)
     simu = Simulations.Elastic(mesh, Models.Elastic.Isotropic(2, E, v))
     simu.Solver_Set_Hyperbolic_Algorithm(0.1)
-    u = np.linspace(0, 1, mesh.Nn * 2)
+    u = np.linspace(0, 1, mesh.num_nodes * 2)
     simu._Set_dofsValues(simu.problemType, u, 2 * u, 3 * u)
     return simu, u
 
@@ -238,7 +238,7 @@ def test_Elastic__Calc_Psi_Elas_of_a_pulled_bar_is_half_E_eps2_V(make_mesh_2D):
     W_e = simu.Result("Wdef_e", nodeValues=False)
 
     assert rel_error(simu.Result("Wdef"), expected) < 1e-10
-    assert W_e.shape == (mesh.Ne,)
+    assert W_e.shape == (mesh.num_elements,)
     assert rel_error(W_e.sum(), expected) < 1e-10
 
 
@@ -321,10 +321,10 @@ def _stretched(mesh: Mesh) -> Simulations.Elastic:
 def _patch_error(mesh: Mesh, isBoundary: Callable) -> float:
     """Relative residual of u = G x on the DOFs off the nodes `isBoundary` selects."""
     simu = Simulations.Elastic(mesh, Models.Elastic.Isotropic(3, E=1.0, v=0.3))
-    space = mesh._Get_FunctionSpace(ELASTIC)
-    nodesBoundary = mesh.Nodes_Conditions(isBoundary, problemType=ELASTIC)
+    space = mesh._get_function_space(ELASTIC)
+    nodesBoundary = mesh.nodes_conditions(isBoundary, problem_type=ELASTIC)
     dofsBoundary = simu.Bc_dofs_nodes(nodesBoundary, ["x", "y", "z"], ELASTIC)
-    u = (space.Get_mesh().coord @ G.T).ravel()
+    u = (space.get_mesh().coord @ G.T).ravel()
     K = simu.Assembly()[0]
     free = np.setdiff1d(np.arange(u.size), dofsBoundary)
     assert free.size > 0
@@ -340,7 +340,7 @@ def _on_cylinder(x, y, z):
 
 
 def test_Elastic_P2_on_TETRA4_is_the_straight_TETRA10(unit_box):
-    simu = _stretched(unit_box(ElemType.TETRA4)._With_FunctionSpace(ELASTIC, 2))
+    simu = _stretched(unit_box(ElemType.TETRA4)._with_function_space(ELASTIC, 2))
     iso = _stretched(unit_box(ElemType.TETRA10))
     dofs = dofs_of_iso(simu, iso)
 
@@ -352,7 +352,7 @@ def test_Elastic_P2_on_TETRA4_is_the_straight_TETRA10(unit_box):
 
 
 def test_Elastic_P1_on_a_straight_TETRA10_is_the_TETRA4(unit_box):
-    simu = _stretched(unit_box(ElemType.TETRA10)._With_FunctionSpace(ELASTIC, 1))
+    simu = _stretched(unit_box(ElemType.TETRA10)._with_function_space(ELASTIC, 1))
     iso = _stretched(unit_box(ElemType.TETRA4))
     dofs = dofs_of_iso(simu, iso)
 
@@ -367,7 +367,7 @@ def test_Elastic_patch_test_holds_iso_and_P2_on_TETRA4(unit_box, subtests):
         ("TETRA4", unit_box(ElemType.TETRA4), _on_box),
         (
             "P2 on TETRA4",
-            unit_box(ElemType.TETRA4)._With_FunctionSpace(ELASTIC, 2),
+            unit_box(ElemType.TETRA4)._with_function_space(ELASTIC, 2),
             _on_box,
         ),
         ("curved TETRA10", _cylinder(ElemType.TETRA10), _on_cylinder),
@@ -445,7 +445,7 @@ def test_Elastic_rotated_orthotropic_plane_stress_has_no_out_of_plane_stress():
         unit_square(), _rotated_transversely_isotropic(2, planeStress=True)
     )
 
-    stress = result_e(simu, "Stress").reshape(simu.mesh.Ne, 6)
+    stress = result_e(simu, "Stress").reshape(simu.mesh.num_elements, 6)
 
     assert np.abs(stress[:, 2:5]).max() <= 1e-12 * np.abs(stress).max()
 

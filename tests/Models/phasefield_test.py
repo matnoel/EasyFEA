@@ -8,7 +8,7 @@
 import numpy as np
 import pytest
 
-from EasyFEA.FEM import FeArray
+from EasyFEA.fem import FeArray
 from EasyFEA.Models.Elastic import (
     _Elastic,
     Isotropic,
@@ -16,7 +16,7 @@ from EasyFEA.Models.Elastic import (
     Anisotropic,
 )
 from EasyFEA.Models import PhaseField
-from EasyFEA.FEM._kelvin_mandel import IDX, Reduce_vector
+from EasyFEA.fem._kelvin_mandel import IDX, reduce_vector
 
 from _numerics import rel_error
 from ._reference import GRAD_U, affine_kinematics, at_every_point
@@ -161,7 +161,7 @@ def test_PhaseField_Get_g_e_pg_is_the_quadratic_degradation(subtests):
     kinematics = affine_kinematics(2).kinematics
     for d in DAMAGES:
         with subtests.test(d=d):
-            d_n = np.full(kinematics.groupElem.Nn, d)
+            d_n = np.full(kinematics.group_elem.num_nodes, d)
             g = _isotropic().Get_g_e_pg(kinematics, d_n, k_res=1e-6)
             assert rel_error(g, np.full(g.shape, (1 - d) ** 2 + 1e-6)) < TOL
 
@@ -172,7 +172,7 @@ def test_PhaseField_Compute_Sigma_degrades_only_the_tensile_part(subtests):
     sigP, sigM = pfm._Split_Sigma(kinematics)
     for d in DAMAGES:
         with subtests.test(d=d):
-            d_n = np.full(kinematics.groupElem.Nn, d)
+            d_n = np.full(kinematics.group_elem.num_nodes, d)
             expected = ((1 - d) ** 2 + 1e-12) * sigP + sigM
             assert rel_error(pfm.Compute_Sigma(kinematics, d_n), expected) < TOL
 
@@ -183,7 +183,7 @@ def test_PhaseField_Compute_C_degrades_only_the_tensile_part(subtests):
     cP, cM = pfm._Split_C(kinematics)
     for d in DAMAGES:
         with subtests.test(d=d):
-            d_n = np.full(kinematics.groupElem.Nn, d)
+            d_n = np.full(kinematics.group_elem.num_nodes, d)
             expected = ((1 - d) ** 2 + 1e-12) * cP + cM
             assert rel_error(pfm.Compute_C(kinematics, d_n), expected) < TOL
 
@@ -208,7 +208,7 @@ def test_PhaseField__Eigen_values_vectors_projectors_rebuild_the_tensor(subtests
                 GC,
                 L0,
             )
-            eps = affine.kinematics.Compute_Epsilon()
+            eps = affine.kinematics.compute_epsilon()
             eigs, list_m, _ = pfm._Eigen_values_vectors_projectors(eps, verif=True)
             identity = np.array([1.0] * dim + [0.0] * (eps.shape[-1] - dim))
 
@@ -268,7 +268,7 @@ def _Cases_3D():
 
 
 def _Damage(kinematics, d: float) -> np.ndarray:
-    return np.full(kinematics.groupElem.Nn, d)
+    return np.full(kinematics.group_elem.num_nodes, d)
 
 
 def _Offered(name: str, pfm: PhaseField) -> tuple[bool, bool]:
@@ -317,12 +317,12 @@ def test_PhaseField_Compute_3D_in_plane_parts_are_the_2D_fields(subtests):
                     sigma = pfm.Compute_Sigma_3D(kinematics, d_n)
                     assert sigma.shape[-1] == 6
                     expected = pfm.Compute_Sigma(kinematics, d_n)
-                    assert rel_error(Reduce_vector(sigma, pfm.dim), expected) < TOL
+                    assert rel_error(reduce_vector(sigma, pfm.dim), expected) < TOL
                 if pfm.hasEpsilon3D:
                     epsilon = pfm.Compute_Epsilon_3D(kinematics)
                     assert epsilon.shape[-1] == 6
-                    expected = kinematics.Compute_Epsilon()
-                    assert rel_error(Reduce_vector(epsilon, pfm.dim), expected) < TOL
+                    expected = kinematics.compute_epsilon()
+                    assert rel_error(reduce_vector(epsilon, pfm.dim), expected) < TOL
 
 
 THREE_D = {

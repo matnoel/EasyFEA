@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from EasyFEA import ElemType, Mesh, Models, Simulations, SolverType
-from EasyFEA.FEM import BiLinearForm, FeArray, Field, LinearForm, Sym_Grad, Trace
+from EasyFEA.fem import BiLinearForm, FeArray, Field, LinearForm, sym_grad, trace
 from EasyFEA.geoms import Domain
 
 from _builders import quads_beside_tris
@@ -23,11 +23,11 @@ E, v = 210000.0, 0.3
 
 def _poisson(mesh: Mesh, linearForm: LinearForm) -> Simulations.WeakForms:
     """-Δu = f on the square, u = 0 on its edges."""
-    field = Field(mesh.groupElem, 1)
+    field = Field(mesh.group_elem, 1)
     weakForms = Models.WeakForms(field, computeK=laplacian_form(), computeF=linearForm)
     simu = Simulations.WeakForms(mesh, weakForms)
     simu.solver = SolverType.scipy
-    nodesEdges = mesh.Nodes_Tags(["L0", "L1", "L2", "L3"])
+    nodesEdges = mesh.nodes_tags(["L0", "L1", "L2", "L3"])
     simu.add_dirichlet(nodesEdges, [0], ["u"])
     simu.Solve()
     return simu
@@ -44,7 +44,7 @@ def test_WeakForms_poisson1_is_Thermal_under_a_unit_source(unit_square):
 
     thermal = Simulations.Thermal(mesh, Models.Thermal(k=1.0))
     thermal.solver = SolverType.scipy
-    nodesEdges = mesh.Nodes_Tags(["L0", "L1", "L2", "L3"])
+    nodesEdges = mesh.nodes_tags(["L0", "L1", "L2", "L3"])
     thermal.add_dirichlet(nodesEdges, [0], ["t"])
     thermal.add_volumeLoad(mesh.nodes, [1.0], ["t"])
     thermal.Solve()
@@ -54,16 +54,16 @@ def test_WeakForms_poisson1_is_Thermal_under_a_unit_source(unit_square):
 
 def test_WeakForms_on_one_group_of_two_leaves_the_other_group_known():
     mesh = quads_beside_tris(ElemType.QUAD4, ElemType.TRI3)
-    field = Field(mesh.dict_groupElem[ElemType.QUAD4], 1)
+    field = Field(mesh.dict_group_elem[ElemType.QUAD4], 1)
     weakForms = Models.WeakForms(field, computeK=laplacian_form())
     simu = Simulations.WeakForms(mesh, weakForms)
     simu.solver = SolverType.scipy
-    nodesLeft = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
+    nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodesLeft, [1], ["u"])
 
     simu.Solve()
 
-    onQuads = np.unique(field.groupElem.connect)
+    onQuads = np.unique(field.group_elem.connect)
     trisOnly = np.setdiff1d(mesh.nodes, onQuads)
     assert rel_error(simu.u[onQuads], 1.0) < 1e-10
     assert np.array_equal(simu.u[trisOnly], np.zeros(trisOnly.size))
@@ -74,7 +74,7 @@ def _poisson2_error(mesh: Mesh) -> float:
 
     @LinearForm
     def source(v: Field):
-        x, y, _ = v.Get_coords()
+        x, y, _ = v.get_coords()
         return np.sin(np.pi * x) * np.sin(np.pi * y) * v
 
     simu = _poisson(mesh, source)
@@ -98,15 +98,15 @@ def _elastic_forms(mesh: Mesh, rho: float = 0.0, damping: float = 0.0):
     """The linear elastic K, and with `rho` the mass M and Rayleigh C = damping·(K + M)."""
     material = Models.Elastic.Isotropic(2, E, v, planeStress=True)
     lmbda, mu = material.get_lambda(), material.get_mu()
-    field = Field(mesh.groupElem, 2)
+    field = Field(mesh.group_elem, 2)
 
     def S(u: Field) -> FeArray:
-        Eps = Sym_Grad(u)
-        return 2 * mu * Eps + lmbda * Trace(Eps) * np.eye(2)
+        Eps = sym_grad(u)
+        return 2 * mu * Eps + lmbda * trace(Eps) * np.eye(2)
 
     @BiLinearForm
     def computeK(u: Field, v: Field):
-        return S(u).ddot(Sym_Grad(v))
+        return S(u).ddot(sym_grad(v))
 
     @BiLinearForm
     def computeM(u: Field, v: Field):
@@ -128,8 +128,8 @@ def _cantilever_mesh(elemType: ElemType) -> Mesh:
 
 def _bend(simu: Simulations._Simu, mesh: Mesh) -> None:
     simu.solver = SolverType.scipy
-    nodesX0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-    nodesXL = mesh.Nodes_Conditions(lambda x, y, z: x == L)
+    nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
     simu.add_dirichlet(nodesX0, [0, 0], simu.Get_unknowns())
     simu.add_surfLoad(nodesXL, [-800 / H], ["y"])
 
@@ -156,7 +156,7 @@ def _dynamic_pair() -> tuple[Simulations.WeakForms, Simulations.Elastic]:
     elastic = Simulations.Elastic(mesh, material)
     elastic.rho = rho
     elastic.Set_Rayleigh_Damping_Coefs(coefM=damping, coefK=damping)
-    nodesX0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
+    nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
     for s in (simu, elastic):
         _bend(s, mesh)
         s.Solve()
@@ -176,7 +176,7 @@ def test_WeakForms_linear_elasticity2_is_Elastic_in_dynamics():
 
 def test_WeakForms_weakForms_is_the_given_model(unit_square):
     mesh = unit_square(1 / 2, ElemType.TRI3)
-    weakForms = Models.WeakForms(Field(mesh.groupElem, 1), laplacian_form())
+    weakForms = Models.WeakForms(Field(mesh.group_elem, 1), laplacian_form())
 
     assert Simulations.WeakForms(mesh, weakForms).weakForms is weakForms
 
@@ -191,7 +191,7 @@ def test_WeakForms_rejects_a_model_that_is_not_weak_forms(unit_square):
 def test_WeakForms_u_is_the_nodal_solution():
     simu, elastic = _dynamic_pair()
 
-    assert simu.u.shape == (simu.mesh.Nn * 2,)
+    assert simu.u.shape == (simu.mesh.num_nodes * 2,)
     assert np.array_equal(simu.u, simu.Result("u"))
 
 

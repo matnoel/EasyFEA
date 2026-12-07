@@ -15,7 +15,7 @@ from ._meshes import L, H, check_mesh, check_tags, get_tags
 def test_Save_mesh_round_trips_through_Load_mesh_with_its_tags(
     mesh_of, tmp_path, subtests
 ):
-    for elemType in ElemType.Get_1D() + ElemType.Get_2D() + ElemType.Get_3D():
+    for elemType in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
         with subtests.test(elemType=str(elemType)):
             mesh = mesh_of(elemType)
 
@@ -29,18 +29,18 @@ def test_Save_mesh_round_trips_through_Load_mesh_with_its_tags(
 
 
 def test_Save_mesh_keeps_a_named_tag(mesh_of, tmp_path, subtests):
-    for elemType in ElemType.Get_1D() + ElemType.Get_2D() + ElemType.Get_3D():
+    for elemType in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
         with subtests.test(elemType=str(elemType)):
             mesh = mesh_of(elemType).copy()  # session-scoped mesh
-            nodes = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-            for groupElem in mesh.Get_list_groupElem(max(mesh.dim - 1, 0)):
-                groupElem.Set_Tag(nodes, "endocardium")
+            nodes = mesh.nodes_conditions(lambda x, y, z: x == 0)
+            for groupElem in mesh.get_list_group_elem(max(mesh.dim - 1, 0)):
+                groupElem.set_tag(nodes, "endocardium")
 
             path = IO.Gmsh.Save_mesh(mesh, str(tmp_path), "mesh")
 
             newMesh = IO.Gmsh.Load_mesh(path)
             assert "endocardium" in get_tags(newMesh)
-            tagged = np.sort(newMesh.Nodes_Tags("endocardium"))
+            tagged = np.sort(newMesh.nodes_tags("endocardium"))
             assert np.array_equal(tagged, np.sort(nodes))
 
 
@@ -125,7 +125,7 @@ def test_Save_simu_keeps_every_node_of_a_high_order_mesh(make_mesh_2D, tmp_path)
     path = IO.Gmsh.Save_simu(simu, str(tmp_path), results=["ux"])
 
     elementTypes, views = read_views(path)
-    assert elementTypes == [mesh.groupElem.gmshId]
+    assert elementTypes == [mesh.group_elem.gmsh_id]
     simu.Set_Iter(len(LOADS) - 1)
     np.testing.assert_allclose(views["ux"][-1], simu.Result("ux"))
 

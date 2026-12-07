@@ -149,11 +149,11 @@ The parallel execution proceeds as follows for each solve:
    exchange with the neighbouring ranks only (`_FunctionSpace.Scatter_forward`). A rank
    holds the values of its own nodes, owned and ghost, and no others.
 
-Each element group ({py:class}`~EasyFEA.FEM._GroupElem`) stores its partition: the
-global id and owner rank of each element (`_globalElements`, `_elementOwners`) and the
-rank's nodes with their owners (`_globalNodes`, `_nodeOwners`). The mesh stores nothing
-and derives `mesh.globalNodes`, `mesh.isPartitioned` and `mesh.comm` from its groups. A
-pickled or saved mesh loads detached: `isPartitioned` False, `comm` None.
+Each element group ({py:class}`~EasyFEA.fem._GroupElem`) stores its partition: the
+global id and owner rank of each element (`_global_elements`, `_element_owners`) and the
+rank's nodes with their owners (`_global_nodes`, `_node_owners`). The mesh stores
+nothing and derives `mesh.global_nodes`, `mesh.is_partitioned` and `mesh.comm` from its
+groups. A pickled or saved mesh loads detached: `is_partitioned` False, `comm` None.
 
 ### Iteration saving
 
@@ -256,7 +256,7 @@ Two traps worth knowing:
 
 - **Ghost elements are counted twice.** A sum over elements must run over the *owned*
   ones only, or every partition-boundary element contributes from both its ranks.
-  `groupElem._ownedElements` selects them; `groupElem._globalElements` maps local rows
+  `groupElem._ownedElements` selects them; `groupElem._global_elements` maps local rows
   to global indices. A `min` or `max` needs no such care — a duplicate cannot change an
   extremum.
 - **A signed sum must be reduced before it is rectified.** `abs(local.sum())` reduced is
@@ -275,7 +275,7 @@ Reductions that are not a scalar operation go through `Allgather` — reduce loc
 first, then gather one candidate per rank, never the raw data:
 
 ```python
-coord = mesh.groupElem.coord                 # dense, this rank's nodes, no empty rows
+coord = mesh.group_elem.coord                 # dense, this rank's nodes, no empty rows
 apex = min(
     allgather(coord[np.argmin(coord[:, 2])], mesh.comm), key=lambda point: point[2]
 )

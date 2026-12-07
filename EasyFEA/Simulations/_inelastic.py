@@ -10,8 +10,8 @@ import numpy as np
 from ..utilities import Tic, _types
 
 if TYPE_CHECKING:
-    from ..FEM import Mesh
-from ..FEM import MatrixType, FeArray, Kinematics, Operators, _GroupElem
+    from ..fem import Mesh
+from ..fem import MatrixType, FeArray, Kinematics, operators, _GroupElem
 
 from ._utils import (
     Result_strain_or_stress_field_e,
@@ -99,18 +99,18 @@ class InElastic(_Simu):
 
     def __Groups(self) -> list[_GroupElem]:
         """The groups of the displacement's space, which the integration hands `__Assemble` and the internal variables live on."""
-        return self._Get_FunctionSpace().Get_list_groupElem(self.dim)
+        return self._Get_FunctionSpace().get_list_group_elem(self.dim)
 
     def __Node_values(self, u: _types.FloatArray) -> _types.FloatArray:
-        return self._Get_FunctionSpace().Get_nodeValues(u, self.dim)
+        return self._Get_FunctionSpace().get_node_values(u, self.dim)
 
     def __Internal_e_pg(self, groupElem: _GroupElem) -> dict[str, FeArray]:
         """The internal variables committed at the last converged solve, virgin before any."""
         internals = self._state.dict_internals
         if not internals:
-            nPg = groupElem.Get_gauss(MatrixType.rigi).nPg
-            return self.material.Virgin_internals_e_pg(groupElem.Ne, nPg)
-        internal = internals.get(groupElem.elemType)
+            nPg = groupElem.get_gauss(MatrixType.rigi).num_quadrature_points
+            return self.material.Virgin_internals_e_pg(groupElem.num_elements, nPg)
+        internal = internals.get(groupElem.elem_type)
         # they could be projected onto the new mesh instead
         assert internal is not None, (
             "the internal variables cannot follow a mesh change"
@@ -125,11 +125,11 @@ class InElastic(_Simu):
     ) -> dict[str, FeArray.FeArrayALike]:
         """The nodal ``external``, interpolated at the Gauss points."""
         # they could be interpolated onto the new mesh instead
-        assert all(v.size == groupElem.Nn for v in external.values()), (
+        assert all(v.size == groupElem.num_nodes for v in external.values()), (
             "the external variables cannot follow a mesh change - set them again"
         )
         return {
-            name: groupElem.Interpolate_e_pg(v, MatrixType.rigi)
+            name: groupElem.interpolate_e_q(v, MatrixType.rigi)
             for name, v in external.items()
         }
 
@@ -192,13 +192,13 @@ class InElastic(_Simu):
         sigma_e_pg, C_e_pg, _ = self.__Integrate(u, groupElem)
 
         tic = Tic()
-        K_e = Operators.Bilinear.LinearizedElasticity(
-            groupElem, C_e_pg, matrixType=matrixType
+        K_e = operators.bilinear.linearized_elasticity(
+            groupElem, C_e_pg, matrix_type=matrixType
         )
-        R_e = Operators.Linear.InternalForce(
-            groupElem, sigma_e_pg, matrixType=matrixType
+        R_e = operators.linear.internal_force(
+            groupElem, sigma_e_pg, matrix_type=matrixType
         )
-        tic.tac("Matrix", f"Construct K_e and R_e ({groupElem.elemType})", False)
+        tic.tac("Matrix", f"Construct K_e and R_e ({groupElem.elem_type})", False)
         return K_e, R_e
 
     # --------------------------------------------------------------------------
@@ -248,8 +248,8 @@ class InElastic(_Simu):
             return super()._Result(result, nodeValues)
 
     def Results_displacement_matrix(self) -> _types.FloatArray:
-        Nn = self.mesh.Nn
+        Nn = self.mesh.num_nodes
         matrix = np.zeros((Nn, 3))
         space = self._Get_FunctionSpace()
-        matrix[:, : self.dim] = space.Get_meshValues(self.displacement, self.dim)
+        matrix[:, : self.dim] = space.get_mesh_values(self.displacement, self.dim)
         return matrix

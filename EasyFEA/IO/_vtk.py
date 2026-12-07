@@ -7,7 +7,7 @@
 
 from enum import Enum
 
-from ..FEM._utils import ElemType
+from ..fem._utils import ElemType
 
 
 class VTKCellType(int, Enum):

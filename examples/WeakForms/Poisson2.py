@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import terminal, Matplotlib, ElemType, Models, Simulations
-from EasyFEA.FEM import Field, BiLinearForm, LinearForm
+from EasyFEA.fem import Field, BiLinearForm, LinearForm
 from EasyFEA.geoms import Domain
 
 if __name__ == "__main__":
@@ -30,13 +30,13 @@ if __name__ == "__main__":
 
     mesh = contour.mesh_2d([], ElemType.TRI15, is_organised=True)
 
-    nodes = mesh.Nodes_Tags(["L0", "L1", "L2", "L3"])
+    nodes = mesh.nodes_tags(["L0", "L1", "L2", "L3"])
 
     # ----------------------------------------------
     # Formulations
     # ----------------------------------------------
 
-    field = Field(mesh.groupElem, 1)
+    field = Field(mesh.group_elem, 1)
 
     @BiLinearForm
     def bilinear_form(u: Field, v: Field):
@@ -44,7 +44,7 @@ if __name__ == "__main__":
 
     @LinearForm
     def linear_form(v: Field):
-        x, y, _ = v.Get_coords()
+        x, y, _ = v.get_coords()
         f = np.sin(np.pi * x) * np.sin(np.pi * y)
         return f * v
 

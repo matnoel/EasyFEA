@@ -78,7 +78,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # Loop over each element type for both 2D and 3D simulations
-    elemTypes = ElemType.Get_2D()[:] if dim == 2 else ElemType.Get_3D()
+    elemTypes = ElemType.get_2d()[:] if dim == 2 else ElemType.get_3d()
 
     # elemTypes = [elem.name for elem in elemTypes.copy()]
 
@@ -112,8 +112,8 @@ if __name__ == "__main__":
             assert np.abs(volume - (L * h * b)) / volume <= 1e-10
 
             # Define nodes on the left boundary (x=0) and right boundary (x=L)
-            nodes_x0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-            nodes_xL = mesh.Nodes_Conditions(lambda x, y, z: x == L)
+            nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+            nodes_xL = mesh.nodes_conditions(lambda x, y, z: x == L)
 
             # Create or update the simulation object with the current mesh
             if e == 0 and N == list_N[0]:
@@ -141,14 +141,14 @@ if __name__ == "__main__":
             # Store the results for the current mesh size
             times_N.append(time)
             wDef_N.append(Wdef)
-            dofs_N.append(mesh.Nn * dim)
+            dofs_N.append(mesh.num_nodes * dim)
             zz1_N.append(ZZ1(simu)[0])
 
-            if elemType != mesh.elemType:
+            if elemType != mesh.elem_type:
                 print("Error in mesh generation")
 
             print(
-                f"Elem: {mesh.elemType}, nby: {N:2}, Wdef = {np.round(Wdef, 3)}, "
+                f"Elem: {mesh.elem_type}, nby: {N:2}, Wdef = {np.round(Wdef, 3)}, "
                 f"error = {np.abs(WdefRef - Wdef) / WdefRef:.2e}"
             )
 

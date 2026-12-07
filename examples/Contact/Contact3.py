@@ -73,11 +73,11 @@ if __name__ == "__main__":
         block = domain.mesh_extrude(
             [], [0, 0, thickness * 2], [1], ElemType.HEXA8, is_organised=True
         )
-        block.Translate(dz=-block.center[2] / 2)
+        block.translate(dz=-block.center[2] / 2)
 
-    nodes_top = mesh.Nodes_Conditions(lambda x, y, z: y == h)
-    nodes_contact = block.Nodes_Conditions(lambda x, y, z: y == 0)
-    block.Set_Tag(nodes_contact, "contact")
+    nodes_top = mesh.nodes_conditions(lambda x, y, z: y == h)
+    nodes_contact = block.nodes_conditions(lambda x, y, z: y == 0)
+    block.set_tag(nodes_contact, "contact")
 
     # ----------------------------------------------
     # Simulation

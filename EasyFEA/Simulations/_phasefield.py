@@ -11,8 +11,8 @@ from ..utilities import paths, Tic, _types
 from ..utilities import mpi
 
 # fem
-from ..FEM import Mesh, MatrixType, FeArray, Kinematics, Operators, _GroupElem
-from ..FEM._kelvin_mandel import Expand_vector
+from ..fem import Mesh, MatrixType, FeArray, Kinematics, operators, _GroupElem
+from ..fem._kelvin_mandel import expand_vector
 
 # models
 from .. import Models
@@ -356,16 +356,16 @@ class PhaseField(_Simu):
         spaceU = self._Get_FunctionSpace(self.U)
         spaceD = self._Get_FunctionSpace(self.D)
         kinematics = Kinematics(
-            groupElem, spaceU.Get_nodeValues(self.displacement, self.dim), matrixType
+            groupElem, spaceU.get_node_values(self.displacement, self.dim), matrixType
         )
         c_e_pg = phaseFieldModel.Compute_C(
-            kinematics, spaceD.Get_nodeValues(self.damage, 1)
+            kinematics, spaceD.get_node_values(self.damage, 1)
         )
 
         tic = Tic()
 
-        K_e = Operators.Bilinear.LinearizedElasticity(
-            groupElem, c_e_pg, matrixType=matrixType
+        K_e = operators.bilinear.linearized_elasticity(
+            groupElem, c_e_pg, matrix_type=matrixType
         )
 
         tic.tac("Matrix", "Construction Ku_e", self._verbosity)
@@ -389,8 +389,8 @@ class PhaseField(_Simu):
         u = self.displacement
         d = self.damage
 
-        Nu = self._Get_FunctionSpace(self.U).Nn * self.dim
-        Nd = self._Get_FunctionSpace(self.D).Nn
+        Nu = self._Get_FunctionSpace(self.U).num_nodes * self.dim
+        Nd = self._Get_FunctionSpace(self.D).num_nodes
         testu = isinstance(u, np.ndarray) and (u.shape[0] == Nu)
         testd = isinstance(d, np.ndarray) and (d.shape[0] == Nd)
 
@@ -398,7 +398,7 @@ class PhaseField(_Simu):
 
         space = self._Get_FunctionSpace(self.U)
         kinematics = Kinematics(
-            groupElem, space.Get_nodeValues(u, self.dim), self.__historyMatrixType
+            groupElem, space.get_node_values(u, self.dim), self.__historyMatrixType
         )
 
         # Compute the elastic energy densities.
@@ -412,21 +412,21 @@ class PhaseField(_Simu):
         if self.phaseFieldModel.solver != Models.PhaseField.SolverType.History:
             return psiP_e_pg
         # none before the first solve, nor on a new mesh's groups
-        H_e_pg = self._state.dict_internals.get(groupElem.elemType, {}).get("H")
+        H_e_pg = self._state.dict_internals.get(groupElem.elem_type, {}).get("H")
         if H_e_pg is None:
             return psiP_e_pg
         return np.maximum(psiP_e_pg, H_e_pg)  # type: ignore [return-value]
 
     def __Displacement_groups(self) -> list[_GroupElem]:
-        return self._Get_FunctionSpace(self.U).Get_list_groupElem()
+        return self._Get_FunctionSpace(self.U).get_list_group_elem()
 
     def __Displacement_group_facing(self, groupElem: _GroupElem) -> _GroupElem:
         """The displacement's group facing `groupElem` of the damage's space: u and d share one order, their groups pair up in order."""
-        groupsD = self._Get_FunctionSpace(self.D).Get_list_groupElem()
+        groupsD = self._Get_FunctionSpace(self.D).get_list_group_elem()
         for groupD, groupU in zip(groupsD, self.__Displacement_groups()):
             if groupD is groupElem:
                 return groupU
-        raise ValueError(f"no displacement group faces the {groupElem.elemType} group")
+        raise ValueError(f"no displacement group faces the {groupElem.elem_type} group")
 
     def _Trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
         """The history field H per group of the displacement's space, with the History solver."""
@@ -450,12 +450,12 @@ class PhaseField(_Simu):
         tic = Tic()
 
         matrixType = self.__historyMatrixType
-        reaction_e = Operators.Bilinear.UV(
-            groupElem, pfm.Get_r_e_pg(PsiP_e_pg), matrixType=matrixType
+        reaction_e = operators.bilinear.uv(
+            groupElem, pfm.Get_r_e_pg(PsiP_e_pg), matrix_type=matrixType
         )
-        diffusion_e = Operators.Bilinear.GradU_A_GradV(groupElem, pfm.A, pfm.k)
-        source_e = Operators.Linear.V(
-            groupElem, pfm.Get_f_e_pg(PsiP_e_pg), matrixType=matrixType
+        diffusion_e = operators.bilinear.grad_u_a_grad_v(groupElem, pfm.A, pfm.k)
+        source_e = operators.linear.v(
+            groupElem, pfm.Get_f_e_pg(PsiP_e_pg), matrix_type=matrixType
         )
 
         tic.tac("Matrix", "Construct Kd_e and Fd_e", self._verbosity)
@@ -495,7 +495,7 @@ class PhaseField(_Simu):
         ...         break
         """
         space = self._Get_FunctionSpace(self.D)
-        d_nodes = space.Get_nodeValues(self.damage, 1)[nodes]
+        d_nodes = space.get_node_values(self.damage, 1)[nodes]
         detected = int(d_nodes.size > 0 and np.any(d_nodes >= threshold))
         return bool(mpi.reduce_sum(detected, self.mesh.comm))
 
@@ -596,33 +596,33 @@ class PhaseField(_Simu):
     ) -> FeArray.FeArrayALike | dict:
         """Strain (Ne, pg, 6), εzz 0 where undefined: an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
         space = self._Get_FunctionSpace(self.U)
-        u = space.Get_nodeValues(self.displacement, self.dim)
+        u = space.get_node_values(self.displacement, self.dim)
         model = self.phaseFieldModel
 
         def Epsilon_e_pg(groupElem: _GroupElem) -> FeArray.FeArrayALike:
             kinematics = Kinematics(groupElem, u, matrixType)
             if model.hasEpsilon3D:
                 return model.Compute_Epsilon_3D(kinematics)
-            return kinematics.Compute_Epsilon_3D()
+            return kinematics.compute_epsilon_3d()
 
-        return _Field_per_groupElem(Epsilon_e_pg, space.Get_list_groupElem())
+        return _Field_per_groupElem(Epsilon_e_pg, space.get_list_group_elem())
 
     def _Calc_Sigma(
         self, matrixType: MatrixType = MatrixType.rigi
     ) -> FeArray.FeArrayALike | dict:
         """Damaged stress ``g(d)·σ⁺ + σ⁻`` (Ne, pg, 6), σzz 0 where undefined: an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
         spaceU = self._Get_FunctionSpace(self.U)
-        u = spaceU.Get_nodeValues(self.displacement, self.dim)
-        d = self._Get_FunctionSpace(self.D).Get_nodeValues(self.damage, 1)
+        u = spaceU.get_node_values(self.displacement, self.dim)
+        d = self._Get_FunctionSpace(self.D).get_node_values(self.damage, 1)
         model = self.phaseFieldModel
 
         def Sigma_e_pg(groupElem: _GroupElem) -> FeArray.FeArrayALike:
             kinematics = Kinematics(groupElem, u, matrixType)
             if model.hasSigma3D:
                 return model.Compute_Sigma_3D(kinematics, d)
-            return Expand_vector(model.Compute_Sigma(kinematics, d), self.dim)
+            return expand_vector(model.Compute_Sigma(kinematics, d), self.dim)
 
-        return _Field_per_groupElem(Sigma_e_pg, spaceU.Get_list_groupElem())
+        return _Field_per_groupElem(Sigma_e_pg, spaceU.get_list_group_elem())
 
     def Results_Set_Bc_Summary(self, config: str):
         assert isinstance(config, str)
@@ -728,9 +728,9 @@ class PhaseField(_Simu):
         return iterations, list_label_values
 
     def Results_displacement_matrix(self) -> _types.FloatArray:
-        Nn = self.mesh.Nn
+        Nn = self.mesh.num_nodes
         space = self._Get_FunctionSpace(self.U)
-        coord = space.Get_meshValues(self.displacement, self.dim)
+        coord = space.get_mesh_values(self.displacement, self.dim)
         dim = coord.shape[1]
 
         if dim == 1:

@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 from scipy.optimize import brentq
 
-from EasyFEA.FEM._kelvin_mandel import INDEX
+from EasyFEA.fem._kelvin_mandel import INDEX
 from EasyFEA.Models.Elastic import Isotropic, Orthotropic
 from EasyFEA.Models.InElastic import Chaboche, MaterialPoint, Norton, Plasticity
 from EasyFEA.Models.InElastic.IsotropicHardening import Linear, Perfect, Swift, Voce

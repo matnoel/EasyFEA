@@ -7,7 +7,7 @@
 import numpy as np
 
 from EasyFEA import Simulations
-from EasyFEA.FEM import Operators, Mesh, MatrixType, _GroupElem, FeArray
+from EasyFEA.fem import operators, Mesh, MatrixType, _GroupElem, FeArray
 from EasyFEA.utilities import _params, _types
 from EasyFEA.Simulations import Term, UnknownValues
 from EasyFEA.Solvers import Newton
@@ -47,14 +47,14 @@ class RigidContact(Simulations.Elastic):
         matrixType = MatrixType.mass
 
         # deformed contact-surface Gauss coordinates x = X + u
-        N_pg = groupElem.Get_N_pg(matrixType)[:, 0, :]
-        x_e_pg = groupElem.Get_GaussCoordinates_e_pg(matrixType).copy()
+        N_pg = groupElem.get_shape_functions_ref(matrixType)[:, 0, :]
+        x_e_pg = groupElem.get_quadrature_coordinates(matrixType).copy()
         u_e = u.reshape(-1, self.dim)[groupElem.connect]
         x_e_pg[..., : self.dim] += FeArray.asfearray(
             np.einsum("pn,enc->epc", N_pg, u_e)
         )
 
-        contactGroups = indenter.Get_list_groupElem(indenter.dim - 1)
+        contactGroups = indenter.get_list_group_elem(indenter.dim - 1)
         assert len(contactGroups) > 0, (
             f"the indenter has no {indenter.dim - 1}D group to project onto."
         )
@@ -63,25 +63,25 @@ class RigidContact(Simulations.Elastic):
         for contactGroup in contactGroups:
             # `obstacle` indexes the *indenter*'s elements
             obstacle = (
-                contactGroup.Get_Elements_Tag("contact")
-                if "contact" in contactGroup.elementTags
+                contactGroup.get_elements_tag("contact")
+                if "contact" in contactGroup.element_tags
                 else None
             )
 
-            gap_e_pg, normal_e_pg = contactGroup._Get_gap_and_normal(
+            gap_e_pg, normal_e_pg = contactGroup._get_gap_and_normal(
                 x_e_pg,
                 elements=obstacle,
                 coord=indenter.center,
-                matrixType=matrixType,
+                matrix_type=matrixType,
             )
 
             contributions.append(
-                Operators.NonLinear.PenaltyContact(
-                    groupElem=groupElem,
+                operators.nonlinear.penalty_contact(
+                    group_elem=groupElem,
                     penalty=self.penalty,
-                    gap_e_pg=gap_e_pg,
-                    normal_e_pg=normal_e_pg,
-                    matrixType=matrixType,
+                    gap_e_q=gap_e_pg,
+                    normal_e_q=normal_e_pg,
+                    matrix_type=matrixType,
                 )
             )
 

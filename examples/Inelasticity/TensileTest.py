@@ -96,7 +96,7 @@ p_e = simu.Result("p", nodeValues=False)
 print(
     f"\npeak von Mises stress {svm_e.max():.1f} MPa, peak plastic strain {p_e.max():.4f}"
 )
-print(f"yielded elements: {np.count_nonzero(p_e > 0)} / {mesh.Ne}")
+print(f"yielded elements: {np.count_nonzero(p_e > 0)} / {mesh.num_elements}")
 
 PyVista.Plot_BoundaryConditions(simu).show()
 PyVista.Plot(simu, "p", deformFactor=2, plotMesh=True).show()

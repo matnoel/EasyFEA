@@ -13,8 +13,8 @@ from ..utilities import mpi
 
 # fem
 if TYPE_CHECKING:
-    from ..FEM import Mesh
-from ..FEM import MatrixType, ElemType, LagrangeCondition, FeArray, Kinematics
+    from ..fem import Mesh
+from ..fem import MatrixType, ElemType, LagrangeCondition, FeArray, Kinematics
 
 # models
 from ..Models.Beam._beam import _BeamStructure, _Beam
@@ -89,17 +89,17 @@ class Beam(_Simu):
         )
         structure = _BeamStructure(list_beam)
 
-        partners = mesh._Get_FunctionSpace(self.U).Get_list_groupElem()
-        if any(p is not g for g, p in zip(mesh.Get_list_groupElem(), partners)):
+        partners = mesh._get_function_space(self.U).get_list_group_elem()
+        if any(p is not g for g, p in zip(mesh.get_list_group_elem(), partners)):
             raise ValueError(
                 "A beam formulation interpolates on the mesh's elements: use an isoparametric space."
             )
-        assert len(mesh.Get_list_groupElem(dim=1)) == 1
+        assert len(mesh.get_list_group_elem(dim=1)) == 1
 
         # SEG2 + Timoshenko is valid (Abaqus B31 / ANSYS BEAM188) but only O(h²) accurate
         if (
             any(beam.formulation == Formulations.Timoshenko for beam in list_beam)
-            and mesh.Get_list_groupElem(dim=1)[0].elemType is ElemType.SEG2
+            and mesh.get_list_group_elem(dim=1)[0].elem_type is ElemType.SEG2
         ):
             terminal.print_color(
                 "Beam: SEG2 + Timoshenko has only O(h²) convergence "
@@ -178,23 +178,23 @@ class Beam(_Simu):
 
         # the formulation's N in global components: Euler-Bernoulli loads couple force and moment dofs
         beamStructure = self._structure
-        groupElem = self.mesh.groupElem
+        groupElem = self.mesh.group_elem
         all_unknowns = self.Get_unknowns(problemType)
         dof_n = beamStructure.dof_n
         matrixType = MatrixType.beam
 
-        elements = groupElem.Get_Elements_Nodes(nodes, exclusively=True)
+        elements = groupElem.get_elements_nodes(nodes, exclusively=True)
         if elements.shape[0] == 0:
             return
         connect = groupElem.connect[elements]
         Ne = elements.shape[0]
-        nPe = groupElem.nPe
-        Nn = self.mesh.Nn
+        nPe = groupElem.num_nodes_per_element
+        Nn = self.mesh.num_nodes
 
-        coord_e_pg = groupElem.Get_GaussCoordinates_e_pg(matrixType, elements)
-        wJ_e_pg = groupElem.Get_weightedJacobian_e_pg(matrixType)[elements]
+        coord_e_pg = groupElem.get_quadrature_coordinates(matrixType, elements)
+        wJ_e_pg = groupElem.get_weighted_jacobian(matrixType)[elements]
         N_e_pg = self.__Get_N_e_pg()[elements]
-        N_lag_pg = groupElem.Get_N_pg(matrixType)[:, 0, :]
+        N_lag_pg = groupElem.get_shape_functions_ref(matrixType)[:, 0, :]
         space = self._Get_FunctionSpace(problemType)
 
         dofsValues_u = np.zeros((Ne * dof_n * nPe, len(unknowns)))
@@ -218,7 +218,7 @@ class Beam(_Simu):
             values_e_pg = q_e_pg * wJ_e_pg * N_e_pg[:, :, row]
             values_e = values_e_pg.integrate()  # type: ignore [attr-defined]
             dofsValues_u[:, u] = values_e.ravel()
-            dofs_u[:, u] = space.Get_assembly_e(groupElem, dof_n)[elements].ravel()
+            dofs_u[:, u] = space.get_assembly(groupElem, dof_n)[elements].ravel()
 
         self._Bc_Add_Neumann(
             problemType,
@@ -232,11 +232,13 @@ class Beam(_Simu):
     def __Get_N_e_pg(self) -> FeArray.FeArrayALike:
         """Each element's formulation N on global dofs, in global components: (Ne, nPg, dof_n, dof_n·nPe)."""
         structure = self._structure
-        groupElem = self.mesh.groupElem
+        groupElem = self.mesh.group_elem
         frame_e = structure.Get_frame_e(groupElem)
         dof_n = structure.dof_n
-        nPg = groupElem.Get_gauss(MatrixType.beam).nPg
-        N_e_pg = FeArray.zeros(groupElem.Ne, nPg, dof_n, dof_n * groupElem.nPe)
+        nPg = groupElem.get_gauss(MatrixType.beam).num_quadrature_points
+        N_e_pg = FeArray.zeros(
+            groupElem.num_elements, nPg, dof_n, dof_n * groupElem.num_nodes_per_element
+        )
         for formulation, elems in structure.Get_formulations_e(groupElem).items():
             values_e_pg = formulation.Get_N_e_pg(groupElem, frame_e, structure.dim)
             N_e_pg[elems] = values_e_pg[elems]
@@ -323,7 +325,7 @@ class Beam(_Simu):
             description
         """
 
-        if self.mesh.isPartitioned:
+        if self.mesh.is_partitioned:
             raise NotImplementedError(
                 "A beam connection is a Lagrange condition, not solved over the ranks: connect the beams with EASYFEA_MPI=off."
             )
@@ -365,7 +367,7 @@ class Beam(_Simu):
     def Get_terms(self, x: UnknownValues, problemType=None) -> list[Term]:
         """One stiffness and one mass per formulation, on its beams' elements, each element with its beam's D and M."""
         structure = self._structure
-        groupElem = self.mesh.groupElem
+        groupElem = self.mesh.group_elem
         frame_e = structure.Get_frame_e(groupElem)
         D_e = structure.Get_D_e(groupElem)
         M_e = structure.Get_M_e(groupElem)
@@ -397,18 +399,18 @@ class Beam(_Simu):
     def __Mass_e_pg(self) -> FeArray.FeArrayALike:
         """rho · area · wJ at the mass rule's points of every element."""
         mesh = self.mesh
-        wJ_e_pg = mesh.groupElem.Get_weightedJacobian_e_pg(MatrixType.mass)
+        wJ_e_pg = mesh.group_elem.get_weighted_jacobian(MatrixType.mass)
         rho_e_pg = FeArray.broadcast(self.rho, *wJ_e_pg.shape, tensor_shape=())
         area_e_pg = FeArray.zeros(*wJ_e_pg.shape[:2])
         for beam in self._structure.list_beam:
-            area_e_pg[mesh.Elements_Tags(beam.name)] = beam.area
+            area_e_pg[mesh.elements_tags(beam.name)] = beam.area
         return rho_e_pg * area_e_pg * wJ_e_pg
 
     def __sum_owned(self, values_e: np.ndarray) -> np.ndarray:
         """Sum of `values_e` over the elements, each counted once over the ranks; collective."""
-        groupElem = self.mesh.groupElem
+        groupElem = self.mesh.group_elem
         return mpi.sum_owned(
-            values_e, groupElem._elementOwners, groupElem.rank, self.mesh.comm
+            values_e, groupElem._element_owners, groupElem.rank, self.mesh.comm
         )
 
     @property
@@ -419,11 +421,11 @@ class Beam(_Simu):
     def center(self) -> _types.FloatArray:
         """Center of mass / barycenter / inertia center"""
         mesh = self.mesh
-        coord_e_pg = mesh.groupElem.Get_GaussCoordinates_e_pg(MatrixType.mass)
+        coord_e_pg = mesh.group_elem.get_quadrature_coordinates(MatrixType.mass)
         moments_e = np.asarray(self.__Mass_e_pg() * coord_e_pg).sum(axis=1)
         center = self.__sum_owned(moments_e) / self.mass
 
-        if not isinstance(self.rho, np.ndarray) and not mesh.isPartitioned:
+        if not isinstance(self.rho, np.ndarray) and not mesh.is_partitioned:
             diff = np.linalg.norm(center - mesh.center) / np.linalg.norm(center)
             assert diff < 1e-12
 
@@ -462,24 +464,24 @@ class Beam(_Simu):
     ) -> _types.FloatArray | float:
         dof_n = self._structure.dof_n
         space = self._Get_FunctionSpace()
-        dofs = space.Nn * dof_n
+        dofs = space.num_nodes * dof_n
         norms = {
             f"{name}_norm": role for name, role in zip(self.dofFields[self.U], ROLES)
         }
 
         if result in norms:
             # the translations' norm, rotations left out
-            values_n = space.Get_meshValues(
+            values_n = space.get_mesh_values(
                 self._state.Get_dofsValues(norms[result], self.U), dof_n
             )
             values = np.linalg.norm(values_n[:, : {1: 1, 3: 2, 6: 3}[dof_n]], axis=1)
 
         elif result == "ux" and dof_n == 1:
-            values = space.Get_meshValues(self.displacement, dof_n)[:, 0]
+            values = space.get_mesh_values(self.displacement, dof_n)[:, 0]
 
         elif result in ["fx", "fy", "fz", "cx", "cy", "cz"]:
             force = self.Calc_Reaction(np.arange(dofs))
-            force_n = space.Get_meshValues(force, dof_n)
+            force_n = space.get_mesh_values(force, dof_n)
             index = self._indexResult(result)
             values = force_n[:, index]
 
@@ -515,21 +517,21 @@ class Beam(_Simu):
         self, matrixType: MatrixType = MatrixType.beam
     ) -> FeArray.FeArrayALike:
         """Internal forces (Ne, pg, n) on the single beam group."""
-        kinematics = Kinematics(self.mesh.groupElem, self.displacement, matrixType)
+        kinematics = Kinematics(self.mesh.group_elem, self.displacement, matrixType)
         return self._structure.Compute_InternalForces(kinematics)
 
     def _Calc_Epsilon(
         self, matrixType: MatrixType = MatrixType.beam
     ) -> FeArray.FeArrayALike:
         """Generalized strains (Ne, pg, n) on the single beam group."""
-        kinematics = Kinematics(self.mesh.groupElem, self.displacement, matrixType)
+        kinematics = Kinematics(self.mesh.group_elem, self.displacement, matrixType)
         return self._structure.Compute_Epsilon(kinematics)
 
     def _Calc_Sigma(
         self, matrixType: MatrixType = MatrixType.beam
     ) -> FeArray.FeArrayALike:
         """Stresses (Ne, pg, 1, 3 or 6 components) on the single beam group."""
-        kinematics = Kinematics(self.mesh.groupElem, self.displacement, matrixType)
+        kinematics = Kinematics(self.mesh.group_elem, self.displacement, matrixType)
         return self._structure.Compute_Sigma(kinematics)
 
     def _indexResult(self, result: str) -> int:
@@ -560,10 +562,10 @@ class Beam(_Simu):
             raise ValueError("result error")
 
     def Results_displacement_matrix(self) -> _types.FloatArray:
-        Nn = self.mesh.Nn
+        Nn = self.mesh.num_nodes
         dof_n = self.Get_dof_n(self.problemType)
         space = self._Get_FunctionSpace()
-        displacementRedim = space.Get_meshValues(self.displacement, dof_n)
+        displacementRedim = space.get_mesh_values(self.displacement, dof_n)
 
         coordo = np.zeros((Nn, 3))
 

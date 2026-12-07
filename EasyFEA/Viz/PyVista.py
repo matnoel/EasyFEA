@@ -36,13 +36,13 @@ from ._utils import (
 from .. import geoms
 
 # fem
-from ..FEM import GroupElemFactory
+from ..fem import GroupElemFactory
 
 if TYPE_CHECKING:
     from typing import Unpack
     from ..Simulations._simu import _Simu
-    from ..FEM._mesh import Mesh
-    from ..FEM._group_elem import _GroupElem
+    from ..fem._mesh import Mesh
+    from ..fem._group_elem import _GroupElem
 
 from ..utilities._requires import create_requires_decorator
 from ..utilities import mpi
@@ -431,7 +431,7 @@ def Plot_Nodes(
             if nodes.size == 0:
                 terminal.print_error("The list of nodes is empty.")
                 return
-            if nodes.size > mesh.Nn:
+            if nodes.size > mesh.num_nodes:
                 terminal.print_error("The list of nodes must be of size <= mesh.Nn")
                 return
             else:
@@ -559,19 +559,19 @@ def Plot_Elements(
     if plotter is None:
         plotter = _Plotter()
 
-    for groupElem in mesh.Get_list_groupElem(dimElem):
+    for groupElem in mesh.get_list_group_elem(dimElem):
         # get the elements associated with the nodes
         if nodes is not None and len(nodes) > 0:
-            elements = groupElem.Get_Elements_Nodes(nodes)
+            elements = groupElem.get_elements_nodes(nodes)
         else:
-            elements = np.arange(groupElem.Ne)
+            elements = np.arange(groupElem.num_elements)
 
         if elements.size == 0:
             continue
 
         # construct the new group element by changing the connectivity matrix
         connect = groupElem.connect[elements]
-        newGroupElem = GroupElemFactory.Create(groupElem.elemType, connect, coord)
+        newGroupElem = GroupElemFactory.create(groupElem.elem_type, connect, coord)
 
         pvGroup = _pvMesh(newGroupElem)  # type: ignore [arg-type]
 
@@ -662,7 +662,7 @@ def Plot_Arrows(
     if plotter is None:
         plotter = _Plotter()
 
-    magnitude = mesh._Get_realistic_vector_magnitude(magnitudeCoef)
+    magnitude = mesh._get_realistic_vector_magnitude(magnitudeCoef)
     plotter.add_arrows(
         coord[nodes],  # type: ignore [arg-type]
         vectors,  # type: ignore [arg-type]
@@ -756,7 +756,7 @@ def Plot_BoundaryConditions(
     colors = tab10_colors * np.ceil(len(boundaryConditions) / 10).astype(int)
 
     for bc, color in zip(boundaryConditions, colors):
-        problemType = bc.problemType
+        problemType = bc.problem_type
         unknowns = bc.unknowns
         dofs = bc.dofs
         nodes = bc.nodes
@@ -764,7 +764,7 @@ def Plot_BoundaryConditions(
         nDir = len(unknowns)
 
         dof_n = simu.Get_dof_n(problemType)
-        nDof = simu._Get_FunctionSpace(problemType).Nn * dof_n
+        nDof = simu._Get_FunctionSpace(problemType).num_nodes * dof_n
 
         # label
         unknowns_str = str(unknowns).replace("'", "")
@@ -798,12 +798,12 @@ def Plot_BoundaryConditions(
             vector, vectorRot = _Get_bc_vectors(simu, bc, nodes)
             isVector, isVectorRot = vector.any(), vectorRot.any()
 
-            factor = mesh._Get_realistic_vector_magnitude(0.1)
+            factor = mesh._get_realistic_vector_magnitude(0.1)
 
             if dofs.size / nDir > nDof / dof_n:
                 # values are applied on every nodes of the mesh
                 # the plot only one arrow
-                factor = mesh._Get_realistic_vector_magnitude(0.5)
+                factor = mesh._get_realistic_vector_magnitude(0.5)
                 start = mesh.center
                 vector = np.mean(vector, 0)
                 vectorRot = np.mean(vectorRot, 0)
@@ -929,12 +929,12 @@ def Plot_Tags(
 
     # check if there is available tags in the mesh
     nTtags = [
-        np.max([len(groupElem.nodeTags), len(groupElem.elementTags)])
-        for groupElem in mesh.dict_groupElem.values()
+        np.max([len(groupElem.node_tags), len(groupElem.element_tags)])
+        for groupElem in mesh.dict_group_elem.values()
     ]
     if np.max(nTtags) == 0:
         terminal.print_error(
-            "There is no tags available in the mesh, so don't forget to use the '_Set_PhysicalGroups()' function before meshing your geometry with in the gmsh interface."
+            "There is no tags available in the mesh, so don't forget to use the '_set_physical_groups()' function before meshing your geometry with in the gmsh interface."
         )
         return None  # type: ignore [return-value]
 
@@ -1372,7 +1372,7 @@ def _pvEdges(mesh: Mesh, points: _types.FloatArray) -> pv.PolyData | None:
 
     # (Nf, nPoly) contour loops, padded with their first node to one length
     list_loops = []
-    for groupElem in mesh.Get_list_groupElem(mesh.dim):
+    for groupElem in mesh.get_list_group_elem(mesh.dim):
         surfaces = groupElem.surfaces  # (nFace, nPoly)
         list_loops.append(groupElem.connect[:, surfaces].reshape(-1, surfaces.shape[1]))
     nPoly = max(loops.shape[1] for loops in list_loops)

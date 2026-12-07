@@ -3,7 +3,7 @@
 # Simulations
 
 The {py:mod}`EasyFEA.Simulations` module provides essential tools for creating and
-managing simulations. These simulations are built using a {py:class}`~EasyFEA.FEM.Mesh`
+managing simulations. These simulations are built using a {py:class}`~EasyFEA.fem.Mesh`
 and a {py:class}`~EasyFEA.Models._IModel` (see {ref}`models`).
 
 In the simulation workflow, {py:class}`~EasyFEA.Simulations._Simu` is the **central
@@ -174,15 +174,15 @@ from EasyFEA.geoms import Domain
 
 contour = Domain((0, 0), (1, 1), 0.1)
 mesh = contour.mesh_2d([], ElemType.QUAD4, is_organised=True)
-meshQ2 = mesh._With_FunctionSpace(Simulations.IncompressibleHyperElastic.U, 2)
+meshQ2 = mesh._with_function_space(Simulations.IncompressibleHyperElastic.U, 2)
 
 # here K is a shear coefficient, not a bulk modulus: the pressure enforces J = 1
 material = Models.HyperElastic.NeoHookean(2, K=0.5)
 simu = Simulations.IncompressibleHyperElastic(meshQ2, material)
 
 U = Simulations.IncompressibleHyperElastic.U
-nodesLeft = meshQ2.Nodes_Conditions(lambda x, y, z: x == 0, problemType=U)
-nodesRight = meshQ2.Nodes_Conditions(lambda x, y, z: x == 1, problemType=U)
+nodesLeft = meshQ2.nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
+nodesRight = meshQ2.nodes_conditions(lambda x, y, z: x == 1, problem_type=U)
 simu.add_dirichlet(nodesLeft, [0, 0], ["x", "y"])
 simu.add_surfLoad(nodesRight, [0.01], ["y"])
 simu.Solve()

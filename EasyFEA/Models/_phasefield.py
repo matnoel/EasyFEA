@@ -14,14 +14,14 @@ from ..utilities import Tic
 
 # fem
 if TYPE_CHECKING:
-    from ..FEM import Kinematics
-from ..FEM import Det, FeArray, Norm, TensorProd, Trace
-from ..FEM._kelvin_mandel import (
+    from ..fem import Kinematics
+from ..fem import det, FeArray, norm, tensor_prod, trace
+from ..fem._kelvin_mandel import (
     IDX,
     INDEX,
-    Expand_vector,
-    Vector_to_Matrix,
-    Matrix_to_Vector,
+    expand_vector,
+    vector_to_matrix,
+    matrix_to_vector,
 )
 from ..utilities import _params, _types
 
@@ -278,18 +278,18 @@ class PhaseField(_IModel):
     ) -> FeArray.FeArrayALike:
         """Returns degradation function"""
 
-        groupElem = kinematics.groupElem
-        matrixType = kinematics.matrixType
+        groupElem = kinematics.group_elem
+        matrixType = kinematics.matrix_type
 
-        d_e_pg = groupElem.Interpolate_e_pg(d_n, matrixType)
+        d_e_pg = groupElem.interpolate_e_q(d_n, matrixType)
 
         if self.regularization in self.Get_regularizations():
             g_e_pg: _types.FloatArray = (1 - d_e_pg) ** 2 + k_res
         else:
             raise Exception("Not implemented.")
 
-        assert groupElem.Ne == g_e_pg.shape[0]
-        assert groupElem.Get_gauss(matrixType).nPg == g_e_pg.shape[1]
+        assert groupElem.num_elements == g_e_pg.shape[0]
+        assert groupElem.get_gauss(matrixType).num_quadrature_points == g_e_pg.shape[1]
 
         return g_e_pg
 
@@ -312,7 +312,7 @@ class PhaseField(_IModel):
     def Compute_psi(self, kinematics: "Kinematics") -> tuple[FeArray, FeArray]:
         """Undegraded elastic energy densities ``(ψ⁺, ψ⁻)`` with ``ψ± = 1/2 σ± : ε``, shape (Ne, nPg)."""
 
-        Epsilon_e_pg = kinematics.Compute_Epsilon()
+        Epsilon_e_pg = kinematics.compute_epsilon()
 
         SigmaP_e_pg, SigmaM_e_pg = self._Split_Sigma(kinematics)
 
@@ -380,7 +380,7 @@ class PhaseField(_IModel):
             raise ValueError(f"The {self.split} split has no σzz under plane strain.")
         material = self.__material
         if self.dim == 3 or material.planeStress:
-            return Expand_vector(self.Compute_Sigma(kinematics, d), self.dim)
+            return expand_vector(self.Compute_Sigma(kinematics, d), self.dim)
 
         g_e_pg = self.Get_g_e_pg(kinematics, d)
         if self.split == self.SplitType.Bourdin:
@@ -398,14 +398,14 @@ class PhaseField(_IModel):
             assert isinstance(material, Isotropic)
             lamb = FeArray.broadcast(material.get_lambda(), Ne, nPg, tensor_shape=())
             if self.split == self.SplitType.Miehe:
-                Epsilon_e_pg = kinematics.Compute_Epsilon()
+                Epsilon_e_pg = kinematics.compute_epsilon()
                 Sigma_zz = lamb * Degrade(Epsilon_e_pg[..., 0] + Epsilon_e_pg[..., 1])
             else:  # Stress: g·ε⁺ + ε⁻, whose zz is 0 for ν ≥ 0
                 S_e_pg = FeArray.broadcast(material.S, Ne, nPg, tensor_shape=(nS, nS))
                 Epsilon_e_pg = S_e_pg @ Sigma_e_pg
                 Sigma_zz = lamb * (Epsilon_e_pg[..., 0] + Epsilon_e_pg[..., 1])
 
-        Sigma6_e_pg = Expand_vector(Sigma_e_pg, self.dim)
+        Sigma6_e_pg = expand_vector(Sigma_e_pg, self.dim)
         Sigma6_e_pg[..., INDEX["zz"]] = Sigma_zz
         return Sigma6_e_pg
 
@@ -415,14 +415,14 @@ class PhaseField(_IModel):
             raise ValueError(f"The {self.split} split has no εzz under plane stress.")
         if self.dim == 2 and self.__material.planeStress:
             return self.__material.Compute_Epsilon_3D(kinematics)
-        return kinematics.Compute_Epsilon_3D()
+        return kinematics.compute_epsilon_3d()
 
     def _Split_Sigma(
         self, kinematics: "Kinematics"
     ) -> tuple[FeArray.FeArrayALike, FeArray.FeArrayALike]:
         """Undegraded stresses ``(σ⁺, σ⁻) = (cP : ε, cM : ε)``, shape (Ne, nPg, 3 or 6)."""
 
-        Epsilon_e_pg = kinematics.Compute_Epsilon()
+        Epsilon_e_pg = kinematics.compute_epsilon()
 
         cP_e_pg, cM_e_pg = self._Split_C(kinematics)
 
@@ -473,7 +473,7 @@ class PhaseField(_IModel):
 
         nS = 3 if self.__material.dim == 2 else 6
         C_e_pg = FeArray.broadcast(
-            self.__material.C, *kinematics._GetDims()[:2], tensor_shape=(nS, nS)
+            self.__material.C, *kinematics._get_dims()[:2], tensor_shape=(nS, nS)
         )
 
         cP_e_pg = C_e_pg
@@ -491,7 +491,7 @@ class PhaseField(_IModel):
             "Implemented only for ElasIsot material."
         )
 
-        Epsilon_e_pg = kinematics.Compute_Epsilon()
+        Epsilon_e_pg = kinematics.compute_epsilon()
 
         tic = Tic()
 
@@ -544,7 +544,7 @@ class PhaseField(_IModel):
         material = self.__material
         dim = material.dim
 
-        Epsilon_e_pg = kinematics.Compute_Epsilon()
+        Epsilon_e_pg = kinematics.compute_epsilon()
         projP_e_pg, projM_e_pg = self.__Spectral_Decomposition(Epsilon_e_pg, verif)
 
         tic = Tic()
@@ -611,7 +611,7 @@ class PhaseField(_IModel):
         # Recover stresses
         material = self.__material
 
-        Epsilon_e_pg = kinematics.Compute_Epsilon()
+        Epsilon_e_pg = kinematics.compute_epsilon()
         Ne, nPg, nS = Epsilon_e_pg.shape
 
         C_e_pg = FeArray.broadcast(material.C, Ne, nPg, tensor_shape=(nS, nS))
@@ -714,7 +714,7 @@ class PhaseField(_IModel):
 
         material = self.__material
 
-        Epsilon_e_pg = kinematics.Compute_Epsilon()
+        Epsilon_e_pg = kinematics.compute_epsilon()
 
         tic = Tic()
         sqrtC, inv_sqrtC = material.Get_sqrt_C_S()
@@ -729,7 +729,7 @@ class PhaseField(_IModel):
         if verif:
             # check that C^1/2 * C^1/2 = C
             diff_C = sqrtC @ sqrtC - C
-            test_C = Norm(diff_C, axis=(-2, -1)) / Norm(C, axis=(-2, -1))
+            test_C = norm(diff_C, axis=(-2, -1)) / norm(C, axis=(-2, -1))
             assert np.max(test_C) < 1e-12
 
         # compute new "strain" field
@@ -790,7 +790,7 @@ class PhaseField(_IModel):
         tic = Tic()
 
         # Initialize the second-order tensor [e,pg,dim,dim]
-        matrix_e_pg = Vector_to_Matrix(vector_e_pg)
+        matrix_e_pg = vector_to_matrix(vector_e_pg)
 
         tic.tac("Split", "vector_e_pg -> matrix_e_pg", False)
 
@@ -799,13 +799,13 @@ class PhaseField(_IModel):
             I_e_pg[..., d, d] = 1
 
         def normalize_matrix(M):
-            return M / Norm(M, axis=(-2, -1))
+            return M / norm(M, axis=(-2, -1))
 
         if dim == 2:
             # invariants of the strain tensor [e,pg]
-            det_e_pg = Det(matrix_e_pg)
+            det_e_pg = det(matrix_e_pg)
 
-            tr_e_pg = Trace(matrix_e_pg)
+            tr_e_pg = trace(matrix_e_pg)
 
             # Eigenvalue calculations [e,pg]
             delta = tr_e_pg**2 - (4 * det_e_pg)
@@ -837,9 +837,9 @@ class PhaseField(_IModel):
             # [Q.-C. He Closed-form coordinate-free]
 
             # Invariants
-            I1_e_pg = Trace(matrix_e_pg)
-            I2_e_pg = 1 / 2 * (I1_e_pg**2 - Trace(matrix_e_pg @ matrix_e_pg))
-            I3_e_pg = Det(matrix_e_pg)
+            I1_e_pg = trace(matrix_e_pg)
+            I2_e_pg = 1 / 2 * (I1_e_pg**2 - trace(matrix_e_pg @ matrix_e_pg))
+            I3_e_pg = det(matrix_e_pg)
 
             tic.tac("Split", "Invariants", False)
 
@@ -978,17 +978,17 @@ class PhaseField(_IModel):
         # transform eigenbases in the form of a vector [e,pg,3] or [e,pg,6].
         if dim == 2:
             # [x, y, xy]
-            m1 = Matrix_to_Vector(M1)
-            m2 = Matrix_to_Vector(M2)
+            m1 = matrix_to_vector(M1)
+            m2 = matrix_to_vector(M2)
 
             list_m = [m1, m2]
             list_M = [M1, M2]
 
         elif dim == 3:
             # [x, y, z, yz, xz, xy]
-            m1 = Matrix_to_Vector(M1)
-            m2 = Matrix_to_Vector(M2)
-            m3 = Matrix_to_Vector(M3)
+            m1 = matrix_to_vector(M1)
+            m2 = matrix_to_vector(M2)
+            m3 = matrix_to_vector(M3)
 
             list_m = [m1, m2, m3]
             list_M = [M1, M2, M3]
@@ -1000,7 +1000,7 @@ class PhaseField(_IModel):
             valnum, vectnum = FeArray.asfearray(valnum), FeArray.asfearray(vectnum)
 
             def func_Mi(mi):
-                return TensorProd(mi, mi, ndim=1)
+                return tensor_prod(mi, mi, ndim=1)
 
             M1_num = func_Mi(vectnum[:, :, :, 0])
             M1_num = normalize_matrix(M1_num)
@@ -1019,7 +1019,7 @@ class PhaseField(_IModel):
             # check if the eigen values are correct
             if valnum.max() > 0:
                 diff_val = eigs_e_pg - valnum
-                test_val = Norm(diff_val, axis=-1) / Norm(valnum, axis=-1)
+                test_val = norm(diff_val, axis=-1) / norm(valnum, axis=-1)
                 assert np.max(test_val) < 1e-12, (
                     f"Error in eigenvalues ({np.max(test_val):.3e})."
                 )
@@ -1034,21 +1034,21 @@ class PhaseField(_IModel):
             if matrix_e_pg.max() > 0:
                 # matrix
                 diff_matrix = matrix - matrix_e_pg
-                test_diff = Norm(diff_matrix, axis=(-2, -1)) / Norm(
+                test_diff = norm(diff_matrix, axis=(-2, -1)) / norm(
                     matrix_e_pg, axis=(-2, -1)
                 )
                 error = f"matrix != matrix_e_pg -> {np.max(test_diff):.3e}"
                 assert np.max(test_diff) < 1e-12, error
                 # matrix_eig
                 diff_matrix_eig = matrix_eig - matrix_e_pg
-                test_diff_eig = Norm(diff_matrix_eig, axis=(-2, -1)) / Norm(
+                test_diff_eig = norm(diff_matrix_eig, axis=(-2, -1)) / norm(
                     matrix_e_pg, axis=(-2, -1)
                 )
                 error = f"matrix_eig != matrix_e_pg -> {np.max(test_diff_eig):.3e}"
                 assert np.max(test_diff_eig) < 1e-12, error
 
             if np.max(matrix) > 0:
-                test_eig = Norm(matrix_eig - matrix, axis=(-2, -1)) / Norm(
+                test_eig = norm(matrix_eig - matrix, axis=(-2, -1)) / norm(
                     matrix, axis=(-2, -1)
                 )
                 error = f"matrix_eig != matrix -> {np.max(test_eig):.3e}"
@@ -1127,8 +1127,8 @@ class PhaseField(_IModel):
 
             tic.tac("Split", "Betas and gammas", False)
 
-            m1xm1 = TensorProd(m1, m1, ndim=1)
-            m2xm2 = TensorProd(m2, m2, ndim=1)
+            m1xm1 = tensor_prod(m1, m1, ndim=1)
+            m2xm2 = tensor_prod(m2, m2, ndim=1)
 
             tic.tac("Split", "mi ⊗ mi", False)
 
@@ -1263,8 +1263,8 @@ class PhaseField(_IModel):
 
             # check that: vector_e_pg = vectorP_e_pg + vectorM_e_pg
             diff_vect = vector_e_pg - (vectorP + vectorM)
-            if np.max(Norm(vector_e_pg, axis=-1)) > 0:
-                test_vect = Norm(diff_vect, axis=-1) / Norm(vector_e_pg, axis=-1)
+            if np.max(norm(vector_e_pg, axis=-1)) > 0:
+                test_vect = norm(diff_vect, axis=-1) / norm(vector_e_pg, axis=-1)
                 error = f"vector_e_pg != vectorP_e_pg + vectorM_e_pg -> {np.max(test_vect):.3e}"
                 assert np.max(test_vect) < 1e-12, error
 

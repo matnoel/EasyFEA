@@ -43,7 +43,7 @@ def _dic(lr: float = 0.0) -> Simulations.DIC:
 
 
 def _uniform(mesh: Mesh, ux: float, uy: float) -> np.ndarray:
-    return np.tile([ux, uy], mesh.Nn)
+    return np.tile([ux, uy], mesh.num_nodes)
 
 
 def test_DIC_rejects_a_3d_mesh():
@@ -58,7 +58,7 @@ def test_DIC_rejects_a_mesh_change():
     dic = _dic()
 
     with pytest.raises(Exception, match="modifications to the mesh"):
-        dic.mesh.Translate(dx=1)
+        dic.mesh.translate(dx=1)
 
 
 @pytest.mark.mpi
@@ -93,7 +93,7 @@ def test_DIC_Get_scaled_mesh_scales_a_free_copy():
     dic = _dic()
 
     scaled = dic.Get_scaled_mesh(0.5)
-    scaled.Translate(dx=1)  # free of the DIC, so no error
+    scaled.translate(dx=1)  # free of the DIC, so no error
 
     assert rel_error(scaled.coord[:, :2] - [1, 0], 0.5 * dic.mesh.coord[:, :2]) < 1e-15
     assert dic.mesh.coord[:, 0].min() == 8
@@ -228,7 +228,7 @@ def test_DIC_Solve_recovers_the_rigid_translation(subtests):
         with subtests.test(lr=lr):
             dic = _dic(lr)
 
-            u = dic.Solve(g, np.zeros(dic.mesh.Nn * 2), verbosity=False)
+            u = dic.Solve(g, np.zeros(dic.mesh.num_nodes * 2), verbosity=False)
 
             assert rel_error(u, _uniform(dic.mesh, UX, UY)) < TOL
 
@@ -267,7 +267,9 @@ def test_DIC_Solve_raises_when_it_does_not_converge():
     dic = _dic()
 
     with pytest.raises(Exception, match="did not converge"):
-        dic.Solve(_images()[1], np.zeros(dic.mesh.Nn * 2), iterMax=2, verbosity=False)
+        dic.Solve(
+            _images()[1], np.zeros(dic.mesh.num_nodes * 2), iterMax=2, verbosity=False
+        )
 
 
 def test_DIC__Get_u_from_images_projects_the_optical_flow():
@@ -286,7 +288,7 @@ def test_DIC_Save_keeps_the_analysis_usable(tmp_path):
 
     dic.Save(str(tmp_path))
 
-    u = dic.Solve(g, np.zeros(dic.mesh.Nn * 2), verbosity=False)
+    u = dic.Solve(g, np.zeros(dic.mesh.num_nodes * 2), verbosity=False)
     assert rel_error(u, _uniform(dic.mesh, UX, UY)) < TOL
 
 
@@ -298,7 +300,7 @@ def test_Load_DIC_restores_a_usable_analysis(tmp_path):
     loaded = Simulations.Load_DIC(str(tmp_path), "run")
 
     assert loaded._lr == 16.0 and np.array_equal(loaded.roi, dic.roi)
-    u = loaded.Solve(g, np.zeros(dic.mesh.Nn * 2), verbosity=False)
+    u = loaded.Solve(g, np.zeros(dic.mesh.num_nodes * 2), verbosity=False)
     assert rel_error(u, _uniform(dic.mesh, UX, UY)) < TOL
 
 

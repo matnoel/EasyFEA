@@ -15,7 +15,7 @@ from typing import Callable, NamedTuple, Sequence
 import numpy as np
 
 from EasyFEA import ElemType, Mesh, Models, Simulations
-from EasyFEA.FEM import BiLinearForm, Field, LinearForm
+from EasyFEA.fem import BiLinearForm, Field, LinearForm
 from EasyFEA.geoms import Domain, Line
 from EasyFEA.Models.InElastic import Plasticity
 from EasyFEA.Models.InElastic.IsotropicHardening import Linear as LinearHardening
@@ -37,7 +37,7 @@ def _cracked_plate(elemType: ElemType):
 def order_mesh(order: int) -> Mesh:
     """The cracked TRI3 plate carrying an order `order` displacement."""
     mesh = _cracked_plate(ElemType.TRI3)
-    return mesh._With_FunctionSpace(Simulations.Elastic.problemType, order)
+    return mesh._with_function_space(Simulations.Elastic.problemType, order)
 
 
 def _steel() -> Models.Elastic.Isotropic:
@@ -52,8 +52,8 @@ def _clamped_and_pulled(simu, pull: list[float], unknowns: list[str]):
     """Replaces the BCs: clamped at x = 0, `unknowns` set to `pull` at x = 2."""
     simu.Bc_Init()
     mesh = simu.mesh
-    nodesClamped = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-    nodesPulled = mesh.Nodes_Conditions(lambda x, y, z: x == 2)
+    nodesClamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodesPulled = mesh.nodes_conditions(lambda x, y, z: x == 2)
     simu.add_dirichlet(nodesClamped, [0, 0], ["x", "y"])
     simu.add_dirichlet(nodesPulled, pull, unknowns)
 
@@ -61,7 +61,7 @@ def _clamped_and_pulled(simu, pull: list[float], unknowns: list[str]):
 def elastic() -> Simulations.Elastic:
     """E heterogeneous: softer left of the crack."""
     mesh = _cracked_plate(ElemType.TRI6)
-    group = mesh.groupElem
+    group = mesh.group_elem
     E_e = np.where(mesh.coord[group.connect].mean(1)[:, 0] < 0.7, 70e3, 210e3)
     simu = Simulations.Elastic(mesh, Models.Elastic.Isotropic(2, E=E_e, v=0.3))
     _clamped_and_pulled(simu, [1e-3, -2e-3], ["x", "y"])
@@ -109,7 +109,7 @@ def _pinned() -> Simulations.IncompressibleHyperElastic:
     """u prescribed on the whole boundary, so that p is free up to a constant, pinned at one node."""
     mesh = _cracked_plate(ElemType.TRI6)
     simu = incompressible(mesh)
-    nodesBoundary = mesh.Nodes_Conditions(
+    nodesBoundary = mesh.nodes_conditions(
         lambda x, y, z: (x == 0) | (x == 2) | (y == 0) | (y == 1)
     )
     simu.add_dirichlet(
@@ -153,8 +153,8 @@ def _thermal(folder: str = "") -> Simulations.Thermal:
     _exact(simu)
     simu.rho = 1.5
     simu.Solver_Set_Parabolic_Algorithm(0.05)
-    nodesCooled = mesh.Nodes_Conditions(lambda x, y, z: x == 2)
-    nodesHeated = mesh.Nodes_Conditions(lambda x, y, z: x < 1.1)
+    nodesCooled = mesh.nodes_conditions(lambda x, y, z: x == 2)
+    nodesHeated = mesh.nodes_conditions(lambda x, y, z: x < 1.1)
     simu.Bc_Init()
     simu.add_dirichlet(nodesCooled, [0], ["t"])
     simu.add_volumeLoad(nodesHeated, [lambda x, y, z: 10 * y], ["t"])
@@ -171,17 +171,19 @@ def _laplacian(u: Field, v: Field):
 
 @LinearForm
 def _source(v: Field):
-    x, y, _ = v.Get_coords()
+    x, y, _ = v.get_coords()
     return (1 + x * y) * v
 
 
 def _weakforms(folder: str = "") -> Simulations.WeakForms:
     """A Poisson problem written as forms, ∫ ∇u·∇v = ∫ f v, u = 0 at x = 0."""
     mesh = _cracked_plate(ElemType.TRI3)
-    weakForms = Models.WeakForms(Field(mesh.groupElem, 1), _laplacian, computeF=_source)
+    weakForms = Models.WeakForms(
+        Field(mesh.group_elem, 1), _laplacian, computeF=_source
+    )
     simu = Simulations.WeakForms(mesh, weakForms, folder)
     _exact(simu)
-    nodesClamped = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
+    nodesClamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodesClamped, [0], ["u"])
     simu.Solve()
     simu.Save_Iter()
@@ -271,9 +273,9 @@ def iterations_of(simu, case: str) -> dict[str, np.ndarray]:
 def fields_of(simu) -> np.ndarray:
     """The unknowns per node, damage after the displacement for PhaseField."""
     mesh = simu.mesh
-    fields = [simu._Get_u_n(simu.problemType).reshape(mesh.Nn, -1)]
+    fields = [simu._Get_u_n(simu.problemType).reshape(mesh.num_nodes, -1)]
     if isinstance(simu, Simulations.PhaseField):
-        fields.append(simu.damage.reshape(mesh.Nn, 1))
+        fields.append(simu.damage.reshape(mesh.num_nodes, 1))
     return np.hstack(fields)
 
 
@@ -295,12 +297,12 @@ def scalars_of(simu) -> np.ndarray:
     ):
         return np.array([*scalars, simu.Result("W")])
     mesh = simu.mesh
-    nodesClamped = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
+    nodesClamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
     scalars += _resultants(simu, nodesClamped)
     if isinstance(simu, Simulations.PhaseField):
         scalars.append(simu.Get_results()["damageMax"])
     if isinstance(simu, Simulations.Elastic):
-        nodesPulled = mesh.Nodes_Conditions(lambda x, y, z: x == 2)
+        nodesPulled = mesh.nodes_conditions(lambda x, y, z: x == 2)
         scalars += _resultants(simu, nodesPulled)
         scalars.append(simu.Calc_Energy("K", simu.displacement))
         scalars.append(simu.Result("Wdef"))
@@ -309,8 +311,8 @@ def scalars_of(simu) -> np.ndarray:
 
 def global_elements(mesh) -> np.ndarray:
     """Global id of each of the rank's elements, in `Result(..., nodeValues=False)` order."""
-    (groupElem,) = mesh.Get_list_groupElem(mesh.dim)
-    return groupElem._globalElements
+    (groupElem,) = mesh.get_list_group_elem(mesh.dim)
+    return groupElem._global_elements
 
 
 def _child_solve(case: str) -> dict[str, np.ndarray]:
@@ -318,7 +320,7 @@ def _child_solve(case: str) -> dict[str, np.ndarray]:
     simu = CASES[case].solve()
     nodes = np.hstack([simu.mesh.coord[:, :2], fields_of(simu)])
     results = results_of(simu, case)
-    (groupElem,) = simu.mesh.Get_list_groupElem(simu.mesh.dim)
+    (groupElem,) = simu.mesh.get_list_group_elem(simu.mesh.dim)
     return dict(
         nodes=nodes, scalars=scalars_of(simu), connect=groupElem.connect, **results
     )
@@ -327,7 +329,7 @@ def _child_solve(case: str) -> dict[str, np.ndarray]:
 def _child_space(order: str) -> dict[str, np.ndarray]:
     """Coordinates of every node id of the order `order` displacement."""
     mesh = order_mesh(int(order))
-    return {"coord": mesh._Get_FunctionSpace(Simulations.Elastic.problemType).coord}
+    return {"coord": mesh._get_function_space(Simulations.Elastic.problemType).coord}
 
 
 def _child_iterations(case: str) -> dict[str, np.ndarray]:
@@ -388,17 +390,17 @@ def check_solve(case: str) -> None:
     """`case` solved over the ranks is the serial solve on the rows each rank owns, and its results are the serial rows each rank holds."""
     simu = solved(case)
     mesh = simu.mesh
-    nodes = owned_nodes(mesh._Get_FunctionSpace())
-    assert mesh.Nn < mpi.reduce_sum(nodes.size, mesh.comm)
-    assert mesh.coord.shape == (mesh.Nn, 3)
+    nodes = owned_nodes(mesh._get_function_space())
+    assert mesh.num_nodes < mpi.reduce_sum(nodes.size, mesh.comm)
+    assert mesh.coord.shape == (mesh.num_nodes, 3)
     fields = fields_of(simu)
-    assert fields.shape[0] == mesh.Nn
-    assert simu.Result(CASES[case].results[-1]).shape[0] == mesh.Nn
+    assert fields.shape[0] == mesh.num_nodes
+    assert simu.Result(CASES[case].results[-1]).shape[0] == mesh.num_nodes
     scalars = scalars_of(simu)
 
     serial = serial_run("solve", case)
 
-    rows = serial["nodes"][mesh.globalNodes[nodes]]
+    rows = serial["nodes"][mesh.global_nodes[nodes]]
     np.testing.assert_array_equal(rows[:, :2], mesh.coord[nodes, :2])
     scale = np.abs(serial["nodes"][:, 2:]).max()
     assert np.abs(fields[nodes] - rows[:, 2:]).max(initial=0.0) < 1e-6 * scale
@@ -419,9 +421,9 @@ def check_gather(case: str) -> None:
     simu._gather()
 
     if comm.Get_rank() != 0:
-        assert simu.mesh.isPartitioned
+        assert simu.mesh.is_partitioned
         return
-    assert not simu.mesh.isPartitioned
+    assert not simu.mesh.is_partitioned
     for name, values in results_of(simu, case).items():
         assert_close(values, serial[name], name)
 
@@ -450,8 +452,8 @@ def check_ghost_rows(case: str) -> None:
     mesh = simu.mesh
     comm = mesh.comm
     assert comm is not None
-    groupMain = mesh.groupElem
-    nodeIds, nodeOwners = mesh.globalNodes, groupMain._nodeOwners
+    groupMain = mesh.group_elem
+    nodeIds, nodeOwners = mesh.global_nodes, groupMain._node_owners
     assert (nodeOwners != comm.Get_rank()).any(), "no ghost node on this rank"
 
     differ = {}
@@ -461,22 +463,22 @@ def check_ghost_rows(case: str) -> None:
             ("v", simu._Get_v_n),
             ("a", simu._Get_a_n),
         ):
-            rows = get(problemType).reshape(mesh.Nn, -1)
+            rows = get(problemType).reshape(mesh.num_nodes, -1)
             differ[f"{name}/{problemType}"] = _ghost_rows_differ(
                 comm, nodeIds, nodeOwners, rows
             )
     groups = {
-        groupElem.elemType: groupElem
-        for groupElem in simu._Get_FunctionSpace().Get_list_groupElem(mesh.dim)
+        groupElem.elem_type: groupElem
+        for groupElem in simu._Get_FunctionSpace().get_list_group_elem(mesh.dim)
     }
     for elemType, fields in simu._state.dict_internals.items():
         groupElem = groups[elemType]
         for name, array in fields.items():
-            rows = np.asarray(array).reshape(groupElem.Ne, -1)
-            differ[f"internal/{groupElem.elemType.name}/{name}"] = _ghost_rows_differ(
+            rows = np.asarray(array).reshape(groupElem.num_elements, -1)
+            differ[f"internal/{groupElem.elem_type.name}/{name}"] = _ghost_rows_differ(
                 comm,
-                groupElem._globalElements,
-                groupElem._elementOwners,
+                groupElem._global_elements,
+                groupElem._element_owners,
                 rows,
             )
     differ = {k: v for k, v in differ.items() if v}
@@ -494,7 +496,7 @@ def assert_rank_rows(simu, values: dict, serial: dict, suffix: str = "") -> None
     mesh = simu.mesh
     for name, value in values.items():
         whole = serial[f"{name}{suffix}"]
-        rows = global_elements(mesh) if name.endswith("_e") else mesh.globalNodes
+        rows = global_elements(mesh) if name.endswith("_e") else mesh.global_nodes
         expected = whole.reshape(-1, value.size // rows.size)[rows]
         assert_close(value.reshape(expected.shape), expected, f"{name}{suffix}", whole)
 

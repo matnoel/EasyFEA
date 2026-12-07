@@ -15,7 +15,7 @@ SERENDIPITY = (ElemType.QUAD8, ElemType.HEXA20, ElemType.PRISM15)
 
 
 def test_Save_mesh_round_trips_through_Load_mesh(mesh_of, tmp_path, subtests):
-    for elemType in ElemType.Get_1D() + ElemType.Get_2D() + ElemType.Get_3D():
+    for elemType in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
         if elemType in SERENDIPITY:
             continue
         with subtests.test(elemType=str(elemType)):
@@ -54,7 +54,9 @@ def test_Save_mesh_writes_the_converted_tags_as_references(make_mesh_2D, tmp_pat
     newMesh = IO.Medit.Load_mesh(path)
 
     assert get_tags(newMesh) == ["S7"]
-    assert np.array_equal(np.sort(newMesh.Elements_Tags("S7")), np.arange(mesh.Ne))
+    assert np.array_equal(
+        np.sort(newMesh.elements_tags("S7")), np.arange(mesh.num_elements)
+    )
 
 
 def test_Load_mesh_keeps_each_reference_on_its_own_elements(tmp_path):
@@ -74,8 +76,8 @@ def test_Load_mesh_keeps_each_reference_on_its_own_elements(tmp_path):
 
     mesh = IO.Medit.Load_mesh(path)
 
-    assert np.array_equal(np.sort(mesh.Elements_Tags("S1")), [0, 2])
-    assert np.array_equal(mesh.Elements_Tags("S2"), [1])
+    assert np.array_equal(np.sort(mesh.elements_tags("S1")), [0, 2])
+    assert np.array_equal(mesh.elements_tags("S2"), [1])
 
 
 def test_Load_mesh_returns_None_for_a_file_without_elements(tmp_path):

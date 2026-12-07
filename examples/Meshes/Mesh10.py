@@ -212,7 +212,7 @@ if __name__ == "__main__":
             contour1.rotate(rot, direction=(0, 1, 0))
             contour2 = contour2.copy()
             contour2.rotate(rot, direction=(0, 1, 0))
-            ents = mesher._Link_Contours(
+            ents = mesher._link_contours(
                 contour1, contour2, elemType, nLayers, numElems
             )
 
@@ -288,7 +288,7 @@ if __name__ == "__main__":
 
     firstPart = LinkEveryone(vols)
 
-    mesher._Set_mesh_algorithm(elemType)
+    mesher._set_mesh_algorithm(elemType)
 
     # mesher._synchronize()
     # parts = factory.getEntities()
@@ -304,24 +304,24 @@ if __name__ == "__main__":
             # partsC = factory.copy(parts)
             # factory.rotate(partsC, 0,0,0,0,0,1, angleRev*(i+1))
 
-    mesher._Mesh_Generate(3, elemType, path=paths.join(folder, "blade.msh"))
+    mesher._mesh_generate(3, elemType, path=paths.join(folder, "blade.msh"))
 
-    mesh = mesher._Mesh_Get_Mesh()
+    mesh = mesher._mesh_get_mesh()
 
-    nodesCircle = mesh.Nodes_Conditions(
+    nodesCircle = mesh.nodes_conditions(
         lambda x, y, z: np.sqrt(x**2 + z**2) <= R + 1e-2
     )
-    nodesUpper = mesh.Nodes_Conditions(
+    nodesUpper = mesh.nodes_conditions(
         lambda x, y, z: z >= mesh.coord[:, 2].max() - 1e-2
     )
 
-    nodesBlades = mesh.Nodes_Conditions(
+    nodesBlades = mesh.nodes_conditions(
         lambda x, y, z: np.sqrt(x**2 + z**2) >= R + e + 1e-1
     )
-    nodesCyl = mesh.Nodes_Conditions(lambda x, y, z: np.sqrt(x**2 + z**2) <= R + e)
+    nodesCyl = mesh.nodes_conditions(lambda x, y, z: np.sqrt(x**2 + z**2) <= R + e)
 
-    mesh.Set_Tag(nodesCircle, "blades")
-    mesh.Set_Tag(nodesCyl, "cylindre")
+    mesh.set_tag(nodesCircle, "blades")
+    mesh.set_tag(nodesCyl, "cylindre")
 
     if saveToMatlab:
         matFile = paths.join(folder, "blade.mat")
@@ -330,10 +330,10 @@ if __name__ == "__main__":
             "coord": mesh.coord,
             "bladesNodes": np.asarray(nodesBlades + 1, dtype=float),
             "bladesElems": np.asarray(
-                mesh.Elements_Nodes(nodesBlades) + 1, dtype=float
+                mesh.elements_nodes(nodesBlades) + 1, dtype=float
             ),
             "cylindreNodes": np.asarray(nodesCyl + 1, dtype=float),
-            "cylindreElems": np.asarray(mesh.Elements_Nodes(nodesCyl) + 1, dtype=float),
+            "cylindreElems": np.asarray(mesh.elements_nodes(nodesCyl) + 1, dtype=float),
         }
         scipy.io.savemat(matFile, msh)
 
@@ -343,7 +343,7 @@ if __name__ == "__main__":
 
     PyVista.Plot_Mesh(mesh).show()
 
-    qual = mesh.Get_Quality("aspect")
+    qual = mesh.get_quality("aspect")
     PyVista.Plot(
         mesh,
         qual,

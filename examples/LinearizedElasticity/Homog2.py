@@ -17,7 +17,7 @@ import numpy as np
 
 from EasyFEA import terminal, Matplotlib, Models, ElemType, Simulations
 from EasyFEA.geoms import Point, Points, Line
-from EasyFEA.FEM import FeArray, MatrixType
+from EasyFEA.fem import FeArray, MatrixType
 
 from Homog1 import Compute_ukl, Plot_Paired_Nodes
 
@@ -193,28 +193,28 @@ if __name__ == "__main__":
     Matplotlib.Plot_Mesh(mesh, title="RVE")
     # Matplotlib.Plot_Tags(mesh)
 
-    nodes_matrix = mesh.Nodes_Tags(["S0"])
-    elements_matrix = mesh.Elements_Nodes(nodes_matrix)
+    nodes_matrix = mesh.nodes_tags(["S0"])
+    elements_matrix = mesh.elements_nodes(nodes_matrix)
 
     if not hollowInclusion:
-        nodes_inclusion = mesh.Nodes_Tags(["S1"])
-        elements_inclusion = mesh.Elements_Nodes(nodes_inclusion)
+        nodes_inclusion = mesh.nodes_tags(["S1"])
+        elements_inclusion = mesh.elements_nodes(nodes_inclusion)
 
     nCorners = len(corners)
     nEdges = nCorners // 2
 
     if usePBC:
-        nodes_kubc = mesh.Nodes_Point(corners)
+        nodes_kubc = mesh.nodes_point(corners)
         paired_nodes = Plot_Paired_Nodes(mesh, nodes_kubc)
     else:
-        nodes_kubc = mesh.Nodes_Tags([f"L{i}" for i in range(6)])
+        nodes_kubc = mesh.nodes_tags([f"L{i}" for i in range(6)])
         paired_nodes = None
 
     # ----------------------------------------------
     # Material and simulation
     # ----------------------------------------------
-    E = np.ones(mesh.Ne) * 70 * 1e9
-    v = np.ones(mesh.Ne) * 0.45
+    E = np.ones(mesh.num_elements) * 70 * 1e9
+    v = np.ones(mesh.num_elements) * 0.45
 
     if not hollowInclusion:
         E[elements_inclusion] = 200 * 1e9
@@ -241,15 +241,15 @@ if __name__ == "__main__":
 
     matrixType = MatrixType.mass
     u_e = np.stack(
-        [mesh.Locates_sol_e(u) for u in (u11, u22, u12)],
+        [mesh.locates_sol_e(u) for u in (u11, u22, u12)],
         axis=-1,
     )  # (Ne, nPe·dim, 3)
 
     # ----------------------------------------------
     # Effective elasticity tensor (C_hom)
     # ----------------------------------------------
-    wJ_e_pg = mesh.groupElem.Get_weightedJacobian_e_pg(matrixType)
-    B_e_pg = mesh.groupElem.Get_B_e_pg(matrixType)
+    wJ_e_pg = mesh.group_elem.get_weighted_jacobian(matrixType)
+    B_e_pg = mesh.group_elem.get_strain_matrix(matrixType)
 
     Ne, nPg, nS, _ = B_e_pg.shape
     u_e_pg = FeArray.from_e(u_e, nPg)

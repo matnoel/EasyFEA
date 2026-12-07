@@ -1,0 +1,220 @@
+# Copyright (C) 2021-2024 Université Gustave Eiffel.
+# Copyright (C) 2025-2026 Université Gustave Eiffel, INRIA.
+# This file is part of the EasyFEA project.
+# EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
+
+"""Module containing the BiLinearForm and LinearForm classes used to construct arbitrary fem matrices."""
+
+from abc import ABC, abstractmethod
+import importlib
+import sys
+from typing import Callable, TYPE_CHECKING
+import numpy as np
+from scipy.sparse import csr_matrix
+
+# from fem
+from ._fearray import FeArray
+
+if TYPE_CHECKING:
+    from ._field import Field
+
+
+class _Form(ABC):
+    """Form class from which BilinearForm and LinearForm are derived."""
+
+    def __init__(self, form: Callable[..., FeArray.FeArrayALike]):
+        self._form = form
+
+    def __call__(self, *args, **kwds):
+        return self._form(*args, **kwds)
+
+    def __reduce_ex__(self, protocol):
+        # a decorated form: its function's name holds the form, so pickle the form by that name
+        module, name = self._form.__module__, self._form.__qualname__
+        if getattr(sys.modules.get(module), name, None) is self:
+            return _named, (module, name)
+        return super().__reduce_ex__(protocol)
+
+    @abstractmethod
+    def integrate_e(self, field: "Field") -> np.ndarray:
+        """Integrates de form with the field on elements.
+
+        Parameters
+        ----------
+        field : Field
+            field
+
+        Returns
+        -------
+        np.ndarray
+            the integrated (Ne, ...) numpy array
+        """
+
+    @abstractmethod
+    def assemble(self, field: "Field") -> csr_matrix:
+        pass
+
+
+def _named(module: str, name: str) -> _Form:
+    """The form named `name` in `module`."""
+    return getattr(importlib.import_module(module), name)
+
+
+class BiLinearForm(_Form):
+    """Bilinear form."""
+
+    def integrate_e(self, field):
+
+        # get field data
+        Ndpn = field.num_dofs_per_node
+        group_elem = field.group_elem
+        Nnpe = group_elem.num_nodes_per_element
+
+        # init data array
+        data = np.zeros(
+            (group_elem.num_elements, Nnpe * Ndpn, Nnpe * Ndpn), dtype=float
+        )
+
+        # get form function
+        form = self._form
+
+        # set u and v field
+        u = field
+        v = field.copy()
+
+        # get dofs and nodes
+        dofs = np.arange(Nnpe * Ndpn)
+        nodes = np.arange(Nnpe).reshape(Nnpe, 1).repeat(Ndpn, axis=1).ravel()
+
+        # get dX to integrate
+        dX_e_q = group_elem.get_weighted_jacobian(field.matrix_type)
+
+        # loop over u dofs
+        for i in dofs:
+            # activate node and dof for u
+            u._set_current_active_node(nodes[i])
+            u._set_current_active_dof(i % Ndpn)
+
+            # loop over v dofs
+            for j in dofs:
+                # activate node and dof for v
+                v._set_current_active_node(nodes[j])
+                v._set_current_active_dof(j % Ndpn)
+
+                # get (Ne, Nq) array
+                values_e_q = form(u, v)
+
+                # sum on gauss points
+                values_e = (values_e_q * dX_e_q).integrate()
+
+                # rows are test functions (v), columns trial functions (u)
+                data[:, j, i] = values_e
+
+        return data
+
+    def assemble(self, field) -> csr_matrix:
+        """Assemble de form with the field.
+
+        Parameters
+        ----------
+        field : Field
+            field
+
+        Returns
+        -------
+        csr_matrix
+            the assembled (Nn * Ndpn, Nn * Ndpn) sparse matrix.
+        """
+
+        # get field data
+        Ndpn = field.num_dofs_per_node
+        group_elem = field.group_elem
+
+        # get values
+        values = self.integrate_e(field=field).ravel()
+        rows = group_elem.get_rows(Ndpn).ravel()
+        columns = group_elem.get_columns(Ndpn).ravel()
+
+        # get shape
+        Ndof = group_elem.num_nodes * Ndpn
+        shape = (Ndof, Ndof)
+
+        assert values.size == rows.size, f"Not enough data to fill a {shape} matrix."
+        matrix = csr_matrix((values.ravel(), (rows, columns)), shape=shape)
+
+        return matrix
+
+
+class LinearForm(_Form):
+    """Linear form."""
+
+    def integrate_e(self, field):
+
+        # get field data
+        Ndpn = field.num_dofs_per_node
+        group_elem = field.group_elem
+        Nnpe = group_elem.num_nodes_per_element
+
+        data = np.zeros((group_elem.num_elements, Nnpe * Ndpn), dtype=float)
+
+        # get form function
+        form = self._form
+
+        # get v field
+        v = field
+
+        # get dofs and nodes
+        dofs = np.arange(Nnpe * Ndpn)
+        nodes = np.arange(Nnpe).reshape(Nnpe, 1).repeat(Ndpn, axis=1).ravel()
+
+        # get dX to integrate
+        dX_e_q = group_elem.get_weighted_jacobian(field.matrix_type)
+
+        # loop over u dofs
+        for i in dofs:
+            # activate node and dof for v
+            v._set_current_active_node(nodes[i])
+            v._set_current_active_dof(i % Ndpn)
+
+            # get (Ne, Nq) array
+            values_e_q = form(v)
+
+            # sum on gauss points
+            values_e = (values_e_q * dX_e_q).integrate()
+
+            # add data
+            data[:, i] = values_e.reshape(-1)
+
+        return data
+
+    def assemble(self, field) -> csr_matrix:
+        """Assemble de form with the field.
+
+        Parameters
+        ----------
+        field : Field
+            field
+
+        Returns
+        -------
+        csr_matrix
+            the assembled (Nn * Ndpn, 1) sparse vector.
+        """
+
+        # get field data
+        Ndpn = field.num_dofs_per_node
+        group_elem = field.group_elem
+
+        # get values
+        values = self.integrate_e(field=field).ravel()
+        rows = group_elem.get_assembly(Ndpn).ravel()
+        columns = np.zeros_like(rows)
+
+        # get shape
+        Ndof = group_elem.num_nodes * Ndpn
+        shape = (Ndof, 1)
+
+        assert values.size == rows.size, f"Not enough data to fill a {shape} vector."
+        matrix = csr_matrix((values.ravel(), (rows, columns)), shape=shape)
+
+        return matrix

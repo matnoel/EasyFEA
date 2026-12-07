@@ -11,8 +11,8 @@ from ..utilities import Tic, _types
 
 # fem
 if TYPE_CHECKING:
-    from ..FEM import Mesh
-from ..FEM import Field, _GroupElem, _Form
+    from ..fem import Mesh
+from ..fem import Field, _GroupElem, _Form
 
 # models
 from .. import Models
@@ -77,7 +77,7 @@ class WeakForms(_Simu):
 
     def Get_unknowns(self, problemType=None) -> list[str]:
 
-        dof_n = self.weakForms.field.dof_n
+        dof_n = self.weakForms.field.num_dofs_per_node
 
         if dof_n == 1:
             return ["u"]
@@ -121,7 +121,7 @@ class WeakForms(_Simu):
     @property
     def thickness(self) -> float:
         """The weak form's own thickness, keyed on the **ambient** dimension: a form written on a surface embedded in 3D integrates over that surface already, so nothing is left to scale."""
-        return 1.0 if self.mesh.inDim == 3 else self.weakForms.thickness
+        return 1.0 if self.mesh.in_dim == 3 else self.weakForms.thickness
 
     def Get_terms(self, x: UnknownValues, problemType=None) -> list[Term]:
         """One term per form the user supplied; :func:`~EasyFEA.Simulations.Problem._terms.Integrate_terms` applies :py:attr:`thickness` to each.
@@ -130,7 +130,7 @@ class WeakForms(_Simu):
         """
         weakForms = self.weakForms
 
-        groupElem = weakForms.field.groupElem
+        groupElem = weakForms.field.group_elem
         meshGroups = [
             meshGroup
             for meshGroup, spaceGroup in self.__Get_partners().items()
@@ -138,7 +138,7 @@ class WeakForms(_Simu):
         ]
         if not meshGroups:
             raise ValueError(
-                "The field is not on a group of the simulation's mesh: create it from this mesh, after _With_FunctionSpace."
+                "The field is not on a group of the simulation's mesh: create it from this mesh, after _with_function_space."
             )
 
         forms = {
@@ -159,7 +159,7 @@ class WeakForms(_Simu):
         dim = self.mesh.dim
         space = self._Get_FunctionSpace()
         return dict(
-            zip(self.mesh.Get_list_groupElem(dim), space.Get_list_groupElem(dim))
+            zip(self.mesh.get_list_group_elem(dim), space.get_list_group_elem(dim))
         )
 
     def __Integrate(self, groupElem: _GroupElem, form: _Form) -> np.ndarray | None:
@@ -168,26 +168,26 @@ class WeakForms(_Simu):
         ``weakForms.field`` stands for its group's elements in the space: on a mesh group of a non-isoparametric space, the form runs on a field of the partner.
         """
         field = self.weakForms.field
-        if groupElem is not field.groupElem:
-            if self.__Get_partners().get(field.groupElem) is not groupElem:
+        if groupElem is not field.group_elem:
+            if self.__Get_partners().get(field.group_elem) is not groupElem:
                 return None
-            field = Field(groupElem, field.dof_n, field.matrixType)
+            field = Field(groupElem, field.num_dofs_per_node, field.matrix_type)
 
         tic = Tic()
-        values_e = form.Integrate_e(field)
+        values_e = form.integrate_e(field)
         tic.tac("Matrix", "Integrate the weak form.", self._verbosity)
         return values_e
 
     def Results_displacement_matrix(self) -> _types.FloatArray:
 
-        dof_n = self.weakForms.field.dof_n
-        Nn = self.mesh.Nn
+        dof_n = self.weakForms.field.num_dofs_per_node
+        Nn = self.mesh.num_nodes
         displacement_matrix = np.zeros((Nn, 3))
 
         if dof_n == 1:
             pass
         elif 1 < dof_n <= 3:
-            coord = self._Get_FunctionSpace().Get_meshValues(self.u, dof_n)
+            coord = self._Get_FunctionSpace().get_mesh_values(self.u, dof_n)
             dim = coord.shape[1]
             displacement_matrix[:, :dim] = coord
         else:

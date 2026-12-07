@@ -16,8 +16,8 @@ H = 1
 def check_mesh(mesh1: Mesh, mesh2: Mesh):
     """Same element and node counts, same length, area and volume."""
 
-    assert mesh1.Ne == mesh2.Ne
-    assert mesh1.Nn == mesh2.Nn
+    assert mesh1.num_elements == mesh2.num_elements
+    assert mesh1.num_nodes == mesh2.num_nodes
 
     if mesh1.dim >= 1:
         assert rel_error(mesh1.length, mesh2.length) < 1e-12
@@ -31,8 +31,8 @@ def get_tags(mesh: Mesh) -> list[str]:
     return sorted(
         {
             tag
-            for groupElem in mesh.dict_groupElem.values()
-            for tag in groupElem.nodeTags
+            for groupElem in mesh.dict_group_elem.values()
+            for tag in groupElem.node_tags
         }
     )
 
@@ -45,20 +45,20 @@ def check_tags(mesh1: Mesh, mesh2: Mesh):
 
     for tag in tags:
         assert np.array_equal(
-            np.sort(mesh1.Nodes_Tags(tag)), np.sort(mesh2.Nodes_Tags(tag))
+            np.sort(mesh1.nodes_tags(tag)), np.sort(mesh2.nodes_tags(tag))
         ), f"nodes of {tag} differ"
 
-    for tag in mesh1.groupElem.elementTags:
+    for tag in mesh1.group_elem.element_tags:
         assert np.array_equal(
-            np.sort(mesh1.Elements_Tags(tag)), np.sort(mesh2.Elements_Tags(tag))
+            np.sort(mesh1.elements_tags(tag)), np.sort(mesh2.elements_tags(tag))
         ), f"elements of {tag} differ"
 
 
 def frames_of(mesh: Mesh) -> list[np.ndarray]:
     """Three rigid translations along x, one per frame."""
-    return [np.tile([0.1 * i, 0, 0], (mesh.Nn, 1)) for i in range(3)]
+    return [np.tile([0.1 * i, 0, 0], (mesh.num_nodes, 1)) for i in range(3)]
 
 
 def main_group_only(mesh: Mesh) -> Mesh:
     """The mesh's main group alone, without its boundary groups."""
-    return Mesh({mesh.elemType: mesh.groupElem})
+    return Mesh({mesh.elem_type: mesh.group_elem})

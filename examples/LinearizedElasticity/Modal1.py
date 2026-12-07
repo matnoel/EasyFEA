@@ -44,8 +44,8 @@ if __name__ == "__main__":
         mesh = contour.mesh_extrude(
             [], [0, 0, -thickness], [2], ElemType.HEXA27, is_organised=True
         )
-    nodesY0 = mesh.Nodes_Conditions(lambda x, y, z: y == 0)
-    nodesSupY0 = mesh.Nodes_Conditions(lambda x, y, z: y > 0)
+    nodesY0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
+    nodesSupY0 = mesh.nodes_conditions(lambda x, y, z: y > 0)
 
     PyVista.Plot_Mesh(mesh).show()
 
@@ -89,7 +89,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     for n in range(eigenValues.size):
         if isFixed:
-            mode = np.zeros((mesh.Nn, dim))
+            mode = np.zeros((mesh.num_nodes, dim))
             mode[nodesSupY0, :] = np.reshape(eigenVectors[:, n], (-1, dim))
         else:
             mode = np.reshape(eigenVectors[:, n], (-1, dim))

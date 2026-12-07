@@ -52,8 +52,8 @@ if __name__ == "__main__":
     else:
         mesh = contour.mesh_extrude([], [0, 0, -thickness], [3], ElemType.PRISM6)
 
-    nodes_y0 = mesh.Nodes_Conditions(lambda x, y, z: y == 0)
-    nodes_Load = mesh.Nodes_Conditions(lambda x, y, z: x == 2 * L)
+    nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
+    nodes_Load = mesh.nodes_conditions(lambda x, y, z: x == 2 * L)
 
     # ----------------------------------------------
     # Simulation

@@ -84,8 +84,8 @@ mat = Models.Elastic.Isotropic(2, E, v, planeStress=True, thickness=h)
 
 simu = Simulations.Elastic(mesh, mat)
 
-nodesX0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-nodesXL = mesh.Nodes_Conditions(lambda x, y, z: x == L)
+nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
 
 simu.add_dirichlet(nodesX0, [0, 0], ["x", "y"])
 simu.add_surfLoad(nodesXL, [F / h / h], ["y"])

@@ -185,7 +185,7 @@ if __name__ == "__main__":
         values = np.empty((Niter, len(coords), 3))
         for i in range(Niter):
             simu.Set_Iter(i)
-            values[i] = simu.mesh.Evaluate_dofsValues_at_coordinates(
+            values[i] = simu.mesh.evaluate_dofs_values_at_coordinates(
                 evalCoords, simu.displacement
             )
 

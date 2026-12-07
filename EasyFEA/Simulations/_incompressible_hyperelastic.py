@@ -6,13 +6,13 @@
 
 import numpy as np
 
-from ..FEM import (
+from ..fem import (
     ElemType,
     FeArray,
     Kinematics,
     Mesh,
     MatrixType,
-    Operators,
+    operators,
     _GroupElem,
 )
 from ..Models.HyperElastic._laws import _HyperElastic
@@ -39,7 +39,7 @@ class IncompressibleHyperElastic(_Simu):
 
     A law with a non-zero bulk term is refused: set its ``K`` to 0. So is a viscosity or an active stress: this simulation is static and elastic. A law without a bulk term that is not decoupled (``SaintVenantKirchhoff``, ``HolzapfelOgden`` with ``K = 0``) is accepted, and :math:`p` is then not the hydrostatic pressure. ``AutoDiff`` is not checked: write its ``W`` without a bulk term.
 
-    The simulation works on a copy of the given mesh that carries p's space, ``simu.mesh``: node ids are the same, moves of the given mesh do not reach it. For P2 u on a linear mesh, ``mesh._With_FunctionSpace(IncompressibleHyperElastic.U, order=2)`` first.
+    The simulation works on a copy of the given mesh that carries p's space, ``simu.mesh``: node ids are the same, moves of the given mesh do not reach it. For P2 u on a linear mesh, ``mesh._with_function_space(IncompressibleHyperElastic.U, order=2)`` first.
     """
 
     U = ProblemType("displacement")
@@ -94,14 +94,14 @@ class IncompressibleHyperElastic(_Simu):
         dim = mesh.dim
         if dim == 1:
             raise ValueError("u/p needs a 2D or 3D mesh: J = 1 makes a 1D mesh rigid.")
-        space_u = mesh._Get_FunctionSpace(self.U)
-        space_p = mesh._Get_FunctionSpace(self.P)
+        space_u = mesh._get_function_space(self.U)
+        space_p = mesh._get_function_space(self.P)
         for groupElem, uGroup, pGroup in zip(
-            mesh.Get_list_groupElem(dim),
-            space_u.Get_list_groupElem(dim),
-            space_p.Get_list_groupElem(dim),
+            mesh.get_list_group_elem(dim),
+            space_u.get_list_group_elem(dim),
+            space_p.get_list_group_elem(dim),
         ):
-            elemType = uGroup.elemType
+            elemType = uGroup.elem_type
             if elemType not in (
                 ElemType.TRI6,
                 ElemType.QUAD9,
@@ -111,14 +111,14 @@ class IncompressibleHyperElastic(_Simu):
             ):
                 raise ValueError(
                     f"no stable pressure space for u on {elemType}; use "
-                    "mesh._With_FunctionSpace(Simulations.IncompressibleHyperElastic.U, order=2)."
+                    "mesh._with_function_space(Simulations.IncompressibleHyperElastic.U, order=2)."
                 )
             if pGroup is not groupElem and pGroup.order != 1:
                 raise ValueError(
-                    f"The mesh carries another pressure space, {pGroup.elemType}: "
+                    f"The mesh carries another pressure space, {pGroup.elem_type}: "
                     f"u on {elemType} takes p on its vertices."
                 )
-        return mesh._With_FunctionSpace(self.P, 1)
+        return mesh._with_function_space(self.P, 1)
 
     # --------------------------------------------------------------------------
     # General
@@ -209,7 +209,7 @@ class IncompressibleHyperElastic(_Simu):
         self, groupElem: _GroupElem, u: _types.FloatArray, matrixType: MatrixType
     ) -> Kinematics:
         """Kinematics of u's group `groupElem` at node values `u`, at the explicit rule p is sampled at too."""
-        rule = self._Get_FunctionSpace(self.U).Get_rule(groupElem, matrixType)
+        rule = self._Get_FunctionSpace(self.U).get_rule(groupElem, matrixType)
         return Kinematics(groupElem, u, rule)  # type: ignore [arg-type]
 
     def __Stress(
@@ -217,8 +217,8 @@ class IncompressibleHyperElastic(_Simu):
     ) -> tuple[np.ndarray, np.ndarray]:
         """``∂W/∂e``: tangent and internal force on u's group, guarded against an inverted element."""
         kinematics = Kinematics(groupElem, u, self.matrixType)
-        assert kinematics.Compute_J().min() > 0, "det(F) < 0 - reduce load steps"
-        return Operators.NonLinear.SecondPiolaKirchhoffStressTensor(
+        assert kinematics.compute_j().min() > 0, "det(F) < 0 - reduce load steps"
+        return operators.nonlinear.second_piola_kirchhoff_stress_tensor(
             self.material, kinematics
         )
 
@@ -230,7 +230,7 @@ class IncompressibleHyperElastic(_Simu):
         p: _types.FloatArray,
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """``∫ p (1 − J) dΩ`` at `u`, `p`: both equations' tangents and residuals."""
-        return Operators.NonLinear.MixedIncompressibility(
+        return operators.nonlinear.mixed_incompressibility(
             self.__Kinematics(groupElem, u, self.matrixType), pGroup, p
         )
 
@@ -271,7 +271,7 @@ class IncompressibleHyperElastic(_Simu):
         self, groupElem: _GroupElem, matrixType: MatrixType | None = None
     ) -> Kinematics:
         """:meth:`__Kinematics` at the solved displacement, at ``self.matrixType`` by default."""
-        u = self._Get_FunctionSpace(self.U).Get_nodeValues(self.displacement, self.dim)
+        u = self._Get_FunctionSpace(self.U).get_node_values(self.displacement, self.dim)
         return self.__Kinematics(groupElem, u, matrixType or self.matrixType)
 
     def _Calc_W(
@@ -280,22 +280,22 @@ class IncompressibleHyperElastic(_Simu):
         r"""Hyperelastic strain energy :math:`\int_{\Omega_0} W \, \dO`, a float, or per element (Ne,)."""
         list_W = []
         space_u = self._Get_FunctionSpace(self.U)
-        for groupElem in space_u.Get_list_groupElem():
+        for groupElem in space_u.get_list_group_elem():
             kinematics = self.__Solved_kinematics(groupElem, matrixType)
-            wJ_e_pg = groupElem.Get_weightedJacobian_e_pg(matrixType)
+            wJ_e_pg = groupElem.get_weighted_jacobian(matrixType)
             W_e_pg: FeArray = wJ_e_pg * self.material.Compute_W(kinematics)
             list_W.append(self.thickness * W_e_pg.integrate())
         if not returnScalar:
             return np.concatenate(list_W)
-        return float(self.mesh._Sum_on_ownedElements_e(list_W))
+        return float(self.mesh._sum_on_owned_elements_e(list_W))
 
     def _Calc_J(self, matrixType: MatrixType | None = None) -> _types.FloatArray:
         """Mean of det(F) on each element (Ne,), at ``self.matrixType`` by default."""
         space_u = self._Get_FunctionSpace(self.U)
         return np.concatenate(
             [
-                self.__Solved_kinematics(groupElem, matrixType).Compute_J().mean(1)
-                for groupElem in space_u.Get_list_groupElem()
+                self.__Solved_kinematics(groupElem, matrixType).compute_j().mean(1)
+                for groupElem in space_u.get_list_group_elem()
             ]
         )
 
@@ -308,7 +308,7 @@ class IncompressibleHyperElastic(_Simu):
             lambda groupElem: self.material.Compute_Epsilon_3D(
                 self.__Solved_kinematics(groupElem, matrixType)
             ),
-            space_u.Get_list_groupElem(),
+            space_u.get_list_group_elem(),
         )
 
     def _Calc_SecondPiolaKirchhoff(
@@ -317,13 +317,13 @@ class IncompressibleHyperElastic(_Simu):
         """Total second Piola-Kirchhoff stress ``∂W/∂e − p J C⁻¹`` (Ne, pg, 6), at ``self.matrixType`` by default: an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
         space_u = self._Get_FunctionSpace(self.U)
         space_p = self._Get_FunctionSpace(self.P)
-        list_groupElem = space_u.Get_list_groupElem()
-        pGroups = dict(zip(list_groupElem, space_p.Get_list_groupElem()))
+        list_groupElem = space_u.get_list_group_elem()
+        pGroups = dict(zip(list_groupElem, space_p.get_list_group_elem()))
 
         def S_e_pg(groupElem: _GroupElem) -> FeArray.FeArrayALike:
             kinematics = self.__Solved_kinematics(groupElem, matrixType)
-            p_e_pg = pGroups[groupElem].Interpolate_e_pg(
-                space_p.Get_nodeValues(self.pressure, 1), kinematics.matrixType
+            p_e_pg = pGroups[groupElem].interpolate_e_q(
+                space_p.get_node_values(self.pressure, 1), kinematics.matrix_type
             )
             return self.material.Compute_Sigma_3D(kinematics, p_e_pg)
 
@@ -331,8 +331,8 @@ class IncompressibleHyperElastic(_Simu):
 
     def Results_displacement_matrix(self) -> _types.FloatArray:
         space_u = self._Get_FunctionSpace(self.U)
-        values = space_u.Get_meshValues(self.displacement, self.dim)
-        matrix = np.zeros((self.mesh.Nn, 3))
+        values = space_u.get_mesh_values(self.displacement, self.dim)
+        matrix = np.zeros((self.mesh.num_nodes, 3))
         matrix[:, : self.dim] = values
         return matrix
 

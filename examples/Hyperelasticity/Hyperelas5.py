@@ -49,8 +49,8 @@ if __name__ == "__main__":
         is_organised=True,
     )
 
-    nodesLeft = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-    nodesRight = mesh.Nodes_Conditions(lambda x, y, z: x == L)
+    nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodesRight = mesh.nodes_conditions(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Simulation

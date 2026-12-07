@@ -69,9 +69,9 @@ contour = Points(
 )
 mesh = contour.mesh_2d([], ElemType.TRI6)
 
-nodesX0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-nodesY0 = mesh.Nodes_Conditions(lambda x, y, z: y == 0)
-nodesXL = mesh.Nodes_Conditions(lambda x, y, z: x == L / 2)
+nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+nodesY0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
+nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L / 2)
 
 # ----------------------------------------------
 # Simulation

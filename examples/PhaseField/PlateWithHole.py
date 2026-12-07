@@ -113,10 +113,10 @@ if __name__ == "__main__":
         mesh = domain.mesh_2d([circle], ElemType.TRI3, refine_geoms=[refineGeom])
 
         # Nodes
-        nodes_lower = mesh.Nodes_Conditions(lambda x, y, z: y == 0)
-        nodes_upper = mesh.Nodes_Conditions(lambda x, y, z: y == h)
-        nodes_x0y0 = mesh.Nodes_Conditions(lambda x, y, z: (x == 0) & (y == 0))
-        nodes_edges = mesh.Nodes_Tags(["L0", "L1", "L2", "L3"])
+        nodes_lower = mesh.nodes_conditions(lambda x, y, z: y == 0)
+        nodes_upper = mesh.nodes_conditions(lambda x, y, z: y == h)
+        nodes_x0y0 = mesh.nodes_conditions(lambda x, y, z: (x == 0) & (y == 0))
+        nodes_edges = mesh.nodes_tags(["L0", "L1", "L2", "L3"])
 
         # ----------------------------------------------
         # Material

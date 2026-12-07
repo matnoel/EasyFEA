@@ -13,12 +13,12 @@ import numpy as np
 from ...geoms import Line, as_coords, normalize
 
 # fem
-from ...FEM import FeArray
-from ...FEM._structural import Get_frame_e
+from ...fem import FeArray
+from ...fem._structural import get_frame_e
 from . import Formulations, _section
 
 if TYPE_CHECKING:
-    from ...FEM import Mesh, _GroupElem, Kinematics
+    from ...fem import Mesh, _GroupElem, Kinematics
 
 # materials
 from .._utils import _IModel, _Format_parameter
@@ -128,15 +128,15 @@ class _Beam(_IModel):
 
     @section.setter
     def section(self, section: "Mesh") -> None:
-        assert section.inDim == 2, (
+        assert section.in_dim == 2, (
             "The cross-beam section must be contained in the (x,y) plane."
         )
-        if section.isPartitioned:
+        if section.is_partitioned:
             raise NotImplementedError(
                 "Beams are serial-only: this section is partitioned over the ranks, run with EASYFEA_MPI=off."
             )
         # make sure that the section is centered in (0,0)
-        section.Translate(*-section.center)
+        section.translate(*-section.center)
         Iyz = _section.Get_Iyz(section)
         assert np.abs(Iyz) <= 1e-9, "The section must have at least 1 symetry axis."
         self.need_update()
@@ -394,55 +394,55 @@ class _BeamStructure(_IModel):
         """Elements of each formulation in the structure."""
         elements: dict[Formulations.BeamFormulation, list] = {}
         for beam in self.__list_beam:
-            elems = groupElem.Get_Elements_Tag(beam.name)
+            elems = groupElem.get_elements_tag(beam.name)
             elements.setdefault(beam.formulation, []).append(elems)
         return {f: np.concatenate(elems) for f, elems in elements.items()}
 
     def Get_D_e(self, groupElem: "_GroupElem") -> _types.FloatArray:
         """Each element's beam ``Get_D()``: (Ne, dof_n, dof_n)."""
-        D_e = np.zeros((groupElem.Ne, self.__dof_n, self.__dof_n))
+        D_e = np.zeros((groupElem.num_elements, self.__dof_n, self.__dof_n))
         for beam in self.__list_beam:
-            D_e[groupElem.Get_Elements_Tag(beam.name)] = beam.Get_D()
+            D_e[groupElem.get_elements_tag(beam.name)] = beam.Get_D()
         return D_e
 
     def Get_M_e(self, groupElem: "_GroupElem") -> _types.FloatArray:
         """Each element's beam ``Get_M()``: (Ne, dof_n, dof_n)."""
-        M_e = np.zeros((groupElem.Ne, self.__dof_n, self.__dof_n))
+        M_e = np.zeros((groupElem.num_elements, self.__dof_n, self.__dof_n))
         for beam in self.__list_beam:
-            M_e[groupElem.Get_Elements_Tag(beam.name)] = beam.Get_M()
+            M_e[groupElem.get_elements_tag(beam.name)] = beam.Get_M()
         return M_e
 
     def Get_frame_e(self, groupElem: "_GroupElem") -> _types.FloatArray:
         """Each element's frame from its beam's ``yAxis``: (Ne, 3, 3), 0 off the beams."""
         yAxis_e = self.Get_axis_e(groupElem)[1]
         elements = np.flatnonzero(yAxis_e.any(axis=1))
-        frame_e = np.zeros((groupElem.Ne, 3, 3))
-        frame_e[elements] = Get_frame_e(groupElem, yAxis_e[elements], elements)
+        frame_e = np.zeros((groupElem.num_elements, 3, 3))
+        frame_e[elements] = get_frame_e(groupElem, yAxis_e[elements], elements)
         return frame_e
 
     def Compute_Epsilon(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
         """Generalized strains ``B · u_e`` at the kinematics' points, the rows of ``D``: 1D [ux'], 2D [ux', rz', gy], 3D [ux', rx', ry', rz', gy, gz]; 0 on a strain an element's formulation lacks."""
-        groupElem = kinematics.groupElem
+        groupElem = kinematics.group_elem
         frame_e = self.Get_frame_e(groupElem)
-        u_e_pg = kinematics.displacement_e_pg
+        u_e_pg = kinematics.displacement_e_q
         Epsilon_e_pg = FeArray.zeros(*u_e_pg.shape[:2], self.__dof_n)
         for formulation, elems in self.Get_formulations_e(groupElem).items():
             B_e_pg = formulation.Get_B_e_pg(
-                groupElem, frame_e, self.dim, kinematics.matrixType
+                groupElem, frame_e, self.dim, kinematics.matrix_type
             )
             Epsilon_e_pg[elems] = (B_e_pg @ u_e_pg)[elems]
         return Epsilon_e_pg
 
     def Compute_InternalForces(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
         """Internal forces from each element's formulation: 1D [N], 2D [N, Mz, Ty], 3D [N, Mx, My, Mz, Ty, Tz]."""
-        groupElem = kinematics.groupElem
+        groupElem = kinematics.group_elem
         D_e = self.Get_D_e(groupElem)
         frame_e = self.Get_frame_e(groupElem)
-        u_e_pg = kinematics.displacement_e_pg
+        u_e_pg = kinematics.displacement_e_q
         forces_e_pg = FeArray.zeros(*u_e_pg.shape[:2], self.__dof_n)
         for formulation, elems in self.Get_formulations_e(groupElem).items():
             forces_e_pg[elems] = formulation.Compute_InternalForces(
-                groupElem, D_e, frame_e, u_e_pg, kinematics.matrixType
+                groupElem, D_e, frame_e, u_e_pg, kinematics.matrix_type
             )[elems]
         return forces_e_pg
 
@@ -451,9 +451,9 @@ class _BeamStructure(_IModel):
         # Example in matlab with FEMObject: https://github.com/fpled/FEMObject/blob/master
         # /BASIC/MODEL/MATERIALS/@ELAS_BEAM/sigma.m
 
-        groupElem = kinematics.groupElem
-        Ne = groupElem.Ne
-        nPg = groupElem.Get_gauss(kinematics.matrixType).nPg
+        groupElem = kinematics.group_elem
+        Ne = groupElem.num_elements
+        nPg = groupElem.get_gauss(kinematics.matrix_type).num_quadrature_points
 
         dim = self.dim
 
@@ -466,7 +466,7 @@ class _BeamStructure(_IModel):
         Iz_e_pg = np.zeros_like(S_e_pg)
         J_e_pg = np.zeros_like(S_e_pg)
         for beam in self.list_beam:
-            elems = groupElem.Get_Elements_Tag(beam.name)
+            elems = groupElem.get_elements_tag(beam.name)
             S_e_pg[elems] = beam.area
             Iy_e_pg[elems] = beam.Iy
             Iz_e_pg[elems] = beam.Iz
@@ -526,13 +526,13 @@ class _BeamStructure(_IModel):
         if groupElem.dim != 1:
             return None  # type: ignore [return-value]
 
-        Ne = groupElem.Ne
+        Ne = groupElem.num_elements
 
         xAxis_e = np.zeros((Ne, 3), dtype=float)
         yAxis_e = np.zeros((Ne, 3), dtype=float)
 
         for beam in self.__list_beam:
-            elems = groupElem.Get_Elements_Tag(beam.name)
+            elems = groupElem.get_elements_tag(beam.name)
             xAxis_e[elems] = beam.xAxis
             yAxis_e[elems] = beam.yAxis
 

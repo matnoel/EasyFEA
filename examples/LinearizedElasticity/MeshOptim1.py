@@ -28,7 +28,7 @@ from EasyFEA import (
     MatrixType,
 )
 from EasyFEA.geoms import Point, Points
-from EasyFEA.FEM import Calc_projector, Kinematics, Mesh_Optim
+from EasyFEA.fem import calc_projector, Kinematics, mesh_optim
 
 
 def ZZ1(simu: Simulations.Elastic) -> tuple[float, np.ndarray]:
@@ -37,19 +37,19 @@ def ZZ1(simu: Simulations.Elastic) -> tuple[float, np.ndarray]:
     thickness = material.thickness if simu.dim == 2 else 1.0
     list_kinematics = [
         Kinematics(groupElem, simu.displacement, MatrixType.rigi)
-        for groupElem in mesh.Get_list_groupElem(simu.dim)
+        for groupElem in mesh.get_list_group_elem(simu.dim)
     ]
     list_Sigma = [material.Compute_Sigma(kinematics) for kinematics in list_kinematics]
     # element stresses averaged at the nodes
-    Sigma_n = mesh.Get_Node_Values(
+    Sigma_n = mesh.get_node_values(
         np.concatenate([np.mean(Sigma, 1) for Sigma in list_Sigma])
     )
     list_W_e, list_Ws_e = [], []
     for kinematics, Sigma in zip(list_kinematics, list_Sigma):
-        groupElem = kinematics.groupElem
-        wJ = thickness * groupElem.Get_weightedJacobian_e_pg(MatrixType.rigi)
-        Epsilon = kinematics.Compute_Epsilon()
-        Sigma_s = groupElem.Interpolate_e_pg(Sigma_n)
+        groupElem = kinematics.group_elem
+        wJ = thickness * groupElem.get_weighted_jacobian(MatrixType.rigi)
+        Epsilon = kinematics.compute_epsilon()
+        Sigma_s = groupElem.interpolate_e_q(Sigma_n)
         list_W_e.append((wJ * (0.5 * Sigma @ Epsilon)).integrate())
         list_Ws_e.append((wJ * (0.5 * Sigma_s @ Epsilon)).integrate())
     W_e, Ws_e = np.concatenate(list_W_e), np.concatenate(list_Ws_e)
@@ -132,8 +132,8 @@ if __name__ == "__main__":
         simu.mesh = mesh
 
         # get the nodes
-        nodes_Fixed = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-        nodes_Load = mesh.Nodes_Conditions(lambda x, y, z: x == L)
+        nodes_Fixed = mesh.nodes_conditions(lambda x, y, z: x == 0)
+        nodes_Load = mesh.nodes_conditions(lambda x, y, z: x == L)
 
         # do the simulation
         simu.Bc_Init()
@@ -150,7 +150,7 @@ if __name__ == "__main__":
         print(f"error = {error * 100:.3f} %")
         return error < threshold, error_e
 
-    mesh = Mesh_Optim(DoMesh, Solve_on, iterMax, coef)
+    mesh = mesh_optim(DoMesh, Solve_on, iterMax, coef)
     PyVista.Plot_BoundaryConditions(simu).show()
 
     # ----------------------------------------------
@@ -162,13 +162,13 @@ if __name__ == "__main__":
     if plotProj:
         simu.Set_Iter(0)
         mesh0 = simu.mesh
-        u0 = np.reshape(simu.displacement, (mesh0.Nn, -1))
+        u0 = np.reshape(simu.displacement, (mesh0.num_nodes, -1))
 
         simu.Set_Iter(1)
         mesh1 = simu.mesh
 
-        proj = Calc_projector(mesh0, mesh1)
-        uProj = np.zeros((mesh1.Nn, dim), dtype=float)
+        proj = calc_projector(mesh0, mesh1)
+        uProj = np.zeros((mesh1.num_nodes, dim), dtype=float)
         for d in range(dim):
             uProj[:, d] = proj @ u0[:, d]
 

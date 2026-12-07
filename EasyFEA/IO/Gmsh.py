@@ -14,7 +14,7 @@ import numpy as np
 
 from ..utilities import paths, terminal, _types
 from ..utilities._requires import create_requires_decorator
-from ..FEM._mesh import Mesh
+from ..fem._mesh import Mesh
 from ._utils import _Sampled_iterations
 from ._meshio import (
     requires_meshio,
@@ -71,7 +71,7 @@ def Save_mesh(
     # gmsh resolves a physical group through the geometrical entities it holds, so leaving
     # gmsh:geometrical unset puts every element in entity 0 and each group then covers the whole
     # mesh. Giving each tag its own entity keeps the groups apart, which is what
-    # Mesher.Mesh_Import_mesh reads back through getNodesForPhysicalGroup.
+    # Mesher.mesh_import_mesh reads back through getNodesForPhysicalGroup.
     meshioMesh.cell_data["gmsh:geometrical"] = [
         data.copy() for data in meshioMesh.cell_data["gmsh:physical"]
     ]
@@ -186,11 +186,11 @@ def Save_simu(
     model = "simu"
     gmsh.model.add(model)
     entity = gmsh.model.addDiscreteEntity(mesh.dim)
-    nodeTags = np.arange(1, mesh.Nn + 1)
+    nodeTags = np.arange(1, mesh.num_nodes + 1)
     gmsh.model.mesh.addNodes(mesh.dim, entity, nodeTags, mesh.coord.ravel())
-    for groupElem in mesh.Get_list_groupElem(mesh.dim):
+    for groupElem in mesh.get_list_group_elem(mesh.dim):
         gmsh.model.mesh.addElementsByType(
-            entity, groupElem.gmshId, [], (groupElem.connect + 1).ravel()
+            entity, groupElem.gmsh_id, [], (groupElem.connect + 1).ravel()
         )
     # the mesh draws the edges, curved for high-order elements; the views only the fields
     gmsh.option.setNumber("Mesh.SurfaceEdges", int(plotMesh))
@@ -247,10 +247,10 @@ def Save_simu(
         # (1: iso, 2: continuous, 3: discrete, 4: numeric)
         gmsh.view.option.setNumber(view, "NbIso", 10)
 
-        if mesh.groupElem.order > 1:
+        if mesh.group_elem.order > 1:
             # draws high-order fields with their own interpolation, not linearly
             gmsh.view.option.setNumber(view, "AdaptVisualizationGrid", 1)
-            gmsh.view.option.setNumber(view, "MaxRecursionLevel", mesh.groupElem.order)
+            gmsh.view.option.setNumber(view, "MaxRecursionLevel", mesh.group_elem.order)
 
         if showAxes:
             gmsh.view.option.setNumber(view, "Axes", 1)
@@ -273,7 +273,7 @@ def Save_simu(
         if nIter == 0:
             continue
 
-        dof_n = np.reshape(list_values[0], (mesh.Nn, -1)).shape[1]
+        dof_n = np.reshape(list_values[0], (mesh.num_nodes, -1)).shape[1]
 
         if dof_n == 1:
             AddView(result, list_values)
@@ -281,7 +281,7 @@ def Save_simu(
             [
                 AddView(
                     result + f"_{n}",
-                    [np.reshape(v, (mesh.Nn, -1))[:, n] for v in list_values],
+                    [np.reshape(v, (mesh.num_nodes, -1))[:, n] for v in list_values],
                 )
                 for n in range(dof_n)
             ]

@@ -24,14 +24,14 @@ from typing import TYPE_CHECKING, Callable, ClassVar, NamedTuple
 import numpy as np
 from numpy.polynomial import legendre
 
-from ...FEM import ElemType, FeArray, MatrixType
-from ...FEM._group_elem import GroupElemFactory
-from ...FEM._structural import Get_rotation_e
-from ...FEM.Operators._utils import Restrict, Scatter
+from ...fem import ElemType, FeArray, MatrixType
+from ...fem._group_elem import GroupElemFactory
+from ...fem._structural import get_rotation_e
+from ...fem.operators._utils import restrict, scatter
 from ...utilities import _types
 
 if TYPE_CHECKING:
-    from ...FEM import _GroupElem
+    from ...fem import _GroupElem
 
 _Function = Callable[["_GroupElem", int, MatrixType], FeArray.FeArrayALike]
 """``(groupElem, dim, matrixType) -> (Ne, nPg, rows, dof_n·nPe)``, in the local frame"""
@@ -83,7 +83,7 @@ class BeamFormulation:
         N_e_pg = _On_global_dofs(self.N(groupElem, dim, matrixType), frame_e, dim)
         if dim == 1:
             return N_e_pg
-        Rn_e = Get_rotation_e(frame_e, len(self.UNKNOWNS[dim]) // 3)
+        Rn_e = get_rotation_e(frame_e, len(self.UNKNOWNS[dim]) // 3)
         return FeArray.from_e(Rn_e, N_e_pg.shape[1]).T @ N_e_pg
 
     def Get_B_e_pg(
@@ -162,7 +162,7 @@ class BeamFormulation:
             return forces_e_pg
         if nPg < 2:
             raise ValueError(
-                f"The shear recovery T = -dM/dx needs at least 2 points, {matrixType} gives {nPg} on {groupElem.elemType}: use MatrixType.beam."
+                f"The shear recovery T = -dM/dx needs at least 2 points, {matrixType} gives {nPg} on {groupElem.elem_type}: use MatrixType.beam."
             )
         # (shear row, moment it is recovered from)
         for T, M in (("gy", "rz'"), ("gz", "ry'")):
@@ -184,8 +184,8 @@ def __Get_derivative_pg(
 ) -> _types.FloatArray:
     """Matrix (nPg, nPg) giving d/dξ at `matrixType`'s points of the Legendre polynomial of degree nPg-1 through its values there, read-only."""
     xi_pg = (
-        GroupElemFactory._Get_reference_element(elemType)
-        .Get_gauss(matrixType)
+        GroupElemFactory._get_reference_element(elemType)
+        .get_gauss(matrixType)
         .coord[:, 0]
     )
     nPg = xi_pg.size
@@ -200,9 +200,9 @@ def _Differentiate(
     groupElem: "_GroupElem", values_e_pg: FeArray.FeArrayALike, matrixType: MatrixType
 ) -> FeArray.FeArrayALike:
     """d/dx of `values_e_pg` (Ne, nPg) given at `matrixType`'s points, through their Legendre fit."""
-    D_pg = __Get_derivative_pg(groupElem.elemType, matrixType)
+    D_pg = __Get_derivative_pg(groupElem.elem_type, matrixType)
     dvalues_e_pg = np.asarray(values_e_pg) @ D_pg.T
-    invJ_e_pg = np.asarray(groupElem._Get_invJ_e_pg(matrixType))[:, :, 0, 0]
+    invJ_e_pg = np.asarray(groupElem._get_inverse_jacobian(matrixType))[:, :, 0, 0]
     return FeArray.asfearray(invJ_e_pg * dvalues_e_pg)
 
 
@@ -212,7 +212,7 @@ def _On_global_dofs(
     """`local_e_pg` (…, dof_n·nPe) on global dofs: ``· R``, R each element's frameᵀ on every node block; 1D beams have no rotation."""
     if dim == 1:
         return local_e_pg
-    R_e = Get_rotation_e(frame_e, local_e_pg.shape[-1] // 3)
+    R_e = get_rotation_e(frame_e, local_e_pg.shape[-1] // 3)
     return local_e_pg @ FeArray.from_e(R_e, local_e_pg.shape[1])
 
 
@@ -226,11 +226,11 @@ def _Integrate(
     elements: _types.IntArray | None,
 ) -> np.ndarray:
     """``∫ coef Aᵀ X A`` at ``MatrixType.beam`` (Ne, n, n), A `local_e_pg` on global dofs, 0 outside `elements`; `X_e` constant along each element."""
-    wJ_e_pg = groupElem.Get_weightedJacobian_e_pg(MatrixType.beam)
+    wJ_e_pg = groupElem.get_weighted_jacobian(MatrixType.beam)
     Ne, nPg, nRows = local_e_pg.shape[:3]
     X_e_pg = FeArray.broadcast(X_e, Ne, nPg, tensor_shape=(nRows, nRows))
     coef_e_pg = FeArray.broadcast(coef, Ne, nPg, tensor_shape=())
-    coef_e_pg, wJ_e_pg, local_e_pg, X_e_pg, frame_e = Restrict(
+    coef_e_pg, wJ_e_pg, local_e_pg, X_e_pg, frame_e = restrict(
         elements,
         coef_e_pg,
         wJ_e_pg,
@@ -240,7 +240,7 @@ def _Integrate(
     )
     A_e_pg = _On_global_dofs(local_e_pg, frame_e, dim)
     values_e = (coef_e_pg * wJ_e_pg * (A_e_pg.T @ X_e_pg @ A_e_pg)).integrate()
-    return Scatter(values_e, Ne, elements)
+    return scatter(values_e, Ne, elements)
 
 
 def __Get_dofs(dim: int, nPe: int) -> _types.IntArray:
@@ -310,9 +310,9 @@ def __Get_Hermite_pg(
 
     Shape: ``(nPg, 1, 2·nPe)``. ``Lₑ`` is applied to ψ by :func:`__Get_Hermite_e_pg`.
     """
-    reference = GroupElemFactory._Get_reference_element(elemType)
-    coefs = __Get_Hermite_coefs(reference.Get_Local_Coords()[:, 0])
-    xi_pg = reference.Get_gauss(matrixType).coord[:, 0]
+    reference = GroupElemFactory._get_reference_element(elemType)
+    coefs = __Get_Hermite_coefs(reference.get_local_coords()[:, 0])
+    xi_pg = reference.get_gauss(matrixType).coord[:, 0]
     values = legendre.legval(xi_pg, legendre.legder(coefs, derivative)).T
     values_pg = values[:, np.newaxis]
     values_pg.flags.writeable = False
@@ -323,12 +323,14 @@ def __Get_Hermite_e_pg(
     groupElem: "_GroupElem", derivative: int, matrixType: MatrixType = MatrixType.beam
 ) -> FeArray.FeArrayALike:
     """Hermite functions differentiated ``derivative`` times in x (Ne, nPg, 1, 2·nPe), ψ scaled by ``Lₑ`` so ``dψᵢ/dx`` is 1 at node i."""
-    H_pg = __Get_Hermite_pg(groupElem.elemType, matrixType, derivative)
-    scale_e = np.ones((groupElem.Ne, 1, 2 * groupElem.nPe))
+    H_pg = __Get_Hermite_pg(groupElem.elem_type, matrixType, derivative)
+    scale_e = np.ones((groupElem.num_elements, 1, 2 * groupElem.num_nodes_per_element))
     scale_e[:, 0, 1::2] = groupElem.length_e[:, np.newaxis]
-    H_e_pg = FeArray.from_pg(H_pg, groupElem.Ne) * FeArray.from_e(scale_e, len(H_pg))
+    H_e_pg = FeArray.from_q(H_pg, groupElem.num_elements) * FeArray.from_e(
+        scale_e, len(H_pg)
+    )
     if derivative > 0:
-        invJ_e_pg = groupElem._Get_invJ_e_pg(matrixType)[:, :, 0, 0]
+        invJ_e_pg = groupElem._get_inverse_jacobian(matrixType)[:, :, 0, 0]
         H_e_pg = invJ_e_pg**derivative * H_e_pg
     return H_e_pg
 
@@ -344,9 +346,9 @@ def __Get_EB_N_e_pg(
     groupElem: "_GroupElem", dim: int, matrixType: MatrixType
 ) -> FeArray.FeArrayALike:
     """Euler-Bernoulli N: u, rx Lagrange, v, w Hermite and the rotations their slopes."""
-    dofs = __Get_dofs(dim, groupElem.nPe)
-    N_pg = groupElem.Get_N_pg(matrixType)[:, 0]
-    N_e_pg = np.zeros((groupElem.Ne, len(N_pg), dofs.shape[1], dofs.size))
+    dofs = __Get_dofs(dim, groupElem.num_nodes_per_element)
+    N_pg = groupElem.get_shape_functions_ref(matrixType)[:, 0]
+    N_e_pg = np.zeros((groupElem.num_elements, len(N_pg), dofs.shape[1], dofs.size))
     for unknown, _ in __LAGRANGE[dim]:
         N_e_pg[:, :, unknown, dofs[:, unknown]] = N_pg
     if dim > 1:
@@ -363,8 +365,8 @@ def __Get_EB_B_e_pg(
     groupElem: "_GroupElem", dim: int, matrixType: MatrixType
 ) -> FeArray.FeArrayALike:
     """Euler-Bernoulli B: ux', rx' and the curvatures κz = v'', κy = w''; shear rows 0."""
-    dofs = __Get_dofs(dim, groupElem.nPe)
-    dN_e_pg = groupElem.Get_dN_e_pg(matrixType)[:, :, 0]
+    dofs = __Get_dofs(dim, groupElem.num_nodes_per_element)
+    dN_e_pg = groupElem.get_shape_derivatives(matrixType, 1)[:, :, 0]
     Ne, nPg = dN_e_pg.shape[:2]
     B_e_pg = np.zeros((Ne, nPg, len(BeamFormulation.STRAINS[dim]), dofs.size))
     for unknown, row in __LAGRANGE[dim]:
@@ -392,9 +394,9 @@ Axial u and torsion rx Lagrange, transverse v, w Hermite (C¹), rotations their 
 @cache
 def __Get_tying_pg(elemType: ElemType, matrixType: MatrixType) -> _types.FloatArray:
     """Lagrange functions of degree n-2 on the n-1 ``MatrixType.beam_shear`` points (the tying points), at `matrixType`'s points: (nPg, n-1), read-only."""
-    reference = GroupElemFactory._Get_reference_element(elemType)
-    xi_t = reference.Get_gauss(MatrixType.beam_shear).coord[:, 0]
-    xi_pg = reference.Get_gauss(matrixType).coord[:, 0]
+    reference = GroupElemFactory._get_reference_element(elemType)
+    xi_t = reference.get_gauss(MatrixType.beam_shear).coord[:, 0]
+    xi_pg = reference.get_gauss(matrixType).coord[:, 0]
     degree = xi_t.size - 1
     values_pg = legendre.legvander(xi_pg, degree) @ np.linalg.inv(
         legendre.legvander(xi_t, degree)
@@ -407,11 +409,11 @@ def __Interpolate_tying(
     groupElem: "_GroupElem", tying_e_pg: FeArray.FeArrayALike, matrixType: MatrixType
 ) -> FeArray.FeArrayALike:
     """`tying_e_pg`, given at the tying points, interpolated at `matrixType`'s points."""
-    L_pg = __Get_tying_pg(groupElem.elemType, matrixType)
-    Ne, nPg = groupElem.Ne, len(L_pg)
+    L_pg = __Get_tying_pg(groupElem.elem_type, matrixType)
+    Ne, nPg = groupElem.num_elements, len(L_pg)
     values_e_pg = FeArray.zeros(Ne, nPg, *tying_e_pg.shape[2:])
     for t in range(L_pg.shape[1]):
-        values_e_pg += FeArray.from_pg(L_pg[:, t], Ne) * FeArray.from_e(
+        values_e_pg += FeArray.from_q(L_pg[:, t], Ne) * FeArray.from_e(
             tying_e_pg[:, t], nPg
         )
     return values_e_pg
@@ -421,9 +423,9 @@ def __Get_Lagrange_B_e_pg(
     groupElem: "_GroupElem", dim: int, matrixType: MatrixType
 ) -> FeArray.FeArrayALike:
     """Every Timoshenko strain row at `matrixType`, straight from N: 1D [ux'], 2D [ux', rz', v'-rz], 3D [ux', rx', -ry', rz', v'-rz, w'+ry]."""
-    dofs = __Get_dofs(dim, groupElem.nPe)
-    N_pg = groupElem.Get_N_pg(matrixType)[:, 0]
-    dN_e_pg = groupElem.Get_dN_e_pg(matrixType)[:, :, 0]
+    dofs = __Get_dofs(dim, groupElem.num_nodes_per_element)
+    N_pg = groupElem.get_shape_functions_ref(matrixType)[:, 0]
+    dN_e_pg = groupElem.get_shape_derivatives(matrixType, 1)[:, :, 0]
     Ne, nPg = dN_e_pg.shape[:2]
     # one strain per unknown
     B_e_pg = np.zeros((Ne, nPg, dofs.shape[1], dofs.size))
@@ -450,8 +452,8 @@ def __Get_Timoshenko_N_e_pg(
 ) -> FeArray.FeArrayALike:
     """Timoshenko N: every unknown Lagrange."""
     dof_n = len(BeamFormulation.UNKNOWNS[dim])
-    N_pg = groupElem.Get_N_pg_rep(matrixType, dof_n)
-    return FeArray.from_pg(N_pg, groupElem.Ne)
+    N_pg = groupElem.get_shape_functions_rep(matrixType, dof_n)
+    return FeArray.from_q(N_pg, groupElem.num_elements)
 
 
 def __Get_Timoshenko_B_e_pg(

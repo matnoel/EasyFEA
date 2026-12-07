@@ -8,7 +8,7 @@
 import numpy as np
 
 from EasyFEA import ElemType, Mesh, Models, Simulations
-from EasyFEA.FEM import BiLinearForm, Field
+from EasyFEA.fem import BiLinearForm, Field
 from EasyFEA.geoms import Domain
 
 from _builders import element_mesh
@@ -25,8 +25,8 @@ def pulled_bar(mesh: Mesh, loads=LOADS, withBCs: bool = False) -> Simulations.El
     material = Models.Elastic.Isotropic(mesh.dim)
     simu = Simulations.Elastic(mesh, material)
     length = mesh.coord[:, 0].max()
-    nodesClamped = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-    nodesPulled = mesh.Nodes_Conditions(lambda x, y, z: x == length)
+    nodesClamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodesPulled = mesh.nodes_conditions(lambda x, y, z: x == length)
     for load in loads:
         if withBCs:
             simu.Bc_Init()
@@ -51,7 +51,7 @@ def laplacian_form() -> BiLinearForm:
 
 def laplacian(mesh: Mesh, dof_n: int = 1) -> Models.WeakForms:
     """`laplacian_form` on a `dof_n` field of the mesh's main group."""
-    return Models.WeakForms(Field(mesh.groupElem, dof_n), laplacian_form())
+    return Models.WeakForms(Field(mesh.group_elem, dof_n), laplacian_form())
 
 
 def measure(mesh: Mesh) -> float:
@@ -90,7 +90,7 @@ def coupled_phasefield(
 
 def coupling(groupElem, *fieldGroups) -> np.ndarray:
     """A (damage, elastic) block on an isoparametric 2D group: nPe rows, 2·nPe columns, each entry distinct."""
-    Ne, nPe = groupElem.Ne, groupElem.nPe
+    Ne, nPe = groupElem.num_elements, groupElem.num_nodes_per_element
     return np.arange(Ne * nPe * 2 * nPe, dtype=float).reshape(Ne, nPe, 2 * nPe)
 
 
@@ -115,9 +115,9 @@ def incompressible_square(
 def stretch_square(simu: Simulations._Simu, stretch: float) -> None:
     """Rollers on the left and bottom, the right side pulled to x = `stretch`, the top free."""
     mesh = simu.mesh
-    nodesLeft = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-    nodesBottom = mesh.Nodes_Conditions(lambda x, y, z: y == 0)
-    nodesRight = mesh.Nodes_Conditions(lambda x, y, z: x == 1)
+    nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodesBottom = mesh.nodes_conditions(lambda x, y, z: y == 0)
+    nodesRight = mesh.nodes_conditions(lambda x, y, z: x == 1)
     simu.add_dirichlet(nodesLeft, [0], ["x"])
     simu.add_dirichlet(nodesBottom, [0], ["y"])
     simu.add_dirichlet(nodesRight, [stretch - 1], ["x"])
@@ -125,8 +125,8 @@ def stretch_square(simu: Simulations._Simu, stretch: float) -> None:
 
 def inject_uneven_stretch(simu: Simulations._Simu, amplitude: float) -> None:
     """Injects ux = `amplitude`·x(1 + yz) on the space of the 3D `simu`: a state no solve gave."""
-    space = simu.mesh._Get_FunctionSpace(simu.problemType)
-    x, y, z = space.Get_mesh().coord.T
+    space = simu.mesh._get_function_space(simu.problemType)
+    x, y, z = space.get_mesh().coord.T
     u = np.zeros((x.size, 3))
     u[:, 0] = amplitude * x * (1 + y * z)
     simu._Set_dofsValues(simu.problemType, u.ravel())
@@ -134,7 +134,7 @@ def inject_uneven_stretch(simu: Simulations._Simu, amplitude: float) -> None:
 
 def dofs_of_iso(simu: Simulations._Simu, iso: Simulations._Simu) -> np.ndarray:
     """DOFs of `iso` at the points of `simu`'s space, in `simu`'s order."""
-    coord = simu.mesh._Get_FunctionSpace(simu.problemType).Get_mesh().coord
+    coord = simu.mesh._get_function_space(simu.problemType).get_mesh().coord
     return node_dofs(nearest_rows(coord, iso.mesh.coord), simu.Get_dof_n())
 
 

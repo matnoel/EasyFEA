@@ -79,7 +79,7 @@ def PlotMeshQuality(
     IO.GLTF.Save_mesh(
         mesh,
         folder=item._outputFolder,
-        list_nodesValues_n=[mesh.Get_Quality(nodeValues=True)],
+        list_nodesValues_n=[mesh.get_quality(node_values=True)],
         plotMesh=True,
         cmap="viridis",
     )
@@ -114,7 +114,7 @@ def PlotOptimTopo(
     mesh: Mesh = dict_globals[variables[0]]
     list_p_e = dict_globals[variables[1]]
 
-    list_nodesValues_n = [mesh.Get_Node_Values(p_e) for p_e in list_p_e]
+    list_nodesValues_n = [mesh.get_node_values(p_e) for p_e in list_p_e]
 
     IO.GLTF.Save_mesh(
         mesh,

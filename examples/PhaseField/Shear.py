@@ -140,11 +140,11 @@ if __name__ == "__main__":
             )
 
         # Nodes
-        nodes_crack = mesh.Nodes_Conditions(lambda x, y, z: (y == L / 2) & (x <= L / 2))
-        nodes_upper = mesh.Nodes_Conditions(lambda x, y, z: y == L)
-        nodes_lower = mesh.Nodes_Conditions(lambda x, y, z: y == 0)
-        nodes_left = mesh.Nodes_Conditions(lambda x, y, z: (x == 0) & (y > 0) & (y < L))
-        nodes_right = mesh.Nodes_Conditions(
+        nodes_crack = mesh.nodes_conditions(lambda x, y, z: (y == L / 2) & (x <= L / 2))
+        nodes_upper = mesh.nodes_conditions(lambda x, y, z: y == L)
+        nodes_lower = mesh.nodes_conditions(lambda x, y, z: y == 0)
+        nodes_left = mesh.nodes_conditions(lambda x, y, z: (x == 0) & (y > 0) & (y < L))
+        nodes_right = mesh.nodes_conditions(
             lambda x, y, z: (x == L) & (y > 0) & (y < L)
         )
         nodes_edges = np.concatenate([nodes_lower, nodes_right, nodes_upper])

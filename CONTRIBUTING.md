@@ -71,7 +71,7 @@ improvement.
 
 ```bash
 pytest                       # whole suite, in parallel
-pytest -n0 tests/FEM/...     # one file, serially (e.g. under a debugger)
+pytest -n0 tests/fem/...     # one file, serially (e.g. under a debugger)
 pytest --cov                 # with branch coverage; fails below `fail_under` (pyproject.toml)
 make test-mpi                # the `@pytest.mark.mpi` tests, on 3 ranks
 ```
@@ -95,7 +95,7 @@ test of its own: it is tested through the names that use it.
    module that defines the name, and each test starts with the name it tests:
 
    ```python
-   # EasyFEA/FEM/_group_elem.py  ->  tests/FEM/group_elem_test.py
+   # EasyFEA/fem/_group_elem.py  ->  tests/fem/group_elem_test.py
    def test_GroupElem__Get_Mapping_inverts_a_distorted_element(): ...
    ```
 
@@ -111,7 +111,7 @@ test of its own: it is tested through the names that use it.
 
    ```python
    def test_Mesh_area_is_positive(subtests):
-       for elemType in ElemType.Get_2D():
+       for elemType in ElemType.get_2d():
            with subtests.test(elemType=elemType):
                ...
    ```
@@ -121,7 +121,7 @@ test of its own: it is tested through the names that use it.
    Looping over every element type costs time, so do it only where the result really
    depends on the element type:
 
-   - `tests/FEM`, when the value comes from element-specific code;
+   - `tests/fem`, when the value comes from element-specific code;
    - `tests/IO` and `tests/Viz`;
    - the boundary-condition methods of the simulations;
    - `Beam`.
@@ -131,7 +131,7 @@ test of its own: it is tested through the names that use it.
 3. **Test through the public API.** A test sees EasyFEA the way a user does: it builds
    its objects and checks its results with the names listed above, never with internal
    ones. Assert on `simu.Assembly()` or `mesh.area`, not on a `__private` attribute;
-   import from `EasyFEA.FEM`, not from `EasyFEA.FEM._mesh`. Then refactoring the
+   import from `EasyFEA.fem`, not from `EasyFEA.fem._mesh`. Then refactoring the
    internals never breaks a test. If a check seems to need an internal name, either that
    name deserves to be public, or another public result can be checked instead.
 

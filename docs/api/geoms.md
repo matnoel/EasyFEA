@@ -4,7 +4,7 @@
 
 The {py:mod}`EasyFEA.geoms` module provides essential tools for creating and managing
 {py:class}`~EasyFEA.geoms._geom._Geom` objects. These geometric objects are used to
-construct {py:class}`~EasyFEA.FEM.Mesh` using the {py:class}`~EasyFEA.FEM.Mesher`.
+construct {py:class}`~EasyFEA.fem.Mesh` using the {py:class}`~EasyFEA.fem.Mesher`.
 
 In the simulation workflow, `Geoms` is the **first step**: you describe the domain shape
 here before passing it to the mesher.

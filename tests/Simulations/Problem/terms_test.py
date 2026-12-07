@@ -13,7 +13,7 @@ import pytest
 from scipy import sparse
 
 from EasyFEA import ElemType, Mesh, Models, Simulations
-from EasyFEA.FEM import Operators
+from EasyFEA.fem import operators
 from EasyFEA.geoms import Circle, Domain
 from EasyFEA.Simulations import Integrate_terms, ProblemType, Term, UnknownValues
 
@@ -36,12 +36,18 @@ def Operator_without_elements(groupElem):
 
 def One_array(groupElem):
     """A matrix, as a single-slot operator returns it (dof_n = 1, as in Thermal)."""
-    return np.zeros((groupElem.Ne, groupElem.nPe, groupElem.nPe))
+    return np.zeros(
+        (
+            groupElem.num_elements,
+            groupElem.num_nodes_per_element,
+            groupElem.num_nodes_per_element,
+        )
+    )
 
 
 def One_vector(groupElem):
     """A load vector, as an F/R slot expects it."""
-    return np.zeros((groupElem.Ne, groupElem.nPe))
+    return np.zeros((groupElem.num_elements, groupElem.num_nodes_per_element))
 
 
 def Two_arrays(groupElem):
@@ -95,17 +101,17 @@ def test_Term_rejects_a_tag_the_operator_cannot_honour():
 
 def test_Term_rejects_a_tag_on_an_operator_integrating_its_whole_group():
     with pytest.raises(ValueError, match="elements"):
-        Term("K", Operators.Bilinear.GradU_A_GradV, tag="epi")
+        Term("K", operators.bilinear.grad_u_a_grad_v, tag="epi")
 
 
 def test_Term_rejects_a_dim_contradicting_its_group():
-    groupElem = _inclusion_mesh().groupElem
+    groupElem = _inclusion_mesh().group_elem
     with pytest.raises(ValueError, match="contradicts"):
         Term("K", Operator, dim=1, groupElem=groupElem)
 
 
 def test_Term_repr_names_the_operator_its_tag_and_its_group():
-    groupElem = _inclusion_mesh().groupElem
+    groupElem = _inclusion_mesh().group_elem
 
     term = Term("KF", Operator, tag="S1", groupElem=groupElem)
 
@@ -205,19 +211,19 @@ def test_Term_Scaled_routes_a_copy_to_other_slots():
 def test_Term__Get_problemTypes_groups_restricts_to_the_term_group_and_tag():
     simu = Simulations.Thermal(_inclusion_mesh(), Models.Thermal(1, 1))
     mesh = simu.mesh
-    groupElem = mesh.groupElem
+    groupElem = mesh.group_elem
 
     def Groups(term: Term) -> list:
         return [group for (group,) in term._Get_problemTypes_groups(simu, ())]
 
     assert Groups(Term("K", Operator)) == [groupElem]
-    assert Groups(Term("K", Operator, dim=1)) == mesh.Get_list_groupElem(1)
+    assert Groups(Term("K", Operator, dim=1)) == mesh.get_list_group_elem(1)
     assert Groups(Term("K", Operator, tag="S1")) == [groupElem]
     assert Groups(Term("K", Operator, tag="missing")) == []
 
 
 def test_Term__Get_problemTypes_groups_rejects_a_group_of_another_mesh():
-    groupElem = _inclusion_mesh().groupElem
+    groupElem = _inclusion_mesh().group_elem
     term = Term("K", Operator, groupElem=groupElem)
     simu = Simulations.Thermal(_inclusion_mesh(), Models.Thermal(1, 1))
 
@@ -227,15 +233,15 @@ def test_Term__Get_problemTypes_groups_rejects_a_group_of_another_mesh():
 
 def test_Term__Get_problemTypes_groups_follows_each_group_with_those_of_its_problemTypes():
     simu = incompressible_square()
-    groupElem = simu.mesh.groupElem
+    groupElem = simu.mesh.group_elem
 
     [(group, pGroup)] = Term("K", Operator)._Get_problemTypes_groups(simu, (PRESSURE,))
-    assert group is groupElem and pGroup.elemType == ElemType.QUAD4
+    assert group is groupElem and pGroup.elem_type == ElemType.QUAD4
 
     [(group, pGroup)] = Term("K", Operator, dim=1)._Get_problemTypes_groups(
         simu, (PRESSURE,)
     )
-    assert group.elemType == ElemType.SEG3 and pGroup.elemType == ElemType.SEG2
+    assert group.elem_type == ElemType.SEG3 and pGroup.elem_type == ElemType.SEG2
 
     assert Term("K", Operator)._Get_problemTypes_groups(simu, ()) == [(groupElem,)]
     assert (
@@ -255,8 +261,8 @@ def test_Term__Get_problemType_blocks_resolves_a_free_slot_to_the_integrated_pro
 
 
 def test_Term__Evaluate_passes_its_kwargs_and_elements_only_when_tagged():
-    groupElem = _inclusion_mesh().groupElem
-    u = np.arange(groupElem.Nn, dtype=float)
+    groupElem = _inclusion_mesh().group_elem
+    u = np.arange(groupElem.num_nodes, dtype=float)
 
     def Echo(groupElem, u=None, elements=None, coef=1.0):
         return u, elements, coef
@@ -268,18 +274,18 @@ def test_Term__Evaluate_passes_its_kwargs_and_elements_only_when_tagged():
     assert bare == (None, None, 1.0)
     assert untagged[0] is u and untagged[1] is None and untagged[2] == 2.0
     assert tagged[0] is u
-    assert np.array_equal(tagged[1], groupElem.Get_Elements_Tag("S1"))
+    assert np.array_equal(tagged[1], groupElem.get_elements_tag("S1"))
 
 
 class Counted:
-    """`Operators.Bilinear.UV`, counting its calls: an object, not a bound method, so a constant term accepts it."""
+    """`operators.bilinear.uv`, counting its calls: an object, not a bound method, so a constant term accepts it."""
 
     def __init__(self):
         self.calls = 0
 
     def __call__(self, groupElem, coef=1.0, elements=None):
         self.calls += 1
-        return Operators.Bilinear.UV(groupElem, coef=coef, elements=elements)
+        return operators.bilinear.uv(groupElem, coef=coef, elements=elements)
 
 
 class Recorded:
@@ -302,7 +308,7 @@ class Mutating(Recorded):
 
 def test_Term__Cached_integrates_once_while_the_arguments_are_unchanged():
     simu = Simu()
-    groupElem = simu.mesh.groupElem
+    groupElem = simu.mesh.group_elem
     operator = Counted()
 
     first = Term("K", operator, coef=1.0, constant=True)._Cached(
@@ -322,7 +328,7 @@ def test_Term__Cached_integrates_once_while_the_arguments_are_unchanged():
 
 def test_Term__Cached_keeps_terms_of_other_slots_apart():
     simu = Simu()
-    groupElem = simu.mesh.groupElem
+    groupElem = simu.mesh.group_elem
     operator = Counted()
     stiffness = Term("K", operator, coef=1.0, constant=True)
     damping = Term("C", operator, coef=2.0, constant=True)
@@ -343,7 +349,7 @@ def test_Term__Cached_compares_arguments_by_type_and_value(subtests):
     for first, second in pairs:
         with subtests.test(first=first, second=second):
             simu = Simu()
-            groupElem = simu.mesh.groupElem
+            groupElem = simu.mesh.group_elem
             operator = Recorded()
 
             Term("K", operator, value=first, constant=True)._Cached(
@@ -360,7 +366,7 @@ def test_Term__Cached_hits_on_an_argument_holding_nan(subtests):
     for value in (np.array([1.0, np.nan]), float("nan"), (np.nan, 1.0)):
         with subtests.test(value=value):
             simu = Simu()
-            groupElem = simu.mesh.groupElem
+            groupElem = simu.mesh.group_elem
             operator = Recorded()
 
             for _ in range(2):
@@ -373,7 +379,7 @@ def test_Term__Cached_hits_on_an_argument_holding_nan(subtests):
 
 def test_Term__Cached_saves_the_arguments_before_the_call():
     simu = Simu()
-    groupElem = simu.mesh.groupElem
+    groupElem = simu.mesh.group_elem
     operator = Mutating()
 
     value = np.zeros(1)
@@ -426,7 +432,7 @@ def test_Integrate_terms_sums_tagged_masses_to_the_whole_one():
     simu = Simulations.Thermal(mesh, Models.Thermal(1, 1))
 
     def Mass(*tags: str) -> float:
-        terms = [Term("M", Operators.Bilinear.UV, tag=tag) for tag in tags]
+        terms = [Term("M", operators.bilinear.uv, tag=tag) for tag in tags]
         list_contribution = Integrate_terms(simu, terms)
         return sum(
             contribution.array.sum()
@@ -453,8 +459,8 @@ def test_Integrate_terms_keeps_each_array_unsummed_by_reference():
         (contribution.slot, contribution.block, contribution.group)
         for contribution in list_contribution
     ] == [
-        ("K", (pt, pt), simu.mesh.groupElem),
-        ("R", (pt, pt), simu.mesh.groupElem),
+        ("K", (pt, pt), simu.mesh.group_elem),
+        ("R", (pt, pt), simu.mesh.group_elem),
     ]
     assert all(
         contribution.array is arrays[contribution.slot]
@@ -467,7 +473,7 @@ def test_Integrate_terms_keeps_each_array_unsummed_by_reference():
 
 def test_Integrate_terms_keeps_the_cached_array_of_a_constant_term():
     simu = Simu()
-    term = Term("M", Operators.Bilinear.UV, constant=True)
+    term = Term("M", operators.bilinear.uv, constant=True)
 
     first, again = (Array(Integrate_terms(simu, [term]), "M") for _ in range(2))
 
@@ -477,13 +483,13 @@ def test_Integrate_terms_keeps_the_cached_array_of_a_constant_term():
 def test_Integrate_terms_hands_operators_the_group_of_the_field_space():
     domain = Domain((0, 0), (1, 1))
     mesh = domain.mesh_2d([], ElemType.TRI3)
-    meshP2 = mesh._With_FunctionSpace(Simulations.Thermal.problemType, 2)
+    meshP2 = mesh._with_function_space(Simulations.Thermal.problemType, 2)
     simu = Simulations.Thermal(meshP2, Models.Thermal(1, 1))
-    groupElem = meshP2.groupElem
+    groupElem = meshP2.group_elem
 
     K_e = Array(Integrate_terms(simu, [Term("K", One_array)]), "K")
 
-    assert K_e.shape == (groupElem.Ne, 6, 6)
+    assert K_e.shape == (groupElem.num_elements, 6, 6)
 
 
 # ----------------------------------------------
@@ -512,7 +518,7 @@ def test_Integrate_terms_keys_a_diagonal_contribution_by_its_problem_type():
 
 def test_Integrate_terms_routes_each_array_to_its_block():
     simu = coupled_phasefield()
-    groupElem = simu.mesh.groupElem
+    groupElem = simu.mesh.group_elem
 
     def Spanning(groupElem, uGroup):
         return One_array(groupElem), One_vector(groupElem) + 1, coupling(groupElem)
@@ -536,7 +542,7 @@ def test_Integrate_terms_routes_each_array_to_its_block():
 def test_Integrate_terms_places_a_term_in_the_rows_it_declares():
     simu = coupled_phasefield()
     term = Term("K", coupling, problemTypes=((D, U),))
-    groupElem = simu.mesh.groupElem
+    groupElem = simu.mesh.group_elem
 
     list_contribution = Integrate_terms(simu, [term], U)
 
@@ -557,24 +563,24 @@ def test_Integrate_terms_rejects_a_swapped_block():
 def test_Integrate_terms_hands_a_spanning_term_one_group_per_field():
     domain = Domain((0, 0), (1, 1), 0.5)
     mesh = domain.mesh_2d([], ElemType.TRI3)
-    meshP2 = mesh._With_FunctionSpace(D, 2)
+    meshP2 = mesh._with_function_space(D, 2)
     simu = coupled_phasefield(mesh=meshP2)
     seen = {}
 
     def Spy(dGroup, uGroup):
         seen["groups"] = dGroup, uGroup
         # P2 damage rows, P1 displacement columns
-        return np.zeros((dGroup.Ne, 6, 6))
+        return np.zeros((dGroup.num_elements, 6, 6))
 
     Integrate_terms(simu, [Term("K", Spy, problemTypes=((D, U),))], D)
 
-    assert seen["groups"][0] is meshP2._Get_FunctionSpace(D).Get_list_groupElem()[0]
-    assert seen["groups"][1] is meshP2.groupElem
+    assert seen["groups"][0] is meshP2._get_function_space(D).get_list_group_elem()[0]
+    assert seen["groups"][1] is meshP2.group_elem
 
 
 def test_Term_Scaled_keeps_its_blocks():
     simu = coupled_phasefield()
-    groupElem = simu.mesh.groupElem
+    groupElem = simu.mesh.group_elem
     term = Term("K", coupling, problemTypes=((D, U),)).Scaled(2.0)
 
     (c,) = Integrate_terms(simu, [term], D)
@@ -610,13 +616,13 @@ class Heated(Simulations.Thermal):
         self, x: UnknownValues, problemType: ProblemType | None = None
     ) -> list[Term]:
         return super().Get_terms(x, problemType) + [
-            Term("F", Operators.Linear.V, f=self.source)
+            Term("F", operators.linear.v, f=self.source)
         ]
 
     def Solve_held_at_zero(self) -> np.ndarray:
         """Solves with the temperature fixed to 0 on the edge x = 0."""
         self.Bc_Init()
-        nodesX0 = self.mesh.Nodes_Conditions(lambda x, y, z: x == 0)
+        nodesX0 = self.mesh.nodes_conditions(lambda x, y, z: x == 0)
         self.add_dirichlet(nodesX0, [0], ["t"])
         return self.Solve().copy()
 
@@ -738,7 +744,7 @@ class MixedElastic(Simulations.Elastic):
         return [
             Term(
                 "K",
-                Operators.Bilinear.LinearizedElasticity,
+                operators.bilinear.linearized_elasticity,
                 groupElem=groupElem,
                 C=material.C,
                 constant=True,
@@ -757,8 +763,8 @@ def _K(simu) -> np.ndarray:
 
 def test_Term_groupElem_terms_with_one_model_equal_one_term():
     mesh = bar_mesh("QUAD4+TRI3")
-    assert len(mesh.Get_list_groupElem(2)) == 2
-    materials = {groupElem: _material() for groupElem in mesh.Get_list_groupElem(2)}
+    assert len(mesh.get_list_group_elem(2)) == 2
+    materials = {groupElem: _material() for groupElem in mesh.get_list_group_elem(2)}
 
     K_groups = _K(MixedElastic(mesh, materials))
     K_whole = _K(Simulations.Elastic(mesh, _material()))
@@ -768,8 +774,8 @@ def test_Term_groupElem_terms_with_one_model_equal_one_term():
 
 def test_Term_groupElem_gives_each_group_its_own_model():
     mesh = bar_mesh("QUAD4+TRI3")
-    assert len(mesh.Get_list_groupElem(2)) == 2
-    quad, tri = mesh.Get_list_groupElem(2)
+    assert len(mesh.get_list_group_elem(2)) == 2
+    quad, tri = mesh.get_list_group_elem(2)
     K = _K(MixedElastic(mesh, {quad: _material(), tri: _material(2e5)}))
 
     # linear in E: the TRI3 part alone is what changes with its modulus

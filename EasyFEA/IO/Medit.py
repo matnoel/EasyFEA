@@ -6,7 +6,7 @@
 """Medit meshes (.mesh, .meshb)."""
 
 from ..utilities import paths, terminal
-from ..FEM._mesh import Mesh
+from ..fem._mesh import Mesh
 from ._meshio import requires_meshio, _EasyFEA_to_Meshio, _Meshio_to_EasyFEA
 
 

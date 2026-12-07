@@ -12,9 +12,9 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from ..utilities import paths, _types
-from ..FEM._mesh import Mesh
-from ..FEM._utils import ElemType
-from ..FEM._group_elem import _GroupElem, GroupElemFactory
+from ..fem._mesh import Mesh
+from ..fem._utils import ElemType
+from ..fem._group_elem import _GroupElem, GroupElemFactory
 from ._meshio import _EasyFEA_to_Meshio, _Get_dict_tags_converter
 from .PyVista import requires_pyvista, PyVista_to_EasyFEA
 
@@ -275,12 +275,12 @@ def Load_mesh(path: str) -> Mesh:
             indexes = DICT_ENSIGHT_TO_EASYFEA_INDEXES[ensight]
             connect = connect[:, indexes]
         # create the group of elements
-        groupElem = GroupElemFactory.Create(elemType, connect, coordinates)
+        groupElem = GroupElemFactory.create(elemType, connect, coordinates)
 
         # Set tags
         for tag, connect in dict_data.items():
             nodes = list(set(connect.ravel()))
-            groupElem.Set_Tag(np.asarray(nodes, dtype=int), tag)
+            groupElem.set_tag(np.asarray(nodes, dtype=int), tag)
 
         # add group of elements
         dict_groupElem[elemType] = groupElem
@@ -329,9 +329,9 @@ def Save_mesh(
 
     # get tags with groupElem and elements
     dict_tags = {
-        tag: (groupElem, groupElem.Get_Elements_Tag(tag))
-        for groupElem in mesh.dict_groupElem.values()
-        for tag in groupElem.elementTags
+        tag: (groupElem, groupElem.get_elements_tag(tag))
+        for groupElem in mesh.dict_group_elem.values()
+        for tag in groupElem.element_tags
     }
 
     # offset to ensure that parts starts at 0
@@ -356,7 +356,7 @@ def Save_mesh(
                 # write description
                 file.write(f"{groupElem.topology}_subdomain {tag}\n")
                 # write ensight name
-                elemType = groupElem.elemType
+                elemType = groupElem.elem_type
                 file.write(f"{DICT_ELEMTYPE_TO_ENSIGHT[elemType]}\n")
                 # write elements
                 file.write(get_line(elements.size) + "\n")

@@ -63,7 +63,7 @@ def test_Save_simu_writes_a_2D_tensor_with_its_6_components_in_VTK_order(
 
     strain = read_steps(pvdFile)[-1].cell_data["Strain"]
 
-    assert strain.shape == (bar_simu.mesh.Ne, 6)
+    assert strain.shape == (bar_simu.mesh.num_elements, 6)
     for i, name in enumerate(("Exx", "Eyy", "Ezz", "Exy", "Eyz", "Exz")):
         expected = 0.0 if name in ("Eyz", "Exz") else bar_simu.Result(name, False)
         np.testing.assert_allclose(strain[:, i], expected, atol=1e-15)
@@ -105,7 +105,7 @@ def test_Save_simu_raises_naming_an_unavailable_field(
 def test_Save_mesh_writes_one_step_per_given_field_value(make_mesh_2D, tmp_path):
     mesh = make_mesh_2D()
     nodeValues = [mesh.coord[:, 0] * i for i in range(3)]
-    elementValues = [np.arange(mesh.Ne) * float(i) for i in range(3)]
+    elementValues = [np.arange(mesh.num_elements) * float(i) for i in range(3)]
 
     IO.Paraview._Save_mesh(
         mesh,
@@ -137,7 +137,7 @@ def test_Save_simu_exports_the_pressure_on_the_cells_of_a_compact_space(tmp_path
     pvdFile = IO.Paraview.Save_simu(simu, str(tmp_path))
 
     vtu = read_steps(pvdFile)[0]
-    assert vtu.point_data["pressure"].shape == (simu.mesh.Nn,)
+    assert vtu.point_data["pressure"].shape == (simu.mesh.num_nodes,)
     np.testing.assert_allclose(vtu.point_data["pressure"], simu.Result("pressure"))
     assert np.isfinite(vtu.cell_data["Piola-Kirchhoff"]).all()
 

@@ -62,13 +62,13 @@ def Construct_struct(
     struct, __ = factory.fragment(table, cuve)
 
     if meshSize > 0:
-        mesher.Set_meshSize(meshSize)
+        mesher.set_mesh_size(meshSize)
 
-    mesher._Set_PhysicalGroups()
+    mesher._set_physical_groups()
 
-    mesher._Mesh_Generate(3, ElemType.TETRA10)
+    mesher._mesh_generate(3, ElemType.TETRA10)
 
-    mesh = mesher._Mesh_Get_Mesh()
+    mesh = mesher._mesh_get_mesh()
 
     return mesh
 
@@ -95,13 +95,13 @@ if __name__ == "__main__":
 
     mesh = Construct_struct(L, e, t, 0, False, False)
 
-    nodes_pilars = mesh.Nodes_Tags(["V0", "V1", "V2", "V3"])
-    elems_pilars = mesh.Elements_Tags(["V0", "V1", "V2", "V3"])
+    nodes_pilars = mesh.nodes_tags(["V0", "V1", "V2", "V3"])
+    elems_pilars = mesh.elements_tags(["V0", "V1", "V2", "V3"])
 
-    nodes_plate = mesh.Nodes_Tags(["V4"])
-    nodes_cuve = mesh.Nodes_Tags(["V5"])
-    nodesZ0 = mesh.Nodes_Conditions(lambda x, y, z: z == 0)
-    nodesSupZ0 = mesh.Nodes_Conditions(lambda x, y, z: z > 0)
+    nodes_plate = mesh.nodes_tags(["V4"])
+    nodes_cuve = mesh.nodes_tags(["V5"])
+    nodesZ0 = mesh.nodes_conditions(lambda x, y, z: z == 0)
+    nodesSupZ0 = mesh.nodes_conditions(lambda x, y, z: z > 0)
 
     plotter = PyVista.Plot_Elements(
         mesh, nodes_pilars, color="red", alpha=0.5, label="Pilars"
@@ -130,7 +130,7 @@ if __name__ == "__main__":
     E_cuve = 20 * 1e9
     E_plate = E_cuve
 
-    E = np.ones(mesh.Ne) * E_cuve
+    E = np.ones(mesh.num_elements) * E_cuve
     E[elems_pilars] = E_pilars
 
     material = Models.Elastic.Isotropic(3, E, 0.3)
@@ -169,7 +169,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     for n, eigenValue in enumerate(eigenValues):
         if isFixed:
-            mode = np.zeros((mesh.Nn, 3))
+            mode = np.zeros((mesh.num_nodes, 3))
             mode[nodesSupZ0, :] = np.reshape(eigenVectors[:, n], (-1, 3))
         else:
             mode = np.reshape(eigenVectors[:, n], (-1, 3))

@@ -9,8 +9,8 @@ from typing import Any, Literal
 
 import numpy as np
 
-from ..FEM import ElemType, FeArray, Mesh, _GroupElem
-from ..FEM._function_space import _FunctionSpace
+from ..fem import ElemType, FeArray, Mesh, _GroupElem
+from ..fem._function_space import _FunctionSpace
 from ..utilities import _types
 from ..utilities import mpi
 from .Problem._problem_type import ProblemType, _As_problemTypes
@@ -203,34 +203,36 @@ class SimuState:
         labels = [f"rank {r}" for r in range(len(list_rankStateAndMesh))]
 
         def dofsValues(role: Role, problemType: ProblemType) -> _types.FloatArray:
-            whole = wholeMesh._Get_FunctionSpace(problemType)
+            whole = wholeMesh._get_function_space(problemType)
             parts = []
             for label, (state, mesh) in zip(labels, list_rankStateAndMesh):
-                space = mesh._Get_FunctionSpace(problemType)
+                space = mesh._get_function_space(problemType)
                 values = state.dict_dofsValues[role][problemType]
                 dof_n = (
-                    values.size // space.Nn
+                    values.size // space.num_nodes
                     if dict_dof_n is None
                     else dict_dof_n[problemType]
                 )
                 kind = f"{role} of {problemType}"
-                SimuState.__Check_rows(label, kind, values.size, space.Nn * dof_n)
-                rows = values.reshape(space.Nn, dof_n)
+                SimuState.__Check_rows(
+                    label, kind, values.size, space.num_nodes * dof_n
+                )
+                rows = values.reshape(space.num_nodes, dof_n)
                 parts.append(SimuState.___owned_nodes(space, whole, rows))
-            return SimuState.__Placed(parts, whole.Nn).ravel()
+            return SimuState.__Placed(parts, whole.num_nodes).ravel()
 
         def nodal(name: str, attribute: str) -> _types.FloatArray:
-            whole = wholeMesh._Get_FunctionSpace()
+            whole = wholeMesh._get_function_space()
             parts = []
             for label, (state, mesh) in zip(labels, list_rankStateAndMesh):
                 values = getattr(state, attribute)[name]
                 SimuState.__Check_rows(
-                    label, f"external variable {name}", len(values), mesh.Nn
+                    label, f"external variable {name}", len(values), mesh.num_nodes
                 )
                 parts.append(
-                    SimuState.___owned_nodes(mesh._Get_FunctionSpace(), whole, values)
+                    SimuState.___owned_nodes(mesh._get_function_space(), whole, values)
                 )
-            return SimuState.__Placed(parts, whole.Nn)
+            return SimuState.__Placed(parts, whole.num_nodes)
 
         def internal(elemType: ElemType, name: str) -> FeArray:
             parts = []
@@ -240,10 +242,12 @@ class SimuState:
                 group = SimuState.__Group(mesh, elemType)
                 values = state.dict_internals[elemType][name]
                 kind = f"internal variable {elemType.value}/{name}"
-                SimuState.__Check_rows(label, kind, len(values), group.Ne)
-                owned = mpi._owned(group._elementOwners, group.rank)
-                parts.append((group._globalElements[owned], values[owned]))
-            return SimuState.__Placed(parts, SimuState.__Group(wholeMesh, elemType).Ne)
+                SimuState.__Check_rows(label, kind, len(values), group.num_elements)
+                owned = mpi._owned(group._element_owners, group.rank)
+                parts.append((group._global_elements[owned], values[owned]))
+            return SimuState.__Placed(
+                parts, SimuState.__Group(wholeMesh, elemType).num_elements
+            )
 
         elemTypes = dict.fromkeys(
             elemType
@@ -294,18 +298,18 @@ class SimuState:
         space: _FunctionSpace, whole: _FunctionSpace, rows: np.ndarray
     ) -> tuple[_types.IntArray, np.ndarray]:
         """The rows of `rows`, one per node of `space`, that its rank owns, and their rows in `whole`, the same space on the whole mesh, numbered by global id."""
-        nodes = space._dofNodes[mpi._owned(space._dofOwners, space.rank)]
-        ids = whole.Get_dofs(space.globalNodes[nodes], 1)
-        return ids, rows[space.Get_dofs(nodes, 1)]
+        nodes = space._dof_nodes[mpi._owned(space._dof_owners, space.rank)]
+        ids = whole.get_dofs(space.global_nodes[nodes], 1)
+        return ids, rows[space.get_dofs(nodes, 1)]
 
     @staticmethod
     def __Group(mesh: Mesh, elemType: ElemType) -> _GroupElem:
         """The main-dimension group of `elemType` of `mesh` or of one of its spaces."""
         return next(
             group
-            for groups in mesh._Get_lists_groupElem(mesh.dim)
+            for groups in mesh._get_lists_group_elem(mesh.dim)
             for group in groups
-            if group.elemType == elemType
+            if group.elem_type == elemType
         )
 
     @staticmethod

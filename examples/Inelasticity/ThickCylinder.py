@@ -100,9 +100,9 @@ contour = Contour(
 )
 mesh = contour.mesh_2d([], ElemType.TRI6)
 
-nodesX0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-nodesY0 = mesh.Nodes_Conditions(lambda x, y, z: y == 0)
-bore = mesh.Nodes_Circle(Circle((0, 0), diam=2 * a))
+nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+nodesY0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
+bore = mesh.nodes_circle(Circle((0, 0), diam=2 * a))
 
 # perfectly plastic, as Hill assumes
 material = Models.InElastic.Plasticity(
@@ -119,7 +119,7 @@ steps = np.sort(np.append(p_lim * 0.998 * np.linspace(0, 1, 26)[1:] ** 0.5, pres
 iPressure = int(np.flatnonzero(steps == pressure)[0])
 
 simu = Simulations.InElastic(mesh, material)
-node_a = mesh.Nodes_Conditions(lambda x, y, z: (y == 0) & (x <= a * 1.001))
+node_a = mesh.nodes_conditions(lambda x, y, z: (y == 0) & (x <= a * 1.001))
 
 u_bore = []
 for p in steps:
@@ -146,7 +146,7 @@ sig_t = simu.Result("Syy")[nodesY0][order]
 exact_r, exact_t = Exact(r)
 err = max(np.max(np.abs(sig_r - exact_r)), np.max(np.abs(sig_t - exact_t)))
 print(
-    f"\nat p = {pressure:.0f} MPa on {mesh.Ne} elements: "
+    f"\nat p = {pressure:.0f} MPa on {mesh.num_elements} elements: "
     f"max |error| vs Hill = {err:.2f} MPa = {100 * err / Y:.2f} % of Y"
 )
 # the error above is a discretisation error, so no fixed bound on it says anything about the

@@ -49,11 +49,11 @@ if __name__ == "__main__":
 
     factory = mesher._factory
 
-    surfaces = mesher._Surfaces(circle_ext, [circle_int])[0]
-    mesher._Extrude(surfaces, [0, 0, R], elemType)
+    surfaces = mesher._surfaces(circle_ext, [circle_int])[0]
+    mesher._extrude(surfaces, [0, 0, R], elemType)
     vol1 = factory.getEntities(3)
 
-    mesher._Synchronize()
+    mesher._synchronize()
 
     if useFillet:
         surfs = gmsh.model.getBoundary(vol1)
@@ -74,24 +74,24 @@ if __name__ == "__main__":
         p3 = Point(R, 0, e * 4)
         p4 = Point(R - e / 2, 0, e * 4, r=e / 4)
         contour = Points([p1, p2, p3, p4])
-        surf = mesher._Surfaces(contour, [])[0][0]
+        surf = mesher._surfaces(contour, [])[0][0]
 
         rev1 = factory.revolve([(2, surf)], 0, 0, 0, 0, 0, R, np.pi)
         rev2 = factory.revolve([(2, surf)], 0, 0, 0, 0, 0, R, -np.pi)
         factory.cut(factory.getEntities(3), [rev1[1], rev2[1]])
 
-    mesher._Synchronize()
+    mesher._synchronize()
 
     if meshSize > 0:
-        mesher.Set_meshSize(meshSize)
+        mesher.set_mesh_size(meshSize)
 
-    mesher._Set_PhysicalGroups(
-        setPoints=False, setLines=True, setSurfaces=True, setVolumes=False
+    mesher._set_physical_groups(
+        set_points=False, set_lines=True, set_surfaces=True, set_volumes=False
     )
 
-    mesher._Mesh_Generate(dim, elemType)
+    mesher._mesh_generate(dim, elemType)
 
-    mesh = mesher._Mesh_Get_Mesh()
+    mesh = mesher._mesh_get_mesh()
 
     # ----------------------------------------------
     # Plot
@@ -108,7 +108,7 @@ if __name__ == "__main__":
 
     plotter.subplot(0, 1)
     plotter.add_title("aspect ratio")
-    qual = mesh.Get_Quality()
+    qual = mesh.get_quality()
     PyVista.Plot_Elements(mesh, dimElem=1, plotter=plotter, color="k")
     PyVista.Plot(
         mesh,

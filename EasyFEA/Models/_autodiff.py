@@ -12,8 +12,8 @@ from typing import Callable
 
 import numpy as np
 
-from ..FEM._fearray import FeArray
-from ..FEM import _kelvin_mandel
+from ..fem._fearray import FeArray
+from ..fem import _kelvin_mandel
 from ..utilities._requires import create_requires_decorator
 
 try:

@@ -47,4 +47,4 @@ def quads_beside_tris(quad: ElemType, tri: ElemType) -> Mesh:
     right = Domain((1, 0), (2, 1), 0.25)
     quads = left.mesh_2d([], quad, is_organised=True)
     tris = right.mesh_2d([], tri)
-    return Mesh.Merge([quads, tris])
+    return Mesh.merge([quads, tris])

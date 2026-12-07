@@ -30,7 +30,7 @@ from ..utilities import paths, terminal
 
 if TYPE_CHECKING:
     import pygltflib
-    from ..FEM._mesh import Mesh
+    from ..fem._mesh import Mesh
     from ..Simulations import _Simu
 
 
@@ -326,7 +326,7 @@ def Save_simu(
     _Check_gathered(simu, "GLTF.Save_simu")
 
     updatedMesh = simu.Nmesh > 1
-    reconstructSurface = len(mesh.Get_list_groupElem(2)) == 0
+    reconstructSurface = len(mesh.get_list_group_elem(2)) == 0
     if not updatedMesh:
         staticMesh = Surface_reconstruction(mesh) if reconstructSurface else mesh
     Niter = simu.Niter
@@ -351,7 +351,9 @@ def Save_simu(
                 list_displacementMatrix.append(
                     deformFactor * simu.Results_displacement_matrix()
                 )
-                list_nodesValues_n.append(simu.Result(result).reshape(simu.mesh.Nn, -1))
+                list_nodesValues_n.append(
+                    simu.Result(result).reshape(simu.mesh.num_nodes, -1)
+                )
 
         if iterations.size > 1:
             list_displacementMatrix.append(list_displacementMatrix[0])
@@ -505,7 +507,7 @@ def Save_mesh(
             triangles = np.concatenate(
                 [
                     groupElem.connect[:, groupElem.triangles].reshape(-1, 3)
-                    for groupElem in mesh.Get_list_groupElem(2)
+                    for groupElem in mesh.get_list_group_elem(2)
                 ],
                 axis=0,
             )
@@ -518,15 +520,21 @@ def Save_mesh(
             )
 
             # get default colors
-            defaultColors = np.ones((mesh.Nn, 3)) * 0.5  # Default grey (normalized 0-1)
+            defaultColors = (
+                np.ones((mesh.num_nodes, 3)) * 0.5
+            )  # Default grey (normalized 0-1)
             data_defaultColors = Data(
-                defaultColors, mesh.Nn, Type.VEC3, Component.FLOAT, Target.ARRAY_BUFFER
+                defaultColors,
+                mesh.num_nodes,
+                Type.VEC3,
+                Component.FLOAT,
+                Target.ARRAY_BUFFER,
             )
 
             if plotMesh:
                 # get list_lines
                 list_lines: list[np.ndarray] = []
-                for groupElem in mesh.Get_list_groupElem(2):
+                for groupElem in mesh.get_list_group_elem(2):
                     segments = groupElem.segments
                     if segments.shape[1] > 2:
                         repeats = [2] * segments.shape[1]
@@ -547,10 +555,10 @@ def Save_mesh(
                 )
 
                 # get default colors
-                blackColors = np.zeros((mesh.Nn, 3))
+                blackColors = np.zeros((mesh.num_nodes, 3))
                 data_blackColors = Data(
                     blackColors,
-                    mesh.Nn,
+                    mesh.num_nodes,
                     Type.VEC3,
                     Component.FLOAT,
                     Target.ARRAY_BUFFER,
@@ -562,7 +570,7 @@ def Save_mesh(
             coords += list_displacementMatrix[i]
         data_coords = Data(
             coords,
-            mesh.Nn,
+            mesh.num_nodes,
             Type.VEC3,
             Component.FLOAT,
             Target.ARRAY_BUFFER,
@@ -574,7 +582,7 @@ def Save_mesh(
                 list_nodesValues[i], vMax=vMax, vMin=vMin, cmap=cmap
             )
             data_colors = Data(
-                colors, mesh.Nn, Type.VEC3, Component.FLOAT, Target.ARRAY_BUFFER
+                colors, mesh.num_nodes, Type.VEC3, Component.FLOAT, Target.ARRAY_BUFFER
             )
         else:
             data_colors = data_defaultColors

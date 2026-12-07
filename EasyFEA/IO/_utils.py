@@ -10,7 +10,7 @@ from functools import singledispatch
 import numpy as np
 
 from ..utilities import _types
-from ..FEM import Mesh, _GroupElem
+from ..fem import Mesh, _GroupElem
 from ..Simulations._simu import ProblemType, _Simu
 
 
@@ -27,7 +27,7 @@ def _Get_space_coord(
     spaceCoord[:Nn] = coord
     dof_n = simu.Get_dof_n(problemType)
     if deformFactor != 0 and spaceCoord.shape[0] > Nn and dof_n == simu.dim:
-        u = space.Get_nodeValues(simu._Get_u_n(problemType), dof_n)
+        u = space.get_node_values(simu._Get_u_n(problemType), dof_n)
         spaceCoord[Nn:, :dof_n] += u.reshape(-1, dof_n)[Nn:] * np.abs(deformFactor)
     return spaceCoord
 
@@ -82,16 +82,16 @@ def _(obj: Mesh, deformFactor: float = 0.0):
     simu = None
     mesh = obj
     coord = mesh.coord
-    inDim = mesh.inDim
+    inDim = mesh.in_dim
     return simu, mesh, coord, inDim
 
 
 @_Init_obj.register
 def _(obj: _GroupElem, deformFactor: float = 0.0):
     simu = None
-    mesh = Mesh({obj.elemType: obj})
+    mesh = Mesh({obj.elem_type: obj})
     coord = mesh.coord
-    inDim = mesh.inDim
+    inDim = mesh.in_dim
     return simu, mesh, coord, inDim
 
 
@@ -121,8 +121,8 @@ def _Get_values(
         values
     """
 
-    Ne = mesh.Ne
-    Nn = mesh.Nn
+    Ne = mesh.num_elements
+    Nn = mesh.num_nodes
 
     if isinstance(result, str):
         if simu is None:
@@ -139,15 +139,15 @@ def _Get_values(
         if size not in [Ne, Nn]:
             raise Exception("Must be an array of dimension Nn or Ne")
         else:
-            if size == mesh.Ne and nodeValues:
+            if size == mesh.num_elements and nodeValues:
                 # calculate nodal values for element values
-                values = mesh.Get_Node_Values(result)
-            elif size == mesh.Nn and not nodeValues:
-                # several element groups can share the main dimension (e.g. QUAD4 + TRI3); the per-group mean over nPe collapses the ragged element axis so the result concatenates in Get_list_groupElem(dim) order (matching mesh.Ne)
+                values = mesh.get_node_values(result)
+            elif size == mesh.num_nodes and not nodeValues:
+                # several element groups can share the main dimension (e.g. QUAD4 + TRI3); the per-group mean over nPe collapses the ragged element axis so the result concatenates in get_list_group_elem(dim) order (matching mesh.num_elements)
                 values = np.concatenate(
                     [
-                        np.mean(groupElem.Locates_sol_e(result), 1)
-                        for groupElem in mesh.Get_list_groupElem(mesh.dim)
+                        np.mean(groupElem.locates_sol_e(result), 1)
+                        for groupElem in mesh.get_list_group_elem(mesh.dim)
                     ]
                 )
     elif result is None:

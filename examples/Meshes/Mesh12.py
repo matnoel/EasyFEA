@@ -18,10 +18,10 @@ if __name__ == "__main__":
     parts_dir = paths.join(paths.dirname(n=2), "_parts")
 
     stp = paths.join(parts_dir, "beam.stp")
-    mesh_stp = Mesher().Mesh_Import_part(stp, 3, 13 / 5, ElemType.TETRA4)
+    mesh_stp = Mesher().mesh_import_part(stp, 3, 13 / 5, ElemType.TETRA4)
 
     igs = paths.join(parts_dir, "beam.igs")
-    mesh_igs = Mesher().Mesh_Import_part(igs, 3, 13 / 5, ElemType.TETRA10)
+    mesh_igs = Mesher().mesh_import_part(igs, 3, 13 / 5, ElemType.TETRA10)
     # An igs file will provide a contour mesh only.
 
     pltr1 = PyVista.Plot_Mesh(mesh_stp)

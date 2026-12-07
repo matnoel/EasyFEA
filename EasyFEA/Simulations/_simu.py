@@ -28,17 +28,17 @@ from ..utilities._observers import Observable, _IObserver
 from ..utilities import mpi
 
 # fem
-from ..FEM import (
+from ..fem import (
     ElemType,
     Mesh,
-    Load_Mesh,
+    load_mesh,
     _GroupElem,
     FeArray,
     BoundaryCondition,
     LagrangeCondition,
     MatrixType,
 )
-from ..FEM._function_space import _FunctionSpace
+from ..fem._function_space import _FunctionSpace
 
 # materials
 from ..Models import _IModel
@@ -224,7 +224,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Function space of the problem type's field, held by the mesh."""
         if problemType is None:
             problemType = self.problemType
-        return self.mesh._Get_FunctionSpace(problemType)
+        return self.mesh._get_function_space(problemType)
 
     def Calc_Energy(
         self,
@@ -309,7 +309,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         A simulation describes itself as a list rather than a group loop::
 
             def Get_terms(self, x, problemType=None):
-                return [Term("K", Operators.Bilinear.GradUGradV, coef=self.thermalModel.k)]
+                return [Term("K", operators.bilinear.grad_u_grad_v, coef=self.thermalModel.k)]
 
         Subclasses compose with ``super().Get_terms(x, problemType) + [...]``, the only way to extend assembly. Return ``[]`` when another problem's term fills this equation's rows.
         """
@@ -373,7 +373,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         scalars = _iterations.Get_scalars(entries, iter, self.mesh.comm)
         index = scalars["indexMesh"]
         mesh = self.__Get_mesh(index)
-        if mesh.isPartitioned or _iterations.Ranks(entries, iter) is None:
+        if mesh.is_partitioned or _iterations.Ranks(entries, iter) is None:
             saved = _iterations.Get_local(
                 entries,
                 iter,
@@ -396,7 +396,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             rank_paths = _iterations.Rank_paths(
                 self.__list_results, iter, self.folder, path
             )
-            self.__dict_rankMeshes[index] = [Load_Mesh(p) for p in rank_paths]
+            self.__dict_rankMeshes[index] = [load_mesh(p) for p in rank_paths]
         return self.__dict_rankMeshes[index]
 
     def __Get_dof_n_dict(self) -> dict[ProblemType, int]:
@@ -408,18 +408,18 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
     def __Sizes(self, mesh: Mesh) -> _iterations.Sizes:
         """The rows a saved state holds on `mesh`."""
-        groups = mesh.Get_list_groupElem(mesh.dim)
-        spaceGroups = mesh._Get_FunctionSpace(self.problemType).Get_list_groupElem(
+        groups = mesh.get_list_group_elem(mesh.dim)
+        spaceGroups = mesh._get_function_space(self.problemType).get_list_group_elem(
             mesh.dim
         )
         return _iterations.Sizes(
             {
-                problemType: mesh._Get_FunctionSpace(problemType).Nn
+                problemType: mesh._get_function_space(problemType).num_nodes
                 * self.Get_dof_n(problemType)
                 for problemType in self.problemTypes
             },
-            {g.elemType: g.Ne for g in (*groups, *spaceGroups)},
-            mesh._Get_FunctionSpace().Nn,
+            {g.elem_type: g.num_elements for g in (*groups, *spaceGroups)},
+            mesh._get_function_space().num_nodes,
         )
 
     def __Get_mesh(self, index: int) -> Mesh:
@@ -428,8 +428,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             return self.__mesh
         mesh = self.__listMesh[index]
         if isinstance(mesh, str):
-            mesh = Load_Mesh(paths.join(self.folder, mesh))
-            mesh.isPartitioned = self.mesh.isPartitioned
+            mesh = load_mesh(paths.join(self.folder, mesh))
+            mesh.is_partitioned = self.mesh.is_partitioned
         return mesh
 
     def __Write_mesh(self) -> None:
@@ -442,7 +442,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         comm = self.mesh.comm
         root = "" if comm is None else f"Rank{comm.Get_rank()}"
         path = paths.join(root, "Meshes", f"mesh{index}.pickle")
-        self.mesh._Dump(paths.join(self.folder, path, mkdir=True))
+        self.mesh._dump(paths.join(self.folder, path, mkdir=True))
         self.__listMesh[index] = path
 
     @contextmanager
@@ -523,7 +523,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         elif result in dofResults:
             problemType, role, unknown = dofResults[result]
             unknowns = self.Get_unknowns(problemType)
-            values = self._Get_FunctionSpace(problemType).Get_meshValues(
+            values = self._Get_FunctionSpace(problemType).get_mesh_values(
                 self.__state.Get_dofsValues(role, problemType),
                 len(unknowns),
             )
@@ -551,7 +551,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
     def Results_displacement_matrix(self) -> _types.FloatArray:
         """Returns displacements as a matrix [dx, dy, dz] (Nn,3), zero by default."""
-        Nn = self.mesh.Nn
+        Nn = self.mesh.num_nodes
         return np.zeros((Nn, 3))
 
     @abstractmethod
@@ -579,7 +579,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def _Check_dim_mesh_material(self) -> None:
         """Checks that the material dim matches the mesh dim."""
         dim = self.__model.dim
-        assert dim == self.__mesh.dim and dim == self.__mesh.inDim, (
+        assert dim == self.__mesh.dim and dim == self.__mesh.in_dim, (
             "Material and mesh must share the same dimensions and belong to the same space."
         )
 
@@ -721,10 +721,10 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
     def __Get_moments(self) -> _types.FloatArray:
         """Mass, then its first moment along x, y, z. Collective on `mesh.comm`."""
-        moments = self.mesh._Sum_on_ownedElements_e(
+        moments = self.mesh._sum_on_owned_elements_e(
             [
-                groupElem._Get_moments_e(self.rho)
-                for groupElem in self.mesh.Get_list_groupElem()
+                groupElem._get_moments_e(self.rho)
+                for groupElem in self.mesh.get_list_group_elem()
             ]
         )
         return moments * self.model.thickness if self.dim == 2 else moments
@@ -809,12 +809,12 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         list_dof_n = [
             min(self.Get_dof_n(problemType), 3) for problemType in self.problemTypes
         ]
-        inDim = np.max([self.mesh.inDim, *list_dof_n])
+        inDim = np.max([self.mesh.in_dim, *list_dof_n])
         return inDim
 
     @property
     def mesh(self) -> Mesh:
-        """simulation's mesh. Edited in place (`Translate`, `coord`) once an iteration is saved on it, it becomes a new mesh index when `folder` is set, the saved iterations keeping the geometry they were saved on; without a folder, they see the edit."""
+        """simulation's mesh. Edited in place (`translate`, `coord`) once an iteration is saved on it, it becomes a new mesh index when `folder` is set, the saved iterations keeping the geometry they were saved on; without a folder, they see the edit."""
         return self.__mesh
 
     @mesh.setter
@@ -822,7 +822,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         if isinstance(mesh, Mesh):
             # For all old meshes, delete the matrices
             listMesh: list[Mesh] = self.__listMesh
-            [m._ResetMatrix() for m in listMesh if isinstance(m, Mesh)]  # type: ignore [func-returns-value]
+            [m._reset_matrix() for m in listMesh if isinstance(m, Mesh)]  # type: ignore [func-returns-value]
 
             # set mesh
             self.__NindexMesh += 1
@@ -849,7 +849,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     @property
     def isgathered(self) -> bool:
         """Whether the simulation holds the complete global mesh."""
-        return not self.mesh.isPartitioned
+        return not self.mesh.is_partitioned
 
     def _gather(self):
         """Gives rank 0 the whole mesh and the current state placed by global id: u, v, a of each problem type, the internal and nodal external variables, the heterogeneous parameters and the iterations kept in memory; rank 0 becomes a serial simulation, the other ranks keep their partition. Collective."""
@@ -884,8 +884,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             }
             for i, rankMeshes in self.__dict_rankMeshes.items():
                 parts = [mesh._owned_part() for mesh in rankMeshes]
-                mesh = Mesh._Assembled(parts, self.mesh.verbosity)
-                mesh._ResetMatrix()
+                mesh = Mesh._assembled(parts, self.mesh.verbosity)
+                mesh._reset_matrix()
                 self.__listMesh[i] = mesh
             self.__mesh = self.__listMesh[self.__indexMesh]
             self.Bc_Init()
@@ -924,15 +924,15 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 _iterations.Set_whole(entries, index, whole)
 
     def __Get_mesh_item(self, index: int) -> "str | tuple":
-        """The mesh of index `index`: its file in `folder` once written, else its data (`Mesh._Get_data`)."""
+        """The mesh of index `index`: its file in `folder` once written, else its data (`Mesh._get_data`)."""
         item = self.__listMesh[index]
-        return item if isinstance(item, str) else item._Get_data()
+        return item if isinstance(item, str) else item._get_data()
 
     def __Mesh_of_item(self, item: "str | tuple") -> Mesh:
         """The mesh `__Get_mesh_item` gave, detached."""
         if isinstance(item, str):
-            return Load_Mesh(paths.join(self.folder, item))
-        return Mesh._From_data(item)
+            return load_mesh(paths.join(self.folder, item))
+        return Mesh._from_data(item)
 
     def __Element_parameters(self) -> list[np.ndarray | None]:
         """Each parameter's value when one per element of the mesh, None otherwise; raises on one per node."""
@@ -940,9 +940,9 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         values: list[np.ndarray | None] = []
         for owner, name in self.__Parameters():
             value = vars(owner)[name]
-            if np.ndim(value) > 0 and len(value) == mesh.Ne:
+            if np.ndim(value) > 0 and len(value) == mesh.num_elements:
                 values.append(np.asarray(value))
-            elif np.ndim(value) > 0 and len(value) == mesh.Nn:
+            elif np.ndim(value) > 0 and len(value) == mesh.num_nodes:
                 raise NotImplementedError(
                     f"{type(owner).__name__}.{name} has one value per node: _gather places per-element parameters only."
                 )
@@ -1297,9 +1297,9 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         space = self._Get_FunctionSpace(problemType)
         dof_n = self.Get_dof_n(problemType)
         return (
-            space.Get_nodeValues(u_t, dof_n),
-            None if v_t is None else space.Get_nodeValues(v_t, dof_n),
-            None if a_t is None else space.Get_nodeValues(a_t, dof_n),
+            space.get_node_values(u_t, dof_n),
+            None if v_t is None else space.get_node_values(v_t, dof_n),
+            None if a_t is None else space.get_node_values(a_t, dof_n),
         )
 
     def _Get_committed_unknown_values(self) -> UnknownValues:
@@ -1385,7 +1385,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
     def Set_external(self, **values: float | _types.FloatArray) -> None:
         """Sets external variables for the next solves, each a scalar or a ``(Nn,)`` nodal field on this mesh, e.g. ``T=thermal.thermal``; results show them once solved."""
-        Nn = self.mesh.Nn
+        Nn = self.mesh.num_nodes
         for name, v in values.items():
             assert name in self._externalNames, (
                 f"{type(self.model).__name__} reads no '{name}'"
@@ -1406,7 +1406,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def _Commit_Internal_and_External_states(self) -> None:
         """Makes the trial internal variables and the external variables set the committed ones, at the end of a converged solve."""
         internals = {
-            groupElem.elemType: fields
+            groupElem.elem_type: fields
             for groupElem, fields in self._Trial_internals().items()
         }
         self.__state = self.__state.With_committedState(internals, self._externalNames)
@@ -1864,25 +1864,25 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Returns dofs related to Dirichlet conditions."""
         if problemType is None:
             problemType = self.problemType
-        return BoundaryCondition.Get_dofs(problemType, self.__Bc_Dirichlet)
+        return BoundaryCondition.get_dofs(problemType, self.__Bc_Dirichlet)
 
     def Bc_values_Dirichlet(self, problemType: ProblemType = None) -> _types.FloatArray:
         """Returns dofs values related to Dirichlet conditions."""
         if problemType is None:
             problemType = self.problemType
-        return BoundaryCondition.Get_values(problemType, self.__Bc_Dirichlet)
+        return BoundaryCondition.get_values(problemType, self.__Bc_Dirichlet)
 
     def Bc_dofs_Neumann(self, problemType: ProblemType = None) -> _types.IntArray:
         """Returns dofs related to Neumann conditions."""
         if problemType is None:
             problemType = self.problemType
-        return BoundaryCondition.Get_dofs(problemType, self.__Bc_Neumann)
+        return BoundaryCondition.get_dofs(problemType, self.__Bc_Neumann)
 
     def Bc_values_Neumann(self, problemType: ProblemType = None) -> _types.FloatArray:
         """Returns dofs values related to Neumann conditions."""
         if problemType is None:
             problemType = self.problemType
-        return BoundaryCondition.Get_values(problemType, self.__Bc_Neumann)
+        return BoundaryCondition.get_values(problemType, self.__Bc_Neumann)
 
     def Bc_dofs_known_unknown(
         self, problemType: ProblemType | tuple[ProblemType, ...]
@@ -1933,9 +1933,9 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self.__Check_problemTypes(problemType)
 
         availableUnknowns = self.Get_unknowns(problemType)
-        components = BoundaryCondition._Get_components(availableUnknowns, unknowns)
+        components = BoundaryCondition._get_components(availableUnknowns, unknowns)
 
-        return self._Get_FunctionSpace(problemType).Get_dofs(
+        return self._Get_FunctionSpace(problemType).get_dofs(
             nodes, len(availableUnknowns), components
         )
 
@@ -2051,7 +2051,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         # the selected nodes carrying a DOF, in their order (Np,); which of the given nodes are kept (nNodes,)
         space = self._Get_FunctionSpace(problemType)
-        spaceNodes = space.Get_dof_nodes(nodes)
+        spaceNodes = space.get_dof_nodes(nodes)
         kept = np.isin(nodes, spaceNodes)
         if spaceNodes.size == 0:
             raise ValueError(f"No selected node carries a {problemType} DOF.")
@@ -2108,7 +2108,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         --------
         Concentrated force of -500 N in y at the beam tip (beam simulation):
 
-        >>> nodes = mesh.Nodes_Point((L, h/2))
+        >>> nodes = mesh.nodes_point((L, h/2))
         >>> simu.add_neumann(nodes, [-500], ["y"])
         """
 
@@ -2286,7 +2286,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         dofsValues, dofs, nodes = self.__Bc_pressureload(problemType, nodes, magnitude)
 
-        unknowns = self.Get_unknowns(problemType)[: self.mesh.inDim]
+        unknowns = self.Get_unknowns(problemType)[: self.mesh.in_dim]
 
         self._Bc_Add_Neumann(
             problemType, nodes, dofsValues, dofs, unknowns, description
@@ -2364,7 +2364,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         nodes = np.asarray(nodes)
         space = self._Get_FunctionSpace(problemType)
-        spaceNodes = space.Get_dof_nodes(nodes)
+        spaceNodes = space.get_dof_nodes(nodes)
         if spaceNodes.size == 0:
             raise ValueError(f"No selected node carries a {problemType} DOF.")
         kept = np.isin(nodes, spaceNodes)
@@ -2390,8 +2390,10 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         groupElem: "_GroupElem", spaceGroup: "_GroupElem", nodes: _types.IntArray
     ) -> _types.IntArray:
         """Elements whose nodes the selection holds, on the group with the fewest: a space's selection misses a TRI6's mid nodes under P1, a geometry's a TRI3's added nodes under P2."""
-        group = min(groupElem, spaceGroup, key=lambda group: group.nPe)
-        return group.Get_Elements_Nodes(nodes, exclusively=True)
+        group = min(
+            groupElem, spaceGroup, key=lambda group: group.num_nodes_per_element
+        )
+        return group.get_elements_nodes(nodes, exclusively=True)
 
     def __Bc_Integration_Dim(
         self,
@@ -2408,13 +2410,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         list_dofs: list = [np.array([], dtype=int)]
         list_nodesUsed: list = [np.array([], dtype=int)]
         # nodes != Nodes dont remove
-        Nn = self.mesh.Nn
+        Nn = self.mesh.num_nodes
 
         space = self._Get_FunctionSpace(problemType)
 
         # For each group element
         for groupElem, spaceGroup in zip(
-            self.mesh.Get_list_groupElem(dim), space.Get_list_groupElem(dim)
+            self.mesh.get_list_group_elem(dim), space.get_list_group_elem(dim)
         ):
             elements = self.__Bc_elements(groupElem, spaceGroup, nodes)
             if elements.shape[0] == 0:
@@ -2426,13 +2428,15 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
             # Get the coordinates of the Gauss points if you need to devaluate the function
             matrixType = MatrixType.mass
-            coord_e_p = spaceGroup.Get_GaussCoordinates_e_pg(matrixType, elements)
+            coord_e_p = spaceGroup.get_quadrature_coordinates(matrixType, elements)
 
-            N_pg = spaceGroup.Get_N_pg(matrixType)
-            wJ_e_pg = spaceGroup.Get_weightedJacobian_e_pg(matrixType)[elements]
+            N_pg = spaceGroup.get_shape_functions_ref(matrixType)
+            wJ_e_pg = spaceGroup.get_weighted_jacobian(matrixType)[elements]
 
             # initialize the matrix of values for each point used by the elements and each gauss point (Ne*nPe, dir)
-            dofsValues_u = np.zeros((Ne * spaceGroup.nPe, len(unknowns)))
+            dofsValues_u = np.zeros(
+                (Ne * spaceGroup.num_nodes_per_element, len(unknowns))
+            )
             # initialize the dofs vector
             dofs_u = np.zeros_like(dofsValues_u, dtype=int)
 
@@ -2457,8 +2461,10 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                     eval_e = eval_n[connect]  # (Ne, nPe)
                     if spaceGroup is not groupElem:
                         # the node values interpolated at the space's nodes (Ne, nPe space)
-                        xi = spaceGroup.Get_Local_Coords()
-                        N = groupElem._Eval_Functions(groupElem._N(), xi)[:, 0]
+                        xi = spaceGroup.get_local_coords()
+                        N = groupElem._eval_functions(groupElem._shape_functions(), xi)[
+                            :, 0
+                        ]
                         eval_e = eval_e @ N.T
                     # integrate the elements (Ne, nPg, nPe)
                     values_e_p = np.einsum(
@@ -2556,7 +2562,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         mesh = self.mesh
         dim = mesh.dim
-        inDim = mesh.inDim
+        inDim = mesh.in_dim
 
         if dim == 2:
             # will use 1D elements
@@ -2577,8 +2583,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                         self.__Bc_elements(groupElem, spaceGroup, nodes)
                     ].ravel()
                     for groupElem, spaceGroup in zip(
-                        mesh.Get_list_groupElem(dim - 1),
-                        space.Get_list_groupElem(dim - 1),
+                        mesh.get_list_group_elem(dim - 1),
+                        space.get_list_group_elem(dim - 1),
                     )
                 ]
             )
@@ -2586,7 +2592,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         unknowns = self.Get_unknowns(problemType)[:inDim]
         if geometryNodes.size == 0:
             return np.array([]), np.array([], dtype=int), np.array([], dtype=int)
-        normals, nodes = mesh.Get_normals(geometryNodes)
+        normals, nodes = mesh.get_normals(geometryNodes)
 
         values = [val * magnitude for val in normals[:, :inDim].T]
 
@@ -2611,20 +2617,20 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         # # nodes != Nodes dont remove
 
         # # For each group element
-        # for groupElem in self.mesh.Get_list_groupElem(dim - 1):
+        # for groupElem in self.mesh.get_list_group_elem(dim - 1):
         #     # Retrieve elements that exclusively use nodes
-        #     elements = groupElem.Get_Elements_Nodes(nodes, exclusively=True)
+        #     elements = groupElem.get_elements_nodes(nodes, exclusively=True)
         #     if elements.shape[0] == 0:
         #         continue
         #     connect = groupElem.connect[elements]
         #     Nodes = np.append(Nodes, np.reshape(connect, -1))
 
         #     matrixType = MatrixType.mass
-        #     N_pg = groupElem.Get_N_pg(matrixType)
-        #     wJ_e_pg = groupElem.Get_weightedJacobian_e_pg(matrixType)[elements]
+        #     N_pg = groupElem.get_shape_functions_ref(matrixType)
+        #     wJ_e_pg = groupElem.get_weighted_jacobian(matrixType)[elements]
 
         #     # evaluate normals on gauss points (Ne, nPg, inDim)
-        #     normals_e_pg = groupElem.Get_normals_e_pg(matrixType)[elements, :, :inDim]
+        #     normals_e_pg = groupElem.get_normals(matrixType)[elements, :, :inDim]
         #     # integrate the elements (Ne, nPg, nPe, inDim)
         #     values_e_pg = magnitude * np.einsum(
         #         "ep,epd,pin->epnd", wJ_e_pg, normals_e_pg, N_pg, optimize="optimal"
@@ -2757,7 +2763,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     ) -> _types.FloatArray:
         """Node values ``(Nn, ...)`` or raveled, at nodes or averaged over each element's nodes."""
         mesh = self.mesh
-        Nn = mesh.Nn
+        Nn = mesh.num_nodes
         if values_n.size % Nn != 0:
             raise ValueError(f"{values_n.size} values cannot be at the {Nn} nodes.")
         is1d = values_n.ndim == 1
@@ -2766,11 +2772,11 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         if nodeValues:
             return values_n.ravel() if is1d else values_n
 
-        # element order matches Get_list_groupElem(dim) / Get_Node_Values
+        # element order matches get_list_group_elem(dim) / get_node_values
         values_e = np.concatenate(
             [
                 np.mean(values_n[groupElem.connect], axis=1)
-                for groupElem in mesh.Get_list_groupElem(mesh.dim)
+                for groupElem in mesh.get_list_group_elem(mesh.dim)
             ]
         )
         return values_e.ravel() if is1d else values_e
@@ -2780,7 +2786,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     ) -> _types.FloatArray:
         """Element values ``(Ne, ...)`` or raveled, on elements or averaged at nodes; at nodes collective on a partitioned mesh, the ghost rows their owners'."""
         mesh = self.mesh
-        Ne = mesh.Ne
+        Ne = mesh.num_elements
         if values_e.size % Ne != 0:
             raise ValueError(f"{values_e.size} values cannot be on the {Ne} elements.")
         is1d = values_e.ndim == 1
@@ -2790,8 +2796,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             return values_e.ravel() if is1d else values_e
 
         # exact on the owned rows only
-        values_n = mesh.Get_Node_Values(values_e)
-        mpi._scatter_forward(values_n, mesh._Get_FunctionSpace()._Get_exchange())
+        values_n = mesh.get_node_values(values_e)
+        mpi._scatter_forward(values_n, mesh._get_function_space()._get_exchange())
         return values_n.ravel() if is1d else values_n
 
     def Save(
@@ -2816,7 +2822,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         list_mesh = []
         for i in range(self.Nmesh):
             path = paths.join(root, "Meshes", f"mesh{i}.pickle", mkdir=True)
-            self.__Get_mesh(i)._Dump(path)
+            self.__Get_mesh(i)._dump(path)
             list_mesh.append(os.path.relpath(path, folder))
         self.__listMesh = list_mesh
         self.folder = folder
@@ -2879,16 +2885,16 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """One value per element of `wholeMesh`, its main groups end to end, from every rank's on its mesh: the rows each rank owns placed at their global ids."""
         parts: dict[ElemType, list[tuple[_types.IntArray, np.ndarray]]] = {}
         for value, mesh in zip(values, rankMeshes):
-            groups = mesh.Get_list_groupElem()
-            splits = np.cumsum([groupElem.Ne for groupElem in groups])[:-1]
+            groups = mesh.get_list_group_elem()
+            splits = np.cumsum([groupElem.num_elements for groupElem in groups])[:-1]
             for groupElem, part in zip(groups, np.split(value, splits)):
-                owned = mpi._owned(groupElem._elementOwners, groupElem.rank)
-                rows = (groupElem._globalElements[owned], part[owned])
-                parts.setdefault(groupElem.elemType, []).append(rows)
+                owned = mpi._owned(groupElem._element_owners, groupElem.rank)
+                rows = (groupElem._global_elements[owned], part[owned])
+                parts.setdefault(groupElem.elem_type, []).append(rows)
         return np.concatenate(
             [
-                mpi._place_rows(parts[groupElem.elemType], groupElem.Ne)
-                for groupElem in wholeMesh.Get_list_groupElem()
+                mpi._place_rows(parts[groupElem.elem_type], groupElem.num_elements)
+                for groupElem in wholeMesh.get_list_group_elem()
             ]
         )
 
@@ -2939,7 +2945,7 @@ def Load_Simu(folder: str, filename: str = "simulation", gather=False) -> _Simu:
     if simu is None:
         return None  # type: ignore [return-value]
     # the same partition on the same ranks: shared again
-    simu.mesh.isPartitioned = mpi.SIZE > 1
+    simu.mesh.is_partitioned = mpi.SIZE > 1
 
     if mpi.gather:
         simu._gather()

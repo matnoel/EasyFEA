@@ -9,7 +9,7 @@ import os
 import pickle
 from typing import Any, Callable, NamedTuple
 
-from ..FEM import ElemType
+from ..fem import ElemType
 from ..utilities import paths
 from ..utilities import mpi
 from ._state import SimuState

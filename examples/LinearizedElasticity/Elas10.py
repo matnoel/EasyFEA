@@ -73,8 +73,8 @@ if __name__ == "__main__":
         plt.show()
 
     # Get nodes for boundary conditions and loading
-    nodesBorders = mesh.Nodes_Tags(["L0", "L1", "L2", "L3"])
-    nodesLoad = mesh.Nodes_Point((0, 0))
+    nodesBorders = mesh.nodes_tags(["L0", "L1", "L2", "L3"])
+    nodesLoad = mesh.nodes_point((0, 0))
 
     # ----------------------------------------------
     # Simulation

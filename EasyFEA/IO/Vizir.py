@@ -13,8 +13,8 @@ import io
 
 from ..utilities import paths, _types
 from ..utilities import mpi
-from ..FEM._group_elem import GroupElemFactory
-from ..FEM._utils import ElemType
+from ..fem._group_elem import GroupElemFactory
+from ..fem._utils import ElemType
 from . import Medit
 from ._utils import _Check_gathered, _Sampled_iterations
 
@@ -25,8 +25,8 @@ from ..geoms._utils import (
 )
 
 if TYPE_CHECKING:
-    from ..FEM._mesh import Mesh
-    from ..FEM._group_elem import _GroupElem
+    from ..fem._mesh import Mesh
+    from ..fem._group_elem import _GroupElem
     from ..Simulations._simu import _Simu
 
 
@@ -44,7 +44,7 @@ def __Get_vizir_HOSolAt_key(groupElem: "_GroupElem") -> str:
         The keyword corresponding to the specified element type.
     """
 
-    elemType = groupElem.elemType
+    elemType = groupElem.elem_type
 
     if elemType.startswith("SEG"):
         keyword = "HOSolAtEdgesP"
@@ -78,9 +78,9 @@ def _Get_BaryCentric_Coordinates(groupElem: "_GroupElem") -> _types.FloatArray:
         The barycentric coordinates corresponding to the specified element type.
     """
 
-    elemType = groupElem.elemType
-    local_coords = groupElem.Get_Local_Coords()
-    vertices_coords = local_coords[: groupElem.Nvertex]
+    elemType = groupElem.elem_type
+    local_coords = groupElem.get_local_coords()
+    vertices_coords = local_coords[: groupElem.num_vertices]
 
     if elemType.startswith("SEG"):
         coordinates = _get_bary_centric_coordinates_in_segment(
@@ -114,8 +114,8 @@ def __Get_NodesPositions(groupElem: "_GroupElem") -> _types.FloatArray:
         The nodes positions corresponding to the specified element type.
     """
 
-    elemType = groupElem.elemType
-    local_coords = groupElem.Get_Local_Coords().astype(float)
+    elemType = groupElem.elem_type
+    local_coords = groupElem.get_local_coords().astype(float)
 
     if elemType.startswith(("SEG", "TETRA", "TRI")):
         nodes_positions = _Get_BaryCentric_Coordinates(groupElem)
@@ -155,7 +155,7 @@ def _Get_empty_groupElem(groupElem: "_GroupElem", order: int):
         An empty group element of the specified order.
     """
 
-    if groupElem.order != order and groupElem.elemType is not ElemType.POINT:
+    if groupElem.order != order and groupElem.elem_type is not ElemType.POINT:
         # get the new elemType
         unavailable_elemTypes = [ElemType.QUAD8, ElemType.HEXA20, ElemType.PRISM15]
         filtered_dict = {
@@ -170,13 +170,13 @@ def _Get_empty_groupElem(groupElem: "_GroupElem", order: int):
 
         # create empty groupElem
         emptyArray = np.empty((0), dtype=int)
-        groupElem = GroupElemFactory._Create(
+        groupElem = GroupElemFactory._create(
             filtered_dict[elemType][0], emptyArray, emptyArray
         )
 
     else:
         emptyArray = np.empty((0), dtype=int)
-        groupElem = GroupElemFactory.Create(groupElem.elemType, emptyArray, emptyArray)
+        groupElem = GroupElemFactory.create(groupElem.elem_type, emptyArray, emptyArray)
 
     return groupElem
 
@@ -203,7 +203,7 @@ def __Write_HOSolAt_Element(
     groupElem = _Get_empty_groupElem(groupElem, order)
 
     # write ref geom element
-    file.write(f"{groupElem.nPe}\n")
+    file.write(f"{groupElem.num_nodes_per_element}\n")
     nodesPositions = __Get_NodesPositions(groupElem)
     np.savetxt(file, nodesPositions)
 
@@ -236,7 +236,7 @@ def __Write_HOSolAt_Solution(
 
     # assembly_e informations
     Ne = assembly_e.shape[0]
-    assert assembly_e.ndim == 2 and Ne == groupElem.Ne, (
+    assert assembly_e.ndim == 2 and Ne == groupElem.num_elements, (
         "assembly_e must be a (Ne, nPe*dof_n) array"
     )
 
@@ -248,7 +248,7 @@ def __Write_HOSolAt_Solution(
     file.write(f"\n{keyword}{groupElem.order}\n{Ne}\n")
     file.write(f"1 {type}\n")
     newGroupElem = _Get_empty_groupElem(groupElem, order)
-    nPe = newGroupElem.nPe
+    nPe = newGroupElem.num_nodes_per_element
     file.write(f"{order} {nPe}\n")
 
     dof_n = dofsValues_e.size // Ne // nPe
@@ -269,23 +269,23 @@ def __Write_HOSolAt_Solution(
 def _Get_values_per_group(
     mesh: "Mesh", values_e: _types.FloatArray, dim: int
 ) -> dict["_GroupElem", _types.FloatArray]:
-    """Returns the (Ne, i) values of each group of dimension dim from the (Ne, i) values of the main-dimension elements, given in Get_list_groupElem() order.
+    """Returns the (Ne, i) values of each group of dimension dim from the (Ne, i) values of the main-dimension elements, given in get_list_group_elem() order.
 
     A lower-dimension element takes the mean of the main-dimension elements holding all its nodes: a boundary face, the value of its single element.
     """
 
-    groupElems = mesh.Get_list_groupElem()
-    splits = np.cumsum([groupElem.Ne for groupElem in groupElems])[:-1]
+    groupElems = mesh.get_list_group_elem()
+    splits = np.cumsum([groupElem.num_elements for groupElem in groupElems])[:-1]
 
     if dim == mesh.dim:
         return dict(zip(groupElems, np.split(values_e, splits)))
 
-    connect_n_e = mesh.Get_connect_n_e()
+    connect_n_e = mesh.get_connectivity()
 
     values_per_group: dict["_GroupElem", _types.FloatArray] = {}
-    for groupElem in mesh.Get_list_groupElem(dim):
-        counts = (groupElem.Get_connect_n_e().T @ connect_n_e).tocoo()
-        isParent = counts.data == groupElem.nPe
+    for groupElem in mesh.get_list_group_elem(dim):
+        counts = (groupElem.get_connectivity().T @ connect_n_e).tocoo()
+        isParent = counts.data == groupElem.num_nodes_per_element
         parents = sp.csr_matrix(
             (np.ones(isParent.sum()), (counts.row[isParent], counts.col[isParent])),
             shape=counts.shape,
@@ -304,7 +304,7 @@ def __Write_HOSolAt_Constant(
 ) -> None:
     """Writes the (Ne, dof_n) values constant over each element of the group, as a degree 0 HOSolAt: unlike SolAt, it also reaches second-order elements."""
 
-    Ne = groupElem.Ne
+    Ne = groupElem.num_elements
 
     if values_e.shape[1] == 2:
         # vizir reads 3 components
@@ -325,7 +325,7 @@ def __Get_dof_n(mesh: "Mesh", type: int) -> int:
     if type == 1:
         return 1
     elif type == 2:
-        return mesh.inDim
+        return mesh.in_dim
     else:
         raise TypeError("type error")
 
@@ -419,18 +419,18 @@ def _Write_solution_file(
     dof_n = __Get_dof_n(mesh, type)
 
     with __Open_solution_file(mesh, folder, filename, warpVector_n, deformFactor) as f:
-        for groupElem in mesh.Get_list_groupElem(2):
+        for groupElem in mesh.get_list_group_elem(2):
             __Write_HOSolAt_Element(f, groupElem, order)
 
-            if assembly_e is None or assembly_e.shape[0] != groupElem.Ne:
+            if assembly_e is None or assembly_e.shape[0] != groupElem.num_elements:
                 # Build assembly using only the solution-order nodes (first
                 # nPe_sol entries of connect).  Using all nPe_geom geometric
                 # nodes would make dof_n = (nPe_geom*dof_n)//nPe_sol wrong
                 # when solution_order < geom_order (e.g. P1 solution on
                 # QUAD9 or TRI6 boundary elements of a PRISM18 mesh).
-                nPe_sol = _Get_empty_groupElem(groupElem, order).nPe
+                nPe_sol = _Get_empty_groupElem(groupElem, order).num_nodes_per_element
                 sol_connect = groupElem.connect[:, :nPe_sol]
-                assembly_e = groupElem._Get_assembly_e(sol_connect, dof_n)
+                assembly_e = groupElem._get_assembly(sol_connect, dof_n)
 
             __Write_HOSolAt_Solution(f, groupElem, dofsValues, assembly_e, type, order)
 
@@ -453,7 +453,7 @@ def _Write_element_solution_file(
     mesh : Mesh
         The mesh object for which the solution is being written.
     values_e : _types.FloatArray
-        (Ne, dof_n) values of the main-dimension elements, in Get_list_groupElem() order.
+        (Ne, dof_n) values of the main-dimension elements, in get_list_group_elem() order.
     type : int
         The type of solution being written.
     folder : str
@@ -472,11 +472,11 @@ def _Write_element_solution_file(
     """
 
     dof_n = __Get_dof_n(mesh, type)
-    if values_e.size != mesh.Ne * dof_n:
+    if values_e.size != mesh.num_elements * dof_n:
         raise ValueError(
-            f"values_e must hold {mesh.Ne * dof_n} values, one per element and component, not {values_e.size}."
+            f"values_e must hold {mesh.num_elements * dof_n} values, one per element and component, not {values_e.size}."
         )
-    values_e = values_e.reshape(mesh.Ne, dof_n)
+    values_e = values_e.reshape(mesh.num_elements, dof_n)
 
     with __Open_solution_file(mesh, folder, filename, warpVector_n, deformFactor) as f:
         # vizir draws the surfaces from their own solution, and the volumes on cut planes
@@ -544,8 +544,8 @@ def Save_simu(
             for result, type in zip(results, types):
                 # get dofsValues
                 dofsValues = simu.Result(result, nodeValues=True).ravel()
-                dof_n = dofsValues.size // simu.mesh.Nn
-                assembly_e = simu.mesh.Get_assembly_e(dof_n)
+                dof_n = dofsValues.size // simu.mesh.num_nodes
+                assembly_e = simu.mesh.get_assembly(dof_n)
 
                 # init sols file
                 with open(
@@ -559,10 +559,10 @@ def Save_simu(
                         dofsValues,  # type: ignore [arg-type]
                         assembly_e,
                         type,
-                        simu.mesh.groupElem.order,
+                        simu.mesh.group_elem.order,
                         folder,
                         filename,
-                        simu.Results_displacement_matrix()[:, : simu.mesh.inDim],
+                        simu.Results_displacement_matrix()[:, : simu.mesh.in_dim],
                         100,
                     )
                     file.write(solution_file + "\n")

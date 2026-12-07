@@ -25,7 +25,7 @@ import matplotlib.pyplot as plt
 
 from EasyFEA import terminal, paths, Models, ElemType, Mesh, PyVista
 from EasyFEA.geoms import Domain, Points, Circle
-from EasyFEA.FEM import MatrixType, FeArray
+from EasyFEA.fem import MatrixType, FeArray
 
 from _utils import RigidContact
 
@@ -45,8 +45,8 @@ def parabola_indenter() -> Mesh:
         ]
     )
     mesh = geom.mesh_2d([], ElemType.TRI3)
-    nodes = mesh.Nodes_Conditions(lambda x, y, z: y <= x**2 / (2 * Rc) + 1e-9)
-    mesh.Set_Tag(nodes, "contact")
+    nodes = mesh.nodes_conditions(lambda x, y, z: y <= x**2 / (2 * Rc) + 1e-9)
+    mesh.set_tag(nodes, "contact")
     return mesh
 
 
@@ -60,8 +60,8 @@ def wedge_indenter() -> Mesh:
         ]
     )
     mesh = geom.mesh_2d([], ElemType.TRI3)
-    nodes = mesh.Nodes_Conditions(lambda x, y, z: y <= x * np.tan(theta) + 1e-9)
-    mesh.Set_Tag(nodes, "contact")
+    nodes = mesh.nodes_conditions(lambda x, y, z: y <= x * np.tan(theta) + 1e-9)
+    mesh.set_tag(nodes, "contact")
     return mesh
 
 
@@ -87,29 +87,29 @@ def contact_pressure(simu: RigidContact, indenter: Mesh):
     list_p = []
     list_x = []
 
-    for group1d in simu.mesh.Get_list_groupElem(1):
-        N_pg = group1d.Get_N_pg(matrixType)[:, 0, :]
+    for group1d in simu.mesh.get_list_group_elem(1):
+        N_pg = group1d.get_shape_functions_ref(matrixType)[:, 0, :]
         # x = X + u
-        elements = group1d.Get_Elements_Tag("top")
-        X_e_pg = group1d.Get_GaussCoordinates_e_pg(matrixType)[elements]
-        u_e_pg = simu.displacement.reshape(simu.mesh.Nn, 2)
+        elements = group1d.get_elements_tag("top")
+        X_e_pg = group1d.get_quadrature_coordinates(matrixType)[elements]
+        u_e_pg = simu.displacement.reshape(simu.mesh.num_nodes, 2)
         x_e_pg = X_e_pg.copy()
         x_e_pg[..., :2] += FeArray.asfearray(
             np.einsum("pn,enc->epc", N_pg, u_e_pg[group1d.connect[elements]])
         )
         list_x.extend(x_e_pg[..., 0].ravel())
         # get pressure
-        for groupIndent in indenter.Get_list_groupElem(1):
+        for groupIndent in indenter.get_list_group_elem(1):
             elements = (
-                groupIndent.Get_Elements_Tag("contact")
-                if "contact" in groupIndent.elementTags
+                groupIndent.get_elements_tag("contact")
+                if "contact" in groupIndent.element_tags
                 else None
             )
-            gap_e_pg, _ = groupIndent._Get_gap_and_normal(
-                x_e_pg=x_e_pg,
+            gap_e_pg, _ = groupIndent._get_gap_and_normal(
+                x_e_q=x_e_pg,
                 elements=elements,
                 coord=indenter.center,
-                matrixType=matrixType,
+                matrix_type=matrixType,
             )
             p_e_pg = simu.penalty * np.maximum(-gap_e_pg, 0.0)
             list_p.extend(p_e_pg.ravel())
@@ -156,10 +156,10 @@ if __name__ == "__main__":
     ]
 
     mesh = body.mesh_2d([], ElemType.TRI3, refine_geoms=refineGeoms)
-    nodes_bottom = mesh.Nodes_Conditions(lambda x, y, z: y == -D)
-    nodes_sym = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-    nodes_top = mesh.Nodes_Conditions(lambda x, y, z: y == 0)
-    mesh.Set_Tag(nodes_top, "top")
+    nodes_bottom = mesh.nodes_conditions(lambda x, y, z: y == -D)
+    nodes_sym = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_top = mesh.nodes_conditions(lambda x, y, z: y == 0)
+    mesh.set_tag(nodes_top, "top")
 
     PyVista.Plot_Mesh(mesh).show()
 
@@ -182,7 +182,7 @@ if __name__ == "__main__":
             # update indenter
             indenter = list_indeter[0]
             indenter = indenter.copy()
-            indenter.Translate(dy=-(i + 1) / N * delta)
+            indenter.translate(dy=-(i + 1) / N * delta)
             list_indeter.append(indenter)
             simu._contactMesh = indenter
             # solve contact

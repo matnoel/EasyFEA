@@ -58,7 +58,7 @@ if __name__ == "__main__":
             ElemType.HEXA8,
             is_organised=True,
         )
-    nodes_y0 = mesh.Nodes_Conditions(lambda x, y, z: y == 0)
+    nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
 
     # ----------------------------------------------
     # Indenter
@@ -77,9 +77,9 @@ if __name__ == "__main__":
     else:
         indenter = contour.mesh_extrude([], [0, 0, thickness], [nz], ElemType.TETRA4)
     # lower (contact) surface of the punch: below the end of the fillets
-    nodes_contact = indenter.Nodes_Conditions(lambda x, y, z: y <= R + r + 1e-6)
+    nodes_contact = indenter.nodes_conditions(lambda x, y, z: y <= R + r + 1e-6)
 
-    indenter.Set_Tag(nodes_contact, "contact")
+    indenter.set_tag(nodes_contact, "contact")
 
     # ----------------------------------------------
     # Simulation
@@ -94,7 +94,7 @@ if __name__ == "__main__":
     for i in range(N):
         # update indenter
         indenter = list_indenter[0].copy()
-        indenter.Translate(dy=-(i + 1) / N * delta)  # lower the rigid indenter
+        indenter.translate(dy=-(i + 1) / N * delta)  # lower the rigid indenter
         list_indenter.append(indenter)
         simu._contactMesh = indenter
         # solve contact
@@ -123,7 +123,7 @@ if __name__ == "__main__":
         PyVista.Plot_Elements(
             list_indenter[n], color="k", dimElem=1, linewidth=2, plotter=plotter
         )
-        PyVista._setCameraPosition(plotter, mesh.inDim)
+        PyVista._setCameraPosition(plotter, mesh.in_dim)
 
     PyVista.Movie_func(Plot_Iter, N, folder=folder, filename=f"{result}.gif")
 

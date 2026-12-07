@@ -12,9 +12,9 @@ import numpy as np
 
 from ..utilities import _types
 from ..utilities._requires import create_requires_decorator
-from ..FEM._mesh import Mesh
-from ..FEM._utils import ElemType
-from ..FEM._group_elem import _GroupElem, GroupElemFactory
+from ..fem._mesh import Mesh
+from ..fem._utils import ElemType
+from ..fem._group_elem import _GroupElem, GroupElemFactory
 from ._vtk import (
     VTKCellType,
     DICT_ELEMTYPE_TO_VTK,
@@ -50,12 +50,12 @@ def Surface_reconstruction(mesh: Mesh) -> Mesh:
     # hexahedrons for instance. Their faces are collected together: a face shared by two
     # groups is then created twice, just like a face shared by two elements of the same
     # group, and is recognized as an interior one below.
-    for groupElem in mesh.Get_list_groupElem(mesh.dim):
+    for groupElem in mesh.get_list_group_elem(mesh.dim):
         connectivity = groupElem.connect
 
         # get faces to access nodes in connectivity
         faces = groupElem.faces
-        Nface += groupElem.Ne * len(faces)
+        Nface += groupElem.num_elements * len(faces)
 
         # loop over each indices
         for face in faces:
@@ -70,7 +70,7 @@ def Surface_reconstruction(mesh: Mesh) -> Mesh:
             allIds.extend([tuple(nodes) for nodes in connect])
 
         # a prism gives both triangles and quadrangles, and two groups can give the same
-        elemTypes.extend(GroupElemFactory._Get_2d_element_types(groupElem.elemType))
+        elemTypes.extend(GroupElemFactory._get_2d_element_types(groupElem.elem_type))
 
     # make sure all nodes are imported
     assert len(allConnect) == Nface
@@ -85,7 +85,7 @@ def Surface_reconstruction(mesh: Mesh) -> Mesh:
     # contstruct the new group of elements from the existing ones
     new_dict_groupElem: dict[ElemType, _GroupElem] = {
         elemType: groupElem
-        for elemType, groupElem in mesh.dict_groupElem.items()
+        for elemType, groupElem in mesh.dict_group_elem.items()
         if groupElem.dim != 2
     }
 
@@ -103,7 +103,7 @@ def Surface_reconstruction(mesh: Mesh) -> Mesh:
             continue
 
         # create the new group of elements
-        newGroupElem = GroupElemFactory.Create(elemType, connect, coordinates)
+        newGroupElem = GroupElemFactory.create(elemType, connect, coordinates)
         new_dict_groupElem[elemType] = newGroupElem
 
     # create the new mesh
@@ -115,7 +115,7 @@ def Surface_reconstruction(mesh: Mesh) -> Mesh:
 @requires_pyvista
 def _Get_pyvista_cell(groupElem: _GroupElem) -> tuple[VTKCellType, _types.IntArray]:
 
-    elemType = groupElem.elemType
+    elemType = groupElem.elem_type
 
     if elemType not in DICT_ELEMTYPE_TO_VTK:
         raise TypeError(f"{elemType} is not implemented yet.")
@@ -129,7 +129,7 @@ def _Get_pyvista_cell(groupElem: _GroupElem) -> tuple[VTKCellType, _types.IntArr
         vtkIndexes = np.reshape(groupElem.triangles, (-1, 3)).tolist()
         elemType = ElemType.TRI3
     else:
-        vtkIndexes = np.arange(groupElem.nPe).tolist()
+        vtkIndexes = np.arange(groupElem.num_nodes_per_element).tolist()
 
     # get groupelem connectivity
     connect = groupElem.connect[:, vtkIndexes]
@@ -181,11 +181,11 @@ def EasyFEA_to_PyVista(
     dict_cellData: dict[VTKCellType, np.ndarray] = {}
 
     # useAllElements -> every group (all dimensions); otherwise only the groups of the main dimension.
-    # The latter follows Get_list_groupElem(mesh.dim) order so the cells stay aligned with the element ordering of any per-element field (mesh.Ne concatenation order).
+    # The latter follows get_list_group_elem(mesh.dim) order so the cells stay aligned with the element ordering of any per-element field (mesh.num_elements concatenation order).
     if useAllElements:
-        list_groupElem = list(mesh.dict_groupElem.values())
+        list_groupElem = list(mesh.dict_group_elem.values())
     else:
-        list_groupElem = mesh.Get_list_groupElem(mesh.dim)
+        list_groupElem = mesh.get_list_group_elem(mesh.dim)
 
     for groupElem in list_groupElem:
         cellType, connect = _Get_pyvista_cell(groupElem)
@@ -230,11 +230,11 @@ def _GroupElem_to_PyVista(
     assert isinstance(groupElem, _GroupElem), "groupElem must be a group of elements!"
 
     cellType, connect = _Get_pyvista_cell(groupElem)
-    connect = groupElem._nodesIdx[connect]
+    connect = groupElem._nodes_idx[connect]
 
     if isinstance(elements, np.ndarray):
         assert elements.min() >= 0
-        assert elements.max() < groupElem.Ne
+        assert elements.max() < groupElem.num_elements
         connect = connect[elements]
 
     pyVistaMesh = pv.UnstructuredGrid({cellType: connect}, groupElem.coord)
@@ -280,24 +280,24 @@ def PyVista_to_EasyFEA(pyVistaMesh: pv.UnstructuredGrid | pv.MultiBlock) -> Mesh
                 connect = connect[:, indexes]
 
             if elemType not in dict_groupElem:
-                groupElem = GroupElemFactory.Create(elemType, connect, coordinates)
-                groupElem.Set_Tag(groupElem.nodes, str(part))
+                groupElem = GroupElemFactory.create(elemType, connect, coordinates)
+                groupElem.set_tag(groupElem.nodes, str(part))
             else:
                 groupElem = dict_groupElem[elemType]
                 # get previous tags
-                tags = groupElem.nodeTags
-                nodeTags = [groupElem.Get_Nodes_Tag(tag) for tag in tags]
+                tags = groupElem.node_tags
+                nodeTags = [groupElem.get_nodes_tag(tag) for tag in tags]
 
                 # concate new data in previous groupElem
                 newNodes = np.array(list(set(connect.ravel())))
                 connect = np.concat((groupElem.connect, connect), axis=0)
-                groupElem = GroupElemFactory.Create(elemType, connect, coordinates)
+                groupElem = GroupElemFactory.create(elemType, connect, coordinates)
 
                 # add previous tags
                 for nodes, tag in zip(nodeTags, tags):
-                    groupElem.Set_Tag(nodes, tag)
+                    groupElem.set_tag(nodes, tag)
                 # add new tags
-                groupElem.Set_Tag(newNodes, str(part))
+                groupElem.set_tag(newNodes, str(part))
 
             dict_groupElem[elemType] = groupElem
 

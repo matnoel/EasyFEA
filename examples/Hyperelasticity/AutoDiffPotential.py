@@ -24,7 +24,7 @@ import numpy as np
 
 from EasyFEA import terminal, Models, ElemType, MatrixType
 from EasyFEA.Models._autodiff import Enable_x64
-from EasyFEA.FEM import Kinematics, FeArray
+from EasyFEA.fem import Kinematics, FeArray
 from EasyFEA.geoms import Domain, Point
 
 try:
@@ -123,11 +123,14 @@ if __name__ == "__main__":
     mesh = Domain(Point(0, 0, 0), Point(1, 1, 0), mesh_size=0.5).mesh_extrude(
         [], [0, 0, 1], [2], ElemType.HEXA8
     )
-    u = np.random.default_rng(0).normal(0.0, 0.02, mesh.Nn * 3)
-    kinematics = Kinematics(mesh.groupElem, u, MatrixType.rigi)
+    u = np.random.default_rng(0).normal(0.0, 0.02, mesh.num_nodes * 3)
+    kinematics = Kinematics(mesh.group_elem, u, MatrixType.rigi)
 
     # a fibre field, not a constant. FeArray, or a bare (Ne, nPg, 3) reads as one big tensor.
-    Ne, nPg = mesh.Ne, mesh.groupElem.Get_gauss(MatrixType.rigi).nPg
+    Ne, nPg = (
+        mesh.num_elements,
+        mesh.group_elem.get_gauss(MatrixType.rigi).num_quadrature_points,
+    )
     angle = np.linspace(-np.pi / 3, np.pi / 3, Ne)[:, None] * np.ones((1, nPg))
     zero = np.zeros_like(angle)
     T1 = FeArray.asfearray(np.stack([np.cos(angle), np.sin(angle), zero], axis=-1))

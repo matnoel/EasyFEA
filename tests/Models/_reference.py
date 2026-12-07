@@ -8,7 +8,7 @@ from typing import NamedTuple
 import numpy as np
 
 from EasyFEA import ElemType
-from EasyFEA.FEM import Kinematics
+from EasyFEA.fem import Kinematics
 from EasyFEA.geoms import Domain
 from EasyFEA.Models.InElastic import (
     ONE,
@@ -96,5 +96,5 @@ def affine_kinematics(
     G[:dim, :dim] = scale * np.asarray(gradU)[:dim, :dim]
     u = affine(mesh.coord, G[:dim, :dim])
     return AffineKinematics(
-        Kinematics(mesh.groupElem, u), mandel(G, dim), np.eye(3) + G
+        Kinematics(mesh.group_elem, u), mandel(G, dim), np.eye(3) + G
     )

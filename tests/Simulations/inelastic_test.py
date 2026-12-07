@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from EasyFEA import ElemType, Mesh, Models, Simulations
-from EasyFEA.FEM import MatrixType
+from EasyFEA.fem import MatrixType
 from EasyFEA.Solvers import Newton
 from EasyFEA.geoms import Domain
 from EasyFEA.Models.Elastic import Isotropic
@@ -95,8 +95,8 @@ def _isotropic2D(planeStress: bool = False) -> Isotropic:
 def _pull(simu, mesh: Mesh, u: float = 1.0) -> None:
     """Clamped at x=0, pulled at x=L."""
     simu.Bc_Init()
-    nodesClamped = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-    nodesPulled = mesh.Nodes_Conditions(lambda x, y, z: x == L)
+    nodesClamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodesPulled = mesh.nodes_conditions(lambda x, y, z: x == L)
     simu.add_dirichlet(nodesClamped, [0] * mesh.dim, simu.Get_unknowns())
     simu.add_dirichlet(nodesPulled, [u], ["x"])
     simu.Solve()
@@ -137,7 +137,7 @@ def test_InElastic_heterogeneous_linear_behavior_matches_Elastic():
     """One group, so that E can be given per element."""
     domain = Domain((0, 0), (L, H), L / 4)
     mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
-    group = mesh.groupElem
+    group = mesh.group_elem
     E_e = np.where(group.coord[group.connect].mean(1)[:, 0] < L / 2, E / 3, E)
     elastic = Isotropic(2, E=E_e, v=nu, thickness=H)
     simu, ref = _linear_and_elastic(elastic, mesh)
@@ -402,7 +402,7 @@ def test_InElastic_every_assembly_integrates_from_the_last_committed_state(
     """The internal state z handed to the behavior is the one the last Solve committed, never a Newton iterate's."""
     behavior = _plastic(_isotropic2D())
     simu = Simulations.InElastic(mesh2D, behavior)
-    nGroups = len(mesh2D.Get_list_groupElem(2))
+    nGroups = len(mesh2D.get_list_group_elem(2))
 
     calls: list[tuple[dict, dict]] = []
     Integrate = behavior.Integrate
@@ -457,13 +457,13 @@ def test_InElastic_Set_external_refuses_what_the_behavior_does_not_read(mesh2D: 
     with pytest.raises(AssertionError, match="reads no 'P'"):
         simu.Set_external(P=1.0)
     with pytest.raises(AssertionError, match="scalar or a"):
-        simu.Set_external(T=np.ones(mesh2D.Nn + 1))
+        simu.Set_external(T=np.ones(mesh2D.num_nodes + 1))
 
 
 def test_InElastic_Set_external_scalar_is_a_uniform_nodal_field(mesh2D: Mesh):
     scalar, nodal = _thermo(mesh2D), _thermo(mesh2D)
     scalar.Set_external(T=20.0)
-    nodal.Set_external(T=np.full(mesh2D.Nn, 20.0))
+    nodal.Set_external(T=np.full(mesh2D.num_nodes, 20.0))
     _heat(scalar)
     _heat(nodal)
 
@@ -512,7 +512,7 @@ def test_InElastic_external_variables_are_reset_by_a_mesh_change(
     mesh2D: Mesh, meshFine: Mesh
 ):
     simu = _thermo(mesh2D)
-    simu.Set_external(T=np.full(mesh2D.Nn, 20.0))
+    simu.Set_external(T=np.full(mesh2D.num_nodes, 20.0))
     _heat(simu)
     simu.mesh = meshFine
 
@@ -605,7 +605,7 @@ def _Sxx(mesh: Mesh) -> float:
 def test_InElastic_displacement_is_the_dof_vector(mesh3D: Mesh):
     simu = _stretched_plastic(mesh3D)
 
-    ux = simu.displacement.reshape(mesh3D.Nn, 3)[:, 0]
+    ux = simu.displacement.reshape(mesh3D.num_nodes, 3)[:, 0]
 
     assert rel_error(ux, STRAIN * mesh3D.coord[:, 0]) < 1e-12
     assert np.array_equal(simu.Result("ux"), ux)
@@ -645,8 +645,8 @@ def _past_yield(mesh: Mesh) -> Simulations.InElastic:
     elastic = Models.Elastic.Isotropic(2, E, nu, planeStress=False)
     simu = Simulations.InElastic(mesh, _plastic(elastic))
     U = Simulations.InElastic.U
-    nodesClamped = mesh.Nodes_Conditions(lambda x, y, z: x == 0, problemType=U)
-    nodesPulled = mesh.Nodes_Conditions(lambda x, y, z: x == 1, problemType=U)
+    nodesClamped = mesh.nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
+    nodesPulled = mesh.nodes_conditions(lambda x, y, z: x == 1, problem_type=U)
     for u in np.array([1, 3, 6]) * SIGMA_Y / E:
         simu.Bc_Init()
         simu.add_dirichlet(nodesClamped, [0, 0], ["x", "y"])
@@ -664,9 +664,9 @@ def test_InElastic_on_a_space_is_the_straight_mesh(subtests):
         ("P1 on QUAD9", ElemType.QUAD9, 1, ElemType.QUAD4),
     ):
         with subtests.test(name):
-            mesh = _one_element(elemType)._With_FunctionSpace(U, order)
+            mesh = _one_element(elemType)._with_function_space(U, order)
             simu, iso = _past_yield(mesh), _past_yield(_one_element(elemTypeIso))
-            coord = mesh._Get_FunctionSpace(U).Get_mesh().coord
+            coord = mesh._get_function_space(U).get_mesh().coord
             rows = nearest_rows(coord, iso.mesh.coord)
 
             u = simu.displacement.reshape(-1, 2)
@@ -678,7 +678,7 @@ def test_InElastic_on_a_space_is_the_straight_mesh(subtests):
             assert rel_error(p, pIso) < 1e-10
             Sxx, SxxIso = (s.Result("Sxx", nodeValues=False) for s in (simu, iso))
             assert rel_error(Sxx, SxxIso) < 1e-10
-            assert simu.Result("ux").shape == (mesh.Nn,)
+            assert simu.Result("ux").shape == (mesh.num_nodes,)
 
 
 def test_InElastic__Calc_Sigma_lives_at_the_rigi_points(mesh2D: Mesh):
@@ -697,11 +697,11 @@ def _plastic_steps(mesh: Mesh, grads: np.ndarray, planeStress: bool = False):
     """Plasticity driven through the in-plane gradients ``grads``: in-plane ``u`` on the edges, the centre free; in 3D uz = 0, only on the bottom face under plane stress."""
     elastic = Isotropic(mesh.dim, E=E, v=nu, planeStress=planeStress)
     simu = Simulations.InElastic(mesh, Plasticity(elastic, VonMises(200.0), Perfect()))
-    nodesEdge = mesh.Nodes_Conditions(lambda x, y, z: (x * (1 - x) * y * (1 - y)) == 0)
+    nodesEdge = mesh.nodes_conditions(lambda x, y, z: (x * (1 - x) * y * (1 - y)) == 0)
     if planeStress:
-        nodesZ = mesh.Nodes_Conditions(lambda x, y, z: z == 0)
+        nodesZ = mesh.nodes_conditions(lambda x, y, z: z == 0)
     else:
-        nodesZ = mesh.Nodes_Conditions(lambda x, y, z: x == x)
+        nodesZ = mesh.nodes_conditions(lambda x, y, z: x == x)
     for grad in grads:
         simu.Bc_Init()
         u = affine_u(mesh.coord, mesh.dim, grad).reshape(-1, mesh.dim)[nodesEdge]

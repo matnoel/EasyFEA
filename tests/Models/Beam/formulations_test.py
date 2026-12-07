@@ -11,8 +11,8 @@ import pickle
 import numpy as np
 
 from EasyFEA import Models
-from EasyFEA.FEM import ElemType, FeArray, MatrixType, Mesher
-from EasyFEA.FEM._structural import Get_frame_e
+from EasyFEA.fem import ElemType, FeArray, MatrixType, Mesher
+from EasyFEA.fem._structural import get_frame_e
 from EasyFEA.geoms import Domain, Line
 import pytest
 
@@ -47,11 +47,11 @@ class Beam:
             formulation=formulation,
         )
         self.beam.ky = self.beam.kz = 5 / 6
-        mesh = Mesher().Mesh_Beams([self.beam], elemType=elemType)
+        mesh = Mesher().mesh_beams([self.beam], elem_type=elemType)
         self.dim = dim
-        self.groupElem = mesh.groupElem
+        self.groupElem = mesh.group_elem
         self.x = mesh.coord[:, :2] @ axis
-        self.frame_e = Get_frame_e(self.groupElem, self.beam.yAxis)
+        self.frame_e = get_frame_e(self.groupElem, self.beam.yAxis)
 
     def K_e(self) -> np.ndarray:
         formulation = self.beam.formulation
@@ -99,9 +99,9 @@ def _forces(
 ) -> np.ndarray:
     """The formulation's internal forces (Ne, nPg, dof_n) of the nodal field `u`, at `matrixType`'s rule."""
     groupElem = beam.groupElem
-    nPg = groupElem.Get_gauss(matrixType).nPg
+    nPg = groupElem.get_gauss(matrixType).num_quadrature_points
     u_e_pg = FeArray.from_e(
-        groupElem.Locates_sol_e(u, len(BeamFormulation.UNKNOWNS[beam.dim])), nPg
+        groupElem.locates_sol_e(u, len(BeamFormulation.UNKNOWNS[beam.dim])), nPg
     )
     forces = beam.beam.formulation.Compute_InternalForces(
         groupElem, beam.beam.Get_D(), beam.frame_e, u_e_pg, matrixType
@@ -161,7 +161,7 @@ _TIMOSHENKO_STRAINS = {
 
 def _Integrate_BtDB(groupElem, B_e_pg, D: np.ndarray, matrixType) -> np.ndarray:
     """``∫ Bᵀ D B`` at `matrixType`'s points, (Ne, n, n)."""
-    wJ_e_pg = groupElem.Get_weightedJacobian_e_pg(matrixType)
+    wJ_e_pg = groupElem.get_weighted_jacobian(matrixType)
     Ne, nPg = wJ_e_pg.shape
     D_e_pg = FeArray.broadcast(D, Ne, nPg, tensor_shape=D.shape)
     return (wJ_e_pg * (B_e_pg.T @ D_e_pg @ B_e_pg)).integrate()
@@ -176,16 +176,22 @@ def _Get_selective_reduced_K_e(groupElem, D: np.ndarray, dim: int) -> np.ndarray
         MatrixType.beam: list(range(nBending)),
         MatrixType.beam_shear: list(range(nBending, dof_n)),
     }
-    K_e = np.zeros((groupElem.Ne, dof_n * groupElem.nPe, dof_n * groupElem.nPe))
+    K_e = np.zeros(
+        (
+            groupElem.num_elements,
+            dof_n * groupElem.num_nodes_per_element,
+            dof_n * groupElem.num_nodes_per_element,
+        )
+    )
     for matrixType, rows in parts.items():
         if not rows:
             continue
         values = {
-            "N": groupElem.Get_N_pg(matrixType)[np.newaxis, :, 0],
-            "dN": np.asarray(groupElem.Get_dN_e_pg(matrixType))[:, :, 0],
+            "N": groupElem.get_shape_functions_ref(matrixType)[np.newaxis, :, 0],
+            "dN": np.asarray(groupElem.get_shape_derivatives(matrixType, 1))[:, :, 0],
         }
         nPg = values["dN"].shape[1]
-        B_e_pg = np.zeros((groupElem.Ne, nPg, len(rows), K_e.shape[-1]))
+        B_e_pg = np.zeros((groupElem.num_elements, nPg, len(rows), K_e.shape[-1]))
         for r, row in enumerate(rows):
             for unknown, name, sign in strains[row]:
                 B_e_pg[:, :, r, unknown::dof_n] += sign * values[name]
@@ -200,7 +206,7 @@ def _timoshenko(dim: int, elemType: ElemType) -> Beam:
 
 
 def test_Timoshenko_Compute_K_e_is_the_selective_reduced_K(subtests):
-    for elemType in ElemType.Get_1D():
+    for elemType in ElemType.get_1d():
         for dim in (1, 2, 3):
             with subtests.test(elemType=elemType.name, dim=dim):
                 beam = _timoshenko(dim, elemType)
@@ -213,7 +219,7 @@ def test_Timoshenko_Compute_K_e_is_the_selective_reduced_K(subtests):
 
 def test_Timoshenko_B_gives_the_selective_reduced_K_at_any_exact_rule(subtests):
     """Its shear rows are an assumed strain: sampled at the ``beam_shear`` points, interpolated to the rule's."""
-    for elemType in ElemType.Get_1D():
+    for elemType in ElemType.get_1d():
         for dim in (1, 2, 3):
             beam = _timoshenko(dim, elemType)
             groupElem = beam.groupElem
@@ -289,15 +295,15 @@ def _two_elements(elemType: ElemType):
     section = contour.mesh_2d([], ElemType.QUAD4, is_organised=True)
     lines = [Line((0, 0), (1, 0), 1.0), Line((1, 0), (3.5, 0), 2.5)]
     list_beam = [Models.Beam.Isotropic(1, line, section, E, v) for line in lines]
-    mesh = Mesher().Mesh_Beams(list_beam, elemType=elemType)
-    assert mesh.Ne == 2
-    return mesh.groupElem, mesh.coord[:, 0]
+    mesh = Mesher().mesh_beams(list_beam, elem_type=elemType)
+    assert mesh.num_elements == 2
+    return mesh.group_elem, mesh.coord[:, 0]
 
 
 def test_B_is_zero_on_rigid_motions_and_one_on_a_constant_strain(subtests):
     """Rigid body motions give ``B·u = 0``; a constant strain gives 1 on its row and 0 on the others, for every row not identically zero (patch test)."""
     for formulation in (EulerBernoulli, Timoshenko):
-        for elemType in ElemType.Get_1D():
+        for elemType in ElemType.get_1d():
             groupElem, x = _two_elements(elemType)
             for dim, unknowns in UNKNOWNS.items():
                 for matrixType in (MatrixType.beam, MatrixType.mass):
@@ -315,7 +321,7 @@ def test_B_is_zero_on_rigid_motions_and_one_on_a_constant_strain(subtests):
                             u_n = np.zeros((x.size, len(unknowns)))
                             for unknown, func in field.items():
                                 u_n[:, unknowns.index(unknown)] = func(x)
-                            u_e = groupElem.Locates_sol_e(u_n.ravel(), len(unknowns))
+                            u_e = groupElem.locates_sol_e(u_n.ravel(), len(unknowns))
                             u_e_pg = FeArray.from_e(u_e, B_e_pg.shape[1])
 
                             strains = np.asarray(B_e_pg @ u_e_pg)

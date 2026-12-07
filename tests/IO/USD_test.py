@@ -26,8 +26,8 @@ def test_get_triangles_splits_every_face_into_its_triangles(make_mesh_3D):
     triangles = IO.USD._get_triangles(mesh)
 
     nTriangles = sum(
-        groupElem.Ne * np.size(groupElem.triangles) // 3
-        for groupElem in mesh.Get_list_groupElem(2)
+        groupElem.num_elements * np.size(groupElem.triangles) // 3
+        for groupElem in mesh.get_list_group_elem(2)
     )
     assert triangles.shape == (nTriangles, 3)
     area = 0.5 * np.linalg.norm(
@@ -38,7 +38,7 @@ def test_get_triangles_splits_every_face_into_its_triangles(make_mesh_3D):
         axis=1,
     )
     np.testing.assert_allclose(
-        area.sum(), sum(g.area for g in mesh.Get_list_groupElem(2))
+        area.sum(), sum(g.area for g in mesh.get_list_group_elem(2))
     )
 
 
@@ -59,7 +59,7 @@ def test_get_lines_gives_the_element_edges_as_segments(make_mesh_2D, subtests):
 
 
 def test_Save_mesh_writes_the_mesh_nodes(mesh_of, tmp_path, subtests):
-    for elemType in ElemType.Get_2D() + ElemType.Get_3D():
+    for elemType in ElemType.get_2d() + ElemType.get_3d():
         mesh = mesh_of(elemType)
         for plotMesh in (False, True):
             with subtests.test(elemType=str(elemType), plotMesh=plotMesh):
@@ -136,7 +136,9 @@ def test_Save_mesh_takes_one_mesh_per_frame(make_mesh_2D, tmp_path, subtests):
                 meshes,
                 str(tmp_path / str(smoothAnimation)),
                 "mesh",
-                list_displacementMatrix=[np.zeros((mesh.Nn, 3)) for mesh in meshes],
+                list_displacementMatrix=[
+                    np.zeros((mesh.num_nodes, 3)) for mesh in meshes
+                ],
                 list_nodesValues_n=values,
                 plotMesh=True,
                 smoothAnimation=smoothAnimation,

@@ -12,8 +12,8 @@ import numpy as np
 import pytest
 
 from EasyFEA import ElemType, MatrixType
-from EasyFEA.FEM import FeArray, Kinematics
-from EasyFEA.FEM._kelvin_mandel import INDEX, Expand_vector, Reduce_vector
+from EasyFEA.fem import FeArray, Kinematics
+from EasyFEA.fem._kelvin_mandel import INDEX, expand_vector, reduce_vector
 from EasyFEA.geoms import Domain, Line
 from EasyFEA.Models.HyperElastic import (
     AutoDiff,
@@ -60,8 +60,8 @@ def _kinematics(dim: int, seed: int = 0) -> Kinematics:
             ElemType.TETRA4,
             is_organised=True,
         )
-    u = np.random.default_rng(seed).normal(0.0, 0.02, mesh.Nn * dim)
-    return Kinematics(mesh.groupElem, u, MatrixType.rigi)
+    u = np.random.default_rng(seed).normal(0.0, 0.02, mesh.num_nodes * dim)
+    return Kinematics(mesh.group_elem, u, MatrixType.rigi)
 
 
 @pytest.fixture(scope="module")
@@ -78,7 +78,7 @@ def affine3() -> Kinematics:
 
 def _fibers(kinematics: Kinematics, scale: float = 1.0) -> tuple[FeArray, FeArray]:
     """In-plane fibre pairs rotating from element to element, `scale` long."""
-    Ne, nPg = kinematics.Compute_J().shape
+    Ne, nPg = kinematics.compute_j().shape
     angle = np.linspace(-np.pi / 3, np.pi / 3, Ne)[:, None] * np.ones((1, nPg))
     zero = np.zeros_like(angle)
     T1_e_pg = np.stack([np.cos(angle), np.sin(angle), zero], -1)
@@ -121,9 +121,9 @@ def test_HyperElastic_K_held_as_a_field_is_each_point_own_law(
 ):
     # TETRA4 at mass: 4 points per element, so per element and per point differ
     atPoints = Kinematics(
-        kinematics.groupElem, kinematics.displacement, MatrixType.mass
+        kinematics.group_elem, kinematics.displacement, MatrixType.mass
     )
-    Ne, nPg = atPoints.Compute_I1().shape
+    Ne, nPg = atPoints.compute_i1().shape
     K_e = 100.0 * np.arange(1, Ne + 1)
     K_e_pg = K_e[:, None] + np.arange(nPg)
     for name, law in _laws_of_K().items():
@@ -141,7 +141,7 @@ def test_HyperElastic_K_held_as_a_field_is_each_point_own_law(
 def test_HyperElastic_K_field_of_another_shape_raises_at_the_computation(
     kinematics: Kinematics, subtests
 ):
-    Ne = kinematics.Compute_I1().shape[0]
+    Ne = kinematics.compute_i1().shape[0]
     for name, law in _laws_of_K().items():
         with subtests.test(name):
             with pytest.raises(ValueError, match="leading axes"):
@@ -360,7 +360,7 @@ FIBER = np.array([1.0, 2.0, 2.0])
 
 def _active(kinematics: Kinematics, tau=TAU) -> _HyperElastic:
     """SVK with a fibre along `FIBER`, 3 long, under the active stress `tau`."""
-    Ne, nPg = kinematics.Compute_J().shape
+    Ne, nPg = kinematics.compute_j().shape
     material = SaintVenantKirchhoff(kinematics.dim, LMBDA, MU)
     material.Set_active_stress_vec(
         FeArray.asfearray(np.broadcast_to(FIBER, (Ne, nPg, 3)))
@@ -394,7 +394,7 @@ def test_HyperElastic_Compute_active_stress_is_tau_T_T_in_the_solution_dimension
 
 
 def test_HyperElastic_Compute_active_stress_scales_by_a_field(kinematics, subtests):
-    Ne, nPg = kinematics.Compute_J().shape
+    Ne, nPg = kinematics.compute_j().shape
     fields = {
         "element": np.linspace(1.0, 2.0, Ne),
         "point": np.linspace(1.0, 2.0, Ne * nPg).reshape(Ne, nPg),
@@ -409,7 +409,7 @@ def test_HyperElastic_Compute_active_stress_scales_by_a_field(kinematics, subtes
 
 
 def test_HyperElastic_Compute_active_stress_rejects_a_field_of_another_mesh(kinematics):
-    Ne, _ = kinematics.Compute_J().shape
+    Ne, _ = kinematics.compute_j().shape
     material = _active(kinematics, np.ones(Ne + 1))
 
     with pytest.raises(AssertionError, match="active_stress is"):
@@ -552,7 +552,7 @@ def test_HyperElastic_Compute_Sigma_3D_in_plane_parts_are_Compute_dWde(subtests)
             material = law(2)
             sigma = material.Compute_Sigma_3D(kinematics)
             expected = material.Compute_dWde(kinematics)
-            assert rel_error(Reduce_vector(sigma, 2), expected) < TOL
+            assert rel_error(reduce_vector(sigma, 2), expected) < TOL
 
 
 def test_HyperElastic_Compute_Epsilon_3D_is_the_3d_plane_strain_Green_Lagrange():
@@ -592,11 +592,11 @@ def test_HyperElastic_Compute_Sigma_3D_pressure_adds_minus_p_J_C_inverse():
 def test_HyperElastic_pure_pressure_has_no_von_Mises():
     """At rest, S = −p·I: hydrostatic once Szz is kept, though (−p, −p, 0) is not."""
     kinematics, p = _plane_strain(2, scale=0.0), 3.0
-    Ne, nPg = kinematics.Compute_J().shape
+    Ne, nPg = kinematics.compute_j().shape
     p_e_pg = FeArray.asfearray(np.full((Ne, nPg), p))
 
     sigma = NeoHookean(2, K).Compute_Sigma_3D(kinematics, p_e_pg)
 
     assert at_every_point(sigma, -p * np.array([1, 1, 1, 0, 0, 0])) < TOL
     assert _von_mises(sigma).max() < TOL * p
-    assert _von_mises(Expand_vector(Reduce_vector(sigma, 2), 2)).min() > 0.9 * p
+    assert _von_mises(expand_vector(reduce_vector(sigma, 2), 2)).min() > 0.9 * p

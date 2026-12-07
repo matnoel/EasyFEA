@@ -48,7 +48,7 @@ ______________________________________________________________________
 Prescribes the value of one or more DOFs on a set of nodes.
 
 On a non-isoparametric space (P2 on TETRA4: a quadratic field on a linear mesh), select
-with `problemType=`: `mesh.Nodes_Conditions(func, problemType=U)`. Without it the
+with `problem_type=`: `mesh.nodes_conditions(func, problem_type=U)`. Without it the
 selection holds the geometry's nodes only, and the nodes the space adds stay free. See
 {ref}`howto-function-spaces`.
 
@@ -70,8 +70,8 @@ out of the material, and ends there otherwise. A zero value is a marker:
     material = Models.Elastic.Isotropic(2)
     simu = Simulations.Elastic(mesh, material)
 
-    nodesLeft = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-    nodesRight = mesh.Nodes_Conditions(lambda x, y, z: x == L)
+    nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodesRight = mesh.nodes_conditions(lambda x, y, z: x == L)
     simu.add_dirichlet(nodesLeft, [0, 0], ["x", "y"])
     simu.add_dirichlet(nodesRight, [0.1], ["y"])
     Matplotlib.Plot_BoundaryConditions(simu, title="add_dirichlet")
@@ -83,7 +83,7 @@ on the top of a thermal simulation:
 ```{eval-rst}
 .. jupyter-execute::
 
-    nodesTop = mesh.Nodes_Conditions(lambda x, y, z: y == H)
+    nodesTop = mesh.nodes_conditions(lambda x, y, z: y == H)
     simuThermal = Simulations.Thermal(mesh, Models.Thermal(k=1.0, c=1.0))
     simuThermal.add_dirichlet(nodesTop, [100.0], ["t"])
     Matplotlib.Plot_BoundaryConditions(simuThermal, title="temperature")
@@ -103,7 +103,7 @@ On the plate's top right corner:
 .. jupyter-execute::
 
     simu.Bc_Init()
-    nodesCorner = mesh.Nodes_Point((L, H))
+    nodesCorner = mesh.nodes_point((L, H))
     simu.add_neumann(nodesCorner, [-500], ["y"])
     Matplotlib.Plot_BoundaryConditions(simu, title="add_neumann")
 ```
@@ -113,7 +113,7 @@ ______________________________________________________________________
 ## Distributed loads
 
 On a non-isoparametric space, these integrate on the field's elements, with or without
-`problemType=` on the selection. The selection must hold whole edges or faces: one with
+`problem_type=` on the selection. The selection must hold whole edges or faces: one with
 no complete element raises.
 
 ### Line load with {py:meth}`~EasyFEA.Simulations._Simu.add_lineLoad`
@@ -173,7 +173,7 @@ On a hole in the plate, where a negative magnitude pushes into the material:
     hole = Circle(Point(L / 2, H / 2), H / 2, mesh_size=0.1)
     meshHole = domain.mesh_2d([hole], ElemType.TRI3)
     simuHole = Simulations.Elastic(meshHole, material)
-    nodesHole = meshHole.Nodes_Circle(hole)
+    nodesHole = meshHole.nodes_circle(hole)
     simuHole.add_pressureLoad(nodesHole, magnitude=-1e6)
     Matplotlib.Plot_BoundaryConditions(simuHole, title="add_pressureLoad")
 ```
@@ -228,17 +228,17 @@ mid-edge nodes of the end sides, whose two vertices are selected (see
 
     U = Simulations.Elastic.U
     domain = Domain((0, 0), (3, 1), mesh_size=1.0)
-    mesh = domain.mesh_2d([], ElemType.TRI3)._With_FunctionSpace(U, 2)
+    mesh = domain.mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
     material = Models.Elastic.Isotropic(2)
 
     simu = Simulations.Elastic(mesh, material)
-    nodes = mesh.Nodes_Conditions(lambda x, y, z: (y == 0) | (y == 1), problemType=U)
+    nodes = mesh.nodes_conditions(lambda x, y, z: (y == 0) | (y == 1), problem_type=U)
     simu.add_dirichlet(nodes, [0, 0], ["x", "y"])
     Matplotlib.Plot_BoundaryConditions(simu, title="one call", plotLegend=False)
 
     simu = Simulations.Elastic(mesh, material)
-    nodesBottom = mesh.Nodes_Conditions(lambda x, y, z: y == 0, problemType=U)
-    nodesTop = mesh.Nodes_Conditions(lambda x, y, z: y == 1, problemType=U)
+    nodesBottom = mesh.nodes_conditions(lambda x, y, z: y == 0, problem_type=U)
+    nodesTop = mesh.nodes_conditions(lambda x, y, z: y == 1, problem_type=U)
     simu.add_dirichlet(nodesBottom, [0, 0], ["x", "y"])
     simu.add_dirichlet(nodesTop, [0, 0], ["x", "y"])
     Matplotlib.Plot_BoundaryConditions(simu, title="two calls", plotLegend=False)
@@ -302,24 +302,24 @@ Each element group holds the tags of its own dimension:
 ```{eval-rst}
 .. jupyter-execute::
 
-    print(mesh.groupElem.nodeTags)
-    print(mesh.Get_list_groupElem(mesh.dim - 1)[0].nodeTags)
+    print(mesh.group_elem.node_tags)
+    print(mesh.get_list_group_elem(mesh.dim - 1)[0].node_tags)
 ```
 
 ### Apply boundary conditions from tags
 
-{py:meth}`~EasyFEA.FEM.Mesh.Nodes_Tags` returns the nodes of one or several tags, which
+{py:meth}`~EasyFEA.fem.Mesh.nodes_tags` returns the nodes of one or several tags, which
 go to any `add_*` method like nodes from a coordinate condition. On a non-isoparametric
-space, `problemType=` returns the field's nodes on them.
-{py:meth}`~EasyFEA.FEM.Mesh.Elements_Tags` returns the elements of a tag.
+space, `problem_type=` returns the field's nodes on them.
+{py:meth}`~EasyFEA.fem.Mesh.elements_tags` returns the elements of a tag.
 
 ```{eval-rst}
 .. jupyter-execute::
 
     simu = Simulations.Elastic(mesh, material)
-    nodesLeft = mesh.Nodes_Tags("L3")
-    nodesRollers = mesh.Nodes_Tags("L0", "L2")
-    nodesRight = mesh.Nodes_Tags("L1")
+    nodesLeft = mesh.nodes_tags("L3")
+    nodesRollers = mesh.nodes_tags("L0", "L2")
+    nodesRight = mesh.nodes_tags("L1")
     simu.add_dirichlet(nodesLeft, [0, 0], ["x", "y"])
     simu.add_dirichlet(nodesRollers, [0], ["y"])
     simu.add_lineLoad(nodesRight, [1000], ["x"])
@@ -328,19 +328,19 @@ space, `problemType=` returns the field's nodes on them.
 
 ### Assign a custom tag
 
-{py:meth}`~EasyFEA.FEM.Mesh.Set_Tag` names the elements a selection holds, here the
+{py:meth}`~EasyFEA.fem.Mesh.set_tag` names the elements a selection holds, here the
 upper half of the left side, and {py:func}`~EasyFEA.Viz.Matplotlib.Plot_Tags` then draws
 it:
 
 ```{eval-rst}
 .. jupyter-execute::
 
-    nodes = mesh.Nodes_Conditions(lambda x, y, z: (x == 0) & (y >= H / 2))
-    mesh.Set_Tag(nodes, "clamped")
+    nodes = mesh.nodes_conditions(lambda x, y, z: (x == 0) & (y >= H / 2))
+    mesh.set_tag(nodes, "clamped")
     Matplotlib.Plot_Tags(mesh, title="Set_Tag")
 
     simu.Bc_Init()
-    nodesClamped = mesh.Nodes_Tags("clamped")
+    nodesClamped = mesh.nodes_tags("clamped")
     simu.add_dirichlet(nodesClamped, [0, 0], ["x", "y"])
     Matplotlib.Plot_BoundaryConditions(simu, title="clamped")
 ```

@@ -11,8 +11,8 @@ from ..utilities import _types
 
 # fem
 if TYPE_CHECKING:
-    from ..FEM import Mesh
-from ..FEM import MatrixType, FeArray, Kinematics, Operators
+    from ..fem import Mesh
+from ..fem import MatrixType, FeArray, Kinematics, operators
 
 # models
 from ._utils import (
@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from ..Models.HyperElastic._laws import _HyperElastic
 
 # simu
-from ..FEM import _GroupElem
+from ..fem import _GroupElem
 from ..Solvers import Newton
 from ._simu import _Simu, UnknownValues
 from .TimeSchemes import Hyperbolic
@@ -54,7 +54,7 @@ class HyperElastic(_Simu):
 
     Only the first term derives from the stored energy; the other two are non-conservative and are therefore assembled by their own operators rather than folded into ``material.Compute_dWde``, which stays exactly :math:`\partial W / \partial \eb`.
 
-    - **Active stress** :math:`\tau \, \hat{\Tb} \otimes \hat{\Tb}`: a contractile stress of magnitude :math:`\tau` (``material.active_stress``) acting along the unit fiber direction :math:`\hat{\Tb}`, registered once with ``material.Set_active_stress_vec``. It is strain-independent and typically used for cardiac mechanics, where only :math:`\tau` is updated between time steps. Delivered by :func:`Operators.NonLinear.ActiveStressTensor` (internal force + geometric tangent, no material tangent).
+    - **Active stress** :math:`\tau \, \hat{\Tb} \otimes \hat{\Tb}`: a contractile stress of magnitude :math:`\tau` (``material.active_stress``) acting along the unit fiber direction :math:`\hat{\Tb}`, registered once with ``material.Set_active_stress_vec``. It is strain-independent and typically used for cardiac mechanics, where only :math:`\tau` is updated between time steps. Delivered by :func:`operators.nonlinear.active_stress_tensor` (internal force + geometric tangent, no material tangent).
     - **Kelvin-Voigt viscosity** :math:`\eta \, \dot{\eb}`: a rate-dependent stress proportional to the Green-Lagrange strain rate :math:`\dot{\eb}` (:math:`\eta` = ``material.eta``), active only in dynamic simulations where a velocity field is available. It is delivered through a damping matrix (and a configuration tangent), mirroring Rayleigh damping in :class:`Elastic`.
 
     This non linear problem is solve using the newton rapshon algorithm:
@@ -187,9 +187,9 @@ class HyperElastic(_Simu):
             terms.append(
                 Term(
                     "M",
-                    Operators.Bilinear.UV,
+                    operators.bilinear.uv,
                     coef=self.rho,
-                    dof_n=self.dim,
+                    Ndpn=self.dim,
                     constant=True,
                 )
             )
@@ -205,20 +205,20 @@ class HyperElastic(_Simu):
         """Tangent, internal force and damping of the elastic, active and viscous stresses at the time scheme's evaluation displacement `u`, guarded against an inverted element."""
         material = self.material
         kinematics = Kinematics(groupElem, u, self.matrixType)
-        assert kinematics.Compute_J().min() > 0, "det(F) < 0 - reduce load steps"
+        assert kinematics.compute_j().min() > 0, "det(F) < 0 - reduce load steps"
 
-        K_e, R_e = Operators.NonLinear.SecondPiolaKirchhoffStressTensor(
+        K_e, R_e = operators.nonlinear.second_piola_kirchhoff_stress_tensor(
             material, kinematics
         )
         C_e = None
 
         if np.any(material.active_stress != 0.0):
-            K_a, R_a = Operators.NonLinear.ActiveStressTensor(material, kinematics)
+            K_a, R_a = operators.nonlinear.active_stress_tensor(material, kinematics)
             K_e += K_a
             R_e += R_a
 
         if material.eta != 0 and v_t is not None:
-            K_v, R_v, C_e = Operators.NonLinear.KelvinVoigtDamping(
+            K_v, R_v, C_e = operators.nonlinear.kelvin_voigt_damping(
                 material, kinematics, v_t
             )
             K_e += K_v
@@ -277,27 +277,27 @@ class HyperElastic(_Simu):
         # group may have its own element type / number of Gauss points)
         list_W = []
         space = self._Get_FunctionSpace()
-        u = space.Get_nodeValues(self.displacement, self.dim)
-        for groupElem in space.Get_list_groupElem(self.dim):
+        u = space.get_node_values(self.displacement, self.dim)
+        for groupElem in space.get_list_group_elem(self.dim):
             kinematics = Kinematics(groupElem, u, matrixType)
-            wJ_e_pg = groupElem.Get_weightedJacobian_e_pg(matrixType)
+            wJ_e_pg = groupElem.get_weighted_jacobian(matrixType)
             W_e_pg = wJ_e_pg * self.material.Compute_W(kinematics)
             list_W.append(thickness * W_e_pg.integrate())
 
         if not returnScalar:
             return np.concatenate(list_W)
-        return float(self.mesh._Sum_on_ownedElements_e(list_W))
+        return float(self.mesh._sum_on_owned_elements_e(list_W))
 
     def _Calc_J(self, matrixType: MatrixType | None = None) -> _types.FloatArray:
         """Mean of det(F) on each element (Ne,), at ``self.matrixType`` by default."""
         if matrixType is None:
             matrixType = self.matrixType
         space = self._Get_FunctionSpace()
-        u = space.Get_nodeValues(self.displacement, self.dim)
+        u = space.get_node_values(self.displacement, self.dim)
         return np.concatenate(
             [
-                Kinematics(groupElem, u, matrixType).Compute_J().mean(1)
-                for groupElem in space.Get_list_groupElem()
+                Kinematics(groupElem, u, matrixType).compute_j().mean(1)
+                for groupElem in space.get_list_group_elem()
             ]
         )
 
@@ -308,12 +308,12 @@ class HyperElastic(_Simu):
         if matrixType is None:
             matrixType = self.matrixType
         space = self._Get_FunctionSpace()
-        u = space.Get_nodeValues(self.displacement, self.dim)
+        u = space.get_node_values(self.displacement, self.dim)
         return _Field_per_groupElem(
             lambda groupElem: self.material.Compute_Epsilon_3D(
                 Kinematics(groupElem, u, matrixType)
             ),
-            space.Get_list_groupElem(),
+            space.get_list_group_elem(),
         )
 
     def _Calc_SecondPiolaKirchhoff(
@@ -324,17 +324,17 @@ class HyperElastic(_Simu):
             matrixType = self.matrixType
 
         space = self._Get_FunctionSpace()
-        u = space.Get_nodeValues(self.displacement, self.dim)
+        u = space.get_node_values(self.displacement, self.dim)
         return _Field_per_groupElem(
             lambda groupElem: self.material.Compute_Sigma_3D(
                 Kinematics(groupElem, u, matrixType)
             ),
-            space.Get_list_groupElem(),
+            space.get_list_group_elem(),
         )
 
     def Results_displacement_matrix(self) -> _types.FloatArray:
-        Nn = self.mesh.Nn
-        coord = self._Get_FunctionSpace().Get_meshValues(self.displacement, self.dim)
+        Nn = self.mesh.num_nodes
+        coord = self._Get_FunctionSpace().get_mesh_values(self.displacement, self.dim)
         dim = coord.shape[1]
 
         displacement_matrix = np.zeros((Nn, 3))

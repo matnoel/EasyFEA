@@ -17,7 +17,7 @@ import numpy as np
 
 from EasyFEA import terminal, Matplotlib, ElemType, Mesh, PyVista
 from EasyFEA.geoms import Circle, CircleArc, Contour
-from EasyFEA.FEM import Mesh_Optim
+from EasyFEA.fem import mesh_optim
 
 if __name__ == "__main__":
     terminal.clear()
@@ -75,17 +75,17 @@ if __name__ == "__main__":
 
     def Quality(mesh: Mesh) -> tuple[bool, np.ndarray]:
         """Converged once more than `ratio` of the elements reach `quality`; the error is the relative gap to it."""
-        qual_e = mesh.Get_Quality(criteria, False)
+        qual_e = mesh.get_quality(criteria, False)
         print(f"ratio = {np.mean(qual_e >= quality) * 100:.3f} %")
         return np.mean(qual_e >= quality) > ratio, np.abs(qual_e - quality) / quality
 
-    mesh = Mesh_Optim(DoMesh, Quality, iterMax, coef)
+    mesh = mesh_optim(DoMesh, Quality, iterMax, coef)
 
     # ----------------------------------------------
     # Plot
     # ----------------------------------------------
 
-    qual_e = mesh.Get_Quality(criteria, False)
+    qual_e = mesh.get_quality(criteria, False)
     meshRatio = np.mean(qual_e >= quality)
 
     PyVista.Plot_Mesh(mesh).show()
@@ -104,6 +104,6 @@ if __name__ == "__main__":
     axHist.set_xlabel("quality")
     axHist.set_ylabel("elements")
     axHist.set_title(f"ratio = {meshRatio * 100:.3f} %")
-    axHist.vlines([quality], [0], [meshRatio * mesh.Ne], color="red")
+    axHist.vlines([quality], [0], [meshRatio * mesh.num_elements], color="red")
 
     plt.show()

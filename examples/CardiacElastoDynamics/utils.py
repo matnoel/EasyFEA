@@ -29,7 +29,7 @@ from EasyFEA import (
     Simulations,
     TimeSchemes,
 )
-from EasyFEA.FEM import ElemType, FeArray, Mesh, Norm, Normalize, Operators
+from EasyFEA.fem import ElemType, FeArray, Mesh, norm, normalize, operators
 from EasyFEA.Simulations import ProblemType, Term, UnknownValues
 from EasyFEA.utilities import _params
 from EasyFEA.utilities.mpi import COMM, RANK, SIZE
@@ -126,8 +126,8 @@ def __Compute_fiber_directions(
 
 def _Get_rule(mesh: Mesh, matrixType: MatrixType) -> MatrixType:
     """Rule the displacement integrates `matrixType` at on the volume group (rigi, P2 on TETRA4: TETRA10's 4 points), valid on the geometry too: fibres sampled at it land on the term's points."""
-    space = mesh._Get_FunctionSpace(Simulations.HyperElastic.U)
-    return space.Get_rule(space.Get_list_groupElem(3)[0], matrixType)
+    space = mesh._get_function_space(Simulations.HyperElastic.U)
+    return space.get_rule(space.get_list_group_elem(3)[0], matrixType)
 
 
 def _fibers_from_vtu(
@@ -135,21 +135,21 @@ def _fibers_from_vtu(
     path: str,
     matrixType: MatrixType,
 ) -> tuple[FeArray, FeArray]:
-    """`fiber.vtu` / `sheet.vtu` source: read the FEniCS-generated nodal `f0` / `s0` on the mesh's nodes (`mesh.globalNodes` under MPI), interpolate them to the Gauss points, then Gram-Schmidt to restore `f _|_ s` (interpolation through the shape functions bends the alignment)."""
-    nodes = mesh.globalNodes
+    """`fiber.vtu` / `sheet.vtu` source: read the FEniCS-generated nodal `f0` / `s0` on the mesh's nodes (`mesh.global_nodes` under MPI), interpolate them to the Gauss points, then Gram-Schmidt to restore `f _|_ s` (interpolation through the shape functions bends the alignment)."""
+    nodes = mesh.global_nodes
 
     fiberFile = paths.join(path, "fiber.vtu")
     fibers_n = meshio.vtu.read(fiberFile).point_data["f0"][nodes]
     sheetFile = paths.join(path, "sheet.vtu")
     sheets_n = meshio.vtu.read(sheetFile).point_data["s0"][nodes]
 
-    fibers_e_pg = mesh.groupElem.Interpolate_e_pg(fibers_n, matrixType)
-    sheets_e_pg = mesh.groupElem.Interpolate_e_pg(sheets_n, matrixType)
+    fibers_e_pg = mesh.group_elem.interpolate_e_q(fibers_n, matrixType)
+    sheets_e_pg = mesh.group_elem.interpolate_e_q(sheets_n, matrixType)
 
     # re-normalise the interpolated fibre (needed for higher-order elements where N_pg bends its magnitude), then project it out of the sheet
-    fibers_e_pg = fibers_e_pg / Norm(fibers_e_pg, axis=-1)
+    fibers_e_pg = fibers_e_pg / norm(fibers_e_pg, axis=-1)
     sheets_e_pg -= (
-        (fibers_e_pg @ sheets_e_pg) / Norm(fibers_e_pg, axis=-1) ** 2 * fibers_e_pg
+        (fibers_e_pg @ sheets_e_pg) / norm(fibers_e_pg, axis=-1) ** 2 * fibers_e_pg
     )
 
     return fibers_e_pg, sheets_e_pg
@@ -165,9 +165,9 @@ def _fibers_analytic(
     td_n = __Compute_transmural_distance(mesh, endoNodes, epiNodes)
 
     coord_e_pg = np.asarray(
-        mesh.groupElem.Get_GaussCoordinates_e_pg(matrixType)
+        mesh.group_elem.get_quadrature_coordinates(matrixType)
     )  # (Ne, nPg, 3)
-    td_e_pg = np.asarray(mesh.groupElem.Interpolate_e_pg(td_n, matrixType))  # (Ne, nPg)
+    td_e_pg = np.asarray(mesh.group_elem.interpolate_e_q(td_n, matrixType))  # (Ne, nPg)
 
     fibers_e_pg, sheets_e_pg, _ = __Compute_fiber_directions(coord_e_pg, td_e_pg)
 
@@ -187,26 +187,26 @@ def Get_config_ellipsoid(
 
     # Mesh -------------------------
 
-    mesh = Mesher().Mesh_Import_mesh(paths.join(path, "mesh.msh"))
+    mesh = Mesher().mesh_import_mesh(paths.join(path, "mesh.msh"))
 
     if plotMesh:
         PyVista.Plot_Mesh(mesh).show()
 
-    assert mesh.elemType == ElemType.TETRA4
+    assert mesh.elem_type == ElemType.TETRA4
 
     # tags 3d
-    groupElem3D = mesh.Get_list_groupElem(3)[0]
-    groupElem3D.Set_Tag(mesh.Nodes_Tags(["V1", "V2", "V3", "V4"]), "volume")
+    groupElem3D = mesh.get_list_group_elem(3)[0]
+    groupElem3D.set_tag(mesh.nodes_tags(["V1", "V2", "V3", "V4"]), "volume")
     # tags 2d
-    groupElem2D = mesh.Get_list_groupElem(2)[0]
-    groupElem2D.Set_Tag(mesh.Nodes_Tags(["S15", "S32", "S49", "S66"]), "epi")
-    groupElem2D.Set_Tag(mesh.Nodes_Tags(["S22", "S39", "S56", "S73"]), "endo")
-    groupElem2D.Set_Tag(mesh.Nodes_Tags(["S19", "S36", "S53", "S70"]), "top")
+    groupElem2D = mesh.get_list_group_elem(2)[0]
+    groupElem2D.set_tag(mesh.nodes_tags(["S15", "S32", "S49", "S66"]), "epi")
+    groupElem2D.set_tag(mesh.nodes_tags(["S22", "S39", "S56", "S73"]), "endo")
+    groupElem2D.set_tag(mesh.nodes_tags(["S19", "S36", "S53", "S70"]), "top")
 
     if plotTags:
         PyVista.Plot_Tags(mesh, useColorCycler=True).show()
 
-    mesh = mesh._With_FunctionSpace(Simulations.HyperElastic.U, order)
+    mesh = mesh._with_function_space(Simulations.HyperElastic.U, order)
 
     # fiber + sheet on the Gauss points -------------------------
     matrixType = _Get_rule(mesh, matrixType)
@@ -215,8 +215,8 @@ def Get_config_ellipsoid(
     elif fiberSource == "analytic":
         fibers_e_pg, sheets_e_pg = _fibers_analytic(
             mesh,
-            mesh.Nodes_Tags("endo", problemType=Simulations.HyperElastic.U),
-            mesh.Nodes_Tags("epi", problemType=Simulations.HyperElastic.U),
+            mesh.nodes_tags("endo", problem_type=Simulations.HyperElastic.U),
+            mesh.nodes_tags("epi", problem_type=Simulations.HyperElastic.U),
             matrixType,
         )
     else:
@@ -229,10 +229,10 @@ def Get_config_ellipsoid(
 
     if plotFibers:
         coord = np.asarray(
-            mesh.groupElem.Get_GaussCoordinates_e_pg(matrixType)
+            mesh.group_elem.get_quadrature_coordinates(matrixType)
         ).reshape(-1, 3)
         plotter = PyVista.Plot(mesh, color="gray", alpha=0.1)
-        coef = mesh.Get_meshSize().mean() * 0.5
+        coef = mesh.get_mesh_size().mean() * 0.5
         plotter.add_arrows(
             coord,
             np.asarray(fibers_e_pg).reshape(-1, 3),
@@ -292,7 +292,7 @@ def Get_biventricular(
 ) -> tuple[Mesh, FeArray, FeArray]:
     """Load the biventricular EasyFEA mesh, building a cached gmsh ``.msh`` from the dolfin XDMF on first use.
 
-    On the first call the dolfin ``<name>.xdmf`` (+ ``.h5``) produced by the cardiac_benchmark_toolkit is converted once to a portable ``<name>.msh`` via :func:`_Dolfin_xdmf_to_gmsh`; later calls just import the ``.msh``. Surface tags come back as ``S10/S20/S30/S40`` (endo/epi/base — map them with ``mesh.Set_Tag`` as needed).
+    On the first call the dolfin ``<name>.xdmf`` (+ ``.h5``) produced by the cardiac_benchmark_toolkit is converted once to a portable ``<name>.msh`` via :func:`_Dolfin_xdmf_to_gmsh`; later calls just import the ``.msh``. Surface tags come back as ``S10/S20/S30/S40`` (endo/epi/base — map them with ``mesh.set_tag`` as needed).
     """
     assert paths.exists(folder)
     name = Path(folder).name
@@ -322,7 +322,7 @@ def Get_biventricular(
     if SIZE > 1:
         COMM.Barrier()
 
-    mesh = Mesher().Mesh_Import_mesh(gmshFile)
+    mesh = Mesher().mesh_import_mesh(gmshFile)
 
     if plotMesh:
         PyVista.Plot_Mesh(mesh).show()
@@ -331,14 +331,14 @@ def Get_biventricular(
 
     if plotTags:
         # loop used to construct tag_converter
-        for groupElem in mesh.dict_groupElem.values():
-            elemTags = groupElem.elementTags
+        for groupElem in mesh.dict_group_elem.values():
+            elemTags = groupElem.element_tags
             print(elemTags)
             for tag in elemTags:
                 pltr = PyVista.Plot(groupElem, alpha=0.1)
                 PyVista.Plot_Elements(
                     groupElem,
-                    groupElem.Get_Nodes_Tag(tag),
+                    groupElem.get_nodes_tag(tag),
                     dimElem=2,
                     plotter=pltr,
                 )
@@ -353,31 +353,31 @@ def Get_biventricular(
         "V0": "V0",
     }
     for tag1, tag2 in tag_converter.items():
-        nodes = mesh.Nodes_Tags(tag1)
+        nodes = mesh.nodes_tags(tag1)
         if nodes.size == 0:
             continue
-        mesh.Set_Tag(nodes, tag2)
+        mesh.set_tag(nodes, tag2)
 
     # get fibers
-    nodes = mesh.globalNodes
+    nodes = mesh.global_nodes
     fiber_n = Simulations.Load_pickle(saveFolder, "fiber_n")[nodes]
     sheet_n = Simulations.Load_pickle(saveFolder, "sheet_n")[nodes]
 
-    fibers_e_pg = mesh.groupElem.Interpolate_e_pg(fiber_n, matrixType)
-    sheets_e_pg = mesh.groupElem.Interpolate_e_pg(sheet_n, matrixType)
+    fibers_e_pg = mesh.group_elem.interpolate_e_q(fiber_n, matrixType)
+    sheets_e_pg = mesh.group_elem.interpolate_e_q(sheet_n, matrixType)
 
     # re-normalise the interpolated fibre (needed for higher-order elements where N_pg bends its magnitude), then project it out of the sheet
-    fibers_e_pg = fibers_e_pg / Norm(fibers_e_pg, axis=-1)
+    fibers_e_pg = fibers_e_pg / norm(fibers_e_pg, axis=-1)
     sheets_e_pg -= (
-        (fibers_e_pg @ sheets_e_pg) / Norm(fibers_e_pg, axis=-1) ** 2 * fibers_e_pg
+        (fibers_e_pg @ sheets_e_pg) / norm(fibers_e_pg, axis=-1) ** 2 * fibers_e_pg
     )
 
     if plotFibers:
         coord = np.asarray(
-            mesh.groupElem.Get_GaussCoordinates_e_pg(matrixType)
+            mesh.group_elem.get_quadrature_coordinates(matrixType)
         ).reshape(-1, 3)
         plotter = PyVista.Plot(mesh, color="gray", alpha=0.1)
-        coef = mesh.Get_meshSize().mean() * 0.5
+        coef = mesh.get_mesh_size().mean() * 0.5
         plotter.add_arrows(
             coord,
             np.asarray(fibers_e_pg).reshape(-1, 3),
@@ -536,8 +536,8 @@ def Get_material(
     K, Mu1, Mu2, ks = 1e6, 0.0, 0.0, 100.0
 
     # normalised once here, so both branches see the same directions
-    T1 = Normalize(fibers_e_pg)
-    T2 = Normalize(sheets_e_pg)
+    T1 = normalize(fibers_e_pg)
+    T2 = normalize(sheets_e_pg)
 
     if useJax:
         from EasyFEA.Models._autodiff import Enable_x64
@@ -606,15 +606,15 @@ class _Ventricle(Simulations.HyperElastic):
     ) -> list[Term]:
         top = Term(
             "K",
-            Operators.Bilinear.UV,
+            operators.bilinear.uv,
             dim=2,
             tag="top",
-            dof_n=3,
+            Ndpn=3,
             constant=True,
         )
         epi = Term(
             "K",
-            Operators.Bilinear.MassAlongNormal,
+            operators.bilinear.mass_along_normal,
             dim=2,
             tag="epi",
             constant=True,
@@ -637,12 +637,12 @@ class _Ventricle(Simulations.HyperElastic):
         u = self.Get_u_v_a(problemType, x)[0]
         return Term(
             "KR",
-            Operators.NonLinear.FollowingPressure,
+            operators.nonlinear.following_pressure,
             dim=2,
             tag=tag,
             u=u,
             pressure=pressure,
-            matrixType=MatrixType.mass,
+            matrix_type=MatrixType.mass,
         )
 
 

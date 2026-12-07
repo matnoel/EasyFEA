@@ -10,14 +10,14 @@ import numpy as np
 from scipy import sparse
 from scipy.sparse import _sparsetools
 
-from ...FEM._function_space import _FunctionSpace
+from ...fem._function_space import _FunctionSpace
 from ...utilities import _types
 from ._dof_layout import DofLayout
 from ._problem_type import ProblemType
 from ._terms import _MATRICES, _Contribution
 
 if TYPE_CHECKING:
-    from ...FEM import _GroupElem
+    from ...fem import _GroupElem
 
 
 class Assembly:
@@ -62,10 +62,10 @@ class Assembly:
                 rows_e = dofLayout.Dofs_e(r, groupElem)
                 cols_e = dofLayout.Dofs_e(c, groupElem)
                 list_rows.append(
-                    _FunctionSpace._Get_rows_e(rows_e, cols_e.shape[1]).ravel()
+                    _FunctionSpace._get_rows(rows_e, cols_e.shape[1]).ravel()
                 )
                 list_cols.append(
-                    _FunctionSpace._Get_columns_e(cols_e, rows_e.shape[1]).ravel()
+                    _FunctionSpace._get_columns(cols_e, rows_e.shape[1]).ravel()
                 )
         rows = np.concatenate(list_rows)
         cols = np.concatenate(list_cols)

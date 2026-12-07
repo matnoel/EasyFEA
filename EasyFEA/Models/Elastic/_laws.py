@@ -15,12 +15,12 @@ import numpy as np
 # others
 from ...geoms import as_coords
 from .._utils import _IModel, _Format_parameter, Heterogeneous_Array
-from ...FEM import _kelvin_mandel
+from ...fem import _kelvin_mandel
 from ...utilities import _params, _types
-from ...FEM._fearray import TensorProd, FeArray
+from ...fem._fearray import tensor_prod, FeArray
 
 if TYPE_CHECKING:
-    from ...FEM import Kinematics
+    from ...fem import Kinematics
 
 # ----------------------------------------------
 # Elasticity
@@ -86,10 +86,10 @@ class _Elastic(_IModel, ABC):
                 S = S3 = np.linalg.inv(C)
             elif self.planeStress:
                 S3 = np.linalg.inv(C3)
-                S = _kelvin_mandel.Reduce_matrix(S3, 2)
+                S = _kelvin_mandel.reduce_matrix(S3, 2)
                 C = np.linalg.inv(S)
             else:
-                C = _kelvin_mandel.Reduce_matrix(C3, 2)
+                C = _kelvin_mandel.reduce_matrix(C3, 2)
                 S = np.linalg.inv(C)
         return C3, S3, C, S
 
@@ -118,7 +118,7 @@ class _Elastic(_IModel, ABC):
 
     def Compute_Sigma(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
         """Stress ``σ = C : ε`` in Kelvin-Mandel form, shape (Ne, nPg, 3 or 6)."""
-        Epsilon_e_pg = kinematics.Compute_Epsilon()
+        Epsilon_e_pg = kinematics.compute_epsilon()
         Ne, nPg, nS = Epsilon_e_pg.shape
         C_e_pg = FeArray.broadcast(self.C, Ne, nPg, tensor_shape=(nS, nS))
         return C_e_pg @ Epsilon_e_pg
@@ -136,10 +136,10 @@ class _Elastic(_IModel, ABC):
     def Compute_Sigma_3D(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
         """Stress (Ne, nPg, 6) in Kelvin-Mandel form; plane strain ``C3 : ε6``; ``ValueError`` unless ``hasSigma3D``."""
         if self.dim == 3 or self.planeStress:
-            return _kelvin_mandel.Expand_vector(
+            return _kelvin_mandel.expand_vector(
                 self.Compute_Sigma(kinematics), self.dim
             )
-        Epsilon_e_pg = kinematics.Compute_Epsilon_3D()
+        Epsilon_e_pg = kinematics.compute_epsilon_3d()
         Ne, nPg, _ = Epsilon_e_pg.shape
         C_e_pg = FeArray.broadcast(self._Get_C_3D(), Ne, nPg, tensor_shape=(6, 6))
         return C_e_pg @ Epsilon_e_pg
@@ -147,7 +147,7 @@ class _Elastic(_IModel, ABC):
     def Compute_Epsilon_3D(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
         """Strain (Ne, nPg, 6) in Kelvin-Mandel form; plane stress ``S3 : σ6``, so εzz (and γyz, γxz if monoclinic) ≠ 0."""
         if self.dim == 3 or not self.planeStress:
-            return kinematics.Compute_Epsilon_3D()
+            return kinematics.compute_epsilon_3d()
         Sigma_e_pg = self.Compute_Sigma_3D(kinematics)
         Ne, nPg, _ = Sigma_e_pg.shape
         _, S3, _, _ = self.__C_S
@@ -156,7 +156,7 @@ class _Elastic(_IModel, ABC):
 
     def Compute_Psi(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
         """Elastic energy density ``ψ = 1/2 σ : ε``, shape (Ne, nPg)."""
-        Epsilon_e_pg = kinematics.Compute_Epsilon()
+        Epsilon_e_pg = kinematics.compute_epsilon()
         Sigma_e_pg = self.Compute_Sigma(kinematics)
         return 0.5 * Sigma_e_pg @ Epsilon_e_pg
 
@@ -187,7 +187,7 @@ class _Elastic(_IModel, ABC):
 
     def _Unit_axes(self) -> list[FeArray.FeArrayALike]:
         """The 3 unit frame axes: (3,) each, or (Ne, nPg, 3) FeArrays, (Ne, 3) held at one point."""
-        axis_1, axis_2 = _kelvin_mandel.Normalise_axes(*self._Axes())
+        axis_1, axis_2 = _kelvin_mandel.normalise_axes(*self._Axes())
         axes = [axis_1, axis_2, np.cross(axis_1, axis_2)]
         if axes[0].ndim == 1:
             return axes
@@ -298,7 +298,7 @@ class Isotropic(_Elastic):
         Ivect = np.array([1, 1, 1, 0, 0, 0])
         Isym = np.eye(6)
 
-        E1 = 1 / 3 * TensorProd(Ivect, Ivect)
+        E1 = 1 / 3 * tensor_prod(Ivect, Ivect)
         E2 = Isym - E1
 
         return self._Walpole([c1, c2], [3 * E1, 2 * E2])
@@ -444,16 +444,16 @@ class TransverselyIsotropic(_Elastic):
         c5 = 2 * Gl
 
         n = self._Unit_axes()[0]
-        p = TensorProd(n, n)
+        p = tensor_prod(n, n)
         q = np.eye(3) - p
 
-        E1 = _kelvin_mandel.Tensor_to_Kelvin(TensorProd(p, p))
-        E2 = _kelvin_mandel.Tensor_to_Kelvin(1 / 2 * TensorProd(q, q))
-        E3 = _kelvin_mandel.Tensor_to_Kelvin(
-            1 / _kelvin_mandel.R2 * (TensorProd(p, q) + TensorProd(q, p))
+        E1 = _kelvin_mandel.tensor_to_kelvin(tensor_prod(p, p))
+        E2 = _kelvin_mandel.tensor_to_kelvin(1 / 2 * tensor_prod(q, q))
+        E3 = _kelvin_mandel.tensor_to_kelvin(
+            1 / _kelvin_mandel.R2 * (tensor_prod(p, q) + tensor_prod(q, p))
         )
-        E4 = _kelvin_mandel.Tensor_to_Kelvin(
-            TensorProd(q, q, True) - 1 / 2 * TensorProd(q, q)
+        E4 = _kelvin_mandel.tensor_to_kelvin(
+            tensor_prod(q, q, True) - 1 / 2 * tensor_prod(q, q)
         )
         E5 = np.eye(6) - E1 - E2 - E4
 
@@ -625,28 +625,28 @@ class Orthotropic(_Elastic):
         a, b, c = self._Unit_axes()
 
         def tensor_prods(v1, v2, v3, v4):
-            return TensorProd(TensorProd(v1, v2), TensorProd(v3, v4))
+            return tensor_prod(tensor_prod(v1, v2), tensor_prod(v3, v4))
 
         def vec_sym_tensor_prod(v1, v2):
             # (ai bj + bi aj)(ak bl + bk al) / 2
-            p = TensorProd(v1, v2) + TensorProd(v2, v1)
-            return TensorProd(p, p) / 2
+            p = tensor_prod(v1, v2) + tensor_prod(v2, v1)
+            return tensor_prod(p, p) / 2
 
-        E11 = _kelvin_mandel.Tensor_to_Kelvin(tensor_prods(a, a, a, a))
-        E22 = _kelvin_mandel.Tensor_to_Kelvin(tensor_prods(b, b, b, b))
-        E33 = _kelvin_mandel.Tensor_to_Kelvin(tensor_prods(c, c, c, c))
+        E11 = _kelvin_mandel.tensor_to_kelvin(tensor_prods(a, a, a, a))
+        E22 = _kelvin_mandel.tensor_to_kelvin(tensor_prods(b, b, b, b))
+        E33 = _kelvin_mandel.tensor_to_kelvin(tensor_prods(c, c, c, c))
 
-        E44 = _kelvin_mandel.Tensor_to_Kelvin(vec_sym_tensor_prod(b, c))  # 23
-        E55 = _kelvin_mandel.Tensor_to_Kelvin(vec_sym_tensor_prod(a, c))  # 13
-        E66 = _kelvin_mandel.Tensor_to_Kelvin(vec_sym_tensor_prod(a, b))  # 12
+        E44 = _kelvin_mandel.tensor_to_kelvin(vec_sym_tensor_prod(b, c))  # 23
+        E55 = _kelvin_mandel.tensor_to_kelvin(vec_sym_tensor_prod(a, c))  # 13
+        E66 = _kelvin_mandel.tensor_to_kelvin(vec_sym_tensor_prod(a, b))  # 12
 
-        E23 = _kelvin_mandel.Tensor_to_Kelvin(
+        E23 = _kelvin_mandel.tensor_to_kelvin(
             tensor_prods(b, b, c, c) + tensor_prods(c, c, b, b)
         )
-        E13 = _kelvin_mandel.Tensor_to_Kelvin(
+        E13 = _kelvin_mandel.tensor_to_kelvin(
             tensor_prods(a, a, c, c) + tensor_prods(c, c, a, a)
         )
-        E12 = _kelvin_mandel.Tensor_to_Kelvin(
+        E12 = _kelvin_mandel.tensor_to_kelvin(
             tensor_prods(a, a, b, b) + tensor_prods(b, b, a, a)
         )
 
@@ -703,7 +703,7 @@ class Anisotropic(_Elastic):
             )
         if np.abs(C - np.swapaxes(C, -2, -1)).max() > 1e-12 * np.abs(C).max():
             raise ValueError("C must be symmetric.")
-        self.__C = _kelvin_mandel.From_Voigt(C) if useVoigtNotation else C.copy()
+        self.__C = _kelvin_mandel.from_voigt(C) if useVoigtNotation else C.copy()
         self.need_update()
 
     def _Material_C(self) -> _types.FloatArray:

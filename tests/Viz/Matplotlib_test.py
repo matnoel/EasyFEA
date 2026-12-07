@@ -112,7 +112,7 @@ def test_Plot_clim_fixes_the_color_range(bar_simu):
 
 
 def test_Plot_averages_the_Gauss_points_of_an_element_array(bar_simu):
-    Ne = bar_simu.mesh.Ne
+    Ne = bar_simu.mesh.num_elements
     values = np.arange(Ne)[:, None] + np.array([-1.0, 0.0, 0.0, 1.0])
 
     ax = Matplotlib.Plot(bar_simu, values, nodeValues=False)
@@ -124,7 +124,7 @@ def test_Plot_averages_the_Gauss_points_of_an_element_array(bar_simu):
 def test_Plot_spreads_a_per_group_value_over_its_elements(bar_simu):
     mesh = bar_simu.mesh
 
-    ax = Matplotlib.Plot(mesh, {mesh.groupElem: 3.0}, nodeValues=False)
+    ax = Matplotlib.Plot(mesh, {mesh.group_elem: 3.0}, nodeValues=False)
 
     (pc,) = _drawn(ax, PolyCollection)
     assert np.allclose(pc.get_array(), 3.0)
@@ -137,18 +137,22 @@ def test_Plot_colors_the_faces_of_a_3D_mesh_with_their_nodal_mean(bar_simu_3D):
     ax = Matplotlib.Plot(bar_simu_3D, "ux", plotMesh=True)
 
     (pc,) = _drawn(ax, Poly3DCollection)
-    assert pc.get_array().size == sum(g.Ne for g in mesh.Get_list_groupElem(2))
+    assert pc.get_array().size == sum(
+        g.num_elements for g in mesh.get_list_group_elem(2)
+    )
     assert np.allclose(pc.get_array(), Matplotlib._Node_to_element_values(mesh, ux, 2))
 
 
 def test_Plot_colors_an_inclined_2D_mesh_with_element_values(make_mesh_2D):
     mesh = make_mesh_2D(elemType=ElemType.QUAD4)
-    mesh.Rotate(30, direction=(1, 0, 0))
+    mesh.rotate(30, direction=(1, 0, 0))
 
-    ax = Matplotlib.Plot(mesh, np.arange(mesh.Ne, dtype=float), nodeValues=False)
+    ax = Matplotlib.Plot(
+        mesh, np.arange(mesh.num_elements, dtype=float), nodeValues=False
+    )
 
     (pc,) = _drawn(ax, Poly3DCollection)
-    assert np.allclose(pc.get_array(), np.arange(mesh.Ne))
+    assert np.allclose(pc.get_array(), np.arange(mesh.num_elements))
 
 
 def test_Plot_without_result_draws_solid_faces(bar_simu):
@@ -178,7 +182,7 @@ def test_Plot_plotMesh_adds_the_element_edges_under_a_result(bar_simu):
     ax = Matplotlib.Plot(bar_simu, "ux", plotMesh=True)
 
     (edges,) = _drawn(ax, LineCollection)
-    assert len(edges.get_segments()) == bar_simu.mesh.Ne
+    assert len(edges.get_segments()) == bar_simu.mesh.num_elements
 
 
 def test_Plot_plotNodes_marks_every_node(bar_simu):
@@ -191,15 +195,17 @@ def test_Plot_plotNodes_marks_every_node(bar_simu):
 
 
 def test_Plot_colors_each_segment_of_a_1D_mesh(subtests, mesh_of):
-    for elemType in ElemType.Get_1D():
+    for elemType in ElemType.get_1d():
         with subtests.test(elemType=elemType):
             mesh = mesh_of(elemType)
 
-            ax = Matplotlib.Plot(mesh, np.arange(mesh.Ne, dtype=float), plotMesh=True)
+            ax = Matplotlib.Plot(
+                mesh, np.arange(mesh.num_elements, dtype=float), plotMesh=True
+            )
 
             (pc,) = _drawn(ax, LineCollection)
-            assert np.allclose(pc.get_array(), np.arange(mesh.Ne))
-            assert len(ax.lines[0].get_xdata()) == mesh.Nn
+            assert np.allclose(pc.get_array(), np.arange(mesh.num_elements))
+            assert len(ax.lines[0].get_xdata()) == mesh.num_nodes
 
 
 def test_Plot_marks_the_nodes_of_a_1D_mesh_lying_in_3D():
@@ -209,7 +215,7 @@ def test_Plot_marks_the_nodes_of_a_1D_mesh_lying_in_3D():
     ax = Matplotlib.Plot(mesh, plotMesh=True)
 
     assert ax.name == "3d"
-    assert len(ax.lines[0].get_xdata()) == mesh.Nn
+    assert len(ax.lines[0].get_xdata()) == mesh.num_nodes
 
 
 def test_Plot_titles_the_figure_after_the_result(subtests, bar_simu):
@@ -308,11 +314,11 @@ def test_Plot_bounds_of_five_values_are_refused(bar_simu):
 # Plot_Mesh
 # ----------------------------------------------
 def test_Plot_Mesh_draws_one_shape_per_element(subtests, mesh_of):
-    for elemType in ElemType.Get_1D() + ElemType.Get_2D() + ElemType.Get_3D():
+    for elemType in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
         with subtests.test(elemType=elemType):
             mesh = mesh_of(elemType)
             dim = 2 if mesh.dim == 3 else mesh.dim
-            Ne = sum(g.Ne for g in mesh.Get_list_groupElem(dim))
+            Ne = sum(g.num_elements for g in mesh.get_list_group_elem(dim))
 
             ax = Matplotlib.Plot_Mesh(mesh)
 
@@ -403,7 +409,7 @@ def test_Plot_obj_draws_transparent_gray_faces(bar_simu):
 # ----------------------------------------------
 def test_Plot_Nodes_marks_each_given_node_once(bar_simu):
     mesh = bar_simu.mesh
-    nodes = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
+    nodes = mesh.nodes_conditions(lambda x, y, z: x == 0)
 
     ax = Matplotlib.Plot_Nodes(mesh, np.concatenate([nodes, nodes]))
 
@@ -459,7 +465,7 @@ def test_Plot_Nodes_3D_view_covers_every_mesh_drawn():
 # ----------------------------------------------
 def test_Plot_Elements_draws_the_elements_made_of_the_nodes(bar_simu):
     mesh = bar_simu.mesh
-    nodes = mesh.Nodes_Conditions(lambda x, y, z: x < L / 4)
+    nodes = mesh.nodes_conditions(lambda x, y, z: x < L / 4)
 
     ax = Matplotlib.Plot_Elements(mesh, nodes, showId=True, plotNodes=True)
 
@@ -476,7 +482,7 @@ def test_Plot_Elements_dimElem_1_draws_the_edges(bar_simu):
     ax = Matplotlib.Plot_Elements(mesh, dimElem=1)
 
     (lines,) = _drawn(ax, LineCollection)
-    assert len(lines.get_segments()) == mesh.Get_list_groupElem(1)[0].Ne
+    assert len(lines.get_segments()) == mesh.get_list_group_elem(1)[0].num_elements
 
 
 def test_Plot_Elements_returns_none_without_elements_of_that_dimension(bar_simu):
@@ -485,7 +491,7 @@ def test_Plot_Elements_returns_none_without_elements_of_that_dimension(bar_simu)
 
 def test_Plot_Elements_draws_nothing_when_no_element_is_made_of_the_nodes(bar_simu):
     mesh = bar_simu.mesh
-    nodesRight = mesh.Nodes_Conditions(lambda x, y, z: x == L)
+    nodesRight = mesh.nodes_conditions(lambda x, y, z: x == L)
 
     ax = Matplotlib.Plot_Elements(mesh, nodesRight)
 
@@ -514,16 +520,16 @@ def _arrow_ends(ax) -> list[np.ndarray]:
 def test_Plot_BoundaryConditions_draws_the_nodes_a_space_adds():
     U = Simulations.Elastic.U
     domain = Domain((0, 0), (1, 1), 1.0)
-    mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)._With_FunctionSpace(
+    mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)._with_function_space(
         U, 2
     )
     simu = Simulations.Elastic(mesh, Models.Elastic.Isotropic(2))
-    nodesLeft = mesh.Nodes_Conditions(lambda x, y, z: x == 0, problemType=U)
-    nodesRight = mesh.Nodes_Conditions(lambda x, y, z: x == 1, problemType=U)
+    nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
+    nodesRight = mesh.nodes_conditions(lambda x, y, z: x == 1, problem_type=U)
     simu.add_dirichlet(nodesLeft, [0.1, 0], ["x", "y"])
     simu.add_dirichlet(nodesRight, [0, 0], ["x", "y"])
-    space = mesh._Get_FunctionSpace(U)
-    u_n = np.zeros((space.Nn, 2))
+    space = mesh._get_function_space(U)
+    u_n = np.zeros((space.num_nodes, 2))
     u_n[:, 0] = 0.1 * (1 - space.coord[:, 0])
     simu._Set_dofsValues(U, u_n.ravel())
 
@@ -541,10 +547,10 @@ def test_Plot_BoundaryConditions_draws_the_nodes_a_space_adds():
 
 def test_Plot_BoundaryConditions_marks_each_condition_by_its_direction(bar_simu):
     mesh = bar_simu.mesh
-    nodesLeft = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-    nodesRight = mesh.Nodes_Conditions(lambda x, y, z: x == L)
-    nodesTop = mesh.Nodes_Conditions(lambda x, y, z: y == H)
-    nodesBottom = mesh.Nodes_Conditions(lambda x, y, z: y == 0)
+    nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodesRight = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodesTop = mesh.nodes_conditions(lambda x, y, z: y == H)
+    nodesBottom = mesh.nodes_conditions(lambda x, y, z: y == 0)
     bar_simu.Bc_Init()
     bar_simu.add_dirichlet(nodesLeft, [0, 0], ["x", "y"], description="clamp")
     bar_simu.add_neumann(nodesRight, [-1], ["x"], description="left")
@@ -566,8 +572,8 @@ def test_Plot_BoundaryConditions_marks_each_condition_by_its_direction(bar_simu)
 
 def test_Plot_BoundaryConditions_marks_z_and_3D_conditions(bar_simu_3D):
     mesh = bar_simu_3D.mesh
-    nodesLeft = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-    nodesRight = mesh.Nodes_Conditions(lambda x, y, z: x == L)
+    nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodesRight = mesh.nodes_conditions(lambda x, y, z: x == L)
     bar_simu_3D.Bc_Init()
     bar_simu_3D.add_dirichlet(nodesLeft, [0, 0, 0], ["x", "y", "z"], description="a")
     bar_simu_3D.add_neumann(nodesRight, [1], ["z"], description="b")
@@ -594,7 +600,7 @@ def test_Plot_BoundaryConditions_draws_one_arrow_for_a_load_on_every_node(
 def test_Plot_BoundaryConditions_marks_a_temperature_with_a_dot(bar_simu):
     mesh = bar_simu.mesh
     simu = Simulations.Thermal(mesh, Models.Thermal(1.0))
-    nodesLeft = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
+    nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodesLeft, [1.0], ["t"], description="hot")
 
     ax = Matplotlib.Plot_BoundaryConditions(simu)
@@ -615,9 +621,9 @@ def test_Plot_BoundaryConditions_draws_the_z_load_of_a_3D_beam_in_a_plane():
     section = domain.mesh_2d([], ElemType.TRI3)
     beam = Models.Beam.Isotropic(3, Line((0, 0), (0, L), L), section, 210e3, 0.3)
     list_beam = [beam]
-    mesh = Mesher().Mesh_Beams(list_beam)
+    mesh = Mesher().mesh_beams(list_beam)
     simu = Simulations.Beam(mesh, list_beam)
-    simu.add_neumann(mesh.Nodes_Point((0, L)), [-1.0, 1.0], ["y", "z"])
+    simu.add_neumann(mesh.nodes_point((0, L)), [-1.0, 1.0], ["y", "z"])
 
     ax = Matplotlib.Plot_BoundaryConditions(simu)
 

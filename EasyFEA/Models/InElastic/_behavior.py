@@ -13,14 +13,14 @@ import numpy as np
 
 from .._utils import _IModel
 from ..Elastic._laws import _Elastic
-from ...FEM._fearray import FeArray
-from ...FEM import _kelvin_mandel
+from ...fem._fearray import FeArray
+from ...fem import _kelvin_mandel
 from ...utilities import _params, Tic
 from ...utilities._observers import _IObserver, Observable
 
 if TYPE_CHECKING:
     from jax import Array
-    from ...FEM import Kinematics
+    from ...fem import Kinematics
     from jax.typing import ArrayLike
 
 X = TypeVar("X")
@@ -376,7 +376,7 @@ class _Behavior(_IModel, _IObserver):
         **external,
     ) -> tuple[FeArray, FeArray, dict[str, FeArray]]:
         """Stress, consistent tangent and trial internal state at every Gauss point of `kinematics`, in the model dimension, from the internal state at the last converged step (virgin by default)."""
-        return self._Integrate(kinematics.Compute_Epsilon(), z_e_pg, dt, **external)
+        return self._Integrate(kinematics.compute_epsilon(), z_e_pg, dt, **external)
 
     def _Integrate(
         self,
@@ -419,7 +419,7 @@ class _Behavior(_IModel, _IObserver):
     ) -> FeArray.FeArrayALike:
         """Stress at every Gauss point of `kinematics`, in the model dimension, under the internal state ``z_e_pg``, with no step."""
         sigma_e_pg = self.Compute_Sigma_3D(kinematics, z_e_pg, **external)
-        return _kelvin_mandel.Reduce_vector(sigma_e_pg, self.dim)
+        return _kelvin_mandel.reduce_vector(sigma_e_pg, self.dim)
 
     @property
     def hasSigma3D(self) -> bool:
@@ -438,7 +438,7 @@ class _Behavior(_IModel, _IObserver):
         **external,
     ) -> FeArray.FeArrayALike:
         """Stress (Ne, nPg, 6) in Kelvin-Mandel form under ``z_e_pg``, with no step; plane strain at εzz = 0, plane stress at the state's ``eps_zz``."""
-        eps_e_pg = kinematics.Compute_Epsilon()
+        eps_e_pg = kinematics.compute_epsilon()
         Ne, nPg = eps_e_pg.shape[:2]
         external = self.__External_e_pg(external, Ne, nPg)
         kernel = self.__Kernel(_Behavior.__KERNEL_STRESS, self.__Point_stress)
@@ -453,7 +453,7 @@ class _Behavior(_IModel, _IObserver):
         z_e_pg: dict[str, FeArray],
     ) -> FeArray.FeArrayALike:
         """Total strain (Ne, nPg, 6) in Kelvin-Mandel form; plane stress εzz is the state's ``eps_zz``."""
-        eps_e_pg = kinematics.Compute_Epsilon_3D()
+        eps_e_pg = kinematics.compute_epsilon_3d()
         if self.planeStress:
             eps_e_pg[..., ZZ] = z_e_pg["eps_zz"]
         return eps_e_pg

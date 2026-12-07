@@ -11,14 +11,16 @@ from EasyFEA.utilities import mpi
 
 def owned_elements(groupElem) -> np.ndarray:
     """Rows of the elements this rank owns."""
-    return np.arange(groupElem.Ne)[mpi._owned(groupElem._elementOwners, groupElem.rank)]
+    return np.arange(groupElem.num_elements)[
+        mpi._owned(groupElem._element_owners, groupElem.rank)
+    ]
 
 
 def owned_nodes(space) -> np.ndarray:
     """Node ids of the DOF rows this rank owns."""
-    return space._dofNodes[mpi._owned(space._dofOwners, space.rank)]
+    return space._dof_nodes[mpi._owned(space._dof_owners, space.rank)]
 
 
 def held_nodes(space) -> np.ndarray:
     """Node ids of this rank's main-dimension elements, ghosts included."""
-    return np.unique(np.concatenate([g.nodes for g in space.Get_list_groupElem()]))
+    return np.unique(np.concatenate([g.nodes for g in space.get_list_group_elem()]))

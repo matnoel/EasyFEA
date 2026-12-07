@@ -52,7 +52,7 @@ def _simu(
         L0,
     )
     simu = Simulations.PhaseField(mesh, pfm)
-    coord = mesh._Get_FunctionSpace(simu.U).Get_mesh().coord
+    coord = mesh._get_function_space(simu.U).get_mesh().coord
     length = coord[:, 0].max()
     u = _reference.bar_displacement(
         coord,
@@ -62,7 +62,7 @@ def _simu(
         mesh.dim,
     )
     simu._Set_dofsValues(simu.U, u.ravel())
-    simu._Set_dofsValues(simu.D, np.full(mesh._Get_FunctionSpace(simu.D).Nn, d))
+    simu._Set_dofsValues(simu.D, np.full(mesh._get_function_space(simu.D).num_nodes, d))
     return simu
 
 
@@ -82,7 +82,7 @@ def test_PhaseField_refuses_BoundConstrain_over_the_ranks(make_mesh_2D):
     mesh = _quad4(make_mesh_2D)
     simu = _simu(mesh)
     simu.phaseFieldModel.solver = Models.PhaseField.SolverType.BoundConstrain
-    nodesClamped = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
+    nodesClamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodesClamped, [0, 0], ["x", "y"])
 
     with pytest.raises(NotImplementedError, match="BoundConstrain"):
@@ -103,7 +103,7 @@ def test_PhaseField_uniform_history_drives_a_uniform_damage(subtests, make_mesh_
             Kd, _, _, Fd = simu.Assembly(simu.D)
 
             d = _reference.homogeneous_damage(psiP, GC, L0, regularization)
-            residual = Kd @ np.full(mesh.Nn, d) - Fd
+            residual = Kd @ np.full(mesh.num_nodes, d) - Fd
 
             history = simu.Result("psiP", nodeValues=False)
             assert rel_error(history, psiP) < 1e-12
@@ -128,7 +128,7 @@ def test_PhaseField_displacement_is_the_elastic_dof_vector(make_mesh_2D):
     mesh = _quad4(make_mesh_2D)
     simu = _simu(mesh)
 
-    ux = simu.displacement.reshape(mesh.Nn, 2)[:, 0]
+    ux = simu.displacement.reshape(mesh.num_nodes, 2)[:, 0]
 
     assert rel_error(ux, STRAIN * mesh.coord[:, 0]) < 1e-12
     assert np.array_equal(simu.Result("ux"), ux)
@@ -137,7 +137,7 @@ def test_PhaseField_displacement_is_the_elastic_dof_vector(make_mesh_2D):
 def test_PhaseField_damage_is_the_nodal_damage(make_mesh_2D):
     simu = _simu(_quad4(make_mesh_2D), d=0.3)
 
-    assert simu.damage.shape == (simu.mesh.Nn,)
+    assert simu.damage.shape == (simu.mesh.num_nodes,)
     assert np.all(simu.damage == 0.3)
     assert np.array_equal(simu.Result("damage"), simu.damage)
 
@@ -226,7 +226,7 @@ def test_PhaseField__Calc_Psi_Crack_of_a_uniform_damage_has_no_gradient_term(
 def _one_order(mesh: Mesh, order: int) -> Mesh:
     """u and d at `order` on `mesh`."""
     U, D = Simulations.PhaseField.U, Simulations.PhaseField.D
-    return mesh._With_FunctionSpace(U, order)._With_FunctionSpace(D, order)
+    return mesh._with_function_space(U, order)._with_function_space(D, order)
 
 
 def test_PhaseField_on_spaces_of_one_order_matches_the_bar(subtests, make_mesh_2D):
@@ -247,7 +247,7 @@ def test_PhaseField_on_spaces_of_one_order_matches_the_bar(subtests, make_mesh_2
             damage = simu.Result("damage")
 
             assert rel_error(Sxx, (1 - d) ** 2 * E * STRAIN) < 1e-9
-            assert damage.shape == (mesh.Nn,)
+            assert damage.shape == (mesh.num_nodes,)
             assert rel_error(damage, d) < 1e-12
             assert rel_error(simu._Calc_Psi_Elas(), (1 - d) ** 2 * psi * area) < 1e-9
             assert rel_error(simu._Calc_Psi_Crack(), r * d**2 / 2 * area) < 1e-12
@@ -259,7 +259,7 @@ def test_PhaseField_Q2_on_QUAD4_is_the_straight_QUAD9(make_mesh_2D):
 
     def varying(mesh: Mesh) -> Simulations.PhaseField:
         simu = _simu(mesh)
-        x, y, _ = mesh._Get_FunctionSpace(simu.U).Get_mesh().coord.T
+        x, y, _ = mesh._get_function_space(simu.U).get_mesh().coord.T
         X, Y = x / x.max(), y / y.max()
         u = STRAIN * np.column_stack([x * (1 + Y), -v * y * X])
         simu._Set_dofsValues(simu.U, u.ravel())
@@ -268,7 +268,7 @@ def test_PhaseField_Q2_on_QUAD4_is_the_straight_QUAD9(make_mesh_2D):
 
     simu = varying(_one_order(_quad4(make_mesh_2D), 2))
     iso = varying(make_mesh_2D(elemType=ElemType.QUAD9, isOrganised=True))
-    coord = simu.mesh._Get_FunctionSpace(simu.D).Get_mesh().coord
+    coord = simu.mesh._get_function_space(simu.D).get_mesh().coord
     rows = nearest_rows(coord, iso.mesh.coord)
 
     Kd, _, _, Fd = simu.Assembly(simu.D)
@@ -283,7 +283,7 @@ def test_PhaseField_Q2_on_QUAD4_is_the_straight_QUAD9(make_mesh_2D):
 
 
 def test_PhaseField_Solve_raises_when_u_and_d_differ_in_order(make_mesh_2D):
-    mesh = _quad4(make_mesh_2D)._With_FunctionSpace(Simulations.PhaseField.U, 2)
+    mesh = _quad4(make_mesh_2D)._with_function_space(Simulations.PhaseField.U, 2)
     simu = _simu(mesh)
 
     with pytest.raises(ValueError, match="one order"):
@@ -380,7 +380,7 @@ def _pulled_steps(
     """Pulls the bar end to each of `loads`, twice as far at its top, converged on d alone; calls `between` after each solve and saves the steps `save` picks."""
     mesh = simu.mesh
     length, height = mesh.coord[:, :2].max(0)
-    nodesPulled = mesh.Nodes_Conditions(lambda x, y, z: x == length)
+    nodesPulled = mesh.nodes_conditions(lambda x, y, z: x == length)
     for step, ud in enumerate(loads):
         simu.Bc_Init()
         _reference.add_bar_supports(simu)
@@ -404,7 +404,7 @@ def test_PhaseField_history_of_every_group_survives_unloading_and_Set_Iter():
     _pulled_steps(simu, UNLOADED)
     history = [simu.Result("psiP", nodeValues=False, iter=i) for i in range(4)]
 
-    assert len(simu.mesh.Get_list_groupElem()) == 2
+    assert len(simu.mesh.get_list_group_elem()) == 2
     assert np.all(history[0] > 0)
     assert np.all(history[1] >= history[0]) and np.any(history[1] > history[0])
     assert np.array_equal(history[2], history[1])
@@ -447,7 +447,7 @@ def _affine_phasefield(
     )
     simu = Simulations.PhaseField(mesh, pfm)
     inject_affine(simu, simu.U)
-    simu._Set_dofsValues(simu.D, np.full(mesh._Get_FunctionSpace(simu.D).Nn, d))
+    simu._Set_dofsValues(simu.D, np.full(mesh._get_function_space(simu.D).num_nodes, d))
     return simu
 
 

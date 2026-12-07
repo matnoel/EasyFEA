@@ -8,7 +8,7 @@ from typing import Callable
 import numpy as np
 from scipy import sparse
 
-from EasyFEA.FEM import _GroupElem
+from EasyFEA.fem import _GroupElem
 
 
 def rel_error(actual, expected, scale: float | None = None) -> float:
@@ -58,7 +58,7 @@ _KEEP = {1: [0], 2: [0, 1, 5], 3: [0, 1, 2, 3, 4, 5]}
 
 
 def mandel(A, dim: int | None = None) -> np.ndarray:
-    """Kelvin–Mandel `[xx, yy, zz, √2 yz, √2 xz, √2 xy]` of the symmetric part of a (…, n, n) `A`, its `dim` components (`n` by default); written apart from `EasyFEA.FEM` so it can check it."""
+    """Kelvin–Mandel `[xx, yy, zz, √2 yz, √2 xz, √2 xy]` of the symmetric part of a (…, n, n) `A`, its `dim` components (`n` by default); written apart from `EasyFEA.fem` so it can check it."""
     A = np.asarray(A, dtype=float)
     n = A.shape[-1]
     S = np.zeros((*A.shape[:-2], 3, 3))
@@ -116,14 +116,14 @@ def scatter(
 
 def element_dot(groupElem, R_e: np.ndarray, u: np.ndarray) -> float:
     """Σₑ R_e · u_e, `u` gathered on each element: the work of element vectors against a global field."""
-    dof_n = R_e.shape[-1] // groupElem.nPe
-    return float(np.einsum("ei,ei->", R_e, u[groupElem.Get_assembly_e(dof_n)]))
+    dof_n = R_e.shape[-1] // groupElem.num_nodes_per_element
+    return float(np.einsum("ei,ei->", R_e, u[groupElem.get_assembly(dof_n)]))
 
 
 def quadratic_form(groupElem, K_e: np.ndarray, u: np.ndarray) -> float:
     """Σₑ u_eᵀ K_e u_e, `u` gathered on each element."""
-    dof_n = K_e.shape[-1] // groupElem.nPe
-    u_e = u[groupElem.Get_assembly_e(dof_n)]
+    dof_n = K_e.shape[-1] // groupElem.num_nodes_per_element
+    u_e = u[groupElem.get_assembly(dof_n)]
     return float(np.einsum("ei,eij,ej->", u_e, K_e, u_e))
 
 
@@ -135,7 +135,7 @@ def assert_operator_tangent_matches_fd(
 ) -> None:
     """`operator(u)` returns `(K, R, …)`: `K` is ∂R/∂u at `u`, by `assert_tangent_matches_fd`."""
     K = operator(u)[0]
-    assembly = groupElem.Get_assembly_e(K.shape[-1] // groupElem.nPe)
+    assembly = groupElem.get_assembly(K.shape[-1] // groupElem.num_nodes_per_element)
     assert_tangent_matches_fd(
         lambda u_: operator(u_)[1],
         u,

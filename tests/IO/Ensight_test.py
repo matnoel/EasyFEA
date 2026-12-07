@@ -15,7 +15,7 @@ from ._meshes import check_mesh, get_tags, main_group_only
 
 
 def test_Save_mesh_round_trips_through_Load_mesh(mesh_of, tmp_path, subtests):
-    for elemType in ElemType.Get_1D() + ElemType.Get_2D() + ElemType.Get_3D():
+    for elemType in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
         if elemType not in IO.Ensight.DICT_ELEMTYPE_TO_ENSIGHT:
             continue
         with subtests.test(elemType=str(elemType)):
@@ -42,7 +42,9 @@ def test_Load_mesh_names_each_tag_after_its_part_number(make_mesh_2D, tmp_path):
 
     # the part number is all Load_mesh reads of a part description: S0, L0, P0 all give 0
     assert get_tags(newMesh) == ["0", "1", "2", "3"]
-    assert np.array_equal(np.sort(newMesh.Elements_Tags("0")), np.arange(mesh.Ne))
+    assert np.array_equal(
+        np.sort(newMesh.elements_tags("0")), np.arange(mesh.num_elements)
+    )
 
 
 def test_Ensight_to_PyVista_reads_the_mesh_and_removes_its_case_file(
@@ -55,7 +57,7 @@ def test_Ensight_to_PyVista_reads_the_mesh_and_removes_its_case_file(
 
     assert isinstance(multiBlock, pv.MultiBlock)
     assert multiBlock.n_blocks == 1
-    assert multiBlock.get_block(0).n_cells == mesh.Ne
+    assert multiBlock.get_block(0).n_cells == mesh.num_elements
     assert sorted(os.listdir(tmp_path)) == ["mesh.geo"]
 
 
@@ -72,7 +74,9 @@ def test_Ensight_to_PyVista_reads_every_element_of_a_tagged_mesh(
     multiBlock = IO.Ensight._Ensight_to_PyVista(path)
 
     nCells = sum(multiBlock.get_block(i).n_cells for i in range(multiBlock.n_blocks))
-    assert nCells == sum(groupElem.Ne for groupElem in mesh.dict_groupElem.values())
+    assert nCells == sum(
+        groupElem.num_elements for groupElem in mesh.dict_group_elem.values()
+    )
 
 
 def test_Ensight_to_Meshio_keeps_the_points_and_cells(make_mesh_2D, tmp_path):

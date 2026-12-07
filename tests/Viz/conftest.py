@@ -44,7 +44,7 @@ def phasefield_simu(make_mesh_2D) -> Simulations.PhaseField:
     simu = Simulations.PhaseField(mesh, pfm)
     x = mesh.coord[:, 0]
     for d_max in (0.5, 1.0):
-        u = np.zeros((mesh.Nn, 2))
+        u = np.zeros((mesh.num_nodes, 2))
         u[:, 0] = 0.01 * x
         simu._Set_dofsValues(simu.U, u.ravel())
         simu._Set_dofsValues(simu.D, d_max * x / L)
@@ -63,11 +63,11 @@ def frame_simu() -> Simulations.Beam:
     list_beam = [
         Models.Beam.Isotropic(2, line, section, 210e3, 0.3) for line in (line1, line2)
     ]
-    mesh = Mesher().Mesh_Beams(list_beam)
+    mesh = Mesher().mesh_beams(list_beam)
     simu = Simulations.Beam(mesh, list_beam)
-    nodesClamped = mesh.Nodes_Point(origin)
-    nodesCorner = mesh.Nodes_Point(corner)
-    nodesTip = mesh.Nodes_Point(tip)
+    nodesClamped = mesh.nodes_point(origin)
+    nodesCorner = mesh.nodes_point(corner)
+    nodesTip = mesh.nodes_point(tip)
     simu.add_dirichlet(nodesClamped, [0, 0, 0], ["x", "y", "rz"])
     simu.add_connection_hinged(nodesCorner)
     simu.add_neumann(nodesTip, [1.0], ["rz"])

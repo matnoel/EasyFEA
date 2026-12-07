@@ -52,9 +52,9 @@ if __name__ == "__main__":
     # u on the QUAD9 nodes, p on their QUAD4 vertices
     mesh = contour.mesh_2d([], ElemType.QUAD9, is_organised=True)
 
-    nodesLeft = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
-    nodesRight = mesh.Nodes_Conditions(lambda x, y, z: x == L)
-    nodesTip = mesh.Nodes_Point(contour.points[2])
+    nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodesRight = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodesTip = mesh.nodes_point(contour.points[2])
 
     # ----------------------------------------------
     # Simulation

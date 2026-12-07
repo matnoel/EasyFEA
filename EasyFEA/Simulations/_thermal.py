@@ -10,8 +10,8 @@ from ..utilities import _types
 
 # fem
 if TYPE_CHECKING:
-    from ..FEM import Mesh
-from ..FEM import Operators
+    from ..fem import Mesh
+from ..fem import operators
 
 # models
 from .. import Models
@@ -119,14 +119,17 @@ class Thermal(_Simu):
         return [
             # conductivity
             Term(
-                "K", Operators.Bilinear.GradUGradV, coef=thermalModel.k, constant=True
+                "K",
+                operators.bilinear.grad_u_grad_v,
+                coef=thermalModel.k,
+                constant=True,
             ),
             # reaction
             Term(
                 "C",
-                Operators.Bilinear.UV,
+                operators.bilinear.uv,
                 coef=self.rho * thermalModel.c,
-                dof_n=1,
+                Ndpn=1,
                 constant=True,
             ),
         ]

@@ -44,7 +44,7 @@ if __name__ == "__main__":
 
     # Create a section object for the beam mesh
     mesher = Mesher()
-    section = mesher.Mesh_2D(Domain((0, 0), (b, h)), elemType=ElemType.TRI6)
+    section = mesher.mesh_2d(Domain((0, 0), (b, h)), elem_type=ElemType.TRI6)
 
     p1 = (0, 0)
     p2 = (L, 0)
@@ -59,7 +59,7 @@ if __name__ == "__main__":
     )
 
     list_beam = [beam]
-    mesh = mesher.Mesh_Beams(list_beam)
+    mesh = mesher.mesh_beams(list_beam)
 
     # ----------------------------------------------
     # Simulation
@@ -70,8 +70,8 @@ if __name__ == "__main__":
     dof_n = simu.Get_dof_n()
 
     # Apply boundary conditions
-    simu.add_dirichlet(mesh.Nodes_Point(p1), [0] * dof_n, simu.Get_unknowns())
-    simu.add_neumann(mesh.Nodes_Point(p2), [F], ["y"])
+    simu.add_dirichlet(mesh.nodes_point(p1), [0] * dof_n, simu.Get_unknowns())
+    simu.add_neumann(mesh.nodes_point(p2), [F], ["y"])
 
     # Solve the beam problem and get displacement results
     sol = simu.Solve()

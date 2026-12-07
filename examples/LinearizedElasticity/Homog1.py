@@ -20,7 +20,7 @@ import numpy as np
 
 from EasyFEA import terminal, Matplotlib, Models, ElemType, Simulations
 from EasyFEA.geoms import Points, Circle
-from EasyFEA.FEM import LagrangeCondition, FeArray, MatrixType
+from EasyFEA.fem import LagrangeCondition, FeArray, MatrixType
 
 
 def Compute_ukl(
@@ -68,7 +68,7 @@ def Compute_ukl(
 
     if useMean0:
         nodes = mesh.nodes
-        vect = np.ones(mesh.Nn) * 1 / mesh.Nn
+        vect = np.ones(mesh.num_nodes) * 1 / mesh.num_nodes
         for direction in directions:
             # sum d_i / Nn = 0
             dofs = simu.Bc_dofs_nodes(nodes, [direction])
@@ -100,7 +100,7 @@ def Compute_ukl(
 def Plot_Paired_Nodes(mesh, corners: np.ndarray) -> np.ndarray:
     """Draws the periodic node pairs, one colour per edge, and returns them."""
 
-    paired_nodes = mesh.Get_Paired_Nodes(corners)
+    paired_nodes = mesh.get_paired_nodes(corners)
 
     corners = np.asarray(corners)
     if corners.ndim == 1:
@@ -158,20 +158,20 @@ if __name__ == "__main__":
     Matplotlib.Plot_Mesh(mesh, title="RVE")
 
     if usePBC:
-        nodes_kubc = mesh.Nodes_Tags(["P0", "P1", "P2", "P3"])
+        nodes_kubc = mesh.nodes_tags(["P0", "P1", "P2", "P3"])
         paired_nodes = Plot_Paired_Nodes(mesh, nodes_kubc)
     else:
-        nodes_kubc = mesh.Nodes_Tags(["L0", "L1", "L2", "L3"])
+        nodes_kubc = mesh.nodes_tags(["L0", "L1", "L2", "L3"])
         paired_nodes = None
 
     # ----------------------------------------------
     # Material and Simulation
     # ----------------------------------------------
-    elements_inclusion = mesh.Elements_Tags(["S1"])
-    elements_matrix = mesh.Elements_Tags(["S0"])
+    elements_inclusion = mesh.elements_tags(["S1"])
+    elements_matrix = mesh.elements_tags(["S0"])
 
-    E = np.zeros_like(mesh.groupElem.elements, dtype=float)
-    v = np.zeros_like(mesh.groupElem.elements, dtype=float)
+    E = np.zeros_like(mesh.group_elem.elements, dtype=float)
+    v = np.zeros_like(mesh.group_elem.elements, dtype=float)
 
     E[elements_matrix] = 1  # MPa
     v[elements_matrix] = 0.45
@@ -201,15 +201,15 @@ if __name__ == "__main__":
 
     matrixType = MatrixType.mass
     u_e = np.stack(
-        [mesh.Locates_sol_e(u) for u in (u11, u22, u12)],
+        [mesh.locates_sol_e(u) for u in (u11, u22, u12)],
         axis=-1,
     )  # (Ne, nPe·dim, 3)
 
     # ----------------------------------------------
     # Effective elasticity tensor (C_hom)
     # ----------------------------------------------
-    wJ_e_pg = mesh.groupElem.Get_weightedJacobian_e_pg(matrixType)
-    B_e_pg = mesh.groupElem.Get_B_e_pg(matrixType)
+    wJ_e_pg = mesh.group_elem.get_weighted_jacobian(matrixType)
+    B_e_pg = mesh.group_elem.get_strain_matrix(matrixType)
 
     Ne, nPg, nS, _ = B_e_pg.shape
     u_e_pg = FeArray.from_e(u_e, nPg)

@@ -13,8 +13,8 @@ from typing import NamedTuple
 import numpy as np
 import pytest
 
-from EasyFEA.FEM import FeArray
-from EasyFEA.FEM._kelvin_mandel import INDEX, Expand_vector, Reduce_vector
+from EasyFEA.fem import FeArray
+from EasyFEA.fem._kelvin_mandel import INDEX, expand_vector, reduce_vector
 from EasyFEA.Models.Elastic import Anisotropic, Isotropic, _Elastic
 from EasyFEA.Models.InElastic import (
     PointUpdate,
@@ -501,9 +501,9 @@ def test_Behavior_Compute_3D_in_plane_parts_are_the_2D_fields(subtests):
             assert isinstance(sigma, FeArray) and sigma.shape == (1, 4, 6)
             assert epsilon.shape == (1, 4, 6)
             expected = behavior.Compute_Sigma(kinematics, z)
-            assert rel_error(Reduce_vector(sigma, 2), expected) <= 1e-12
-            expected = kinematics.Compute_Epsilon()
-            assert rel_error(Reduce_vector(epsilon, 2), expected) <= 1e-12
+            assert rel_error(reduce_vector(sigma, 2), expected) <= 1e-12
+            expected = kinematics.compute_epsilon()
+            assert rel_error(reduce_vector(epsilon, 2), expected) <= 1e-12
 
 
 def test_Behavior_plane_stress_sigma_zz_is_zero_and_eps_zz_is_the_state():
@@ -525,5 +525,5 @@ def test_Behavior_plane_strain_sigma_zz_is_the_3d_point_at_eps_zz_zero():
 
     assert not np.any(epsilon[..., [ZZ, *SHEAR_OUT]])
     plasticity3D = Plasticity(_elastic(), VonMises(250.0), LinearIsotropic(1e3))
-    expected = MaterialPoint(plasticity3D).Update(Expand_vector(affine.epsilon, 2))
+    expected = MaterialPoint(plasticity3D).Update(expand_vector(affine.epsilon, 2))
     assert at_every_point(sigma, expected.stress) <= 1e-10

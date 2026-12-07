@@ -59,7 +59,7 @@ if __name__ == "__main__":
 
     matrixType = MatrixType.rigi
     # matrixType = MatrixType.mass
-    # matrixType = MatrixType.Order(5)  # 15 points on TETRA4
+    # matrixType = MatrixType.order(5)  # 15 points on TETRA4
 
     order = 1
     # order = 2  # P2 displacement on the TETRA4 geometry
@@ -173,7 +173,7 @@ if __name__ == "__main__":
         values = np.empty((Niter, len(coords), 3))
         for i in range(Niter):
             simu.Set_Iter(i)
-            values[i] = simu.mesh.Evaluate_dofsValues_at_coordinates(
+            values[i] = simu.mesh.evaluate_dofs_values_at_coordinates(
                 evalCoords, simu.displacement, simu.problemType
             )
 
@@ -201,7 +201,7 @@ if __name__ == "__main__":
 
     if saveParticles and simu.isgathered:
         # per-iteration deformed volume, on the displacement's own elements (TETRA10 cells for P2)
-        deformed = simu.mesh._Get_FunctionSpace(simu.problemType).Get_mesh()
+        deformed = simu.mesh._get_function_space(simu.problemType).get_mesh()
         coord = deformed.coord
         volumes = np.empty(Niter)
         for i in range(Niter):

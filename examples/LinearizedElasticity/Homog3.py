@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import terminal, Matplotlib, Models, geoms, ElemType, Simulations
-from EasyFEA.FEM import FeArray, MatrixType
+from EasyFEA.fem import FeArray, MatrixType
 
 from Homog1 import Compute_ukl, Plot_Paired_Nodes
 
@@ -137,10 +137,10 @@ if __name__ == "__main__":
     E12 = np.array([[0, 1 / r2], [1 / r2, 0]])
 
     if usePBC:
-        nodes_kubc = mesh_RVE.Nodes_Tags(["P0", "P1", "P2", "P3"])
+        nodes_kubc = mesh_RVE.nodes_tags(["P0", "P1", "P2", "P3"])
         paired_nodes = Plot_Paired_Nodes(mesh_RVE, nodes_kubc)
     else:
-        nodes_kubc = mesh_RVE.Nodes_Tags(["L0", "L1", "L2", "L3"])
+        nodes_kubc = mesh_RVE.nodes_tags(["L0", "L1", "L2", "L3"])
         paired_nodes = None
 
     u11 = Compute_ukl(simu_VER, nodes_kubc, E11, paired_nodes)
@@ -149,12 +149,12 @@ if __name__ == "__main__":
 
     matrixType = MatrixType.mass
     u_e = np.stack(
-        [mesh_RVE.Locates_sol_e(u) for u in (u11, u22, u12)], axis=-1
+        [mesh_RVE.locates_sol_e(u) for u in (u11, u22, u12)], axis=-1
     )  # (Ne, nPe·dim, 3)
 
-    groupElem = mesh_RVE.groupElem
-    wJ_e_pg = groupElem.Get_weightedJacobian_e_pg(matrixType)
-    B_e_pg = groupElem.Get_B_e_pg(matrixType)
+    groupElem = mesh_RVE.group_elem
+    wJ_e_pg = groupElem.get_weighted_jacobian(matrixType)
+    B_e_pg = groupElem.get_strain_matrix(matrixType)
     u_e_pg = FeArray.from_e(u_e, B_e_pg.shape[1])
 
     C_hom = (wJ_e_pg * CMandel @ B_e_pg @ u_e_pg).sum((0, 1)) / area
@@ -167,8 +167,8 @@ if __name__ == "__main__":
     def Simulation(simu: Simulations._Simu, title=""):
         simu.Bc_Init()
 
-        simu.add_dirichlet(simu.mesh.Nodes_Tags(["L3"]), [0, 0], ["x", "y"])
-        simu.add_surfLoad(simu.mesh.Nodes_Tags(["L1"]), [-load / (b * h)], ["y"])
+        simu.add_dirichlet(simu.mesh.nodes_tags(["L3"]), [0, 0], ["x", "y"])
+        simu.add_surfLoad(simu.mesh.nodes_tags(["L1"]), [-load / (b * h)], ["y"])
 
         simu.Solve()
 
@@ -177,7 +177,7 @@ if __name__ == "__main__":
         # Matplotlib.Plot(simu, "Eyy")
 
         print(
-            f"{title}: dy = {np.max(simu.Result('uy')[simu.mesh.Nodes_Point(geoms.Point(L, 0))]):.3f}"
+            f"{title}: dy = {np.max(simu.Result('uy')[simu.mesh.nodes_point(geoms.Point(L, 0))]):.3f}"
         )
 
     Simulation(simu_inclusions, "inclusions")

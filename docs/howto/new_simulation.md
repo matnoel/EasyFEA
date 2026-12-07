@@ -73,22 +73,22 @@ quadrature over the mesh elements.
 
 ### Available operators
 
-{py:class}`~EasyFEA.FEM.Field` represents the unknown and test fields. The following
-operators from `EasyFEA.FEM` act on `Field` objects and return
-{py:class}`~EasyFEA.FEM.FeArray` tensors:
+{py:class}`~EasyFEA.fem.Field` represents the unknown and test fields. The following
+operators from `EasyFEA.fem` act on `Field` objects and return
+{py:class}`~EasyFEA.fem.FeArray` tensors:
 
-| Operator           | Description                                                               |
-| ------------------ | ------------------------------------------------------------------------- |
-| `u.grad`           | Gradient $\nabla u$ — shape `(Ne, pg, dof_n, dim)`                        |
-| `Sym_Grad(u)`      | Symmetric gradient $\frac{1}{2}(\nabla u + \nabla u^\top)$                |
-| `Trace(A)`         | Trace of a square `FeArray`                                               |
-| `Transpose(A)`     | Transpose of a `FeArray`                                                  |
-| `Det(A)`           | Determinant of a square `FeArray`                                         |
-| `Inv(A)`           | Inverse of a square `FeArray`                                             |
-| `TensorProd(a, b)` | Tensor (outer) product $a \otimes b$                                      |
-| `Norm(a)`          | Euclidean norm                                                            |
-| `A.dot(B)`         | Contracted product (inner product for vectors, matrix–vector for tensors) |
-| `A.ddot(B)`        | Double contraction $A : B$ — used for stress–strain products              |
+| Operator            | Description                                                               |
+| ------------------- | ------------------------------------------------------------------------- |
+| `u.grad`            | Gradient $\nabla u$ — shape `(Ne, Nq, Ndpn, dim)`                         |
+| `sym_grad(u)`       | Symmetric gradient $\frac{1}{2}(\nabla u + \nabla u^\top)$                |
+| `trace(A)`          | Trace of a square `FeArray`                                               |
+| `transpose(A)`      | Transpose of a `FeArray`                                                  |
+| `det(A)`            | Determinant of a square `FeArray`                                         |
+| `inv(A)`            | Inverse of a square `FeArray`                                             |
+| `tensor_prod(a, b)` | Tensor (outer) product $a \otimes b$                                      |
+| `norm(a)`           | Euclidean norm                                                            |
+| `A.dot(B)`          | Contracted product (inner product for vectors, matrix–vector for tensors) |
+| `A.ddot(B)`         | Double contraction $A : B$ — used for stress–strain products              |
 
 All operators act element- and Gauss-point-wise over arrays of shape `(Ne, pg, ...)`, so
 **no Python loops are needed** over elements or integration points.
@@ -113,7 +113,7 @@ pressure:
 ```python
 from EasyFEA import MatrixType, Simulations
 from EasyFEA.Simulations import ProblemType, Term, UnknownValues
-from EasyFEA.FEM import Operators
+from EasyFEA.fem import operators
 from EasyFEA.utilities import _params
 
 class Ventricle(Simulations.HyperElastic):
@@ -129,7 +129,7 @@ class Ventricle(Simulations.HyperElastic):
     ) -> list[Term]:
         # `dim=2` picks the surface groups, `tag` the subset within them;
         # `constant=True` builds the contribution once and reuses it while its arguments are unchanged
-        epi = Term("K", Operators.Bilinear.MassAlongNormal, dim=2, tag="epi", constant=True)
+        epi = Term("K", operators.bilinear.mass_along_normal, dim=2, tag="epi", constant=True)
         # the iterate, by node, at the time scheme's evaluation point
         u = self.Get_u_v_a(problemType, x)[0]
         return super().Get_terms(x, problemType) + [
@@ -138,7 +138,7 @@ class Ventricle(Simulations.HyperElastic):
             # `groupElem` and, since `tag` is set, `elements` come from the integration
             Term(
                 "KR",
-                Operators.NonLinear.FollowingPressure,
+                operators.nonlinear.following_pressure,
                 dim=2,
                 tag="endo",
                 u=u,
@@ -153,7 +153,7 @@ for t in times:
     simu.Solve()
 ```
 
-Ready-made operators live in {py:mod}`EasyFEA.FEM.Operators` (`Bilinear`, `Linear`,
+Ready-made operators live in {py:mod}`EasyFEA.fem.operators` (`Bilinear`, `Linear`,
 `NonLinear`) — see {ref}`fem-operators`. The contact example extends
 {py:class}`~EasyFEA.Simulations.Elastic` the same way:
 
@@ -180,7 +180,7 @@ class RigidContact(Simulations.Elastic):
 
     def __Contact(self, groupElem, u):
         gap_e_pg, normal_e_pg = self.__Gap_and_normal(groupElem, u)
-        return Operators.NonLinear.PenaltyContact(
+        return operators.nonlinear.penalty_contact(
             groupElem, self.penalty, gap_e_pg, normal_e_pg
         )
 ```
@@ -283,10 +283,10 @@ restores and commits it:
 def _Trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
     # PhaseField: the history field H, the running max of psi+ with the committed H
     internals = {}
-    for groupElem in self._Get_FunctionSpace().Get_list_groupElem():
+    for groupElem in self._Get_FunctionSpace().get_list_group_elem():
         psiP = self.__Calc_psiPlus_e_pg(groupElem)  # of the current displacement
         # none before a commit
-        H = self._state.dict_internals.get(groupElem.elemType, {}).get("H")
+        H = self._state.dict_internals.get(groupElem.elem_type, {}).get("H")
         internals[groupElem] = {"H": psiP if H is None else np.maximum(psiP, H)}
     return internals
 
@@ -366,7 +366,7 @@ $-\Krm_e \urm_t$, $-\Crm_e \vrm_t$, $-\Mrm_e \arm_t$ — contracted for it, sinc
 means the contribution is linear in that field. Add `constant=True` when a contribution
 does not depend on the solution: it is then built once and reused across Newton
 iterations and time steps, until one of its arguments changes. So a constant term must
-get everything it reads through its arguments — a plain operator such as `Bilinear.UV`
+get everything it reads through its arguments — a plain operator such as `bilinear.uv`
 with `coef=self.rho`, never a bound method, which `Term` refuses.
 
 To inspect what it built, filter its flat list of contributions, one per term, element
@@ -405,19 +405,19 @@ are weighted into the time scheme, and
 
 Writing an operator of your own — the integration hands it one `groupElem` at a time —
 means reading its integration data through three functions, each taking a
-{py:class}`~EasyFEA.FEM.MatrixType`:
+{py:class}`~EasyFEA.fem.MatrixType`:
 
 ```python
-from EasyFEA.FEM import MatrixType
+from EasyFEA.fem import MatrixType
 
 # weighted Jacobians: shape (Ne, pg)
-wJ_e_pg = groupElem.Get_weightedJacobian_e_pg(matrixType)
+wJ_e_pg = groupElem.get_weighted_jacobian(matrixType)
 
 # shape function gradients: shape (Ne, pg, dim, nPe)
-dN_e_pg = groupElem.Get_dN_e_pg(matrixType)
+dN_e_pg = groupElem.get_shape_derivatives(matrixType, 1)
 
 # shape functions (reaction term): shape (Ne, pg, nPe, nPe)
-N_e_pg  = groupElem.Get_ReactionPart_e_pg(matrixType)
+N_e_pg  = groupElem.get_reaction_part(matrixType)
 ```
 
 The choice of `MatrixType` must match the **integrand form**:
@@ -435,7 +435,7 @@ error); applying `mass` to a $\nabla N \nabla N$ form **over-integrates** it
 (unnecessary cost but also potential numerical issues with some element types). Either
 mistake silently produces wrong matrices.
 
-These arrays are {py:class}`~EasyFEA.FEM.FeArray` objects: they cover all `Ne` elements
+These arrays are {py:class}`~EasyFEA.fem.FeArray` objects: they cover all `Ne` elements
 and `pg` Gauss points simultaneously. **No Python loops** are needed. Intermediate
 quantities such as `jacobian_e_pg` are computed once and cached on the group element
 object via a cache decorator, so repeated calls are free.
@@ -447,12 +447,12 @@ The following example assembles both the conductivity matrix $K_t$
 and the heat capacity matrix $C_t$ ($\int_\Omega \rho c \, t \, \delta t \, \dO$ — an
 $N N$ form).
 
-Both forms already exist in {py:mod}`~EasyFEA.FEM.Operators.Bilinear`, so neither the
+Both forms already exist in {py:mod}`~EasyFEA.fem.operators.bilinear`, so neither the
 quadrature nor the Gauss-point summation has to be written by hand — this is essentially
 all of {py:class}`~EasyFEA.Simulations.Thermal`'s assembly:
 
 ```python
-from EasyFEA.FEM import Operators
+from EasyFEA.fem import operators
 from EasyFEA.Simulations import Term
 
 def Get_terms(self, x, problemType=None):
@@ -460,15 +460,15 @@ def Get_terms(self, x, problemType=None):
 
     return [
         # conductivity — ∫ k ∇t·∇δt dΩ  (∇N·∇N form)
-        Term("K", Operators.Bilinear.GradUGradV, coef=model.k),
+        Term("K", operators.bilinear.grad_u_grad_v, coef=model.k),
         # capacity — ∫ ρc t·δt dΩ  (N·N form, one dof per node)
-        Term("C", Operators.Bilinear.UV, coef=self.rho * model.c, dof_n=1),
+        Term("C", operators.bilinear.uv, coef=self.rho * model.c, Ndpn=1),
     ]
 ```
 
 No mass term: the thermal problem has no inertia. No load term either — volumetric
 sources are applied as Neumann boundary conditions. For structural dynamics you would
-add `Term("M", Operators.Bilinear.UV, coef=self.rho, dof_n=self.dim)`.
+add `Term("M", operators.bilinear.uv, coef=self.rho, Ndpn=self.dim)`.
 
 ```{warning}
 Neither term passes `dim=`, so each is integrated over the groups of the mesh's own
@@ -479,8 +479,8 @@ the `SEG2` boundary edges of a 2D mesh instead of its `QUAD4` cells.
 
 Each operator returns the element matrix already integrated, of shape
 `(Ne, nPe·dof_n, nPe·dof_n)`, and picks the `MatrixType` its form requires — `rigi` for
-{py:func}`~EasyFEA.FEM.Operators.Bilinear.GradUGradV`, `mass` for
-{py:func}`~EasyFEA.FEM.Operators.Bilinear.UV` — so the under- and over-integration
+{py:func}`~EasyFEA.fem.operators.bilinear.grad_u_grad_v`, `mass` for
+{py:func}`~EasyFEA.fem.operators.bilinear.uv` — so the under- and over-integration
 mistake described above cannot be made by accident. Pass `matrixType=` explicitly only
 to override that choice deliberately.
 
@@ -490,9 +490,9 @@ capacity is supplied.
 
 ```{tip}
 Reach for an existing operator first — the catalogue of
-{py:mod}`~EasyFEA.FEM.Operators.Bilinear`,
-{py:mod}`~EasyFEA.FEM.Operators.Linear` and
-{py:mod}`~EasyFEA.FEM.Operators.NonLinear` forms is in {ref}`fem-operators`.
+{py:mod}`~EasyFEA.fem.operators.bilinear`,
+{py:mod}`~EasyFEA.fem.operators.linear` and
+{py:mod}`~EasyFEA.fem.operators.nonlinear` forms is in {ref}`fem-operators`.
 Write the quadrature by hand only for a form the module does not cover, and
 prefer adding it there over inlining it in a simulation, so the next
 simulation needing it gets it too.

@@ -7,8 +7,8 @@ import os
 from typing import Callable, Protocol
 
 from ..utilities import paths, _types
-from ..FEM._fearray import FeArray
-from ..FEM import _kelvin_mandel
+from ..fem._fearray import FeArray
+from ..fem import _kelvin_mandel
 
 import numpy as np
 import pickle
@@ -65,7 +65,7 @@ def __Result_e_pg(field_e_pg: FeArray.FeArrayALike, result: str) -> _types.Float
         and field_e_pg._ndim == 1
         and field_e_pg.shape[-1] == 6
     ), "must be a (Ne, nPg, 6) FeArray"
-    values = _kelvin_mandel.Components(np.asarray(field_e_pg))
+    values = _kelvin_mandel.components(np.asarray(field_e_pg))
     if result in values:
         return values[result]
     if result == "vm":

@@ -57,8 +57,8 @@ if __name__ == "__main__":
         is_organised=True,
     )
 
-    nodesY0 = mesh.Nodes_Conditions(lambda x, y, z: y == 0)
-    nodesYH = mesh.Nodes_Conditions(lambda x, y, z: y == h)
+    nodesY0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
+    nodesYH = mesh.nodes_conditions(lambda x, y, z: y == h)
 
     # ----------------------------------------------
     # Simulation
@@ -73,7 +73,7 @@ if __name__ == "__main__":
     # Set the parabolic algorithm for the solver
     simu.Solver_Set_Parabolic_Algorithm(alpha=0.5, dt=dt)
 
-    simu._Set_dofsValues(simu.problemType, np.ones(mesh.Nn) * -10)
+    simu._Set_dofsValues(simu.problemType, np.ones(mesh.num_nodes) * -10)
 
     print()
     t = -dt  # init time

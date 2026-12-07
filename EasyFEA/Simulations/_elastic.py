@@ -11,9 +11,9 @@ from ..utilities import Tic, _types
 
 # fem
 if TYPE_CHECKING:
-    from ..FEM import Mesh
-from ..FEM import MatrixType, FeArray, Kinematics, Operators, _GroupElem
-from ..FEM._kelvin_mandel import Expand_vector
+    from ..fem import Mesh
+from ..fem import MatrixType, FeArray, Kinematics, operators, _GroupElem
+from ..fem._kelvin_mandel import expand_vector
 
 # models
 from ._utils import (
@@ -130,15 +130,15 @@ class Elastic(_Simu):
 
         stiffness = Term(
             "K",
-            Operators.Bilinear.LinearizedElasticity,
+            operators.bilinear.linearized_elasticity,
             C=self.material.C,
             constant=True,
         )
         mass = Term(
             "M",
-            Operators.Bilinear.UV,
+            operators.bilinear.uv,
             coef=self.rho,
-            dof_n=self.dim,
+            Ndpn=self.dim,
             constant=True,
         )
         terms = [stiffness, mass]
@@ -174,7 +174,7 @@ class Elastic(_Simu):
         elif result in Strain_names(self.material):
             values_e = Result_strain_or_stress_field_e(self._Calc_Epsilon(), result)
         elif result == "Wdef":
-            return float(self.mesh._Sum_on_ownedElements_e(self._Calc_Psi_Elas_e()))
+            return float(self.mesh._sum_on_owned_elements_e(self._Calc_Psi_Elas_e()))
         elif result == "Wdef_e":
             values_e = np.concatenate(self._Calc_Psi_Elas_e())
         else:
@@ -190,14 +190,14 @@ class Elastic(_Simu):
         matrixType = MatrixType.rigi
 
         space = self._Get_FunctionSpace()
-        u = space.Get_nodeValues(self.displacement, self.dim)
+        u = space.get_node_values(self.displacement, self.dim)
         list_Wdef_e = [
             (
                 thickness
-                * groupElem.Get_weightedJacobian_e_pg(matrixType)
+                * groupElem.get_weighted_jacobian(matrixType)
                 * self.material.Compute_Psi(Kinematics(groupElem, u, matrixType))
             ).sum(1)
-            for groupElem in space.Get_list_groupElem(self.dim)
+            for groupElem in space.get_list_group_elem(self.dim)
         ]
 
         tic.tac("PostProcessing", "Calc Psi Elas", False)
@@ -209,12 +209,12 @@ class Elastic(_Simu):
     ) -> FeArray.FeArrayALike | dict:
         """Strain (Ne, pg, 6): an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
         space = self._Get_FunctionSpace()
-        u = space.Get_nodeValues(self.displacement, self.dim)
+        u = space.get_node_values(self.displacement, self.dim)
         return _Field_per_groupElem(
             lambda groupElem: self.material.Compute_Epsilon_3D(
                 Kinematics(groupElem, u, matrixType)
             ),
-            space.Get_list_groupElem(),
+            space.get_list_group_elem(),
         )
 
     def _Calc_Sigma(
@@ -222,15 +222,15 @@ class Elastic(_Simu):
     ) -> FeArray.FeArrayALike | dict:
         """Stress (Ne, pg, 6), σzz 0 where undefined: an ``FeArray`` on one group, ``{groupElem: FeArray}`` on several."""
         space = self._Get_FunctionSpace()
-        u = space.Get_nodeValues(self.displacement, self.dim)
+        u = space.get_node_values(self.displacement, self.dim)
 
         def Sigma_e_pg(groupElem: _GroupElem) -> FeArray.FeArrayALike:
             kinematics = Kinematics(groupElem, u, matrixType)
             if self.material.hasSigma3D:
                 return self.material.Compute_Sigma_3D(kinematics)
-            return Expand_vector(self.material.Compute_Sigma(kinematics), self.dim)
+            return expand_vector(self.material.Compute_Sigma(kinematics), self.dim)
 
-        return _Field_per_groupElem(Sigma_e_pg, space.Get_list_groupElem())
+        return _Field_per_groupElem(Sigma_e_pg, space.get_list_group_elem())
 
     def Results_dict_Energy(self) -> dict[str, float]:
         dict_energy = {r"$\Psi_{elas}$": float(self._Result("Wdef"))}
@@ -269,9 +269,9 @@ class Elastic(_Simu):
         return summary
 
     def Results_displacement_matrix(self) -> _types.FloatArray:
-        Nn = self.mesh.Nn
+        Nn = self.mesh.num_nodes
         space = self._Get_FunctionSpace()
-        coord = space.Get_meshValues(self.displacement, self.dim)
+        coord = space.get_mesh_values(self.displacement, self.dim)
         dim = coord.shape[1]
 
         displacement_matrix = np.zeros((Nn, 3))

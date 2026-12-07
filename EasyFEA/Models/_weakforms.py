@@ -5,7 +5,7 @@
 
 """Module containing the WeakForms class used to assemble arbitrary finite element matrices."""
 
-from ..FEM import Field, BiLinearForm, LinearForm
+from ..fem import Field, BiLinearForm, LinearForm
 
 from ._utils import _IModel
 from ..utilities import _params
@@ -78,4 +78,4 @@ class WeakForms(_IModel):
 
     @property
     def dim(self) -> int:
-        return self.__field.dof_n
+        return self.__field.num_dofs_per_node

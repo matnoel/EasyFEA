@@ -12,9 +12,9 @@ import numpy as np
 
 from ..utilities import terminal, _types
 from ..utilities._requires import create_requires_decorator
-from ..FEM._mesh import Mesh
-from ..FEM._utils import ElemType
-from ..FEM._group_elem import _GroupElem, GroupElemFactory
+from ..fem._mesh import Mesh
+from ..fem._utils import ElemType
+from ..fem._group_elem import _GroupElem, GroupElemFactory
 from ._vtk import (
     DICT_ELEMTYPE_TO_VTK,
     DICT_EASYFEA_TO_VTK_INDEXES,
@@ -57,7 +57,7 @@ DICT_MESHIO_TO_ELEMTYPE: dict[str, ElemType] = {
 """CellType: ElemType"""
 
 DIM_TO_TAG_LETTER: dict[int, str] = {0: "P", 1: "L", 2: "S", 3: "V"}
-"""Dimension: the letter Mesher._Set_PhysicalGroups prefixes its tag names with."""
+"""Dimension: the letter Mesher._set_physical_groups prefixes its tag names with."""
 
 TAG_LETTER_TO_DIM: dict[str, int] = {
     letter: dim for dim, letter in DIM_TO_TAG_LETTER.items()
@@ -95,8 +95,8 @@ def _Get_dict_tags_converter(mesh: Mesh) -> dict[str, int]:
     tags = _Sort_tags(
         {
             tag
-            for groupElem in mesh.dict_groupElem.values()
-            for tag in groupElem.nodeTags
+            for groupElem in mesh.dict_group_elem.values()
+            for tag in groupElem.node_tags
         }
     )
 
@@ -131,7 +131,7 @@ def _Get_field_data(
     for tag, value in dict_tags_converter.items():
         dims = {
             groupElem.dim
-            for groupElem in mesh.dict_groupElem.values()
+            for groupElem in mesh.dict_group_elem.values()
             if tag in groupElem._dict_elements_tags
         }
         match = _RE_MESHER_TAG.match(tag)
@@ -183,11 +183,11 @@ def _EasyFEA_to_Meshio(
 
     list_elements: list[_types.IntArray] = []
 
-    groupElems = list(mesh.dict_groupElem.values())
+    groupElems = list(mesh.dict_group_elem.values())
 
     # loop over the group elem in the mesh
     for groupElem in groupElems:
-        elemType = groupElem.elemType
+        elemType = groupElem.elem_type
 
         # get meshio type
         meshioType = DICT_ELEMTYPE_TO_MESHIO[elemType]
@@ -203,13 +203,13 @@ def _EasyFEA_to_Meshio(
         # set cell dict
         cells_dict[meshioType] = connect
         # get element tags, 0 marking an element belonging to no tag
-        element_tags = np.zeros(groupElem.Ne, dtype=int)
+        element_tags = np.zeros(groupElem.num_elements, dtype=int)
 
         # converts tags and make sure they are integers
         elements_tags = groupElem._dict_elements_tags
         for tag, val in dict_tags_converter.items():
             assert isinstance(val, int), "dict_tags_converter values must be integers."
-            # elements, read from the group directly: Get_Elements_Tag raises on a miss
+            # elements, read from the group directly: get_elements_tag raises on a miss
             elements = elements_tags.get(tag)
             if elements is not None:
                 element_tags[elements] = int(val)
@@ -232,7 +232,7 @@ def _EasyFEA_to_Meshio(
 
     except KeyError as err:
         raise KeyError(
-            f"To support {mesh.elemType} elements, you need to install meshio using the following meshio fork (https://github.com/matnoel/meshio/tree/medit_higher_order_elements)."
+            f"To support {mesh.elem_type} elements, you need to install meshio using the following meshio fork (https://github.com/matnoel/meshio/tree/medit_higher_order_elements)."
         ) from err
 
     return meshioMesh
@@ -241,8 +241,8 @@ def _EasyFEA_to_Meshio(
 def _Get_point_sets(groupElems: list[_GroupElem]) -> dict[str, _types.IntArray]:
     """Converts EasyFEA tags to meshio named point sets.
 
-    A tag is a set of nodes: Set_Tag derives the elements from them, Mesh.Set_Tag hands the same
-    nodes to every group, and Mesh.Save keeps only _dict_nodes_tags. Writing cell_sets as well
+    A tag is a set of nodes: set_tag derives the elements from them, Mesh.set_tag hands the same
+    nodes to every group, and Mesh.save keeps only _dict_nodes_tags. Writing cell_sets as well
     would promise element sets that nothing in EasyFEA stores, so only the nodes are written.
     """
 
@@ -297,7 +297,7 @@ def _Meshio_to_EasyFEA(meshioMesh: meshio.Mesh) -> Mesh:
             connect = connect[:, indexes]
 
         # get groupElem
-        groupElem = GroupElemFactory.Create(elemType, connect, coordinates)
+        groupElem = GroupElemFactory.create(elemType, connect, coordinates)
         dict_groupElem[elemType] = groupElem
 
     mesh = Mesh(dict_groupElem)
@@ -354,7 +354,7 @@ def _Set_Point_Sets(mesh: Mesh, meshioMesh: meshio.Mesh) -> None:
     """Restores EasyFEA tags from meshio named point sets.
 
     field_data gives the dimension each tag belongs to, which is what says whether a tag is a
-    surface or a volume one. Without it the nodes go to every group, as Mesh.Set_Tag does.
+    surface or a volume one. Without it the nodes go to every group, as Mesh.set_tag does.
     """
 
     dict_dims = {
@@ -366,12 +366,12 @@ def _Set_Point_Sets(mesh: Mesh, meshioMesh: meshio.Mesh) -> None:
     for tag, nodes in meshioMesh.point_sets.items():
         dim = dict_dims.get(tag)
         groupElems = (
-            mesh.Get_list_groupElem(dim)
+            mesh.get_list_group_elem(dim)
             if dim is not None
-            else mesh.dict_groupElem.values()
+            else mesh.dict_group_elem.values()
         )
         for groupElem in groupElems:
-            groupElem.Set_Tag(np.asarray(nodes, dtype=int), tag)
+            groupElem.set_tag(np.asarray(nodes, dtype=int), tag)
 
 
 def _Set_Tags(
@@ -417,10 +417,10 @@ def _Set_Tags(
         uniqueTags, inverse = np.unique(tags, return_inverse=True)
         list_elems = [np.where(inverse == i)[0] for i in range(len(uniqueTags))]
 
-        for groupElem in mesh.Get_list_groupElem(dim):
+        for groupElem in mesh.get_list_group_elem(dim):
             # exact match: "triangle" is a substring of "triangle6", so a linear block
             # would otherwise be applied to a quadratic group of the same dimension
-            if elemType != DICT_ELEMTYPE_TO_MESHIO[groupElem.elemType]:
+            if elemType != DICT_ELEMTYPE_TO_MESHIO[groupElem.elem_type]:
                 continue
             for elems, tag in zip(list_elems, uniqueTags):
                 name = dict_names.get((int(tag), dim))
@@ -432,6 +432,6 @@ def _Set_Tags(
                     name = t + str(tag)
                 nodes = np.unique(groupElem.connect[elems])
                 # the elements are known: recomputing them from the nodes would overlap neighbouring tags
-                groupElem.Set_Tag(nodes=nodes, tag=name, elements=elems)
+                groupElem.set_tag(nodes=nodes, tag=name, elements=elems)
 
-            print(f"{groupElem.elemType} -> Ne = {groupElem.Ne}")
+            print(f"{groupElem.elem_type} -> Ne = {groupElem.num_elements}")

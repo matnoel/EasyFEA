@@ -52,9 +52,9 @@ contour = Contour(
 )
 mesh = contour.mesh_2d([], ElemType.QUAD9, is_organised=True)
 
-nodesSides = mesh.Nodes_Conditions(lambda x, y, z: (x == 0) | (x == L))
-nodesCold = mesh.Nodes_Conditions(lambda x, y, z: (x == 0) | (x == L) | (y == 0))
-nodesHot = mesh.Nodes_Conditions(lambda x, y, z: (y == H) & (0 < x) & (x < L))
+nodesSides = mesh.nodes_conditions(lambda x, y, z: (x == 0) | (x == L))
+nodesCold = mesh.nodes_conditions(lambda x, y, z: (x == 0) | (x == L) | (y == 0))
+nodesHot = mesh.nodes_conditions(lambda x, y, z: (y == H) & (0 < x) & (x < L))
 
 
 # ----------------------------------------------

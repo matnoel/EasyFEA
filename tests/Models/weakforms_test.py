@@ -6,7 +6,7 @@
 import pytest
 
 from EasyFEA import ElemType
-from EasyFEA.FEM import BiLinearForm, Field, LinearForm
+from EasyFEA.fem import BiLinearForm, Field, LinearForm
 from EasyFEA.geoms import Domain
 from EasyFEA.Models import WeakForms
 
@@ -18,7 +18,7 @@ LOAD = LinearForm(lambda v: v)
 @pytest.fixture(scope="module")
 def field() -> Field:
     domain = Domain((0, 0), (1, 1), 0.5)
-    return Field(domain.mesh_2d([], ElemType.TRI3).groupElem, 2)
+    return Field(domain.mesh_2d([], ElemType.TRI3).group_elem, 2)
 
 
 def test_WeakForms_thickness_is_the_given_one(field: Field):
@@ -53,4 +53,4 @@ def test_WeakForms_computeF_defaults_to_none(field: Field):
 
 
 def test_WeakForms_dim_is_the_dofs_per_node(field: Field):
-    assert WeakForms(field, STIFFNESS).dim == field.dof_n == 2
+    assert WeakForms(field, STIFFNESS).dim == field.num_dofs_per_node == 2

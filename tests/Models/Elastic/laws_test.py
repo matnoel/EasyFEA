@@ -15,8 +15,8 @@ from EasyFEA.Models.Elastic import (
     Orthotropic,
     Anisotropic,
 )
-from EasyFEA.FEM import Apply_Pmat, Get_Pmat
-from EasyFEA.FEM._kelvin_mandel import IDX, Reduce_vector
+from EasyFEA.fem import Apply_Pmat, Get_Pmat
+from EasyFEA.fem._kelvin_mandel import IDX, reduce_vector
 
 from _numerics import rel_error
 from .._reference import affine_kinematics
@@ -691,12 +691,12 @@ def test_Elastic_Compute_3D_in_plane_parts_are_the_2D_fields(subtests):
 
                 assert (
                     rel_error(
-                        Reduce_vector(sigma, dim), material.Compute_Sigma(kinematics)
+                        reduce_vector(sigma, dim), material.Compute_Sigma(kinematics)
                     )
                     <= 1e-12
                 )
                 assert (
-                    rel_error(Reduce_vector(epsilon, dim), kinematics.Compute_Epsilon())
+                    rel_error(reduce_vector(epsilon, dim), kinematics.compute_epsilon())
                     <= 1e-12
                 )
 

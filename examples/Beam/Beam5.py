@@ -57,7 +57,7 @@ if __name__ == "__main__":
     lines = [line1, line2, line3, line4, line5, line6]
 
     contour = Domain((-4 / 2, -8 / 2), (4 / 2, 8 / 2))
-    section = Mesher().Mesh_2D(contour)
+    section = Mesher().mesh_2d(contour)
 
     list_beam = [
         Models.Beam.Isotropic(
@@ -70,7 +70,7 @@ if __name__ == "__main__":
         for line in lines
     ]
 
-    mesh = Mesher().Mesh_Beams(list_beam, ElemType.SEG2)
+    mesh = Mesher().mesh_beams(list_beam, ElemType.SEG2)
     # Matplotlib.Plot_Mesh(mesh)
     # Matplotlib.Plot_Tags(mesh)
 
@@ -79,13 +79,13 @@ if __name__ == "__main__":
     # ----------------------------------------------
     simu = Simulations.Beam(mesh, list_beam)
 
-    nodesRigi = mesh.Nodes_Point(pE)
-    nodesRigi = np.append(nodesRigi, mesh.Nodes_Point(pD))
-    nodesA = mesh.Nodes_Point(pA)
+    nodesRigi = mesh.nodes_point(pE)
+    nodesRigi = np.append(nodesRigi, mesh.nodes_point(pD))
+    nodesA = mesh.nodes_point(pA)
 
     # link beams at specified points
     for point in [pA, pB, pC]:
-        nodes = mesh.Nodes_Point(point)
+        nodes = mesh.nodes_point(point)
         firstNodes = nodes[0]
         others = nodes[1:]
         [simu.add_connection_hinged([firstNodes, n]) for n in others]

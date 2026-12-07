@@ -93,13 +93,13 @@ if __name__ == "__main__":
         mesh = contour.mesh_extrude(inclusions, [0, 0, thickness], [4], ElemType.PRISM6)
 
     # get loading nodes
-    nodesLoad = mesh.Nodes_Cylinder(circle1)
+    nodesLoad = mesh.nodes_cylinder(circle1)
     nodesLoad = nodesLoad[mesh.coord[nodesLoad, 1] <= 0]
 
     # get fixed nodes
-    nodesCircle2 = mesh.Nodes_Cylinder(circle2)
-    nodesCircle3 = mesh.Nodes_Cylinder(circle3)
-    nodesCircle4 = mesh.Nodes_Cylinder(circle4)
+    nodesCircle2 = mesh.nodes_cylinder(circle2)
+    nodesCircle3 = mesh.nodes_cylinder(circle3)
+    nodesCircle4 = mesh.nodes_cylinder(circle4)
     fixedNodes = np.concat((nodesCircle2, nodesCircle3, nodesCircle4))
 
     # PyVista.Plot_Mesh(mesh).show()

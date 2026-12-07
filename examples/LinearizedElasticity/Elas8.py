@@ -41,10 +41,10 @@ if __name__ == "__main__":
     model = Models.Elastic.Isotropic(3, E=210000, v=0.3)
     simu = Simulations.Elastic(mesh, model)
 
-    nodesX0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
+    nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodesX0, [0] * 3, ["x", "y", "z"])
 
-    nodesXL = mesh.Nodes_Conditions(lambda x, y, z: x == L)
+    nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
     yC, zC = 0, 0
     T = 10  # N.mm
     J = np.pi * D**4 / 32  # polar second moment of area
