@@ -20,7 +20,7 @@ from EasyFEA import (
     models,
     Tic,
     ElemType,
-    Simulations,
+    simulations,
     IO,
 )
 from EasyFEA.geoms import Domain, Point
@@ -117,26 +117,26 @@ if __name__ == "__main__":
 
             # Create or update the simulation object with the current mesh
             if e == 0 and N == list_N[0]:
-                simu = Simulations.Elastic(mesh, material)
+                simu = simulations.Elastic(mesh, material)
             else:
-                simu.Bc_Init()
+                simu.bc_init()
                 simu.mesh = mesh
 
             # Set displacement boundary conditions
-            simu.add_dirichlet(nodes_x0, [0] * dim, simu.Get_unknowns())
+            simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())
             # Set surface load on the right boundary (y-direction)
-            simu.add_surfLoad(nodes_xL, [-P / h / b], ["y"])
+            simu.add_surf_load(nodes_xL, [-P / h / b], ["y"])
 
             tic = Tic()
 
             # Solve the simulation
-            simu.Solve()
-            simu.Save_Iter()
+            simu.solve()
+            simu.save_iter()
 
             time = tic.tac("Resolutions", "Total time", False)
 
             # Get the computed deformation energy
-            Wdef = simu.Result("Wdef")
+            Wdef = simu.result("Wdef")
 
             # Store the results for the current mesh size
             times_N.append(time)

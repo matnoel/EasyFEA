@@ -323,7 +323,7 @@ class Isotropic(_Beam):
 
 
 class _BeamStructure(_IModel):
-    """The beams of a `Simulations.Beam`, which builds it: the one model a simulation takes."""
+    """The beams of a `simulations.Beam`, which builds it: the one model a simulation takes."""
 
     @property
     def dim(self) -> int:

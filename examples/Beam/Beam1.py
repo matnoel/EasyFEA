@@ -13,7 +13,7 @@ Beam subjected to pure tensile loading.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, models, Mesher, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, models, Mesher, ElemType, simulations
 from EasyFEA.geoms import Domain, Line
 
 if __name__ == "__main__":
@@ -61,17 +61,17 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # Create the beam simulation
-    simu = Simulations.Beam(mesh, list_beam)
-    dof_n = simu.Get_dof_n()
+    simu = simulations.Beam(mesh, list_beam)
+    dof_n = simu.get_num_dofs_per_node()
 
     # Apply boundary conditions
-    simu.add_dirichlet(mesh.nodes_point(p1), [0] * dof_n, simu.Get_unknowns())
-    simu.add_lineLoad(mesh.nodes, [q], ["x"])
+    simu.add_dirichlet(mesh.nodes_point(p1), [0] * dof_n, simu.get_unknowns())
+    simu.add_line_load(mesh.nodes, [q], ["x"])
     simu.add_neumann(mesh.nodes_point(p2), [F], ["x"])
 
     # Solve the beam problem and get displacement results
-    sol = simu.Solve()
-    simu.Save_Iter()
+    sol = simu.solve()
+    simu.save_iter()
 
     # ----------------------------------------------
     # Results
@@ -89,7 +89,7 @@ if __name__ == "__main__":
     x = np.linspace(0, L, 100)
     ux_x = lambda x: (F * x / (E * A)) + (rho * g * x / 2 / E * (2 * L - x))
 
-    ux = simu.Result("ux")
+    ux = simu.result("ux")
     x_n = mesh.coord[:, 0]
     err_ux = np.abs(ux_x(x_n) - ux).max() / np.abs(ux_x(L))
     terminal.print_color(f"\nerr ux: {err_ux * 100:.2e}%")
@@ -107,7 +107,7 @@ if __name__ == "__main__":
     N_x = lambda x: F + q * (L - x)
 
     x_e = x_n[mesh.connect].mean(1)  # element centroid x-coords
-    N = simu.Result("N", nodeValues=False)
+    N = simu.result("N", at_nodes=False)
     err_N = np.abs(N_x(x_e) - N).max() / np.abs(N_x(x_e)).max()
     terminal.print_color(f"\nerr N: {err_N * 100:.2e}%")
 

@@ -3,7 +3,7 @@
 # Create a model
 
 A **model** encapsulates the material parameters and physics of a simulation
-({py:class}`~EasyFEA.Simulations._Simu`) and is accessible in the
+({py:class}`~EasyFEA.simulations._Simu`) and is accessible in the
 {py:mod}`EasyFEA.models` namespace.
 
 ```{seealso}
@@ -157,7 +157,7 @@ ______________________________________________________________________
 ## Inelastic models
 
 An inelastic model is a {py:class}`~EasyFEA.models.inelastic._Behavior`, driven by
-{py:class}`~EasyFEA.Simulations.InElastic`, and relies on [JAX](https://docs.jax.dev),
+{py:class}`~EasyFEA.simulations.InElastic`, and relies on [JAX](https://docs.jax.dev),
 an optional dependency: `pip install EasyFEA[jax]`. It takes an elastic model, whose
 `dim`, `plane_stress` and `thickness` it keeps:
 
@@ -254,7 +254,7 @@ This one matches {py:class}`~EasyFEA.models.inelastic.Plasticity` with
   the fields of a `NamedTuple` `Externals`, and read as keywords by `update` and
   `stress`. They have no defaults: a reference value, such as the temperature at which
   there is no thermal strain, is a parameter. The simulation sets them with
-  {py:func}`~EasyFEA.Simulations._Simu.Set_external` (see
+  {py:func}`~EasyFEA.simulations._Simu.set_external` (see
   {ref}`sphx_glr_examples_Inelasticity_ThermoElasticity.py`).
 - **An internal state sized by the instance**, such as one strain per Maxwell branch:
   override {py:func}`~EasyFEA.models.inelastic._Behavior.virgin_internals`.
@@ -277,7 +277,7 @@ its cross-section and its formulation, the beam element:
 differ:
 
 ```python
-from EasyFEA import Mesher, models, Simulations
+from EasyFEA import Mesher, models, simulations
 from EasyFEA.geoms import Domain, Line
 
 contour = Domain((0, 0), (13, 13))
@@ -295,7 +295,7 @@ beam = models.beam.Isotropic(
 
 list_beam = [beam]
 mesh = Mesher().mesh_beams(list_beam)
-simu = Simulations.Beam(mesh, list_beam)
+simu = simulations.Beam(mesh, list_beam)
 ```
 
 (howto-models-beam-own)=
@@ -418,11 +418,11 @@ In 3D, `PyVista.Plot(mesh, E, nodeValues=False)` plots the same.
 
 When the mesh's main dimension has several element groups (e.g. QUAD8 + TRI6, HEXA27 +
 PRISM18), an array fits one group only, and built-in simulations take a single model.
-One way to do it, among others: build one model per group, then override `Get_terms` to
-restrict one {py:class}`~EasyFEA.Simulations.Term` to each group with `groupElem=` (see
+One way to do it, among others: build one model per group, then override `get_terms` to
+restrict one {py:class}`~EasyFEA.simulations.Term` to each group with `group_elem=` (see
 {ref}`howto-new-simulation-extend`). Three points:
 
-- the per-group dispatch happens in `Get_terms`, nowhere else;
+- the per-group dispatch happens in `get_terms`, nowhere else;
 - the simulation still needs one model at construction: give it any of them, here the
   first;
 - every model must share the same `thickness`: every group is scaled by the given
@@ -434,10 +434,10 @@ triangles (`(Ne,)` values here; `(Ne, nPg)` values work the same):
 ```{eval-rst}
 .. jupyter-execute::
 
-    from EasyFEA import Simulations
+    from EasyFEA import simulations
     from EasyFEA.fem import operators, _GroupElem
     from EasyFEA.geoms import Points
-    from EasyFEA.Simulations import Term
+    from EasyFEA.simulations import Term
 
     h = 180
     contour = Points([(0, 0), (h, 0), (0, h)], h / 10)
@@ -456,18 +456,18 @@ triangles (`(Ne,)` values here; `(Ne, nPg)` values work the same):
         )
 
 
-    class MixedElastic(Simulations.Elastic):
+    class MixedElastic(simulations.Elastic):
 
         def __init__(self, mesh, materials):
             super().__init__(mesh, next(iter(materials.values())))
             self._materials = materials
 
-        def Get_terms(self, x, problemType=None):
+        def get_terms(self, x, problem_type=None):
             return [
                 Term(
                     "K",
                     operators.bilinear.linearized_elasticity,
-                    groupElem=groupElem,
+                    group_elem=groupElem,
                     C=material.C,
                     constant=True,
                 )
@@ -480,15 +480,15 @@ triangles (`(Ne,)` values here; `(Ne, nPg)` values work the same):
 
     simu = MixedElastic(mesh, materials)
     simu.add_dirichlet(nodesClamped, [0, 0], ["x", "y"])
-    simu.add_surfLoad(nodesWater, [lambda x, y, z: 1000 * 9.81 * (h - y)], ["x"])
-    simu.add_volumeLoad(mesh.nodes, [-2400 * 9.81], ["y"])
-    simu.Solve()
+    simu.add_surf_load(nodesWater, [lambda x, y, z: 1000 * 9.81 * (h - y)], ["x"])
+    simu.add_volume_load(mesh.nodes, [-2400 * 9.81], ["y"])
+    simu.solve()
 
     E = {g: m.E for g, m in materials.items()}  # a {groupElem: values} dict plots as is
     Matplotlib.Plot(simu, E, nodeValues=False, title="E per group")
     Matplotlib.Plot(simu, "uy")
 ```
 
-Overriding `Get_terms` replaces the built-in terms: add back the ones you need (mass,
+Overriding `get_terms` replaces the built-in terms: add back the ones you need (mass,
 Rayleigh damping, ...), one per group. `simu.material` is the first group's model, so
 post-processing that reads it is only right on that group.

@@ -19,7 +19,7 @@ from EasyFEA import (
     models,
     Mesher,
     ElemType,
-    Simulations,
+    simulations,
 )
 from EasyFEA.geoms import Domain, Line
 
@@ -77,7 +77,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
-    simu = Simulations.Beam(mesh, list_beam)
+    simu = simulations.Beam(mesh, list_beam)
 
     nodesRigi = mesh.nodes_point(pE)
     nodesRigi = np.append(nodesRigi, mesh.nodes_point(pD))
@@ -93,12 +93,12 @@ if __name__ == "__main__":
     simu.add_dirichlet(nodesRigi, [0, 0], ["x", "y"])
     simu.add_neumann(nodesA, [-4 * 9.81], ["y"])
 
-    simu.Solve()
+    simu.solve()
 
     # ----------------------------------------------
     # Results
     # ----------------------------------------------
-    matrixDep = simu.Results_displacement_matrix()
+    matrixDep = simu.results_displacement_matrix()
     depMax = np.max(np.linalg.norm(matrixDep, axis=1))
 
     Matplotlib.Plot_Mesh(simu, deformFactor=10 / depMax)
@@ -110,13 +110,13 @@ if __name__ == "__main__":
     Matplotlib.Plot(simu, "fx", deformFactor=5 / depMax)
     Matplotlib.Plot(simu, "fy", deformFactor=5 / depMax)
 
-    Sxx_e = simu.Result("Sxx", nodeValues=False)
-    N_e = simu.Result("N", nodeValues=False)
+    Sxx_e = simu.result("Sxx", at_nodes=False)
+    N_e = simu.result("N", at_nodes=False)
     Matplotlib.Plot(simu, Sxx_e, title="Sxx")
     Matplotlib.Plot(simu, N_e, title="N")
 
-    ux, uy, rz = simu.Result("ux"), simu.Result("uy"), simu.Result("urz")
-    fx, fy, cz = simu.Result("fx"), simu.Result("fy"), simu.Result("cz")
+    ux, uy, rz = simu.result("ux"), simu.result("uy"), simu.result("urz")
+    fx, fy, cz = simu.result("fx"), simu.result("fy"), simu.result("cz")
 
     for i in range(5):
         print(f"\nNode {i} at {simu.mesh.coord[i]}")

@@ -9,7 +9,7 @@ from EasyFEA import Matplotlib, PyVista
 from EasyFEA.Viz import Viewer
 
 from _signatures import assert_spelled_as
-from Simulations._simus import assert_same_state, live_state, moved_on
+from simulations._simus import assert_same_state, live_state, moved_on
 
 VIEWERS = (Matplotlib, PyVista)
 

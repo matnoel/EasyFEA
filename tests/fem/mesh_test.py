@@ -9,14 +9,14 @@ import pytest
 import numpy as np
 from scipy.spatial import cKDTree
 
-from EasyFEA import paths, Mesher, models, Simulations
+from EasyFEA import paths, Mesher, models, simulations
 from EasyFEA.fem import (
     ElemType,
     MatrixType,
     Mesh,
     GroupElemFactory,
     load_mesh,
-    calc_projector,
+    assemble_projector,
     mesh_optim,
 )
 from EasyFEA.geoms import Points, Circle, Domain, Line, rotate
@@ -26,7 +26,7 @@ from _owned import owned_elements, owned_nodes, held_nodes
 
 from _builders import grid_mesh, quads_beside_tris, slab_mesh
 from _numerics import rel_error
-from Simulations import _ranks
+from simulations import _ranks
 
 L = 2
 H = 1
@@ -500,7 +500,7 @@ def test_Mesh_get_quality_of_squares_is_perfect(grid: Mesh, subtests):
     for criteria in ["aspect", "angular", "jacobian"]:
         with subtests.test(criteria=criteria):
             assert rel_error(grid.get_quality(criteria), 1.0) < 1e-12
-            quality_n = grid.get_quality(criteria, node_values=True)
+            quality_n = grid.get_quality(criteria, at_nodes=True)
             assert rel_error(quality_n, 1.0) < 1e-12
 
 
@@ -534,14 +534,14 @@ def test_Mesh_get_new_mesh_size_shrinks_where_the_error_peaks(grid: Mesh):
         grid.get_new_mesh_size(np.ones(grid.num_elements + 1))
 
 
-def test_Mesh_calc_regulation_projector_averages_the_neighbours(grid: Mesh):
-    projector = grid.calc_regulation_projector(1.0)
+def test_Mesh_assemble_regulation_projector_averages_the_neighbours(grid: Mesh):
+    projector = grid.assemble_regulation_projector(1.0)
 
     assert rel_error(np.ravel(projector.sum(1)), 1.0) < 1e-12
     inner = grid.nodes_point((1, 1))[0]
     assert projector[inner].nnz == 5
     assert np.allclose(
-        grid.calc_regulation_projector(0.5).toarray(), np.eye(grid.num_nodes)
+        grid.assemble_regulation_projector(0.5).toarray(), np.eye(grid.num_nodes)
     )
 
 
@@ -564,7 +564,7 @@ def test_load_mesh_rejects_a_missing_file(tmp_path):
         load_mesh(str(tmp_path / "missing.pickle"))
 
 
-def test_calc_projector_carries_affine_fields_exactly(subtests):
+def test_assemble_projector_carries_affine_fields_exactly(subtests):
     finer = Domain((0, 0), (4, 3), 0.4)
     new = finer.mesh_2d([], ElemType.TRI3)
     a = np.array([1.0, -2.0, 0])
@@ -572,26 +572,28 @@ def test_calc_projector_carries_affine_fields_exactly(subtests):
         with subtests.test(elemType=str(elemType)):
             old = grid_mesh(elemType)
 
-            projector = calc_projector(old, new)
+            projector = assemble_projector(old, new)
 
             assert projector.shape == (new.num_nodes, old.num_nodes)
             projected = projector @ (old.coord @ a + 3)
             assert rel_error(projected, new.coord @ a + 3) < 1e-10
 
 
-def test_calc_projector_needs_meshes_of_one_dimension(grid: Mesh):
+def test_assemble_projector_needs_meshes_of_one_dimension(grid: Mesh):
     with pytest.raises(AssertionError):
-        calc_projector(grid, slab_mesh())
+        assemble_projector(grid, slab_mesh())
 
 
-def test_calc_projector_carries_affine_fields_through_distorted_elements(grid: Mesh):
+def test_assemble_projector_carries_affine_fields_through_distorted_elements(
+    grid: Mesh,
+):
     distorted = grid.copy()
     coord = distorted.coord
     coord[distorted.nodes_point((1, 1)), :2] = [1.2, 0.9]
     distorted.coord = coord
     a = np.array([1.0, -2.0, 0])
 
-    projected = calc_projector(distorted, grid) @ (distorted.coord @ a + 3)
+    projected = assemble_projector(distorted, grid) @ (distorted.coord @ a + 3)
 
     assert rel_error(projected, grid.coord @ a + 3) < 1e-8
 
@@ -606,41 +608,41 @@ def _affine_3D(coord: np.ndarray) -> np.ndarray:
     return coord @ np.array([1.0, -2.0, 3.0]) + 0.5
 
 
-def test_calc_projector_of_a_mesh_on_itself_is_the_identity():
+def test_assemble_projector_of_a_mesh_on_itself_is_the_identity():
     mesh = _long_box(ElemType.TETRA4, 13.0 / 2)
-    projector = calc_projector(mesh, mesh)
+    projector = assemble_projector(mesh, mesh)
     np.testing.assert_allclose(projector.toarray(), np.eye(mesh.num_nodes), atol=1e-12)
 
 
-def test_calc_projector_carries_an_affine_field_between_unrelated_volumes():
+def test_assemble_projector_carries_an_affine_field_between_unrelated_volumes():
     old = _long_box(ElemType.TETRA4, 13.0 / 2)
     new = _long_box(ElemType.TETRA4, 13.0 / 3)
-    projector = calc_projector(old, new)
+    projector = assemble_projector(old, new)
     np.testing.assert_allclose(projector @ _affine_3D(old.coord), _affine_3D(new.coord))
 
 
-def test_calc_projector_carries_an_affine_field_from_a_mixed_mesh():
+def test_assemble_projector_carries_an_affine_field_from_a_mixed_mesh():
     old = _long_box(ElemType.HEXA8, 13.0 / 2)
     assert len(old.get_list_group_elem()) == 2  # HEXA8 + PRISM6
     new = _long_box(ElemType.TETRA4, 13.0 / 3)
-    projector = calc_projector(old, new)
+    projector = assemble_projector(old, new)
     np.testing.assert_allclose(projector @ _affine_3D(old.coord), _affine_3D(new.coord))
 
 
-def test_calc_projector_extrapolates_nodes_outside_the_old_mesh_on_request():
+def test_assemble_projector_extrapolates_nodes_outside_the_old_mesh_on_request():
     old = _long_box(ElemType.TETRA4, 13.0 / 2)
     new = _long_box(ElemType.TETRA4, 13.0 / 3)
     new.translate(dx=0.1)  # nodes at x = 120 leave the old mesh
     outside = np.isclose(new.coord[:, 0], 120.1)
 
-    projector = calc_projector(old, new, extrapolate=False)
+    projector = assemble_projector(old, new, extrapolate=False)
     assert projector[outside].nnz == 0
 
-    projector = calc_projector(old, new)
+    projector = assemble_projector(old, new)
     np.testing.assert_allclose(projector @ _affine_3D(old.coord), _affine_3D(new.coord))
 
 
-def test_calc_projector_raises_when_extrapolation_finds_no_xi():
+def test_assemble_projector_raises_when_extrapolation_finds_no_xi():
     """Around a coarse curved QUAD9 disk, Newton finds no ξ for some outside nodes."""
     oldDisk = Circle((0, 0), 2.0, 2.0)
     old = oldDisk.mesh_2d([], ElemType.QUAD9)
@@ -648,7 +650,7 @@ def test_calc_projector_raises_when_extrapolation_finds_no_xi():
     new = newDisk.mesh_2d([], ElemType.TRI3)
 
     with pytest.raises(ValueError, match="Newton did not converge"):
-        calc_projector(old, new)
+        assemble_projector(old, new)
 
 
 def _DoMesh(refine: str | None) -> Mesh:
@@ -836,15 +838,15 @@ def test_Mesh_Merge_tags_follow_the_kept_duplicates(unit_square, subtests):
 # function spaces
 # ----------------------------------------------------------------------------
 
-ELASTIC = Simulations.Elastic.problemType
+ELASTIC = simulations.Elastic.problem_type
 
 
 def _tets_under_prisms(unit_box, tetra: ElemType, prism: ElemType) -> Mesh:
     return Mesh.merge([unit_box(tetra), unit_box(prism, 1.0)])
 
 
-def _elastic(mesh: Mesh) -> Simulations.Elastic:
-    return Simulations.Elastic(mesh, models.elastic.Isotropic(3))
+def _elastic(mesh: Mesh) -> simulations.Elastic:
+    return simulations.Elastic(mesh, models.elastic.Isotropic(3))
 
 
 def _assert_same_numbering(mesh: Mesh, other: Mesh) -> None:
@@ -880,7 +882,7 @@ def test_Mesh__with_function_space_returns_a_new_mesh_leaving_the_original(unit_
     mesh = unit_box(ElemType.TETRA4)
     simu = _elastic(mesh)
     space = mesh._get_function_space(ELASTIC)
-    K = simu.Assembly()[0]
+    K = simu.assembly()[0]
 
     meshP2 = mesh._with_function_space(ELASTIC, 2)
     meshP2.translate(1.0)
@@ -891,7 +893,7 @@ def test_Mesh__with_function_space_returns_a_new_mesh_leaving_the_original(unit_
     )
     assert np.array_equal(mesh.coord, unit_box(ElemType.TETRA4).coord)
     simu.need_update()
-    assert simu.mesh is mesh and (simu.Assembly()[0] != K).nnz == 0
+    assert simu.mesh is mesh and (simu.assembly()[0] != K).nnz == 0
 
 
 def test_Mesh__with_function_space_is_the_complete_partner_of_each_group(
@@ -1035,16 +1037,16 @@ def test_Mesh__with_function_space_choice_survives_Save_load_mesh_and_a_mesh_swa
     with subtests.test("simu.mesh"):
         simu = _elastic(meshP2)
         simu.folder = str(tmp_path / "run")
-        simu.Save_Iter()
+        simu.save_iter()
         simu.mesh = unit_box(ElemType.TETRA4)
-        simu.Save_Iter()
-        simu.Save(simu.folder)
+        simu.save_iter()
+        simu.save(simu.folder)
 
-        reloaded = Simulations.Load_Simu(simu.folder)
-        reloaded.Set_Iter(0)
+        reloaded = simulations.load_simu(simu.folder)
+        reloaded.set_iter(0)
 
         _assert_same_numbering(reloaded.mesh, meshP2)
-        assert reloaded.displacement.size == simu.Get_results(0)["displacement"].size
+        assert reloaded.displacement.size == simu.get_results(0)["displacement"].size
 
 
 def test_Mesh_coordinate_changes_leave_the_numbering(unit_box, subtests):
@@ -1111,10 +1113,10 @@ def test_Mesh__get_function_space_get_dof_nodes_skips_the_nodes_without_a_DOF(su
     ):
         with subtests.test(name):
             assert np.array_equal(space.get_dof_nodes(ids), expected)
-    simu = Simulations.Elastic(meshP1, models.elastic.Isotropic(2))
+    simu = simulations.Elastic(meshP1, models.elastic.Isotropic(2))
     nodesLeft = meshP1.nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodesLeft, [0, 0], ["x", "y"])
-    assert simu.Bc_dofs_Dirichlet(ELASTIC).size == 4
+    assert simu.bc_dofs_dirichlet(ELASTIC).size == 4
 
 
 def test_Mesh_simulations_on_one_mesh_share_its_space(unit_box):
@@ -1122,8 +1124,8 @@ def test_Mesh_simulations_on_one_mesh_share_its_space(unit_box):
 
     first, second = _elastic(meshP2), _elastic(meshP2)
 
-    assert first._Get_FunctionSpace() is second._Get_FunctionSpace()
-    assert first._Get_FunctionSpace() is meshP2._get_function_space(ELASTIC)
+    assert first._get_function_space() is second._get_function_space()
+    assert first._get_function_space() is meshP2._get_function_space(ELASTIC)
 
 
 # ----------------------------------------------
@@ -1444,7 +1446,7 @@ def test_Mesh_under_mpi_space_groups_take_their_group_partition():
 @pytest.mark.parametrize("order", [2, 3])
 def test_Mesh__with_function_space_over_the_ranks_have_the_serial_ids(order):
     mesh = _ranks.order_mesh(order)
-    space = mesh._get_function_space(Simulations.Elastic.problemType)
+    space = mesh._get_function_space(simulations.Elastic.problem_type)
     held = held_nodes(space)
     globalNodes = space.global_nodes
 

@@ -18,7 +18,7 @@ from EasyFEA import (
     Matplotlib,
     models,
     ElemType,
-    Simulations,
+    simulations,
     PyVista,
     IO,
 )
@@ -82,29 +82,29 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     material = models.elastic.Isotropic(dim, thickness=b)
-    simu = Simulations.Elastic(mesh, material)
+    simu = simulations.Elastic(mesh, material)
     simu.rho = 8100 * 1e-9
 
     # static simulation
-    simu.Bc_Init()
-    simu.add_dirichlet(nodes_0, [0] * dim, simu.Get_unknowns(), description="Fixed")
+    simu.bc_init()
+    simu.add_dirichlet(nodes_0, [0] * dim, simu.get_unknowns(), description="Fixed")
     simu.add_dirichlet(nodes_L, [-10], ["y"], description="dep")
-    simu.Solve()
-    simu.Save_Iter()
+    simu.solve()
+    simu.save_iter()
     Matplotlib.Plot_Mesh(simu, deformFactor=1)
 
     # dynamic simulation
-    simu.Solver_Set_Hyperbolic_Algorithm(dt)
-    simu.Set_Rayleigh_Damping_Coefs(coefM=coefM, coefK=coefK)
+    simu.solver_set_hyperbolic_algorithm(dt)
+    simu.set_rayleigh_damping_coefs(coef_m=coefM, coef_k=coefK)
 
-    simu.Bc_Init()
-    simu.add_dirichlet(nodes_0, [0] * dim, simu.Get_unknowns(), description="Fixed")
+    simu.bc_init()
+    simu.add_dirichlet(nodes_0, [0] * dim, simu.get_unknowns(), description="Fixed")
 
     while time <= Tmax:
         time += dt
 
-        simu.Solve()
-        simu.Save_Iter()
+        simu.solve()
+        simu.save_iter()
 
         print(f"{time:.3f} s", end="\r")
 

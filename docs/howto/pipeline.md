@@ -3,16 +3,16 @@
 # Understand the solve pipeline
 
 The **solve pipeline** is the internal call chain executed each time
-{py:meth}`~EasyFEA.Simulations._Simu.Solve` is called. Every
-{py:class}`~EasyFEA.Simulations._Simu` in the {py:mod}`EasyFEA.Simulations` namespace
-runs the same pipeline, which lives in {py:class}`EasyFEA.Simulations._Simu`. This guide
+{py:meth}`~EasyFEA.simulations._Simu.solve` is called. Every
+{py:class}`~EasyFEA.simulations._Simu` in the {py:mod}`EasyFEA.simulations` namespace
+runs the same pipeline, which lives in {py:class}`EasyFEA.simulations._Simu`. This guide
 traces it from the moment you call `Solve()` to the moment the solution is stored, aimed
 at advanced or curious users who want to understand the internals without reading the
 full source.
 
 ```{note}
-The internals described here live in `EasyFEA/Simulations/_simu.py`,
-`EasyFEA/Simulations/Problem/` (terms, assembly, dof layout, `Problem`),
+The internals described here live in `EasyFEA/simulations/_simu.py`,
+`EasyFEA/simulations/problem/` (terms, assembly, dof layout, `Problem`),
 `EasyFEA/solvers/`, and `EasyFEA/fem/operators/`. The
 single-underscore methods (e.g. `_solver_assemble_system`) are advanced API;
 the double-underscore ones are private and should never be called directly.
@@ -24,11 +24,11 @@ ______________________________________________________________________
 
 A simulation solves one or several **problems**: each is its fields solved together as
 one system $[\urm \mid p \mid \dots]$ (a single field by default, `[u | p]` for
-{py:class}`~EasyFEA.Simulations.IncompressibleHyperElastic`). For each of them
-{py:meth}`~EasyFEA.Simulations._Simu.Solve` runs four steps:
+{py:class}`~EasyFEA.simulations.IncompressibleHyperElastic`). For each of them
+{py:meth}`~EasyFEA.simulations._Simu.solve` runs four steps:
 
-1. **Integrate** — the simulation's {py:class}`~EasyFEA.Simulations.Term` objects
-   (`Get_terms`) are integrated over the mesh groups into **contributions**: one element
+1. **Integrate** — the simulation's {py:class}`~EasyFEA.simulations.Term` objects
+   (`get_terms`) are integrated over the mesh groups into **contributions**: one element
    array per term, group and slot, kept unsummed.
 2. **Assemble** — the contributions are summed straight into the system matrix
    $\Arm = \alpha_\Krm\,\Krm + \alpha_\Crm\,\Crm + \alpha_\Mrm\,\Mrm$ and the right-hand
@@ -36,11 +36,11 @@ one system $[\urm \mid p \mid \dots]$ (a single field by default, `[u | p]` for
 3. **Constrain and solve** — {py:meth}`~EasyFEA.solvers.System.solve` applies the
    Dirichlet and Lagrange conditions and passes the system to the linear algebra backend
    (scipy, PETSc, pypardiso).
-4. **Store** — the solution is committed, ready for `Save_Iter`.
+4. **Store** — the solution is committed, ready for `save_iter`.
 
 A **linear** problem keeps its contributions and $\Arm$ until something marks them
 stale, so steps 1–2 are skipped on the next solve. A **non-linear** one (a strategy set
-with `simu.Solver_Set_Nonlinear_Strategy(Newton())`, then `simu.isNonLinear` is `True`)
+with `simu.solver_set_nonlinear_strategy(Newton())`, then `simu.is_nonlinear` is `True`)
 integrates again at each iterate: the strategy repeats steps 1–3 until the residual
 converges, see {ref}`howto-pipeline-newton`.
 
@@ -52,9 +52,9 @@ ______________________________________________________________________
 
 ### Terms and contributions
 
-Each {py:class}`~EasyFEA.Simulations._Simu` implements `Get_terms`, which returns a list
-of {py:class}`~EasyFEA.Simulations.Term`: an **operator**, the fields it couples and a
-scale. {py:func}`~EasyFEA.Simulations.Integrate_terms` evaluates each operator on every
+Each {py:class}`~EasyFEA.simulations._Simu` implements `get_terms`, which returns a list
+of {py:class}`~EasyFEA.simulations.Term`: an **operator**, the fields it couples and a
+scale. {py:func}`~EasyFEA.simulations.integrate_terms` evaluates each operator on every
 mesh group and returns one **contribution** per slot it fills:
 
 | Slot | Element array                                          | Reaches                             |
@@ -90,7 +90,7 @@ contribution is a non-linear term's own internal force, as described
 {ref}`below <howto-pipeline-nonlinear-operators>`.
 
 The separate global matrices remain available for post-processing:
-{py:meth}`~EasyFEA.Simulations._Simu.Assembly` returns $\Krm, \Crm, \Mrm, \Frm$ of a
+{py:meth}`~EasyFEA.simulations._Simu.assembly` returns $\Krm, \Crm, \Mrm, \Frm$ of a
 problem, built on each call and never read by a solve.
 
 ### Constraints
@@ -140,12 +140,12 @@ ______________________________________________________________________
 
 ## Non-linear convergence
 
-{py:meth}`~EasyFEA.Simulations._Simu._Solver_Solve_problemType` solves a linear problem
+{py:meth}`~EasyFEA.simulations._Simu._solver_solve_problem_type` solves a linear problem
 with one {py:meth}`~EasyFEA.solvers.System.solve` of $\Arm \, \mathrm{x} = \brm$, its
 known dofs at the Dirichlet values. A nonlinear one goes through its strategy, set by
-`Solver_Set_Nonlinear_Strategy`, e.g. {py:class}`~EasyFEA.solvers.Newton`, given the
+`solver_set_nonlinear_strategy`, e.g. {py:class}`~EasyFEA.solvers.Newton`, given the
 problem (`problem.assemble_system(x)`, `problem.constraints(x)`); it iterates from the
-last converged solution, or from `simu.Solve(x0=...)`, repeating three moves —
+last converged solution, or from `simu.solve(x0=...)`, repeating three moves —
 reassemble at the current iterate, solve for the correction, add it:
 
 ```python
@@ -170,10 +170,10 @@ terms, giving the tangent **and** the residual at the new iterate, and a reader 
 the solve integrates again at the committed state. A linear problem keeps its
 contributions and $\Arm$ until a change marks them stale or the time-scheme coefficients
 change. The iterate reaches them as the trial solution,
-{py:data}`~EasyFEA.Simulations.UnknownValues`: a dict of each field's value, passed to
-{py:meth}`~EasyFEA.Simulations._Simu.Get_terms` — the solved fields at `x`, the others
-committed. {py:meth}`~EasyFEA.Simulations._Simu.Get_u_v_a` evaluates a field of it at
-the time scheme's point, as node values, the layout the operators read.
+{py:data}`~EasyFEA.simulations.UnknownValues`: a dict of each field's value, passed to
+{py:meth}`~EasyFEA.simulations._Simu.get_terms` — the solved fields at `x`, the others
+committed. {py:meth}`~EasyFEA.simulations._Simu._get_trial_fields_at_t` evaluates a
+field of it at the time scheme's point, as node values, the layout the operators read.
 
 ### What the norm measures
 
@@ -199,7 +199,7 @@ Three criteria, any one of which is enough:
 | `rel_norm < rel_tol`     | `1e-10` | residual relative to the step's first |
 | `norm_delta_u < inc_tol` | `1e-11` | the correction has stopped moving     |
 
-The defaults are {py:class}`~EasyFEA.Simulations.HyperElastic`'s and are set per
+The defaults are {py:class}`~EasyFEA.simulations.HyperElastic`'s and are set per
 simulation. `abs_tol` compares a force in the model's own units, so it is
 scale-dependent: on a large or stiff model it may never fire and `rel_tol` does the
 work. `inc_tol` is the backstop for a residual that stalls on a round-off floor.
@@ -216,8 +216,8 @@ The per-iteration norms are saved with the step, so the *shape* of the convergen
 be inspected afterwards:
 
 ```python
-simu.Get_results(-1)["newtonIter"]    # 4
-simu.Get_results(-1)["list_norm_r"]   # [3.67e+04, 1.85e+02, 2.72e-01, 6.13e-07]
+simu.get_results(-1)["newtonIter"]    # 4
+simu.get_results(-1)["list_norm_r"]   # [3.67e+04, 1.85e+02, 2.72e-01, 6.13e-07]
 ```
 
 That shape is a diagnostic. Newton is quadratic only if the tangent is exactly
@@ -249,7 +249,7 @@ cd EasyFEA
 python -m pip install -e .
 ```
 
-With an editable install, breakpoints set inside `EasyFEA/Simulations/_simu.py`,
+With an editable install, breakpoints set inside `EasyFEA/simulations/_simu.py`,
 `EasyFEA/fem/_forms.py`, or any other source file will be hit normally.
 
 ```{note}
@@ -271,7 +271,7 @@ The FEM infrastructure — `groupElem.Get_*` functions, `FeArray` arithmetic, Ga
 integration — is not restricted to `_Simu` subclasses. You can use it directly to
 evaluate arbitrary integrals or construct custom operators over a mesh.
 
-{py:class}`~EasyFEA.Simulations.DIC` (Digital Image Correlation) is the canonical
+{py:class}`~EasyFEA.simulations.DIC` (Digital Image Correlation) is the canonical
 example: it is a full analysis class built on the same mesh and integration machinery,
 but it never solves a linear system in the traditional sense. Instead it assembles
 correlation operators directly from `mesh.Get_*` functions and minimises a correlation

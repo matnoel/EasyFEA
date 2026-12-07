@@ -15,7 +15,7 @@ Conduct full-field homogenization.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, models, geoms, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, models, geoms, ElemType, simulations
 from EasyFEA.fem import FeArray, MatrixType
 
 from Homog1 import Compute_ukl, Plot_Paired_Nodes
@@ -127,9 +127,9 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Homogenization
     # ----------------------------------------------
-    simu_inclusions = Simulations.Elastic(mesh_inclusions, material_inclsuion)
-    simu_VER = Simulations.Elastic(mesh_RVE, material_inclsuion)
-    simu = Simulations.Elastic(mesh, material)
+    simu_inclusions = simulations.Elastic(mesh_inclusions, material_inclsuion)
+    simu_VER = simulations.Elastic(mesh_RVE, material_inclsuion)
+    simu = simulations.Elastic(mesh, material)
 
     r2 = np.sqrt(2)
     E11 = np.array([[1, 0], [0, 0]])
@@ -164,20 +164,20 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Comparison
     # ----------------------------------------------
-    def Simulation(simu: Simulations._Simu, title=""):
-        simu.Bc_Init()
+    def Simulation(simu: simulations._Simu, title=""):
+        simu.bc_init()
 
         simu.add_dirichlet(simu.mesh.nodes_tags(["L3"]), [0, 0], ["x", "y"])
-        simu.add_surfLoad(simu.mesh.nodes_tags(["L1"]), [-load / (b * h)], ["y"])
+        simu.add_surf_load(simu.mesh.nodes_tags(["L1"]), [-load / (b * h)], ["y"])
 
-        simu.Solve()
+        simu.solve()
 
         # Matplotlib.Plot_BoundaryConditions(simu)
         Matplotlib.Plot(simu, "uy", title=f"{title} uy")
         # Matplotlib.Plot(simu, "Eyy")
 
         print(
-            f"{title}: dy = {np.max(simu.Result('uy')[simu.mesh.nodes_point(geoms.Point(L, 0))]):.3f}"
+            f"{title}: dy = {np.max(simu.result('uy')[simu.mesh.nodes_point(geoms.Point(L, 0))]):.3f}"
         )
 
     Simulation(simu_inclusions, "inclusions")

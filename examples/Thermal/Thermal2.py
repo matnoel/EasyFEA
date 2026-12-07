@@ -12,7 +12,7 @@ Transient thermal simulation.
 
 # sphinx_gallery_thumbnail_number = -1
 
-from EasyFEA import terminal, paths, models, ElemType, Simulations, PyVista
+from EasyFEA import terminal, paths, models, ElemType, simulations, PyVista
 from EasyFEA.geoms import Circle, Domain, Point
 
 if __name__ == "__main__":
@@ -58,21 +58,21 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
     thermalModel = models.Thermal(k=1, c=1, thickness=1)
-    simu = Simulations.Thermal(mesh, thermalModel)
+    simu = simulations.Thermal(mesh, thermalModel)
     simu.rho = 1
 
     simu.add_dirichlet(nodesX0, [0], ["t"])
     simu.add_dirichlet(nodesXa, [40], ["t"])
 
     # Set the parabolic algorithm for the solver
-    simu.Solver_Set_Parabolic_Algorithm(alpha=0.5, dt=dt)
+    simu.solver_set_parabolic_algorithm(alpha=0.5, dt=dt)
 
     t = -dt  # init time
     while t < Tmax:
         t += dt
 
-        simu.Solve()
-        simu.Save_Iter()
+        simu.solve()
+        simu.save_iter()
 
         print(f"{t:.3f} s", end="\r")
 

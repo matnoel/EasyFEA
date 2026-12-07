@@ -13,7 +13,7 @@ A bi-fixed beam undergoing bending deformation.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, models, Mesher, ElemType, Simulations, PyVista
+from EasyFEA import terminal, Matplotlib, models, Mesher, ElemType, simulations, PyVista
 from EasyFEA.geoms import Point, Points, Line
 
 if __name__ == "__main__":
@@ -89,23 +89,23 @@ if __name__ == "__main__":
     list_beam = [beam]
     mesh_beam = Mesher().mesh_beams(list_beam, ElemType.SEG3)
 
-    simu_beam = Simulations.Beam(mesh_beam, list_beam)
+    simu_beam = simulations.Beam(mesh_beam, list_beam)
 
     simu_beam.add_dirichlet(
         mesh_beam.nodes_conditions(lambda x, y, z: (x == -L / 2) | (x == L / 2)),
-        [0] * simu_beam.Get_dof_n(),
-        simu_beam.Get_unknowns(),
+        [0] * simu_beam.get_num_dofs_per_node(),
+        simu_beam.get_unknowns(),
     )
     simu_beam.add_neumann(
         mesh_beam.nodes_conditions(lambda x, y, z: x == 0), [-load], ["y"]
     )
-    simu_beam.Solve()
+    simu_beam.solve()
 
     Matplotlib.Plot(simu_beam, "uy")
 
     u_an = load * L**3 / (192 * E * beam.Iz)
 
-    uy_1d = np.abs(simu_beam.Result("uy").min())
+    uy_1d = np.abs(simu_beam.result("uy").min())
 
     print(f"err beam model : {np.abs(u_an - uy_1d) / u_an * 100:.2f} %")
 
@@ -114,13 +114,13 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     material = models.elastic.Isotropic(3, E, v)
-    simu = Simulations.Elastic(mesh, material)
+    simu = simulations.Elastic(mesh, material)
 
-    simu.add_dirichlet(nodes_fixed, [0] * 3, simu.Get_unknowns())
-    simu.add_lineLoad(nodes_load, [-load / hx], ["y"])
-    sol = simu.Solve()
+    simu.add_dirichlet(nodes_fixed, [0] * 3, simu.get_unknowns())
+    simu.add_line_load(nodes_load, [-load / hx], ["y"])
+    sol = simu.solve()
 
-    uy_3d = np.abs(simu.Result("uy").min())
+    uy_3d = np.abs(simu.result("uy").min())
 
     print(f"err 3d model : {np.abs(u_an - uy_3d) / u_an * 100:.2f} %")
 

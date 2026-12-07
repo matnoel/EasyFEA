@@ -169,21 +169,21 @@ Lagrange elements of another order, on the same geometry. "P2 on TRI3" below mea
 quadratic field on a linear mesh, "P1 on TRI6" the opposite.
 
 ```python
-from EasyFEA import ElemType, models, Simulations
+from EasyFEA import ElemType, models, simulations
 from EasyFEA.geoms import Domain
 
 contour = Domain((0, 0), (1, 1), 0.1)
 mesh = contour.mesh_2d([], ElemType.TRI3)
 # u on TRI6, the geometry on TRI3
-meshP2 = mesh._with_function_space(Simulations.Elastic.U, 2)
+meshP2 = mesh._with_function_space(simulations.Elastic.U, 2)
 
 material = models.elastic.Isotropic(2, E=210000, v=0.3)
-simu = Simulations.Elastic(meshP2, material)
+simu = simulations.Elastic(meshP2, material)
 ```
 
 The space belongs to one field. The displacement is one problem type in every
-simulation: `Simulations.InElastic.U` is `Simulations.Elastic.U`. Other fields have
-their own, such as `Simulations.Thermal.T`: a space set for `T` leaves the displacement
+simulation: `simulations.InElastic.U` is `simulations.Elastic.U`. Other fields have
+their own, such as `simulations.Thermal.T`: a space set for `T` leaves the displacement
 isoparametric, without an error.
 
 ### Select the nodes of a field
@@ -191,7 +191,7 @@ isoparametric, without an error.
 On a non-isoparametric space, pass `problemType=` to the `Nodes_*` functions:
 
 ```python
-U = Simulations.Elastic.U
+U = simulations.Elastic.U
 nodesClamped = meshP2.nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
 simu.add_dirichlet(nodesClamped, [0, 0], ["x", "y"])
 ```
@@ -203,10 +203,10 @@ prints a warning. The figures select `x <= 0.5` both ways:
 ```{eval-rst}
 .. jupyter-execute::
 
-    from EasyFEA import Matplotlib, ElemType, Simulations
+    from EasyFEA import Matplotlib, ElemType, simulations
     from EasyFEA.geoms import Domain
 
-    U = Simulations.Elastic.U
+    U = simulations.Elastic.U
     domain = Domain((0, 0), (1, 1), mesh_size=0.25)
     mesh = domain.mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
     meshU = mesh._get_function_space(U).get_mesh()
@@ -223,7 +223,7 @@ prints a warning. The figures select `x <= 0.5` both ways:
 Two things to know about a selection made with `problemType=`:
 
 - Its ids can go past `mesh.Nn`, so `mesh.coord[nodes]` raises `IndexError`. Read the
-  coordinates with `mesh._Get_FunctionSpace(U).coord[nodes]`.
+  coordinates with `mesh._get_function_space(U).coord[nodes]`.
 - It can serve another field: a condition skips the nodes that carry none of that
   field's DOFs.
 
@@ -241,7 +241,7 @@ The figure selects the outer radius of a thick cylinder, mid-edge nodes included
 .. jupyter-execute::
 
     import numpy as np
-    from EasyFEA import Matplotlib, ElemType, Simulations
+    from EasyFEA import Matplotlib, ElemType, simulations
     from EasyFEA.geoms import Point, Points
 
     a, b = 100.0, 200.0  # inner and outer radius
@@ -257,7 +257,7 @@ The figure selects the outer radius of a thick cylinder, mid-edge nodes included
         mesh_size,
     ).get_contour()
 
-    U = Simulations.Elastic.U
+    U = simulations.Elastic.U
     mesh = contour.mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
 
     meshU = mesh._get_function_space(U).get_mesh()
@@ -303,9 +303,9 @@ These do not support another order:
 
 | Feature                                                          | With a non-isoparametric displacement    |
 | ---------------------------------------------------------------- | ---------------------------------------- |
-| {py:class}`~EasyFEA.Simulations.Beam`                            | raises at construction                   |
-| External variables of {py:class}`~EasyFEA.Simulations.InElastic` | raises: they are set on the mesh's nodes |
+| {py:class}`~EasyFEA.simulations.Beam`                            | raises at construction                   |
+| External variables of {py:class}`~EasyFEA.simulations.InElastic` | raises: they are set on the mesh's nodes |
 
-{py:class}`~EasyFEA.Simulations.PhaseField` needs one order for both fields: give
-`Simulations.PhaseField.U` and `Simulations.PhaseField.D` the same, or
-{py:func}`~EasyFEA.Simulations.PhaseField.Solve` raises.
+{py:class}`~EasyFEA.simulations.PhaseField` needs one order for both fields: give
+`simulations.PhaseField.U` and `simulations.PhaseField.D` the same, or
+{py:func}`~EasyFEA.simulations.PhaseField.solve` raises.

@@ -8,9 +8,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from EasyFEA import ElemType, Simulations, IO
+from EasyFEA import ElemType, simulations, IO
 
-from Simulations._simus import LOADS
+from simulations._simus import LOADS
 
 
 def test_Get_BaryCentric_Coordinates_rebuild_the_local_coordinates(mesh_of, subtests):
@@ -147,7 +147,7 @@ def test_Write_solution_file_rejects_an_unknown_solution_type(make_mesh_2D, tmp_
 
 
 def test_Save_simu_lists_one_solution_file_per_iteration(
-    bar_simu: Simulations.Elastic, tmp_path
+    bar_simu: simulations.Elastic, tmp_path
 ):
     command = IO.Vizir.Save_simu(
         bar_simu, str(tmp_path), results=["ux", "displacement"], types=[1, 2]
@@ -164,7 +164,7 @@ def test_Save_simu_lists_one_solution_file_per_iteration(
 
 
 def test_Save_simu_samples_at_most_N_iterations(
-    bar_simu: Simulations.Elastic, tmp_path
+    bar_simu: simulations.Elastic, tmp_path
 ):
     IO.Vizir.Save_simu(bar_simu, str(tmp_path), N=2, results=["ux"], types=[1])
 
@@ -173,6 +173,6 @@ def test_Save_simu_samples_at_most_N_iterations(
     ]
 
 
-def test_Save_simu_needs_a_type_per_result(bar_simu: Simulations.Elastic, tmp_path):
+def test_Save_simu_needs_a_type_per_result(bar_simu: simulations.Elastic, tmp_path):
     with pytest.raises(ValueError, match="types"):
         IO.Vizir.Save_simu(bar_simu, str(tmp_path), results=["ux"])

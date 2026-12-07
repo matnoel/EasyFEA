@@ -25,7 +25,7 @@ from ._meshio import (
 
 if TYPE_CHECKING:
     import meshio
-    from ..Simulations._simu import _Simu
+    from ..simulations._simu import _Simu
 
 requires_matplotlib = create_requires_decorator("matplotlib")
 
@@ -209,7 +209,7 @@ def Save_simu(
         gmsh.option.setColor(f"Mesh.{elements}", *colorElems)
 
     # get nodes and elements field to plot
-    nodesField, elementsField = simu.Results_nodeFields_elementFields(details)
+    nodesField, elementsField = simu.results_node_fields_element_fields(details)
     [
         results.append(result)  # type: ignore [func-returns-value]
         for result in (nodesField + elementsField)
@@ -220,15 +220,15 @@ def Save_simu(
         result: [] for result in results
     }
 
-    Niter = simu.Niter
+    Niter = simu.num_iterations
     iterations = _Sampled_iterations(Niter, N)
 
-    with simu._Iter_Visit():
+    with simu._iter_visit():
         for i in iterations:
-            simu.Set_Iter(i)
+            simu.set_iter(i)
             for result in results:
                 dict_results[result].append(
-                    np.asarray(simu.Result(result))
+                    np.asarray(simu.result(result))
                 )  # raw nodal field
 
     def AddView(name: str, list_values: list[_types.FloatArray]):

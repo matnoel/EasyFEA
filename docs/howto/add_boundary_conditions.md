@@ -3,8 +3,8 @@
 # Apply boundary conditions
 
 **Boundary conditions** prescribe loads and constraints on the degrees of freedom of a
-{py:class}`~EasyFEA.Simulations._Simu`. They are applied to **node sets** via `add_*`
-methods on the simulation object and are accessible in the {py:mod}`EasyFEA.Simulations`
+{py:class}`~EasyFEA.simulations._Simu`. They are applied to **node sets** via `add_*`
+methods on the simulation object and are accessible in the {py:mod}`EasyFEA.simulations`
 namespace. Node sets come from coordinate conditions or from mesh tags — see
 {ref}`howto-import-mesh-tags` for the tag-based approach.
 
@@ -13,7 +13,7 @@ ______________________________________________________________________
 ## Query available unknowns
 
 Each simulation exposes the DOF names it solves for via
-{py:meth}`~EasyFEA.Simulations._Simu.Get_unknowns`:
+{py:meth}`~EasyFEA.simulations._Simu.get_unknowns`:
 
 | Simulation      | Unknowns                                                 |
 | --------------- | -------------------------------------------------------- |
@@ -32,18 +32,18 @@ ______________________________________________________________________
 
 ## Summary of BC methods
 
-| Method                                                 | Physical meaning                | Integration             |
-| ------------------------------------------------------ | ------------------------------- | ----------------------- |
-| {py:meth}`~EasyFEA.Simulations._Simu.add_dirichlet`    | Prescribed DOF value            | —                       |
-| {py:meth}`~EasyFEA.Simulations._Simu.add_neumann`      | Concentrated nodal force / flux | Point                   |
-| {py:meth}`~EasyFEA.Simulations._Simu.add_lineLoad`     | Force per unit length           | Along a line            |
-| {py:meth}`~EasyFEA.Simulations._Simu.add_surfLoad`     | Force per unit area             | Over a surface          |
-| {py:meth}`~EasyFEA.Simulations._Simu.add_volumeLoad`   | Body force per unit volume      | Over a volume           |
-| {py:meth}`~EasyFEA.Simulations._Simu.add_pressureLoad` | Normal pressure                 | Along a line or surface |
+| Method                                                  | Physical meaning                | Integration             |
+| ------------------------------------------------------- | ------------------------------- | ----------------------- |
+| {py:meth}`~EasyFEA.simulations._Simu.add_dirichlet`     | Prescribed DOF value            | —                       |
+| {py:meth}`~EasyFEA.simulations._Simu.add_neumann`       | Concentrated nodal force / flux | Point                   |
+| {py:meth}`~EasyFEA.simulations._Simu.add_line_load`     | Force per unit length           | Along a line            |
+| {py:meth}`~EasyFEA.simulations._Simu.add_surf_load`     | Force per unit area             | Over a surface          |
+| {py:meth}`~EasyFEA.simulations._Simu.add_volume_load`   | Body force per unit volume      | Over a volume           |
+| {py:meth}`~EasyFEA.simulations._Simu.add_pressure_load` | Normal pressure                 | Along a line or surface |
 
 ______________________________________________________________________
 
-## Dirichlet conditions with {py:meth}`~EasyFEA.Simulations._Simu.add_dirichlet`
+## Dirichlet conditions with {py:meth}`~EasyFEA.simulations._Simu.add_dirichlet`
 
 Prescribes the value of one or more DOFs on a set of nodes.
 
@@ -61,14 +61,14 @@ out of the material, and ends there otherwise. A zero value is a marker:
 ```{eval-rst}
 .. jupyter-execute::
 
-    from EasyFEA import Matplotlib, ElemType, models, Simulations
+    from EasyFEA import Matplotlib, ElemType, models, simulations
     from EasyFEA.geoms import Circle, Domain, Point
 
     L, H = 2.0, 1.0
     domain = Domain((0, 0), (L, H), mesh_size=0.25)
     mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
     material = models.elastic.Isotropic(2)
-    simu = Simulations.Elastic(mesh, material)
+    simu = simulations.Elastic(mesh, material)
 
     nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
     nodesRight = mesh.nodes_conditions(lambda x, y, z: x == L)
@@ -84,14 +84,14 @@ on the top of a thermal simulation:
 .. jupyter-execute::
 
     nodesTop = mesh.nodes_conditions(lambda x, y, z: y == H)
-    simuThermal = Simulations.Thermal(mesh, models.Thermal(k=1.0, c=1.0))
+    simuThermal = simulations.Thermal(mesh, models.Thermal(k=1.0, c=1.0))
     simuThermal.add_dirichlet(nodesTop, [100.0], ["t"])
     Matplotlib.Plot_BoundaryConditions(simuThermal, title="temperature")
 ```
 
 ______________________________________________________________________
 
-## Concentrated force with {py:meth}`~EasyFEA.Simulations._Simu.add_neumann`
+## Concentrated force with {py:meth}`~EasyFEA.simulations._Simu.add_neumann`
 
 Applies a concentrated force (or flux) directly on the selected nodes. No integration is
 performed — the value is added as-is to the right-hand side. Useful for point loads on
@@ -102,7 +102,7 @@ On the plate's top right corner:
 ```{eval-rst}
 .. jupyter-execute::
 
-    simu.Bc_Init()
+    simu.bc_init()
     nodesCorner = mesh.nodes_point((L, H))
     simu.add_neumann(nodesCorner, [-500], ["y"])
     Matplotlib.Plot_BoundaryConditions(simu, title="add_neumann")
@@ -116,7 +116,7 @@ On a non-isoparametric space, these integrate on the field's elements, with or w
 `problem_type=` on the selection. The selection must hold whole edges or faces: one with
 no complete element raises.
 
-### Line load with {py:meth}`~EasyFEA.Simulations._Simu.add_lineLoad`
+### Line load with {py:meth}`~EasyFEA.simulations._Simu.add_line_load`
 
 Force per unit **length** integrated along the selected boundary edges. Used in 2D for
 loads applied along a line, or in 3D for edge loads. Here −1000 N/m downward along the
@@ -125,12 +125,12 @@ top edge:
 ```{eval-rst}
 .. jupyter-execute::
 
-    simu.Bc_Init()
-    simu.add_lineLoad(nodesTop, [-1000], ["y"])
-    Matplotlib.Plot_BoundaryConditions(simu, title="add_lineLoad")
+    simu.bc_init()
+    simu.add_line_load(nodesTop, [-1000], ["y"])
+    Matplotlib.Plot_BoundaryConditions(simu, title="add_line_load")
 ```
 
-### Surface load with {py:meth}`~EasyFEA.Simulations._Simu.add_surfLoad`
+### Surface load with {py:meth}`~EasyFEA.simulations._Simu.add_surf_load`
 
 Force per unit **area** integrated over the selected boundary faces. Typical for
 pressure loads in 3D, or traction/pressure in 2D (force per unit area × thickness). Here
@@ -139,12 +139,12 @@ pressure loads in 3D, or traction/pressure in 2D (force per unit area × thickne
 ```{eval-rst}
 .. jupyter-execute::
 
-    simu.Bc_Init()
-    simu.add_surfLoad(nodesRight, [-800], ["x"])
-    Matplotlib.Plot_BoundaryConditions(simu, title="add_surfLoad")
+    simu.bc_init()
+    simu.add_surf_load(nodesRight, [-800], ["x"])
+    Matplotlib.Plot_BoundaryConditions(simu, title="add_surf_load")
 ```
 
-### Volume load with {py:meth}`~EasyFEA.Simulations._Simu.add_volumeLoad`
+### Volume load with {py:meth}`~EasyFEA.simulations._Simu.add_volume_load`
 
 Body force per unit **volume** integrated over the selected elements. Typical use is
 gravity, here in −y with ρ = 7800 kg/m³. A condition on every node is drawn once, at the
@@ -153,12 +153,12 @@ center of the mesh:
 ```{eval-rst}
 .. jupyter-execute::
 
-    simu.Bc_Init()
-    simu.add_volumeLoad(mesh.nodes, [-7800 * 9.81], ["y"])
-    Matplotlib.Plot_BoundaryConditions(simu, title="add_volumeLoad")
+    simu.bc_init()
+    simu.add_volume_load(mesh.nodes, [-7800 * 9.81], ["y"])
+    Matplotlib.Plot_BoundaryConditions(simu, title="add_volume_load")
 ```
 
-### Pressure load with {py:meth}`~EasyFEA.Simulations._Simu.add_pressureLoad`
+### Pressure load with {py:meth}`~EasyFEA.simulations._Simu.add_pressure_load`
 
 Applies a **normal** pressure of given magnitude on a boundary surface. Its sign follows
 the orientation of the boundary, not the material: a positive magnitude pushes into the
@@ -172,10 +172,10 @@ On a hole in the plate, where a negative magnitude pushes into the material:
 
     hole = Circle(Point(L / 2, H / 2), H / 2, mesh_size=0.1)
     meshHole = domain.mesh_2d([hole], ElemType.TRI3)
-    simuHole = Simulations.Elastic(meshHole, material)
+    simuHole = simulations.Elastic(meshHole, material)
     nodesHole = meshHole.nodes_circle(hole)
-    simuHole.add_pressureLoad(nodesHole, magnitude=-1e6)
-    Matplotlib.Plot_BoundaryConditions(simuHole, title="add_pressureLoad")
+    simuHole.add_pressure_load(nodesHole, magnitude=-1e6)
+    Matplotlib.Plot_BoundaryConditions(simuHole, title="add_pressure_load")
 ```
 
 ______________________________________________________________________
@@ -197,11 +197,11 @@ constraint, whichever nodes the selection holds.
 ```{eval-rst}
 .. jupyter-execute::
 
-    simu.Bc_Init()
-    simu.add_lineLoad(nodesTop, [lambda x, y, z: -500 * (1 + x / L)], ["y"])
+    simu.bc_init()
+    simu.add_line_load(nodesTop, [lambda x, y, z: -500 * (1 + x / L)], ["y"])
     Matplotlib.Plot_BoundaryConditions(simu, title="a function")
 
-    simu.Bc_Init()
+    simu.bc_init()
     simu.add_dirichlet(nodesTop, [0.1 * mesh.coord[nodesTop, 0]], ["y"])
     Matplotlib.Plot_BoundaryConditions(simu, title="an array")
 ```
@@ -223,20 +223,20 @@ mid-edge nodes of the end sides, whose two vertices are selected (see
 ```{eval-rst}
 .. jupyter-execute::
 
-    from EasyFEA import Matplotlib, ElemType, models, Simulations
+    from EasyFEA import Matplotlib, ElemType, models, simulations
     from EasyFEA.geoms import Domain
 
-    U = Simulations.Elastic.U
+    U = simulations.Elastic.U
     domain = Domain((0, 0), (3, 1), mesh_size=1.0)
     mesh = domain.mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
     material = models.elastic.Isotropic(2)
 
-    simu = Simulations.Elastic(mesh, material)
+    simu = simulations.Elastic(mesh, material)
     nodes = mesh.nodes_conditions(lambda x, y, z: (y == 0) | (y == 1), problem_type=U)
     simu.add_dirichlet(nodes, [0, 0], ["x", "y"])
     Matplotlib.Plot_BoundaryConditions(simu, title="one call", plotLegend=False)
 
-    simu = Simulations.Elastic(mesh, material)
+    simu = simulations.Elastic(mesh, material)
     nodesBottom = mesh.nodes_conditions(lambda x, y, z: y == 0, problem_type=U)
     nodesTop = mesh.nodes_conditions(lambda x, y, z: y == 1, problem_type=U)
     simu.add_dirichlet(nodesBottom, [0, 0], ["x", "y"])
@@ -248,7 +248,7 @@ ______________________________________________________________________
 
 ## Reset boundary conditions
 
-Call {py:meth}`~EasyFEA.Simulations._Simu.Bc_Init` to clear all previously defined
+Call {py:meth}`~EasyFEA.simulations._Simu.bc_init` to clear all previously defined
 conditions (e.g., between load steps), as the figures above do.
 
 (howto-import-mesh-tags)=
@@ -316,13 +316,13 @@ space, `problem_type=` returns the field's nodes on them.
 ```{eval-rst}
 .. jupyter-execute::
 
-    simu = Simulations.Elastic(mesh, material)
+    simu = simulations.Elastic(mesh, material)
     nodesLeft = mesh.nodes_tags("L3")
     nodesRollers = mesh.nodes_tags("L0", "L2")
     nodesRight = mesh.nodes_tags("L1")
     simu.add_dirichlet(nodesLeft, [0, 0], ["x", "y"])
     simu.add_dirichlet(nodesRollers, [0], ["y"])
-    simu.add_lineLoad(nodesRight, [1000], ["x"])
+    simu.add_line_load(nodesRight, [1000], ["x"])
     Matplotlib.Plot_BoundaryConditions(simu, title="from tags")
 ```
 
@@ -339,7 +339,7 @@ it:
     mesh.set_tag(nodes, "clamped")
     Matplotlib.Plot_Tags(mesh, title="Set_Tag")
 
-    simu.Bc_Init()
+    simu.bc_init()
     nodesClamped = mesh.nodes_tags("clamped")
     simu.add_dirichlet(nodesClamped, [0, 0], ["x", "y"])
     Matplotlib.Plot_BoundaryConditions(simu, title="clamped")

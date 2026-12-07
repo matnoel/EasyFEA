@@ -38,7 +38,7 @@ from ._utils import (
 
 if TYPE_CHECKING:
     from typing import Unpack
-    from ..Simulations._simu import _Simu
+    from ..simulations._simu import _Simu
     from ..fem._mesh import Mesh
     from ..fem._group_elem import _GroupElem
     from ..geoms._geom import _Geom
@@ -1121,12 +1121,12 @@ def Plot_BoundaryConditions(
     simu, _, coord, _ = _Init_obj(simu, deformFactor)
 
     # get Dirichlet and Neumann boundary conditions
-    dirchlets = simu.Bc_Dirichlet
+    dirchlets = simu.bc_dirichlet
     BoundaryConditions = dirchlets
-    neumanns = simu.Bc_Neuman
+    neumanns = simu.bc_neumann
     BoundaryConditions.extend(neumanns)
     displays = (
-        simu.Bc_Display
+        simu.bc_display
     )  # boundary conditions for display used for lagrangian boundary conditions
     BoundaryConditions.extend(displays)
 
@@ -1151,7 +1151,7 @@ def Plot_BoundaryConditions(
         # every node, those a non-isoparametric space adds included
         nodes = np.asarray(list(set(bc.nodes)), dtype=int)
         bcCoord = _Get_space_coord(simu, bc.problem_type, coord, deformFactor)
-        nAll = simu._Get_FunctionSpace(bc.problem_type).num_nodes
+        nAll = simu._get_function_space(bc.problem_type).num_nodes
         description = bc.description
 
         marker = "."
@@ -1561,7 +1561,7 @@ def Plot_Energy(
     _Check_gathered(simu, "Plot_Energy")
 
     # First we check whether the simulation can calculate energies
-    if len(simu.Results_dict_Energy()) == 0:
+    if len(simu.results_dict_energy()) == 0:
         print("This simulation don't calculate energies.")
         return
 
@@ -1572,7 +1572,7 @@ def Plot_Energy(
     tic = Tic()
 
     # recover simulation results
-    Niter = simu.Niter
+    Niter = simu.num_iterations
     if len(load) > 0:
         ecart = np.abs(Niter - len(load))
         if ecart != 0:
@@ -1584,15 +1584,15 @@ def Plot_Energy(
     if plotSolMax:
         listSolMax: list[float] = []
 
-    with simu._Iter_Visit():
+    with simu._iter_visit():
         for i, iteration in enumerate(iterations):
             # Update simulation at iteration i
-            simu.Set_Iter(iteration)
+            simu.set_iter(iteration)
 
             if plotSolMax:
-                listSolMax.append(simu._Get_u_n(simu.problemType).max())  # type: ignore
+                listSolMax.append(simu._get_u(simu.problem_type).max())  # type: ignore
 
-            list_dict_energy.append(simu.Results_dict_Energy())
+            list_dict_energy.append(simu.results_dict_energy())
 
             time = tic.tac("PostProcessing", "Calc Energy", False)
             times.append(time)
@@ -1670,7 +1670,7 @@ def Plot_Iter_Summary(simu, folder="", iterMin=None, iterMax=None) -> None:
     simu = _Init_obj(simu)[0]
 
     # Recover simulation results
-    iterations, list_label_values = simu.Results_Iter_Summary()
+    iterations, list_label_values = simu.results_iter_summary()
 
     if len(list_label_values) == 0:
         print("This simulation has no iteration summary.")
@@ -1868,14 +1868,14 @@ def Movie_simu(
 
     _Check_gathered(simu, "Movie_simu")
 
-    Niter = simu.Niter
+    Niter = simu.num_iterations
     iterations = _Sampled_iterations(Niter, N)
 
     ax = Init_Axes(inDim)
     fig = ax.figure
 
     def DoAnim(fig: plt.Figure, i):  # type: ignore
-        simu.Set_Iter(iterations[i])
+        simu.set_iter(iterations[i])
         ax = fig.axes[0]
         _Remove_colorbar(ax)
         ax.clear()
@@ -1890,7 +1890,7 @@ def Movie_simu(
         )
         ax.set_title(f"{result} {iterations[i]:d}/{Niter - 1:d}")
 
-    with simu._Iter_Visit():
+    with simu._iter_visit():
         Movie_func(
             DoAnim,
             iterations.size,

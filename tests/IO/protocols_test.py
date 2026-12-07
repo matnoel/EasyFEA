@@ -5,10 +5,10 @@
 
 import pytest
 
-from EasyFEA import IO, Simulations
+from EasyFEA import IO, simulations
 
 from _signatures import assert_spelled_as
-from Simulations._simus import assert_same_state, live_state, moved_on
+from simulations._simus import assert_same_state, live_state, moved_on
 
 SAVERS = [IO.Gmsh, IO.Medit, IO.Ensight, IO.USD, IO.GLTF]
 LOADERS = [IO.Gmsh, IO.Medit, IO.Ensight]
@@ -52,7 +52,7 @@ def test_SimuSaver_Save_simu_is_spelled_alike_by_every_format(subtests):
 
 
 def test_SimuSaver_Save_simu_leaves_the_simulation_where_it_is(
-    bar_simu: Simulations.Elastic, tmp_path, subtests
+    bar_simu: simulations.Elastic, tmp_path, subtests
 ):
     simu = moved_on(bar_simu)
     live = live_state(simu)
@@ -70,7 +70,7 @@ def test_SimuSaver_rank0_only_needs_the_gathered_simulation(
     bar_simu, monkeypatch, subtests, tmp_path
 ):
     """Rank 0 alone reading a partitioned simulation's results would hang on their collectives."""
-    monkeypatch.setattr(type(bar_simu), "isgathered", property(lambda self: False))
+    monkeypatch.setattr(type(bar_simu), "is_gathered", property(lambda self: False))
     for module, kwargs in (
         (IO.GLTF, {}),
         (IO.USD, {}),

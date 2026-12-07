@@ -23,7 +23,7 @@ from PIL import Image  # matplotlib dependency
 import numpy as np
 
 from EasyFEA import Matplotlib, paths, models
-from EasyFEA.Simulations import Elastic, DIC
+from EasyFEA.simulations import Elastic, DIC
 from EasyFEA.geoms import Circle, Domain
 
 
@@ -70,7 +70,7 @@ if __name__ == "__main__":
     contour = Domain((x0, y0), (x1, y1), meshSize)
     Matplotlib.Plot_Geoms(contour, ax=ax)
 
-    xC, yC, radius = DIC.Get_Circle(imgRef, 30.0, [(150, 350), (350, 500)])
+    xC, yC, radius = DIC.get_circle(imgRef, 30.0, [(150, 350), (350, 500)])
     circle = Circle((xC, yC), 2 * radius, meshSize)
     Matplotlib.Plot_Geoms(circle, ax=ax)
 
@@ -94,10 +94,10 @@ if __name__ == "__main__":
         print(f"\n {imgStr}")
         img = np.asarray(Image.open(image), dtype=int)
 
-        u = dic.Solve(img)
+        u = dic.solve(img)
 
-        simu._Set_dofsValues(simu.problemType, u * imgScale)
-        simu.Save_Iter()
+        simu._set_dofs_values(simu.problem_type, u * imgScale)
+        simu.save_iter()
 
         if image == images[-1]:
             Plot(simu, "ux", img, f"{imgStr} ux")

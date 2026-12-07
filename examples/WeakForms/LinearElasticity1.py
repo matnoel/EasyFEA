@@ -15,7 +15,7 @@ Note that this simulation is also performed in `examples/Elastic/Elas1.py`.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, ElemType, models, Simulations
+from EasyFEA import terminal, Matplotlib, ElemType, models, simulations
 from EasyFEA.fem import Field, BiLinearForm, FeArray, sym_grad, trace
 from EasyFEA.geoms import Domain
 
@@ -81,12 +81,12 @@ if __name__ == "__main__":
     # Simulations
     # ----------------------------------------------
 
-    simu = Simulations.WeakForms(mesh, weakForms)
+    simu = simulations.WeakForms(mesh, weakForms)
 
-    simu.add_dirichlet(nodesX0, [0] * dim, simu.Get_unknowns())
-    simu.add_surfLoad(nodesXL, [F / h**2], ["y"])
+    simu.add_dirichlet(nodesX0, [0] * dim, simu.get_unknowns())
+    simu.add_surf_load(nodesXL, [F / h**2], ["y"])
 
-    simu.Solve()
+    simu.solve()
 
     # ----------------------------------------------
     # Results

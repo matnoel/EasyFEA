@@ -186,11 +186,11 @@ if __name__ == "__main__":
             list_indeter.append(indenter)
             simu._contactMesh = indenter
             # solve contact
-            simu.Bc_Init()
-            simu.add_dirichlet(nodes_bottom, [0, 0], simu.Get_unknowns())
+            simu.bc_init()
+            simu.add_dirichlet(nodes_bottom, [0, 0], simu.get_unknowns())
             simu.add_dirichlet(nodes_sym, [0], ["x"])
-            simu.Solve()
-            simu.Save_Iter()
+            simu.solve()
+            simu.save_iter()
 
         pg, xg = contact_pressure(simu, indenter)
         order = np.argsort(xg)
@@ -220,7 +220,7 @@ if __name__ == "__main__":
         ax.grid(True)
 
         def Plot_Iter(plotter: PyVista.pv.Plotter, n):
-            simu.Set_Iter(n)
+            simu.set_iter(n)
             PyVista.Plot(
                 simu,
                 result,

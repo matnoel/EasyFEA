@@ -3,8 +3,8 @@
 # Run simulations in parallel with MPI
 
 **MPI parallelism** distributes the mesh and linear system across multiple processes to
-accelerate large simulations. Every {py:class}`~EasyFEA.Simulations._Simu` in the
-{py:mod}`EasyFEA.Simulations` namespace (except {py:class}`~EasyFEA.Simulations.DIC`)
+accelerate large simulations. Every {py:class}`~EasyFEA.simulations._Simu` in the
+{py:mod}`EasyFEA.simulations` namespace (except {py:class}`~EasyFEA.simulations.DIC`)
 supports it — no changes to your script are required. It is built on
 [`mpi4py`](https://mpi4py.readthedocs.io) and
 [`petsc4py`](https://petsc4py.readthedocs.io): when running with more than one rank,
@@ -102,7 +102,7 @@ up. Partitioning overhead dominates on coarse meshes.
 ```{note}
 Each rank prints timing and progress output independently. To avoid cluttered
 terminal output, set `verbosity=False` at simulation construction time (the
-default) and use `simu.Results_Set_Iteration_Summary(...)` to control progress
+default) and use `simu.results_set_iteration_summary(...)` to control progress
 reporting.
 ```
 
@@ -117,9 +117,9 @@ from mpi4py import MPI
 
 comm = MPI.COMM_WORLD
 for E in list_E[comm.Get_rank() :: comm.Get_size()]:
-    simu = Simulations.Elastic(mesh, models.elastic.Isotropic(3, E=E, v=0.3))
+    simu = simulations.Elastic(mesh, models.elastic.Isotropic(3, E=E, v=0.3))
     ...
-    simu.Save(f"results/E{E}")
+    simu.save(f"results/E{E}")
 ```
 
 ```bash
@@ -157,16 +157,16 @@ groups. A pickled or saved mesh loads detached: `is_partitioned` False, `comm` N
 
 ### Iteration saving
 
-{py:meth}`~EasyFEA.Simulations._Simu.Save_Iter` stores only the primary unknowns per
+{py:meth}`~EasyFEA.simulations._Simu.save_iter` stores only the primary unknowns per
 iteration (e.g. displacement for elastic simulations, displacement and damage for
 phase-field). Derived quantities such as stress and strain are not stored — they are
 recomputed on demand by `Result()`.
 
 An iteration is its rank's local state: the rank's numbering, ghost rows included. The
 partition stays in the mesh: each rank writes its mesh to
-`Rank{r}/Meshes/mesh{k}.pickle` when it becomes current, never in `Save_Iter`, and an
+`Rank{r}/Meshes/mesh{k}.pickle` when it becomes current, never in `save_iter`, and an
 iteration names the mesh it was solved on. Reading an iteration back
-({py:meth}`~EasyFEA.Simulations._Simu.Set_Iter`, `Result(..., iter=i)`) on the same
+({py:meth}`~EasyFEA.simulations._Simu.set_iter`, `Result(..., iter=i)`) on the same
 number of ranks gives each rank its own state. Serially, a run saved over N ranks is
 assembled into the whole from its N rank meshes; on another rank count it raises.
 
@@ -179,7 +179,7 @@ prevent memory issues, provide a folder at construction time or set it afterward
 
 ```python
 # at construction time
-simu = Simulations.Elastic(mesh, mat, folder="path/to/folder")
+simu = simulations.Elastic(mesh, mat, folder="path/to/folder")
 
 # or after construction
 simu.folder = "path/to/folder"
@@ -190,12 +190,12 @@ Iteration results will then be saved in `path/to/folder/Rank{r}/Results` as
 
 ### Saving simulation
 
-{py:meth}`~EasyFEA.Simulations._Simu.Save` writes one pickle file per rank
+{py:meth}`~EasyFEA.simulations._Simu.save` writes one pickle file per rank
 (`path/to/folder/Rank{r}/simulation.pickle`), each rank holding its own partition, with
 the iterations kept in memory. Under `mpirun` on as many ranks,
-{py:func}`~EasyFEA.Simulations.Load_Simu` gives each rank its partition back, so a run
+{py:func}`~EasyFEA.simulations.load_simu` gives each rank its partition back, so a run
 resumes where it was saved; on another rank count it raises. Serially, it reads every
-`Rank{r}/` folder and returns the whole simulation: `Result`, `Set_Iter`, Matplotlib and
+`Rank{r}/` folder and returns the whole simulation: `Result`, `set_iter`, Matplotlib and
 PyVista work on the whole mesh, e.g. on a laptop after a cluster run.
 
 ### Phase-field convergence
@@ -215,18 +215,18 @@ The default depends on the problem: `cg` + `gamg` for a scalar one, a direct LU
 (`superlu_dist`, else `mumps`) for a vector one, `cg` + `gamg` again when no parallel
 direct solver is installed. For large meshes or specific problem types, it can be tuned
 via the advanced method
-{py:meth}`~EasyFEA.Simulations._Simu._Solver_Set_PETSc4Py_Options`.
+{py:meth}`~EasyFEA.simulations._Simu._solver_set_petsc4py_options`.
 
 A direct factorization is requested with `kspType="preonly"` and `pcType="lu"`, the
 factorization itself being performed by `solverType`. MUMPS and SuperLU_DIST both run
 serial and parallel, so the same call is used for any number of ranks:
 
 ```python
-simu._Solver_Set_PETSc4Py_Options(kspType="preonly", pcType="lu", solverType="mumps")
+simu._solver_set_petsc4py_options(ksp_type="preonly", pc_type="lu", solver_type="mumps")
 ```
 
 ```{note}
-{py:meth}`~EasyFEA.Simulations._Simu._Solver_Set_PETSc4Py_Options` is an
+{py:meth}`~EasyFEA.simulations._Simu._solver_set_petsc4py_options` is an
 advanced API (single-underscore prefix). Use it when the default solver is too
 slow or fails to converge.
 ```
@@ -262,13 +262,13 @@ Two traps worth knowing:
 - **A signed sum must be reduced before it is rectified.** `abs(local.sum())` reduced is
   not `abs(global.sum())`.
 
-For an energy, {py:meth}`~EasyFEA.Simulations._Simu.Calc_Energy` does this correctly
-already, and {py:meth}`~EasyFEA.Simulations._Simu.Calc_Resultant` for the force on a
-boundary; {py:meth}`~EasyFEA.Simulations._Simu.Calc_Reaction` gives the rank's rows:
+For an energy, {py:meth}`~EasyFEA.simulations._Simu.compute_energy` does this correctly
+already, and {py:meth}`~EasyFEA.simulations._Simu.compute_resultant` for the force on a
+boundary; {py:meth}`~EasyFEA.simulations._Simu.compute_reaction` gives the rank's rows:
 
 ```python
-energy = simu.Calc_Energy("K", u) + simu.Calc_Energy("M", v)
-force = simu.Calc_Resultant(dofsUpper)   # not np.sum(simu.Calc_Reaction(dofsUpper))
+energy = simu.compute_energy("K", u) + simu.compute_energy("M", v)
+force = simu.compute_resultant(dofsUpper)   # not np.sum(simu.compute_reaction(dofsUpper))
 ```
 
 Reductions that are not a scalar operation go through `Allgather` — reduce locally
@@ -284,7 +284,7 @@ apex = min(
 ### Plotting and in-memory post-processing
 
 Each rank holds only its local mesh partition. To post-process or visualize results on
-the complete global mesh, call {py:meth}`~EasyFEA.Simulations._Simu._Gather` after the
+the complete global mesh, call {py:meth}`~EasyFEA.simulations._Simu._gather` after the
 solve loop:
 
 ```python
@@ -297,10 +297,10 @@ if RANK == 0:
 Rank 0 receives the current state placed by global id: u, v, a of each problem, the
 internal and nodal external variables, the heterogeneous parameters (one value per
 element) and the iterations kept in memory; it then runs as a serial simulation.
-`Set_Iter` reads every saved iteration whole, assembled from the `Rank{r}/Meshes/` and
+`set_iter` reads every saved iteration whole, assembled from the `Rank{r}/Meshes/` and
 `Rank{r}/Results/` files, so `Movie_simu` works after `_Gather`.
 
-Explicit calls to {py:meth}`~EasyFEA.Simulations._Simu._Gather` are only necessary for
+Explicit calls to {py:meth}`~EasyFEA.simulations._Simu._gather` are only necessary for
 in-memory post-processing within the script, and to avoid spawning multiple figures or
 deadlocking non-root ranks.
 
@@ -319,10 +319,10 @@ IO.Paraview.Save_simu(simu, folder, N=200)
 ```
 
 ```{warning}
-Do **not** call {py:meth}`~EasyFEA.Simulations._Simu._Gather` before {py:func}`~EasyFEA.IO.Paraview.Save_simu` in MPI mode.
+Do **not** call {py:meth}`~EasyFEA.simulations._Simu._gather` before {py:func}`~EasyFEA.IO.Paraview.Save_simu` in MPI mode.
 After `_Gather`, rank 0 holds the full global mesh while other ranks still hold their partitions.
 {py:func}`~EasyFEA.IO.Paraview.Save_simu` would then write the full mesh once (rank 0) and each partition again (other ranks), producing duplicate elements and corrupted fields in ParaView.
-{py:func}`~EasyFEA.IO.Paraview.Save_simu` raises an exception if `simu.isGathered` is `True` to prevent this.
+{py:func}`~EasyFEA.IO.Paraview.Save_simu` raises an exception if `simu.is_gathered` is `True` to prevent this.
 ```
 
 ______________________________________________________________________
@@ -332,12 +332,12 @@ ______________________________________________________________________
 - **Serial-only solvers.** Setting any solver other than `petsc` raises in MPI mode.
   `petsc4py` is the only supported solver when `SIZE > 1`.
 
-- **Beam simulations.** {py:class}`~EasyFEA.Simulations.Beam` simulations are not
+- **Beam simulations.** {py:class}`~EasyFEA.simulations.Beam` simulations are not
   supported in MPI mode: the section properties of a
   {py:class}`~EasyFEA.models.beam.Isotropic` beam are computed serially, and a
   partitioned section raises `NotImplementedError`.
 
-- **DIC analyses.** {py:class}`~EasyFEA.Simulations.DIC` analyses are not yet supported
+- **DIC analyses.** {py:class}`~EasyFEA.simulations.DIC` analyses are not yet supported
   in MPI mode.
 
 - **Topology optimisation.** The mesh-independence sensitivity filter (Sigmund, 1998)
@@ -347,5 +347,5 @@ ______________________________________________________________________
 
 - **Interactive visualization.** PyVista interactive windows and `plt.show()` calls
   could be guarded by `if RANK == 0:` after calling
-  {py:meth}`~EasyFEA.Simulations._Simu._Gather`, to avoid spawning multiple figures or
+  {py:meth}`~EasyFEA.simulations._Simu._gather`, to avoid spawning multiple figures or
   deadlocking non-root ranks.

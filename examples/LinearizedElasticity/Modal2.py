@@ -23,7 +23,7 @@ from EasyFEA import (
     Mesher,
     ElemType,
     Mesh,
-    Simulations,
+    simulations,
     PyVista,
 )
 
@@ -138,18 +138,18 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
-    simu = Simulations.Elastic(mesh, material)
+    simu = simulations.Elastic(mesh, material)
     simu.rho = 7860  # kg/m3
 
-    simu.add_dirichlet(nodesZ0, [0] * 3, simu.Get_unknowns())
-    known, unknown = simu.Bc_dofs_known_unknown(simu.problemType)
+    simu.add_dirichlet(nodesZ0, [0] * 3, simu.get_unknowns())
+    known, unknown = simu.bc_dofs_known_unknown(simu.problem_type)
 
     plotter = PyVista.Plot_BoundaryConditions(simu)
     PyVista._setCameraPosition(plotter, 3, "yz", roll=-90)
     plotter.zoom_camera(0.8)
     plotter.show()
 
-    K, C, M, F = simu.Assembly()
+    K, C, M, F = simu.assembly()
 
     if isFixed:
         K_t = K[unknown, :].tocsc()[:, unknown].tocsr()
@@ -174,8 +174,8 @@ if __name__ == "__main__":
         else:
             mode = np.reshape(eigenVectors[:, n], (-1, 3))
 
-        simu._Set_dofsValues(simu.problemType, mode.ravel())
-        simu.Save_Iter()
+        simu._set_dofs_values(simu.problem_type, mode.ravel())
+        simu.save_iter()
 
         sol = np.linalg.norm(mode, axis=1)
         deformFactor = L / 5 / np.abs(sol).max()

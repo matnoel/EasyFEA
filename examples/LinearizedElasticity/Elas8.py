@@ -14,7 +14,7 @@ A cantilever cylinder undergoing torsion, loaded either by a surface traction.
 
 import numpy as np
 
-from EasyFEA import terminal, ElemType, models, Simulations, PyVista
+from EasyFEA import terminal, ElemType, models, simulations, PyVista
 from EasyFEA.geoms import Circle
 
 if __name__ == "__main__":
@@ -39,7 +39,7 @@ if __name__ == "__main__":
     # --------------------------------------------
 
     model = models.elastic.Isotropic(3, E=210000, v=0.3)
-    simu = Simulations.Elastic(mesh, model)
+    simu = simulations.Elastic(mesh, model)
 
     nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodesX0, [0] * 3, ["x", "y", "z"])
@@ -49,7 +49,7 @@ if __name__ == "__main__":
     T = 10  # N.mm
     J = np.pi * D**4 / 32  # polar second moment of area
     p = T / J  # so that the traction t = p * r integrates to a moment M_x = c
-    simu.add_surfLoad(
+    simu.add_surf_load(
         nodesXL,
         [
             lambda x, y, z: -p * (z - zC),
@@ -58,7 +58,7 @@ if __name__ == "__main__":
         ["y", "z"],
     )
 
-    u = simu.Solve()
+    u = simu.solve()
 
     # --------------------------------------------
     # Results
@@ -68,8 +68,8 @@ if __name__ == "__main__":
 
     # numerical twist from the tip-face nodes: a rigid rotation theta about x
     # gives uy = -theta*dz, uz = theta*dy, so theta = (dy*uz - dz*uy) / r^2
-    uy = simu.Result("uy")[nodesXL]
-    uz = simu.Result("uz")[nodesXL]
+    uy = simu.result("uy")[nodesXL]
+    uz = simu.result("uz")[nodesXL]
     dy = mesh.coord[nodesXL, 1] - yC
     dz = mesh.coord[nodesXL, 2] - zC
     r2 = dy**2 + dz**2

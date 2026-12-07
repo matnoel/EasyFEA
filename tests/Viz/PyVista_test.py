@@ -8,7 +8,7 @@ import pytest
 import pyvista as pv
 from PIL import Image
 
-from EasyFEA import ElemType, Mesh, models, PyVista, Simulations
+from EasyFEA import ElemType, Mesh, models, PyVista, simulations
 from EasyFEA.fem import GroupElemFactory
 from EasyFEA.geoms import Circle, CircleArc, Domain, Line, Point, Points
 
@@ -47,7 +47,7 @@ def test_Plot_colors_the_nodes_by_the_result_times_coef(bar_simu):
     plotter = PyVista.Plot(bar_simu, "ux", coef=2.0)
 
     (grid,) = _meshes(plotter)
-    assert np.allclose(grid.point_data["ux"], 2 * bar_simu.Result("ux"))
+    assert np.allclose(grid.point_data["ux"], 2 * bar_simu.result("ux"))
     assert list(plotter.scalar_bars.keys()) == ["ux"]
 
 
@@ -55,7 +55,7 @@ def test_Plot_colors_the_elements_by_the_result(bar_simu):
     plotter = PyVista.Plot(bar_simu, "Svm", nodeValues=False)
 
     (grid,) = _meshes(plotter)
-    assert np.allclose(grid.cell_data["Svm"], bar_simu.Result("Svm", nodeValues=False))
+    assert np.allclose(grid.cell_data["Svm"], bar_simu.result("Svm", at_nodes=False))
 
 
 def test_Plot_averages_the_Gauss_points_of_an_element_array(bar_simu):
@@ -239,7 +239,7 @@ def test_Plot_Mesh_draws_one_cell_per_element(subtests, mesh_of):
 
 
 def test_Plot_Mesh_draws_the_deformed_mesh(bar_simu):
-    ux = bar_simu.Result("ux")
+    ux = bar_simu.result("ux")
 
     plotter = PyVista.Plot_Mesh(bar_simu, deformFactor=10)
 
@@ -384,8 +384,8 @@ def test_Plot_BoundaryConditions_starts_an_outward_load_arrow_on_its_nodes(bar_s
 
 def test_Plot_BoundaryConditions_draws_one_arrow_for_a_load_on_every_node(bar_simu):
     mesh = bar_simu.mesh
-    bar_simu.Bc_Init()
-    bar_simu.add_volumeLoad(mesh.nodes, [1], ["y"])
+    bar_simu.bc_init()
+    bar_simu.add_volume_load(mesh.nodes, [1], ["y"])
 
     plotter = PyVista.Plot_BoundaryConditions(bar_simu, plotLegend=False)
 
@@ -397,7 +397,7 @@ def test_Plot_BoundaryConditions_draws_one_arrow_for_a_load_on_every_node(bar_si
 
 def test_Plot_BoundaryConditions_marks_a_temperature_with_points(bar_simu):
     mesh = bar_simu.mesh
-    simu = Simulations.Thermal(mesh, models.Thermal(1.0))
+    simu = simulations.Thermal(mesh, models.Thermal(1.0))
     nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodesLeft, [1.0], ["t"])
 
@@ -514,7 +514,7 @@ def test_Movie_simu_needs_a_simulation(bar_simu, tmp_path):
 
 def test_Movie_simu_needs_the_gathered_simulation(bar_simu, monkeypatch, tmp_path):
     """Rank 0 alone reading a partitioned simulation's results would hang on their collectives."""
-    monkeypatch.setattr(type(bar_simu), "isgathered", property(lambda self: False))
+    monkeypatch.setattr(type(bar_simu), "is_gathered", property(lambda self: False))
 
     with pytest.raises(ValueError, match="_gather"):
         PyVista.Movie_simu(bar_simu, "Svm", str(tmp_path))
@@ -626,9 +626,9 @@ def test_pvMesh_holds_the_result_on_nodes_or_elements(bar_simu):
     nodal = PyVista._pvMesh(bar_simu, "ux")
     perElement = PyVista._pvMesh(bar_simu, "Svm", nodeValues=False)
 
-    assert np.allclose(nodal.point_data["ux"], bar_simu.Result("ux"))
+    assert np.allclose(nodal.point_data["ux"], bar_simu.result("ux"))
     assert np.allclose(
-        perElement.cell_data["Svm"], bar_simu.Result("Svm", nodeValues=False)
+        perElement.cell_data["Svm"], bar_simu.result("Svm", at_nodes=False)
     )
 
 

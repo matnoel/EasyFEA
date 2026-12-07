@@ -13,7 +13,7 @@ A bi-fixed beam undergoing bending deformation.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, models, Mesher, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, models, Mesher, ElemType, simulations
 from EasyFEA.geoms import Line, Point, Points
 
 if __name__ == "__main__":
@@ -79,17 +79,17 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # Create the beam simulation
-    simu = Simulations.Beam(mesh, list_beam)
-    dof_n = simu.Get_dof_n()
+    simu = simulations.Beam(mesh, list_beam)
+    dof_n = simu.get_num_dofs_per_node()
 
     # Apply boundary conditions
-    simu.add_dirichlet(mesh.nodes_point(p1), [0] * dof_n, simu.Get_unknowns())
-    simu.add_dirichlet(mesh.nodes_point(p2), [0] * dof_n, simu.Get_unknowns())
+    simu.add_dirichlet(mesh.nodes_point(p1), [0] * dof_n, simu.get_unknowns())
+    simu.add_dirichlet(mesh.nodes_point(p2), [0] * dof_n, simu.get_unknowns())
     simu.add_neumann(mesh.nodes_point(pL), [F], ["y"])
 
     # Solve the beam problem and get displacement results
-    sol = simu.Solve()
-    simu.Save_Iter()
+    sol = simu.solve()
+    simu.save_iter()
 
     # ----------------------------------------------
     # Results
@@ -126,7 +126,7 @@ if __name__ == "__main__":
         macaulay = np.where(x > a, (x - a) ** 3 / 6, 0.0)
         return (Ma / 2 * x**2 + Ra / 6 * x**3 + F * macaulay) / (E * Iz)
 
-    uy = simu.Result("uy")
+    uy = simu.result("uy")
     err_uy = np.abs(uy_x(x_n) - uy).max() / np.abs(uy_x(a))
     terminal.print_color(f"\nerr uy: {err_uy * 100:.2e}%")
 
@@ -145,7 +145,7 @@ if __name__ == "__main__":
         Ma_plus_Ra_x = Ma + Ra * x
         return np.where(x <= a, Ma_plus_Ra_x, Ma_plus_Ra_x + F * (x - a))
 
-    Mz = simu.Result("Mz", nodeValues=False)
+    Mz = simu.result("Mz", at_nodes=False)
     err_Mz = np.abs(Mz_x(x_e) - Mz).max() / np.abs(Mz_x(x_e)).max()
     terminal.print_color(f"\nerr Mz : {err_Mz * 100:.2e} %")
 
@@ -163,7 +163,7 @@ if __name__ == "__main__":
         x = np.asarray(x)
         return np.where(x < a, -Ra, Rb)
 
-    Ty = simu.Result("Ty", nodeValues=False)
+    Ty = simu.result("Ty", at_nodes=False)
     err_Ty = np.abs(Ty_x(x_e) - Ty).max() / max(Ra, Rb)
     terminal.print_color(f"\nerr Ty : {err_Ty * 100:.2e} %")
 

@@ -20,7 +20,7 @@ This example comes from:
 
 import numpy as np
 
-from EasyFEA import terminal, paths, models, ElemType, Simulations, PyVista, IO
+from EasyFEA import terminal, paths, models, ElemType, simulations, PyVista, IO
 from EasyFEA.geoms import Points, Point, Circle
 
 if __name__ == "__main__":
@@ -112,23 +112,23 @@ if __name__ == "__main__":
         dim, E=210000, v=0.25, plane_stress=True, thickness=thickness
     )
 
-    simu = Simulations.Elastic(mesh, material)
+    simu = simulations.Elastic(mesh, material)
 
     fixed = [0] * dim
-    unknowns = simu.Get_unknowns()
+    unknowns = simu.get_unknowns()
 
     # loop over the load
     for load in loads:
         # Apply boundary conditions
-        simu.Bc_Init()
+        simu.bc_init()
         simu.add_dirichlet(fixedNodes, fixed, unknowns)
-        simu.add_surfLoad(nodesLoad, [-load / area], ["y"])
+        simu.add_surf_load(nodesLoad, [-load / area], ["y"])
 
         # Solve the simulation
-        simu.Solve()
+        simu.solve()
 
         # Save the iteration results
-        simu.Save_Iter()
+        simu.save_iter()
 
     # ----------------------------------------------
     # Results

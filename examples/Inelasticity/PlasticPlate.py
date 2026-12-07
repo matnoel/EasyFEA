@@ -18,7 +18,7 @@ tangent, and the material decides what that means.
 
 import numpy as np
 
-from EasyFEA import paths, ElemType, models, Simulations, PyVista
+from EasyFEA import paths, ElemType, models, simulations, PyVista
 from EasyFEA.geoms import Point, Points
 
 # ----------------------------------------------
@@ -63,17 +63,17 @@ material = models.inelastic.Plasticity(
     models.inelastic.isotropic_hardening.Voce(120.0, 40.0),
 )
 
-simu = Simulations.InElastic(mesh, material)
+simu = simulations.InElastic(mesh, material)
 
 for u in np.linspace(uMax / nStep, uMax, nStep):
-    simu.Bc_Init()
+    simu.bc_init()
     simu.add_dirichlet(nodesX0, [0], ["x"])
     simu.add_dirichlet(nodesY0, [0], ["y"])
     simu.add_dirichlet(nodesXL, [u], ["x"])
-    simu.Solve()
-    simu.Save_Iter()
+    simu.solve()
+    simu.save_iter()
 
-p_field = simu.Result("p", nodeValues=False)
+p_field = simu.result("p", at_nodes=False)
 print(f"yielded elements: {np.count_nonzero(p_field > 0)} / {mesh.num_elements}")
 print(f"max accumulated plastic strain: {p_field.max():.4f}")
 

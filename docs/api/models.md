@@ -3,7 +3,7 @@
 # Models
 
 The {py:mod}`EasyFEA.models` module provides essential tools for creating and managing
-models. These models are used to build {py:class}`~EasyFEA.Simulations._Simu` instances
+models. These models are used to build {py:class}`~EasyFEA.simulations._Simu` instances
 and mainly contain material parameters.
 
 In the simulation workflow, `models` is the **third step**: once the mesh exists, a

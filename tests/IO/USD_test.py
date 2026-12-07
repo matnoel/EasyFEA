@@ -9,9 +9,9 @@ import numpy as np
 import pytest
 from pxr import Usd, UsdGeom
 
-from EasyFEA import ElemType, Simulations, IO
+from EasyFEA import ElemType, simulations, IO
 
-from Simulations._simus import LOADS
+from simulations._simus import LOADS
 from ._meshes import frames_of
 
 
@@ -162,7 +162,7 @@ def test_Save_mesh_is_binary_only(make_mesh_2D, tmp_path):
 
 
 def test_Save_simu_writes_one_usdz_per_component_and_the_norm(
-    bar_simus: list[Simulations.Elastic], tmp_path, subtests
+    bar_simus: list[simulations.Elastic], tmp_path, subtests
 ):
     for simu in bar_simus:
         with subtests.test(dim=simu.mesh.dim):
@@ -179,8 +179,8 @@ def test_Save_simu_writes_one_usdz_per_component_and_the_norm(
             stage = Usd.Stage.Open(str(folder / "uy.usdz"))
             assert stage.GetEndTimeCode() == len(LOADS) - 1
             for i in range(len(LOADS)):
-                simu.Set_Iter(i)
-                expected = simu.mesh.coord + simu.Results_displacement_matrix()
+                simu.set_iter(i)
+                expected = simu.mesh.coord + simu.results_displacement_matrix()
                 np.testing.assert_allclose(
                     points_at(stage, "/Mesh", i), expected, rtol=1e-6, atol=1e-9
                 )

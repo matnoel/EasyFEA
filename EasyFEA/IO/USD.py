@@ -21,7 +21,7 @@ from ..utilities import paths, terminal
 
 if TYPE_CHECKING:
     from ..fem._mesh import Mesh
-    from ..Simulations import _Simu
+    from ..simulations import _Simu
 
 requires_pxr = create_requires_decorator("pxr", libraries=["usd-core"])
 
@@ -85,12 +85,12 @@ def Save_simu(
 
     _Check_gathered(simu, "USD.Save_simu")
 
-    updatedMesh = simu.Nmesh > 1
+    updatedMesh = simu.num_meshes > 1
     reconstructSurface = len(mesh.get_list_group_elem(2)) == 0
     if not updatedMesh:
         staticMesh = Surface_reconstruction(mesh) if reconstructSurface else mesh
 
-    Niter = simu.Niter
+    Niter = simu.num_iterations
     iterations = _Sampled_iterations(Niter, N)
 
     for result in results:
@@ -100,9 +100,9 @@ def Save_simu(
         list_mesh: list[Mesh] = []
 
         # get values
-        with simu._Iter_Visit():
+        with simu._iter_visit():
             for iter in iterations:
-                simu.Set_Iter(iter)
+                simu.set_iter(iter)
                 if updatedMesh:
                     list_mesh.append(
                         Surface_reconstruction(simu.mesh)
@@ -110,10 +110,10 @@ def Save_simu(
                         else simu.mesh
                     )
                 list_displacementMatrix.append(
-                    deformFactor * simu.Results_displacement_matrix()
+                    deformFactor * simu.results_displacement_matrix()
                 )
                 list_nodesValues_n.append(
-                    simu.Result(result).reshape(simu.mesh.num_nodes, -1)
+                    simu.result(result).reshape(simu.mesh.num_nodes, -1)
                 )
 
         dof_n = list_nodesValues_n[0].shape[1]

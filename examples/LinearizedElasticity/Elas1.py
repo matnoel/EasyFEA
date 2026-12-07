@@ -13,7 +13,7 @@ A cantilever beam undergoing bending deformation.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, models, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, models, ElemType, simulations
 from EasyFEA.geoms import Domain
 
 if __name__ == "__main__":
@@ -65,16 +65,16 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     material = models.elastic.Isotropic(dim, E, v, plane_stress=True, thickness=h)
-    simu = Simulations.Elastic(mesh, material)
+    simu = simulations.Elastic(mesh, material)
 
-    simu.add_dirichlet(nodes_x0, [0] * dim, simu.Get_unknowns())
-    simu.add_surfLoad(nodes_xL, [-load / h**2], ["y"])
+    simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())
+    simu.add_surf_load(nodes_xL, [-load / h**2], ["y"])
 
-    sol = simu.Solve()
-    simu.Save_Iter()
+    sol = simu.solve()
+    simu.save_iter()
 
-    uy_num = -simu.Result("uy").min()
-    W_num = simu.Result("Wdef")
+    uy_num = -simu.result("uy").min()
+    W_num = simu.result("Wdef")
 
     # ----------------------------------------------
     # Results

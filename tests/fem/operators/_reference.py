@@ -12,7 +12,7 @@ import numpy as np
 from EasyFEA.fem import ElemType, _GroupElem
 
 # a field's space is chosen per problem type, which only Simulations names (rule 7 exception)
-from EasyFEA import Simulations
+from EasyFEA import simulations
 
 from _builders import element_mesh
 from _numerics import nearest_rows, node_dofs, rel_error
@@ -25,7 +25,7 @@ def assert_restricts(operator: Callable, elements: np.ndarray) -> None:
     assert not np.any(np.delete(restricted, elements, axis=0))
 
 
-HYPERELASTIC = Simulations.HyperElastic.problemType
+HYPERELASTIC = simulations.HyperElastic.problem_type
 
 
 def p2_faces() -> tuple[_GroupElem, _GroupElem, np.ndarray]:
@@ -51,7 +51,7 @@ def assembled(groupElem: _GroupElem, A_e: np.ndarray, size: int) -> np.ndarray:
     return out
 
 
-PRESSURE = Simulations.ProblemType("pressure")
+PRESSURE = simulations.ProblemType("pressure")
 
 
 def up_groups(

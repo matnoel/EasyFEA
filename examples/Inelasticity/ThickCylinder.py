@@ -40,7 +40,7 @@ one is perfectly plastic.
 import numpy as np
 from scipy.optimize import brentq
 
-from EasyFEA import paths, ElemType, models, Simulations, PyVista, Matplotlib
+from EasyFEA import paths, ElemType, models, simulations, PyVista, Matplotlib
 from EasyFEA.geoms import CircleArc, Contour, Line, Circle
 
 # ----------------------------------------------
@@ -118,30 +118,30 @@ material = models.inelastic.Plasticity(
 steps = np.sort(np.append(p_lim * 0.998 * np.linspace(0, 1, 26)[1:] ** 0.5, pressure))
 iPressure = int(np.flatnonzero(steps == pressure)[0])
 
-simu = Simulations.InElastic(mesh, material)
+simu = simulations.InElastic(mesh, material)
 node_a = mesh.nodes_conditions(lambda x, y, z: (y == 0) & (x <= a * 1.001))
 
 u_bore = []
 for p in steps:
-    simu.Bc_Init()
+    simu.bc_init()
     simu.add_dirichlet(nodesY0, [0], ["y"])
     simu.add_dirichlet(nodesX0, [0], ["x"])
-    simu.add_pressureLoad(bore, p)
-    simu.Solve()
-    simu.Save_Iter()
-    u_bore.append(float(np.mean(simu.Result("ux")[node_a])))
+    simu.add_pressure_load(bore, p)
+    simu.solve()
+    simu.save_iter()
+    u_bore.append(float(np.mean(simu.result("ux")[node_a])))
 u_bore = np.array(u_bore)
 
 # ----------------------------------------------
 # 2. Stresses through a partly plastic wall
 # ----------------------------------------------
-simu.Set_Iter(iPressure)
+simu.set_iter(iPressure)
 
 # sample along y = 0, where the radial direction is x, so sig_r = Sxx and sig_t = Syy
 order = np.argsort(mesh.coord[nodesY0, 0])
 r = mesh.coord[nodesY0, 0][order]
-sig_r = simu.Result("Sxx")[nodesY0][order]
-sig_t = simu.Result("Syy")[nodesY0][order]
+sig_r = simu.result("Sxx")[nodesY0][order]
+sig_t = simu.result("Syy")[nodesY0][order]
 
 exact_r, exact_t = Exact(r)
 err = max(np.max(np.abs(sig_r - exact_r)), np.max(np.abs(sig_t - exact_t)))
@@ -152,7 +152,7 @@ print(
 # the error above is a discretisation error, so no fixed bound on it says anything about the
 # physics. What does: Hill puts the front at c, and a mesh of element size h cannot place it
 # any closer than that.
-p_r = simu.Result("p")[nodesY0][order]
+p_r = simu.result("p")[nodesY0][order]
 front = r[p_r > 0].max()
 print(
     f"plastic front at r = {front:.1f} mm, Hill says {c:.1f}, element size {meshSize:.1f}"

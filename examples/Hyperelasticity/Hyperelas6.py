@@ -12,7 +12,7 @@ Cook's membrane: a perfectly incompressible tapered panel, clamped on the left a
 
 # sphinx_gallery_thumbnail_number = -1
 
-from EasyFEA import terminal, ElemType, models, Simulations, PyVista
+from EasyFEA import terminal, ElemType, models, simulations, PyVista
 from EasyFEA.geoms import Points
 
 if __name__ == "__main__":
@@ -63,15 +63,15 @@ if __name__ == "__main__":
     # no bulk term: the pressure enforces J = 1
     mat = models.hyperelastic.NeoHookean(2, K=mu / 2)
 
-    simu = Simulations.IncompressibleHyperElastic(mesh, mat)
+    simu = simulations.IncompressibleHyperElastic(mesh, mat)
 
     for step in range(1, Nstep + 1):
-        simu.Bc_Init()
+        simu.bc_init()
         simu.add_dirichlet(nodesLeft, [0, 0], ["x", "y"])
-        simu.add_surfLoad(nodesRight, [traction * step / Nstep], ["y"])
+        simu.add_surf_load(nodesRight, [traction * step / Nstep], ["y"])
 
-        simu.Solve()
-        simu.Save_Iter()
+        simu.solve()
+        simu.save_iter()
 
     # ----------------------------------------------
     # Results

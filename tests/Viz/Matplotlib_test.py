@@ -14,12 +14,12 @@ from matplotlib.quiver import Quiver
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 from PIL import Image
 
-from EasyFEA import ElemType, Matplotlib, Mesher, models, Simulations, Tic
+from EasyFEA import ElemType, Matplotlib, Mesher, models, simulations, Tic
 from EasyFEA.geoms import Circle, CircleArc, Domain, Line, Point
 from _owned import owned_nodes
 
 from geoms._shapes import rounded_corners
-from Simulations._simus import (
+from simulations._simus import (
     LOADS,
     PRESSURE,
     assert_same_state,
@@ -71,11 +71,11 @@ def test_Plot_colors_each_element_by_the_result_times_coef(bar_simu):
     ax = Matplotlib.Plot(bar_simu, "Svm", nodeValues=False, coef=2.0)
 
     (pc,) = _drawn(ax, PolyCollection)
-    assert np.allclose(pc.get_array(), 2 * bar_simu.Result("Svm", nodeValues=False))
+    assert np.allclose(pc.get_array(), 2 * bar_simu.result("Svm", at_nodes=False))
 
 
 def test_Plot_contours_a_nodal_result_over_its_whole_range(bar_simu):
-    ux = bar_simu.Result("ux")
+    ux = bar_simu.result("ux")
 
     ax = Matplotlib.Plot(bar_simu, "ux", nColors=11)
 
@@ -86,8 +86,8 @@ def test_Plot_contours_a_nodal_result_over_its_whole_range(bar_simu):
 
 def test_Plot_contours_the_pressure_on_the_cells_of_a_compact_space():
     simu = incompressible_square(ElemType.TRI6)
-    space = simu._Get_FunctionSpace(PRESSURE)
-    simu._Set_dofsValues(PRESSURE, space.coord[owned_nodes(space), 0])
+    space = simu._get_function_space(PRESSURE)
+    simu._set_dofs_values(PRESSURE, space.coord[owned_nodes(space), 0])
 
     ax = Matplotlib.Plot(simu, "pressure", nColors=11)
 
@@ -132,7 +132,7 @@ def test_Plot_spreads_a_per_group_value_over_its_elements(bar_simu):
 
 def test_Plot_colors_the_faces_of_a_3D_mesh_with_their_nodal_mean(bar_simu_3D):
     mesh = bar_simu_3D.mesh
-    ux = bar_simu_3D.Result("ux")
+    ux = bar_simu_3D.result("ux")
 
     ax = Matplotlib.Plot(bar_simu_3D, "ux", plotMesh=True)
 
@@ -343,7 +343,7 @@ def test_Plot_Mesh_marks_the_nodes_of_a_1D_mesh():
 
 
 def test_Plot_Mesh_draws_the_deformed_mesh_in_red_over_the_undeformed(bar_simu):
-    ux = bar_simu.Result("ux")
+    ux = bar_simu.result("ux")
 
     ax = Matplotlib.Plot_Mesh(bar_simu, deformFactor=10, plotNodes=True)
 
@@ -435,7 +435,7 @@ def test_Plot_Nodes_showId_writes_each_node_number(bar_simu):
 
 
 def test_Plot_Nodes_marks_the_displaced_nodes(bar_simu):
-    ux = bar_simu.Result("ux")
+    ux = bar_simu.result("ux")
 
     ax = Matplotlib.Plot_Nodes(bar_simu, deformFactor=10)
 
@@ -518,12 +518,12 @@ def _arrow_ends(ax) -> list[np.ndarray]:
 
 
 def test_Plot_BoundaryConditions_draws_the_nodes_a_space_adds():
-    U = Simulations.Elastic.U
+    U = simulations.Elastic.U
     domain = Domain((0, 0), (1, 1), 1.0)
     mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)._with_function_space(
         U, 2
     )
-    simu = Simulations.Elastic(mesh, models.elastic.Isotropic(2))
+    simu = simulations.Elastic(mesh, models.elastic.Isotropic(2))
     nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
     nodesRight = mesh.nodes_conditions(lambda x, y, z: x == 1, problem_type=U)
     simu.add_dirichlet(nodesLeft, [0.1, 0], ["x", "y"])
@@ -531,7 +531,7 @@ def test_Plot_BoundaryConditions_draws_the_nodes_a_space_adds():
     space = mesh._get_function_space(U)
     u_n = np.zeros((space.num_nodes, 2))
     u_n[:, 0] = 0.1 * (1 - space.coord[:, 0])
-    simu._Set_dofsValues(U, u_n.ravel())
+    simu._set_dofs_values(U, u_n.ravel())
 
     ax = Matplotlib.Plot_BoundaryConditions(simu)
     (ends,) = _arrow_ends(ax)
@@ -551,7 +551,7 @@ def test_Plot_BoundaryConditions_marks_each_condition_by_its_direction(bar_simu)
     nodesRight = mesh.nodes_conditions(lambda x, y, z: x == L)
     nodesTop = mesh.nodes_conditions(lambda x, y, z: y == H)
     nodesBottom = mesh.nodes_conditions(lambda x, y, z: y == 0)
-    bar_simu.Bc_Init()
+    bar_simu.bc_init()
     bar_simu.add_dirichlet(nodesLeft, [0, 0], ["x", "y"], description="clamp")
     bar_simu.add_neumann(nodesRight, [-1], ["x"], description="left")
     bar_simu.add_neumann(nodesRight, [1], ["x"], description="right")
@@ -574,7 +574,7 @@ def test_Plot_BoundaryConditions_marks_z_and_3D_conditions(bar_simu_3D):
     mesh = bar_simu_3D.mesh
     nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
     nodesRight = mesh.nodes_conditions(lambda x, y, z: x == L)
-    bar_simu_3D.Bc_Init()
+    bar_simu_3D.bc_init()
     bar_simu_3D.add_dirichlet(nodesLeft, [0, 0, 0], ["x", "y", "z"], description="a")
     bar_simu_3D.add_neumann(nodesRight, [1], ["z"], description="b")
 
@@ -587,8 +587,8 @@ def test_Plot_BoundaryConditions_draws_one_arrow_for_a_load_on_every_node(
     bar_simu,
 ):
     mesh = bar_simu.mesh
-    bar_simu.Bc_Init()
-    bar_simu.add_volumeLoad(mesh.nodes, [1], ["y"])
+    bar_simu.bc_init()
+    bar_simu.add_volume_load(mesh.nodes, [1], ["y"])
 
     ax = Matplotlib.Plot_BoundaryConditions(bar_simu, alpha=0.5)
 
@@ -599,7 +599,7 @@ def test_Plot_BoundaryConditions_draws_one_arrow_for_a_load_on_every_node(
 
 def test_Plot_BoundaryConditions_marks_a_temperature_with_a_dot(bar_simu):
     mesh = bar_simu.mesh
-    simu = Simulations.Thermal(mesh, models.Thermal(1.0))
+    simu = simulations.Thermal(mesh, models.Thermal(1.0))
     nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodesLeft, [1.0], ["t"], description="hot")
 
@@ -622,7 +622,7 @@ def test_Plot_BoundaryConditions_draws_the_z_load_of_a_3D_beam_in_a_plane():
     beam = models.beam.Isotropic(3, Line((0, 0), (0, L), L), section, 210e3, 0.3)
     list_beam = [beam]
     mesh = Mesher().mesh_beams(list_beam)
-    simu = Simulations.Beam(mesh, list_beam)
+    simu = simulations.Beam(mesh, list_beam)
     simu.add_neumann(mesh.nodes_point((0, L)), [-1.0, 1.0], ["y", "z"])
 
     ax = Matplotlib.Plot_BoundaryConditions(simu)
@@ -717,10 +717,10 @@ def test_Plot_Tags_folder_saves_geom_pdf(bar_simu, tmp_path):
 # ----------------------------------------------
 def _energies(simu) -> list[float]:
     values = []
-    for i in range(simu.Niter):
-        simu.Set_Iter(i)
-        values.extend(simu.Results_dict_Energy().values())
-    simu.Set_Iter(-1)
+    for i in range(simu.num_iterations):
+        simu.set_iter(i)
+        values.extend(simu.results_dict_energy().values())
+    simu.set_iter(-1)
     return values
 
 
@@ -763,7 +763,7 @@ def test_Plot_Energy_leaves_the_simulation_where_it_is(bar_simu):
 
 
 def test_Plot_Energy_draws_nothing_for_a_simulation_without_energy(bar_simu):
-    simu = Simulations.Thermal(bar_simu.mesh, models.Thermal(1.0))
+    simu = simulations.Thermal(bar_simu.mesh, models.Thermal(1.0))
 
     Matplotlib.Plot_Energy(simu)
 
@@ -774,7 +774,7 @@ def test_Plot_Energy_draws_nothing_for_a_simulation_without_energy(bar_simu):
 # Plot_Iter_Summary
 # ----------------------------------------------
 def test_Plot_Iter_Summary_draws_one_graph_per_summary_value(phasefield_simu, tmp_path):
-    iterations, list_label_values = phasefield_simu.Results_Iter_Summary()
+    iterations, list_label_values = phasefield_simu.results_iter_summary()
 
     Matplotlib.Plot_Iter_Summary(phasefield_simu, folder=str(tmp_path))
 
@@ -873,7 +873,7 @@ def test_Movie_simu_needs_a_simulation(bar_simu, tmp_path):
 
 def test_Movie_simu_needs_the_gathered_simulation(bar_simu, monkeypatch, tmp_path):
     """Rank 0 alone reading a partitioned simulation's results would hang on their collectives."""
-    monkeypatch.setattr(type(bar_simu), "isgathered", property(lambda self: False))
+    monkeypatch.setattr(type(bar_simu), "is_gathered", property(lambda self: False))
 
     with pytest.raises(ValueError, match="_gather"):
         Matplotlib.Movie_simu(bar_simu, "Svm", str(tmp_path))

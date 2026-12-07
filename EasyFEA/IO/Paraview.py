@@ -19,7 +19,7 @@ from ._vtk import DICT_EASYFEA_TO_VTK_INDEXES, DICT_ELEMTYPE_TO_VTK
 from ._utils import _Init_obj, _Sampled_iterations
 
 if TYPE_CHECKING:
-    from ..Simulations._simu import _Simu
+    from ..simulations._simu import _Simu
     from ..fem._mesh import Mesh
 
 
@@ -62,14 +62,14 @@ def Save_simu(
 
     simu = _Init_obj(simu)[0]  # type: ignore
 
-    availableResults = simu.Results_Available()
+    availableResults = simu.results_available()
     unavailable = [f for f in (*results, *elementFields) if f not in availableResults]
     if unavailable:
         raise ValueError(
             f"Save_simu: {unavailable} not available, must be in {availableResults}"
         )
 
-    if mpi.SIZE > 1 and simu.isgathered:
+    if mpi.SIZE > 1 and simu.is_gathered:
         raise Exception(
             "Save_simu: simu.isgathered must be False on all ranks when mpi.SIZE > 1. "
             "Calling simu._gather() before Save_simu causes rank 0 to hold the full global mesh "
@@ -78,7 +78,7 @@ def Save_simu(
             "and corrupted fields."
         )
 
-    Niter = simu.Niter
+    Niter = simu.num_iterations
     N = np.min([Niter, N])
     iterations = _Sampled_iterations(Niter, N)
 
@@ -89,7 +89,7 @@ def Save_simu(
     if mpi.SIZE > 1:
         mpi.COMM.Barrier()  # ensure folder exists before all ranks proceed
 
-    defaultNodeFields, defaultElementFields = simu.Results_nodeFields_elementFields(
+    defaultNodeFields, defaultElementFields = simu.results_node_fields_element_fields(
         details
     )
     savedNodeFields = list(dict.fromkeys([*defaultNodeFields, *results]))
@@ -104,14 +104,14 @@ def Save_simu(
     times = []
     tic = Tic()
 
-    with simu._Iter_Visit():
+    with simu._iter_visit():
         for i, iter in enumerate(iterations):
-            simu.Set_Iter(iter)
+            simu.set_iter(iter)
 
             # get nodeResults
             nodeResults: dict[str, _types.AnyArray] = {}
             for nodeField in savedNodeFields:
-                array = simu.Result(nodeField, True)
+                array = simu.result(nodeField, True)
                 nodeField = nodeField.removesuffix("_matrix")
                 nodeResults[nodeField] = array
 
@@ -119,7 +119,7 @@ def Save_simu(
             Ne = simu.mesh.num_elements
             elementResults: dict[str, _types.AnyArray] = {}
             for elementField in savedElementFields:
-                array = simu.Result(elementField, False)
+                array = simu.result(elementField, False)
                 if array.size / Ne == 6:
                     array = array.reshape(Ne, -1)[:, VTK_ORDER]
                 elementResults[elementField] = array

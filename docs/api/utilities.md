@@ -2,7 +2,7 @@
 
 # Utilities, Viz and IO
 
-Once `simu.Solve()` has run, {py:mod}`EasyFEA.Viz` draws the results,
+Once `simu.solve()` has run, {py:mod}`EasyFEA.Viz` draws the results,
 {py:mod}`EasyFEA.IO` reads and writes meshes and simulations, and
 {py:mod}`EasyFEA.utilities` holds the helpers every layer uses (console, folders,
 timing).

@@ -23,7 +23,7 @@ from enum import Enum
 import numpy as np
 
 
-from EasyFEA import terminal, Matplotlib, paths, PyVista, MatrixType, Simulations
+from EasyFEA import terminal, Matplotlib, paths, PyVista, MatrixType, simulations
 
 from utils import (
     RESULTS_DIR,
@@ -67,7 +67,7 @@ if __name__ == "__main__":
     makeMovie = True
 
     # ----------------------------------------------
-    # time-history needed for plotting in both doSimu / Load_Simu flows
+    # time-history needed for plotting in both doSimu / load_simu flows
 
     Nt = 80 if useCoarseConfig else 1000
 
@@ -159,22 +159,22 @@ if __name__ == "__main__":
         )
 
         for t in times:
-            simu.Bc_Init()
+            simu.bc_init()
             simu.pressure_lv = np.interp(t + dt / 2, times, pressures_lv)
             simu.pressure_rv = np.interp(t + dt / 2, times, pressures_rv)
             material.active_stress = np.interp(t + dt / 2, times, stresses)
-            simu.Solve()
-            simu.Save_Iter()
+            simu.solve()
+            simu.save_iter()
 
-        simu.Save(results_dir)
+        simu.save(results_dir)
 
     else:
-        simu = Simulations.Load_Simu(results_dir)
+        simu = simulations.load_simu(results_dir)
 
     simu._gather()
 
-    Niter = simu.Niter
-    if plotParticles or saveParticles and simu.isgathered:
+    Niter = simu.num_iterations
+    if plotParticles or saveParticles and simu.is_gathered:
         coords = [
             (0.025, 0.03, 0),
             (0, 0.03, 0),
@@ -184,7 +184,7 @@ if __name__ == "__main__":
 
         values = np.empty((Niter, len(coords), 3))
         for i in range(Niter):
-            simu.Set_Iter(i)
+            simu.set_iter(i)
             values[i] = simu.mesh.evaluate_dofs_values_at_coordinates(
                 evalCoords, simu.displacement
             )
@@ -211,11 +211,11 @@ if __name__ == "__main__":
         ax.figure.set_size_inches(width * 1.5, height * 2.5)
         Matplotlib.Save_fig(results_dir, "particles")
 
-    if saveParticles and simu.isgathered:
+    if saveParticles and simu.is_gathered:
         # per-iteration deformed volume
         volumes = np.empty(Niter)
         for i in range(Niter):
-            simu.Set_Iter(i)
+            simu.set_iter(i)
             deformed = simu.mesh.copy()
             deformed.coord += simu.displacement.reshape(-1, 3)
             volumes[i] = deformed.volume
@@ -239,10 +239,10 @@ if __name__ == "__main__":
             },
             "volume": volumes,
         }
-        Simulations.Save_pickle(dict_particles, results_dir, "particles")
+        simulations.save_pickle(dict_particles, results_dir, "particles")
 
     if makeMovie:
-        values = [simu.Result("ux", iter=i) for i in range(simu.Niter)]
+        values = [simu.result("ux", iter=i) for i in range(simu.num_iterations)]
         clim = (np.min(values), np.max(values))
         PyVista.Movie_simu(
             simu,

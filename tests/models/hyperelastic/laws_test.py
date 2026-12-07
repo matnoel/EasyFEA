@@ -490,7 +490,7 @@ def test_hyper_elastic_potential_is_the_W_dw_de_d2w_de_of_a_point_potential(
 
 
 def test_AutoDiff_survives_a_pickle_round_trip(kinematics: Kinematics, subtests):
-    """`Simu.Save` pickles the whole simulation, material included."""
+    """`Simu.save` pickles the whole simulation, material included."""
     law = AutoDiff(3, _ciarlet_geymonat)
     reloaded = pickle.loads(pickle.dumps(law))
     shipped = CiarletGeymonat(3, K1=K1, K2=K2, K=K)

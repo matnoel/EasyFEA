@@ -36,7 +36,7 @@ from ._function_space import _FunctionSpace
 
 if TYPE_CHECKING:
     from ._group_elem import _GroupElem
-    from ..Simulations.Problem._problem_type import ProblemType
+    from ..simulations.problem._problem_type import ProblemType
 
 # others
 if TYPE_CHECKING:
@@ -1329,7 +1329,7 @@ class Mesh(Observable):
         return np.asarray(values_e)
 
     def get_quality(
-        self, criteria: str = "aspect", node_values=False
+        self, criteria: str = "aspect", at_nodes=False
     ) -> _types.FloatArray:
         """Calculates mesh quality [0, 1] (bad, good).
 
@@ -1342,7 +1342,7 @@ class Mesh(Observable):
             - "gamma": 2 rci/rcc, ratio between the radius of the inscribed circle and the circumscribed circle multiplied by 2. Useful for triangular elements.\n
             - "jacobian": jMax / jMin, ratio between the maximum jacobian and the minimum jacobian. Useful for higher-order elements.
 
-        node_values : bool, optional
+        at_nodes : bool, optional
             calculates values on nodes, by default False
 
         Returns
@@ -1362,7 +1362,7 @@ class Mesh(Observable):
 
         values_e = np.concatenate(list_values)
 
-        if node_values:
+        if at_nodes:
             return self.get_node_values(values_e)
         else:
             return values_e
@@ -1399,7 +1399,7 @@ class Mesh(Observable):
 
         return mesh_size_n
 
-    def calc_regulation_projector(self, radius: float) -> sp.csr_matrix:
+    def assemble_regulation_projector(self, radius: float) -> sp.csr_matrix:
         """Returns the regulation projector matrix such that:\n
         newU = proj * oldU
 
@@ -1540,7 +1540,7 @@ def load_mesh(path: str) -> Mesh:
     return Mesh._from_data(data)
 
 
-def calc_projector(
+def assemble_projector(
     old_mesh: Mesh,
     new_mesh: Mesh,
     extrapolate=True,

@@ -8,7 +8,7 @@ from ._forms import _Form, BiLinearForm, LinearForm
 from ._gauss import Gauss
 from ._group_elem import _GroupElem, GroupElemFactory
 from ._fearray import FeArray, transpose, trace, det, inv, tensor_prod, norm, normalize
-from ._mesh import Mesh, load_mesh, calc_projector, mesh_optim
+from ._mesh import Mesh, load_mesh, assemble_projector, mesh_optim
 from ._mesher import Mesher
 from ._utils import ElemType, MatrixType
 from ._kinematics import Kinematics

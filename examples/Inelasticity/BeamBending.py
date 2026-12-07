@@ -34,7 +34,7 @@ Chakrabarty, *Theory of Plasticity*, 3rd ed., Elsevier (2006), ch. 3.
 import numpy as np
 from scipy.integrate import simpson
 
-from EasyFEA import paths, Matplotlib, ElemType, models, PyVista, Simulations
+from EasyFEA import paths, Matplotlib, ElemType, models, PyVista, simulations
 from EasyFEA.geoms import Domain, Line
 
 # ----------------------------------------------
@@ -87,7 +87,7 @@ material = models.inelastic.Plasticity(
     models.elastic.Isotropic(2, E=E, v=v, plane_stress=True, thickness=w),
     models.inelastic.yield_surfaces.VonMises(sigma_y),
 )
-simu = Simulations.InElastic(mesh, material)
+simu = simulations.InElastic(mesh, material)
 
 # Bend it, curvature by curvature
 ratios = np.arange(0.4, 4.01, 0.4)
@@ -95,15 +95,15 @@ moments, profiles = [], {}
 
 for ratio in ratios:
     kappa = ratio * kappa_e
-    simu.Bc_Init()
+    simu.bc_init()
     simu.add_dirichlet(nodesX0, [0], ["x"])
     simu.add_dirichlet(origin, [0], ["y"])
     # plane sections stay plane: u_x = -kappa * L * y at the far end
     simu.add_dirichlet(nodesXL, [lambda x, y, z: -kappa * L * y], ["x"])
-    simu.Solve()
-    simu.Save_Iter()
+    simu.solve()
+    simu.save_iter()
 
-    sig_xx = simu.Result("Sxx")[nodesMid][order]
+    sig_xx = simu.result("Sxx")[nodesMid][order]
     # Simpson, since sig_xx * y is quadratic in y while the section is elastic
     moments.append(abs(simpson(sig_xx * yMid, x=yMid) * w))
     profiles[ratio] = sig_xx

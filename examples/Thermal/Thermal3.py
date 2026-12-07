@@ -14,7 +14,7 @@ Transient thermal simulation.
 
 import numpy as np
 
-from EasyFEA import terminal, paths, models, ElemType, Simulations, PyVista
+from EasyFEA import terminal, paths, models, ElemType, simulations, PyVista
 from EasyFEA.geoms import Domain, Point
 
 if __name__ == "__main__":
@@ -64,24 +64,24 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
     thermalModel = models.Thermal(k=1, c=1)
-    simu = Simulations.Thermal(mesh, thermalModel)
+    simu = simulations.Thermal(mesh, thermalModel)
     simu.rho = 1
 
-    simu.add_surfLoad(nodesY0, [5], ["t"])
-    simu.add_surfLoad(nodesYH, [5], ["t"])
+    simu.add_surf_load(nodesY0, [5], ["t"])
+    simu.add_surf_load(nodesYH, [5], ["t"])
 
     # Set the parabolic algorithm for the solver
-    simu.Solver_Set_Parabolic_Algorithm(alpha=0.5, dt=dt)
+    simu.solver_set_parabolic_algorithm(alpha=0.5, dt=dt)
 
-    simu._Set_dofsValues(simu.problemType, np.ones(mesh.num_nodes) * -10)
+    simu._set_dofs_values(simu.problem_type, np.ones(mesh.num_nodes) * -10)
 
     print()
     t = -dt  # init time
     while t < Tmax:
         t += dt
 
-        simu.Solve()
-        simu.Save_Iter()
+        simu.solve()
+        simu.save_iter()
 
         print(f"{t:.3f} s", end="\r")
 

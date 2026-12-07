@@ -15,7 +15,7 @@ Note that this simulation is also performed in `examples/Dynamic/Dynamic1.py`.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import paths, terminal, ElemType, models, Simulations, PyVista
+from EasyFEA import paths, terminal, ElemType, models, simulations, PyVista
 from EasyFEA.fem import Field, BiLinearForm, FeArray, sym_grad, trace
 from EasyFEA.geoms import Domain
 
@@ -97,26 +97,26 @@ if __name__ == "__main__":
     # Simulations
     # ----------------------------------------------
 
-    simu = Simulations.WeakForms(mesh, weakForms)
+    simu = simulations.WeakForms(mesh, weakForms)
 
     # static simulation
-    simu.add_dirichlet(nodesX0, [0] * dim, simu.Get_unknowns())
+    simu.add_dirichlet(nodesX0, [0] * dim, simu.get_unknowns())
     simu.add_dirichlet(nodesXL, [-10], ["y"])
 
-    simu.Solve()
+    simu.solve()
 
     # dynamic simulation
-    simu.Solver_Set_Hyperbolic_Algorithm(dt)
-    simu.Save_Iter()
+    simu.solver_set_hyperbolic_algorithm(dt)
+    simu.save_iter()
 
-    simu.Bc_Init()
-    simu.add_dirichlet(nodesX0, [0] * dim, simu.Get_unknowns())
+    simu.bc_init()
+    simu.add_dirichlet(nodesX0, [0] * dim, simu.get_unknowns())
 
     while time <= Tmax:
         time += dt
 
-        simu.Solve()
-        simu.Save_Iter()
+        simu.solve()
+        simu.save_iter()
 
         print(f"{time:.3f} s", end="\r")
 
@@ -136,7 +136,7 @@ if __name__ == "__main__":
             nodeValues=True,
         )
 
-    simu.Set_Iter(0)
+    simu.set_iter(0)
     PyVista.Plot(simu, "uy", 1, plotMesh=True).show()
 
     plt.show()

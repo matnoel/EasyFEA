@@ -181,7 +181,7 @@ def active_stress_tensor(
     material
         Hyperelastic constitutive law — supplies ``active_stress`` and ``compute_active_stress(kinematics)``.
     kinematics
-        Hyperelastic kinematics at the evaluation point of the time scheme (the midpoint kinematics ``ū`` for :class:`~EasyFEA.TimeSchemes.Hyperbolic.Midpoint`), owning the mesh and that displacement.
+        Hyperelastic kinematics at the evaluation point of the time scheme (the midpoint kinematics ``ū`` for :class:`~EasyFEA.time_schemes.hyperbolic.Midpoint`), owning the mesh and that displacement.
 
     Returns
     -------

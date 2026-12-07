@@ -6,31 +6,31 @@
 
 import numpy as np
 
-from EasyFEA import Simulations
+from EasyFEA import simulations
 from EasyFEA.fem import operators, Mesh, MatrixType, _GroupElem, FeArray
 from EasyFEA.utilities import _params, _types
-from EasyFEA.Simulations import Term, UnknownValues
+from EasyFEA.simulations import Term, UnknownValues
 from EasyFEA.solvers import Newton
 
 
-class RigidContact(Simulations.Elastic):
+class RigidContact(simulations.Elastic):
     """Small-strain elasticity + rigid penalty contact, solved with Newton-Raphson.
 
-    Subclasses :class:`Simulations.Elastic` (so all stress/strain results stay available) but switches the solver to Newton: each volume group contributes the constant elastic tangent ``K`` and the internal-force residual ``-K·u``; the body's contact surface adds the penalty contact tangent/residual, with the gap/normal obtained against the rigid obstacle mesh ``_contactMesh``.
+    Subclasses :class:`simulations.Elastic` (so all stress/strain results stay available) but switches the solver to Newton: each volume group contributes the constant elastic tangent ``K`` and the internal-force residual ``-K·u``; the body's contact surface adds the penalty contact tangent/residual, with the gap/normal obtained against the rigid obstacle mesh ``_contactMesh``.
     """
 
     penalty = _params.ScalarParameter()
 
     def __init__(self, mesh, model, penalty, **kwargs):
         super().__init__(mesh, model, **kwargs)
-        self.Solver_Set_Nonlinear_Strategy(Newton(abs_tol=1e-5, max_iter=50))
+        self.solver_set_nonlinear_strategy(Newton(abs_tol=1e-5, max_iter=50))
         self.penalty = penalty
         self._contactMesh: Mesh = None
 
-    def Get_terms(self, x: UnknownValues, problemType=None) -> list[Term]:
-        u = self.Get_u_v_a(problemType, x)[0]
-        return super().Get_terms(x, problemType) + [
-            Term("KR", self.__Contact, dim=self.dim - 1, u=u)
+    def get_terms(self, x: UnknownValues, problem_type=None) -> list[Term]:
+        u_t, _, _ = self._get_trial_fields_at_t(problem_type, x)
+        return super().get_terms(x, problem_type) + [
+            Term("KR", self.__Contact, dim=self.dim - 1, u=u_t)
         ]
 
     def __Contact(

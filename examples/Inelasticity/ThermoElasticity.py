@@ -23,7 +23,7 @@ first alone, then with the self-weight.
 
 from typing import NamedTuple
 
-from EasyFEA import ElemType, models, PyVista, Simulations
+from EasyFEA import ElemType, models, PyVista, simulations
 from EasyFEA.geoms import Point, Line, Contour
 from EasyFEA.models.inelastic import _Behavior, ONE
 from EasyFEA.utilities import _params
@@ -60,10 +60,10 @@ nodesHot = mesh.nodes_conditions(lambda x, y, z: (y == H) & (0 < x) & (x < L))
 # ----------------------------------------------
 # Thermal problem
 # ----------------------------------------------
-thermal = Simulations.Thermal(mesh, models.Thermal(k=1.0))
+thermal = simulations.Thermal(mesh, models.Thermal(k=1.0))
 thermal.add_dirichlet(nodesCold, [0], ["t"])
 thermal.add_dirichlet(nodesHot, [dT], ["t"])
-thermal.Solve()
+thermal.solve()
 
 # ----------------------------------------------
 # Mechanical problem
@@ -104,16 +104,16 @@ material = ThermoElastic(
     ),
     alpha,
 )
-simu = Simulations.InElastic(mesh, material)
-simu.Set_external(T=thermal.thermal)
+simu = simulations.InElastic(mesh, material)
+simu.set_external(T=thermal.thermal)
 simu.add_dirichlet(nodesSides, [0, 0], ["x", "y"])
 
-simu.Solve()
-simu.Save_Iter()
+simu.solve()
+simu.save_iter()
 
-simu.add_volumeLoad(mesh.nodes, [-rho_g], ["y"])
-simu.Solve()
-simu.Save_Iter()
+simu.add_volume_load(mesh.nodes, [-rho_g], ["y"])
+simu.solve()
+simu.save_iter()
 
 # ----------------------------------------------
 # Results
@@ -122,7 +122,7 @@ plotter = PyVista.Plot(simu, "T", nColors=11, verticalColorbar=False)
 plotter.show()
 
 for i in range(2):
-    simu.Set_Iter(i)
+    simu.set_iter(i)
     plotter = PyVista.Plot(
         simu,
         "uy",

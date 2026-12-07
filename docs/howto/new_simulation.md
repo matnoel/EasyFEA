@@ -3,8 +3,8 @@
 # Create a custom simulation
 
 A **simulation** drives the full assembly–solve–store pipeline for a given physics.
-Every simulation inherits from {py:class}`~EasyFEA.Simulations._Simu` and is accessible
-in the {py:mod}`EasyFEA.Simulations` namespace.
+Every simulation inherits from {py:class}`~EasyFEA.simulations._Simu` and is accessible
+in the {py:mod}`EasyFEA.simulations` namespace.
 
 ```{tip}
 **Most users will never need this guide.** EasyFEA ships with ready-to-use
@@ -12,13 +12,13 @@ simulation classes that cover the vast majority of common problems:
 
 | Class | Physics |
 |---|---|
-| {py:class}`~EasyFEA.Simulations.Elastic` | Linear elasticity (static, dynamic, contact) |
-| {py:class}`~EasyFEA.Simulations.Thermal` | Heat conduction (static, transient) |
-| {py:class}`~EasyFEA.Simulations.PhaseField` | Phase-field brittle fracture |
-| {py:class}`~EasyFEA.Simulations.Beam` | Euler–Bernoulli and Timoshenko beams |
-| {py:class}`~EasyFEA.Simulations.DIC` | Digital Image Correlation |
-| {py:class}`~EasyFEA.Simulations.HyperElastic` | Hyperelasticity (static, dynamic) |
-| {py:class}`~EasyFEA.Simulations.IncompressibleHyperElastic` | Perfectly incompressible hyperelasticity, `[u \| p]` (static) |
+| {py:class}`~EasyFEA.simulations.Elastic` | Linear elasticity (static, dynamic, contact) |
+| {py:class}`~EasyFEA.simulations.Thermal` | Heat conduction (static, transient) |
+| {py:class}`~EasyFEA.simulations.PhaseField` | Phase-field brittle fracture |
+| {py:class}`~EasyFEA.simulations.Beam` | Euler–Bernoulli and Timoshenko beams |
+| {py:class}`~EasyFEA.simulations.DIC` | Digital Image Correlation |
+| {py:class}`~EasyFEA.simulations.HyperElastic` | Hyperelasticity (static, dynamic) |
+| {py:class}`~EasyFEA.simulations.IncompressibleHyperElastic` | Perfectly incompressible hyperelasticity, `[u \| p]` (static) |
 
 If your physics is not listed above, consider
 [opening an issue](https://github.com/matnoel/EasyFEA/issues) to propose it
@@ -28,30 +28,30 @@ before writing custom code — new physics contributions are very welcome.
 For problems outside the built-in classes, EasyFEA provides three extension points, from
 easiest to most flexible:
 
-1. **{py:class}`~EasyFEA.Simulations.WeakForms`** — define any PDE in variational form
+1. **{py:class}`~EasyFEA.simulations.WeakForms`** — define any PDE in variational form
    with a few lines of Python. Covers scalar problems (Poisson), vector problems
    (elasticity), and transient or non-linear problems. No FEM assembly knowledge
    required.
 2. **Extend an existing simulation** — when a built-in class already covers most of your
    physics and you only need to add extra terms (a boundary contribution, a penalty, a
    coupling), subclass it and compose them into
-   {py:meth}`~EasyFEA.Simulations._Simu.Get_terms`. See
+   {py:meth}`~EasyFEA.simulations._Simu.get_terms`. See
    {ref}`howto-new-simulation-extend`.
-3. **Subclass {py:class}`~EasyFEA.Simulations._Simu`** — provides full control over the
+3. **Subclass {py:class}`~EasyFEA.simulations._Simu`** — provides full control over the
    assembly at the element level for problems that are difficult to model in
-   {py:class}`~EasyFEA.Simulations.WeakForms`, or to improve performance. Knowledge of
+   {py:class}`~EasyFEA.simulations.WeakForms`, or to improve performance. Knowledge of
    finite element methods is required.
 
 EasyFEA supports multi-physics problems such as phase-field fracture simulations, which
 couple an elastic sub-problem with a damage sub-problem via a staggered algorithm: each
 sub-problem is solved in turn with the other held fixed, and the two are iterated to
 convergence within each load step. This pattern is already implemented in
-{py:class}`~EasyFEA.Simulations.PhaseField`. Monolithic coupling—assembling all physics
+{py:class}`~EasyFEA.simulations.PhaseField`. Monolithic coupling—assembling all physics
 into a single global system—is not currently implemented, but there is no fundamental
 limitation preventing it.
 
 ```{note}
-{py:class}`~EasyFEA.Simulations.WeakForms` is still evolving. Contributions
+{py:class}`~EasyFEA.simulations.WeakForms` is still evolving. Contributions
 are welcome to extend its capabilities — in particular, support for contact
 mechanics and elastoplastic simulations would benefit greatly from community
 involvement. See the
@@ -102,21 +102,21 @@ ______________________________________________________________________
 ## Extend an existing simulation
 
 When a built-in simulation already covers most of your physics, subclass it and add
-{py:class}`~EasyFEA.Simulations.Term` objects to
-{py:meth}`~EasyFEA.Simulations._Simu.Get_terms`. The list is rebuilt at every assembly,
+{py:class}`~EasyFEA.simulations.Term` objects to
+{py:meth}`~EasyFEA.simulations._Simu.get_terms`. The list is rebuilt at every assembly,
 so a value that changes between steps is a parameter of the subclass, read there. As in
 the cardiac examples'
 [utils.py](https://github.com/matnoel/EasyFEA/blob/main/examples/CardiacElastoDynamics/utils.py),
-a {py:class}`~EasyFEA.Simulations.HyperElastic` plus a surface spring and a follower
+a {py:class}`~EasyFEA.simulations.HyperElastic` plus a surface spring and a follower
 pressure:
 
 ```python
-from EasyFEA import MatrixType, Simulations
-from EasyFEA.Simulations import ProblemType, Term, UnknownValues
+from EasyFEA import MatrixType, simulations
+from EasyFEA.simulations import ProblemType, Term, UnknownValues
 from EasyFEA.fem import operators
 from EasyFEA.utilities import _params
 
-class Ventricle(Simulations.HyperElastic):
+class Ventricle(simulations.HyperElastic):
 
     pressure = _params.ScalarParameter()   # a write marks the matrices outdated
 
@@ -124,58 +124,58 @@ class Ventricle(Simulations.HyperElastic):
         super().__init__(mesh, material)
         self.pressure = 0.0   # a parameter has no default: reading it unset raises
 
-    def Get_terms(
-        self, x: UnknownValues, problemType: ProblemType | None = None
+    def get_terms(
+        self, x: UnknownValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
         # `dim=2` picks the surface groups, `tag` the subset within them;
         # `constant=True` builds the contribution once and reuses it while its arguments are unchanged
         epi = Term("K", operators.bilinear.mass_along_normal, dim=2, tag="epi", constant=True)
         # the iterate, by node, at the time scheme's evaluation point
-        u = self.Get_u_v_a(problemType, x)[0]
-        return super().Get_terms(x, problemType) + [
-            epi.Scaled(1e8),          # stiffness
-            epi.Scaled(5e3, "C"),     # damping, from the same integration
-            # `groupElem` and, since `tag` is set, `elements` come from the integration
+        u_t, _, _ = self._get_trial_fields_at_t(problem_type, x)
+        return super().get_terms(x, problem_type) + [
+            epi.scaled(1e8),          # stiffness
+            epi.scaled(5e3, "C"),     # damping, from the same integration
+            # `group_elem` and, since `tag` is set, `elements` come from the integration
             Term(
                 "KR",
                 operators.nonlinear.following_pressure,
                 dim=2,
                 tag="endo",
-                u=u,
+                u=u_t,
                 pressure=self.pressure,
-                matrixType=MatrixType.mass,
+                matrix_type=MatrixType.mass,
             ),
         ]
 
 simu = Ventricle(mesh, material)
 for t in times:
     simu.pressure = pressure_at(t)
-    simu.Solve()
+    simu.solve()
 ```
 
 Ready-made operators live in {py:mod}`EasyFEA.fem.operators` (`Bilinear`, `Linear`,
 `NonLinear`) — see {ref}`fem-operators`. The contact example extends
-{py:class}`~EasyFEA.Simulations.Elastic` the same way:
+{py:class}`~EasyFEA.simulations.Elastic` the same way:
 
 ```python
 from EasyFEA.solvers import Newton
 
-class RigidContact(Simulations.Elastic):
+class RigidContact(simulations.Elastic):
 
     penalty = _params.ScalarParameter()
 
     def __init__(self, mesh, model, penalty):
         super().__init__(mesh, model)
         # contact makes the problem nonlinear: Newton-Raphson, so the `R` slot is used
-        self.Solver_Set_Nonlinear_Strategy(Newton(abs_tol=1e-5, max_iter=50))
+        self.solver_set_nonlinear_strategy(Newton(abs_tol=1e-5, max_iter=50))
         self.penalty = penalty
 
-    def Get_terms(
-        self, x: UnknownValues, problemType: ProblemType | None = None
+    def get_terms(
+        self, x: UnknownValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
-        u = self.Get_u_v_a(problemType, x)[0]
-        return super().Get_terms(x, problemType) + [
-            Term("KR", self.__Contact, dim=self.dim - 1, u=u)
+        u_t, _, _ = self._get_trial_fields_at_t(problem_type, x)
+        return super().get_terms(x, problem_type) + [
+            Term("KR", self.__Contact, dim=self.dim - 1, u=u_t)
         ]
 
     def __Contact(self, groupElem, u):
@@ -196,81 +196,82 @@ ______________________________________________________________________
 ## Subclass `_Simu` for a fully custom simulation
 
 If your problem requires custom assembly logic that cannot be expressed as a weak form,
-subclass {py:class}`~EasyFEA.Simulations._Simu` directly.
-{py:class}`~EasyFEA.Simulations.Thermal` is the simplest existing subclass and is a good
+subclass {py:class}`~EasyFEA.simulations._Simu` directly.
+{py:class}`~EasyFEA.simulations.Thermal` is the simplest existing subclass and is a good
 starting point; consult
-[\_thermal.py](https://github.com/matnoel/EasyFEA/blob/main/EasyFEA/Simulations/_thermal.py)
+[\_thermal.py](https://github.com/matnoel/EasyFEA/blob/main/EasyFEA/simulations/_thermal.py)
 for implementation details.
 
-The complete interface to implement (abstract unless marked optional; `Get_dof_n`
-defaults to the number of unknowns):
+The complete interface to implement (abstract unless marked optional;
+`get_num_dofs_per_node` defaults to the number of unknowns):
 
 ```python
 import numpy as np
-from EasyFEA.Simulations import _Simu, ProblemType, Term, UnknownValues
+from EasyFEA.simulations import _Simu, ProblemType, Term, UnknownValues
 
 class MySimulation(_Simu):
 
     U = ProblemType("my_problem")
-    problemTypes = (U,)  # the first is the default, `problemType`
-    dofFields = {U: ("u", "v", "a")}  # see below
+    problem_types = (U,)  # the first is the default, `problem_type`
+    dict_dof_fields = {U: ("u", "v", "a")}  # see below
 
     def __init__(self, mesh, model, folder="", verbosity=False):
         super().__init__(mesh, model, folder, verbosity)
 
     # --- problem definition ---
 
-    def Get_unknowns(self, problemType=None) -> list[str]:
-        ...  # Get_dof_n is their number
+    def get_unknowns(self, problem_type=None) -> list[str]:
+        ...  # get_num_dofs_per_node is their number
 
     # --- physics (see below for details) ---
 
-    def Get_terms(self, x: UnknownValues, problemType=None) -> list[Term]:
+    def get_terms(self, x: UnknownValues, problem_type=None) -> list[Term]:
         ...
 
     # --- post-processing ---
 
-    def Results_nodeFields_elementFields(self, details=False):
+    def results_node_fields_element_fields(self, details=False):
         ...
 
-    # --- optional: the dof-field results of `dofFields` by default, extend them ---
+    # --- optional: the dof-field results of `dict_dof_fields` by default, extend them ---
 
-    def Results_Available(self) -> list[str]:
-        return [*super().Results_Available(), "my_result"]
+    def results_available(self) -> list[str]:
+        return [*super().results_available(), "my_result"]
 
-    def _Result(self, result: str, nodeValues=True):
+    def _result(self, result: str, at_nodes=True):
         if result == "my_result":
             ...
-        return super()._Result(result, nodeValues)
+        return super()._result(result, at_nodes)
 
     # --- optional: no summary, no energy, zero displacement by default ---
 
-    def Results_Iter_Summary(self):
+    def results_iter_summary(self):
         ...
 
-    def Results_dict_Energy(self) -> dict[str, float]:
+    def results_dict_energy(self) -> dict[str, float]:
         ...
 
-    def Results_displacement_matrix(self):
+    def results_displacement_matrix(self):
         ...
 ```
 
-### Declaring `problemTypes` and `dofFields`
+### Declaring `problem_types` and `dict_dof_fields`
 
-`problemTypes` lists the problems the simulation solves, the first being its default
-`problemType`. `dofFields` names, for each of them, its fields in a saved iteration, by
-role: u, then v (velocity) and a (acceleration) when the simulation has them:
+`problem_types` lists the problems the simulation solves, the first being its default
+`problem_type`. `dict_dof_fields` names, for each of them, its fields in a saved
+iteration, by role: u, then v (velocity) and a (acceleration) when the simulation has
+them:
 
 ```python
-problemTypes = (U,)
-dofFields = {U: ("displacement", "speed", "accel")}
+problem_types = (U,)
+dict_dof_fields = {U: ("displacement", "speed", "accel")}
 ```
 
-`Save_Iter` stores the roles the algorithm integrates (u when elliptic, u and v when
-parabolic, u, v and a when hyperbolic) and `Set_Iter` restores them, a role not saved as
+`save_iter` stores the roles the algorithm integrates (u when elliptic, u and v when
+parabolic, u, v and a when hyperbolic) and `set_iter` restores them, a role not saved as
 zero: neither is yours to write. A problem without time derivatives declares u alone,
 e.g. `{U: ("displacement",), P: ("pressure",)}`. The names are the keys of
-`simu.Get_results(i)`, and the base results: each name the scheme integrates, then
+`simu.get_results(i)`, and the base results: each name the scheme integrates, then
 `<name>_norm` and one component per unknown, `<role><unknown>` (`ux`, `vy`), when a node
 carries several dofs.
 
@@ -280,53 +281,53 @@ A simulation whose state is more than its dof fields declares it, and `_Simu` sa
 restores and commits it:
 
 ```python
-def _Trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
+def _trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
     # PhaseField: the history field H, the running max of psi+ with the committed H
     internals = {}
-    for groupElem in self._Get_FunctionSpace().get_list_group_elem():
-        psiP = self.__Calc_psiPlus_e_pg(groupElem)  # of the current displacement
+    for groupElem in self._get_function_space().get_list_group_elem():
+        psiP = self.__compute_psi_plus(groupElem)  # of the current displacement
         # none before a commit
         H = self._state.dict_internals.get(groupElem.elem_type, {}).get("H")
         internals[groupElem] = {"H": psiP if H is None else np.maximum(psiP, H)}
     return internals
 
 @property
-def _externalNames(self) -> tuple[str, ...]:
-    # e.g. a temperature, given by simu.Set_external(T=...) and read as self.external
+def _external_names(self) -> tuple[str, ...]:
+    # e.g. a temperature, given by simu.set_external(T=...) and read as self.external
     return ("T",)
 ```
 
-At the end of a converged `Solve`, `_Commit_Internal_and_External_states()` makes the
+At the end of a converged `Solve`, `_commit_internal_and_external_states()` makes the
 trial internal variables and the external variables set the committed
-`self._state.dict_internals` (keyed by `ElemType`) and `dict_solvedExternals`, which the
-next solve integrates from and results read; a `Solve` override calls
-`_Commit_Internal_and_External_states()` once converged. `Save_Iter` stores the
-committed ones, by kind, beside the dof fields and the scalars (`simu.Get_results(i)`
-shows them as `internal/<elemType>/<name>` and `external/<name>`), `Set_Iter` restores
+`self._state.dict_internals` (keyed by `ElemType`) and `dict_solved_externals`, which
+the next solve integrates from and results read; a `Solve` override calls
+`_commit_internal_and_external_states()` once converged. `save_iter` stores the
+committed ones, by kind, beside the dof fields and the scalars (`simu.get_results(i)`
+shows them as `internal/<elemType>/<name>` and `external/<name>`), `set_iter` restores
 copies and drops every problem's contributions.
 
 Key the internal variables by the groups of the default problem's space, on which
-`Set_Iter` restores them. {py:class}`~EasyFEA.Simulations.PhaseField` is the full
-example: beside the `_Trial_internals` above, its staggered `Solve` records its loop
-with `_Iter_Record(...)`, stored by the next `Save_Iter` and restored by `Set_Iter`, and
-calls `_Commit_Internal_and_External_states()` once converged.
+`set_iter` restores them. {py:class}`~EasyFEA.simulations.PhaseField` is the full
+example: beside the `_trial_internals` above, its staggered `Solve` records its loop
+with `_iter_record(...)`, stored by the next `save_iter` and restored by `set_iter`, and
+calls `_commit_internal_and_external_states()` once converged.
 
-The scalars of a saved iteration (the record, `indexMesh`) are written with it and kept
-in memory too: `Results_Iter_Summary` reads them with `_Get_results_scalars(i)`, which
+The scalars of a saved iteration (the record, `index_mesh`) are written with it and kept
+in memory too: `results_iter_summary` reads them with `_get_results_scalars(i)`, which
 opens no result file; PhaseField records `damageMax` for its summary.
 
 ### Reading a past iteration
 
 `_Result` reads the current state only. `Result` checks the name and, given `iter`,
-reads inside `_Iter_Visit()`: `Set_Iter` moves the simulation, and on exit every
+reads inside `_iter_visit()`: `set_iter` moves the simulation, and on exit every
 attribute is bound back to what it was. Rebind any state the subclass derives
 (`self.__K = ...`), never write it in place: an in-place write outlives the read.
 
-### Implementing `Get_terms`
+### Implementing `get_terms`
 
-`Get_terms` is the only method where you provide physics-specific data: it returns the
-list of {py:class}`~EasyFEA.Simulations.Term` objects that make up the local matrix
-system, at the trial solution `x` ({py:data}`~EasyFEA.Simulations.UnknownValues`: each
+`get_terms` is the only method where you provide physics-specific data: it returns the
+list of {py:class}`~EasyFEA.simulations.Term` objects that make up the local matrix
+system, at the trial solution `x` ({py:data}`~EasyFEA.simulations.UnknownValues`: each
 field's value, the iterate during a Newton solve, the committed state otherwise). From
 the element-level matrices they produce, `_Simu` automatically:
 
@@ -344,7 +345,7 @@ by `_Simu` internally.
 - {ref}`howto-pipeline`
 ```
 
-A {py:class}`~EasyFEA.Simulations.Term` names one {ref}`operator <fem-operators>` and,
+A {py:class}`~EasyFEA.simulations.Term` names one {ref}`operator <fem-operators>` and,
 with a string of slot letters, where each array it returns belongs — one letter per
 array:
 
@@ -359,7 +360,7 @@ array:
 So `Term("K", op)` is a stiffness, `Term("KR", op)` an operator returning a tangent
 *and* an internal force, `Term("KF", op)` a tangent and a load.
 
-{py:func}`~EasyFEA.Simulations.Integrate_terms` takes care of the rest: contributions
+{py:func}`~EasyFEA.simulations.integrate_terms` takes care of the rest: contributions
 **accumulate** when several terms target one element group, the 2D `thickness` is
 applied once, and a term filling a **single** slot also gets its residual —
 $-\Krm_e \urm_t$, $-\Crm_e \vrm_t$, $-\Mrm_e \arm_t$ — contracted for it, since one slot
@@ -373,10 +374,10 @@ To inspect what it built, filter its flat list of contributions, one per term, e
 group and slot, unsummed:
 
 ```python
-from EasyFEA.Simulations import Integrate_terms
+from EasyFEA.simulations import integrate_terms
 
-x = {problemType: simu._Get_u_n(problemType)}  # the trial solution to integrate at
-list_contribution = Integrate_terms(simu, simu.Get_terms(x, problemType), problemType)
+x = {problem_type: simu._get_u(problem_type)}  # the trial solution to integrate at
+list_contribution = integrate_terms(simu, simu.get_terms(x, problem_type), problem_type)
 K_es = [
     contribution.array
     for contribution in list_contribution
@@ -387,14 +388,14 @@ coefs = [
 ]
 ```
 
-`rows` and `cols` are both `problemType` unless the term's `problemTypes` says
+`rows` and `cols` are both `problem_type` unless the term's `problem_types` says
 otherwise; `contribution.coef` (thickness times the term's scale) is not applied to
 `contribution.array`.
 
 ```{warning}
 A **non-linear** problem needs no special handling here: put the tangent in `K`
 and the internal force in `R`, and the residual follows. See
-[`HyperElastic.Get_terms`](https://github.com/matnoel/EasyFEA/blob/main/EasyFEA/Simulations/_hyperelastic.py)
+[`HyperElastic.get_terms`](https://github.com/matnoel/EasyFEA/blob/main/EasyFEA/simulations/_hyperelastic.py)
 for a worked finite-deformation example,
 {ref}`howto-pipeline-nonlinear-operators` for how the tangent and damping terms
 are weighted into the time scheme, and
@@ -449,14 +450,14 @@ $N N$ form).
 
 Both forms already exist in {py:mod}`~EasyFEA.fem.operators.bilinear`, so neither the
 quadrature nor the Gauss-point summation has to be written by hand — this is essentially
-all of {py:class}`~EasyFEA.Simulations.Thermal`'s assembly:
+all of {py:class}`~EasyFEA.simulations.Thermal`'s assembly:
 
 ```python
 from EasyFEA.fem import operators
-from EasyFEA.Simulations import Term
+from EasyFEA.simulations import Term
 
-def Get_terms(self, x, problemType=None):
-    model = self.thermalModel
+def get_terms(self, x, problem_type=None):
+    model = self.thermal_model
 
     return [
         # conductivity — ∫ k ∇t·∇δt dΩ  (∇N·∇N form)
@@ -481,7 +482,7 @@ Each operator returns the element matrix already integrated, of shape
 `(Ne, nPe·dof_n, nPe·dof_n)`, and picks the `MatrixType` its form requires — `rigi` for
 {py:func}`~EasyFEA.fem.operators.bilinear.grad_u_grad_v`, `mass` for
 {py:func}`~EasyFEA.fem.operators.bilinear.uv` — so the under- and over-integration
-mistake described above cannot be made by accident. Pass `matrixType=` explicitly only
+mistake described above cannot be made by accident. Pass `matrix_type=` explicitly only
 to override that choice deliberately.
 
 `coef` is not restricted to a scalar: it broadcasts from `(Ne,)`, `(nPg,)` or
@@ -505,7 +506,7 @@ Declare only the terms the formulation actually has: a parabolic problem
 ```
 
 ```{note}
-Implementing `Get_terms` requires familiarity with FEM
+Implementing `get_terms` requires familiarity with FEM
 formulations.  For most new physics, the weak-form approach described above
 is simpler and should be preferred.
 ```

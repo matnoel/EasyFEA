@@ -18,7 +18,7 @@ from EasyFEA import (
     Matplotlib,
     models,
     Mesher,
-    Simulations,
+    simulations,
     PyVista,
     IO,
 )
@@ -80,25 +80,25 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # Create the beam simulation
-    simu = Simulations.Beam(mesh, list_beam)
+    simu = simulations.Beam(mesh, list_beam)
     simu.rho = rho
-    dof_n = simu.Get_dof_n()
+    dof_n = simu.get_num_dofs_per_node()
 
     # Apply boundary conditions
-    simu.add_dirichlet(mesh.nodes_point(p1), [0] * dof_n, simu.Get_unknowns())
+    simu.add_dirichlet(mesh.nodes_point(p1), [0] * dof_n, simu.get_unknowns())
     simu.add_neumann(mesh.nodes_point(p2), [-load], ["y"])
 
     # Solve the beam problem and get displacement results
-    sol = simu.Solve()
-    simu.Save_Iter()
+    sol = simu.solve()
+    simu.save_iter()
 
-    simu.Solver_Set_Hyperbolic_Algorithm(dt)
-    simu.Bc_Init()
-    simu.add_dirichlet(mesh.nodes_point(p1), [0] * dof_n, simu.Get_unknowns())
+    simu.solver_set_hyperbolic_algorithm(dt)
+    simu.bc_init()
+    simu.add_dirichlet(mesh.nodes_point(p1), [0] * dof_n, simu.get_unknowns())
 
     for _ in range(N):
-        simu.Solve()
-        simu.Save_Iter()
+        simu.solve()
+        simu.save_iter()
 
     # ----------------------------------------------
     # Results

@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy.sparse import linalg
 
-from EasyFEA import terminal, Matplotlib, models, ElemType, Simulations, PyVista
+from EasyFEA import terminal, Matplotlib, models, ElemType, simulations, PyVista
 from EasyFEA.geoms import Domain
 
 if __name__ == "__main__":
@@ -54,15 +54,15 @@ if __name__ == "__main__":
     # ----------------------------------------------
     material = models.elastic.Isotropic(dim, plane_stress=True, thickness=thickness)
 
-    simu = Simulations.Elastic(mesh, material)
+    simu = simulations.Elastic(mesh, material)
 
-    simu.Solver_Set_Hyperbolic_Algorithm(0.1)
+    simu.solver_set_hyperbolic_algorithm(0.1)
 
-    K, C, M, F = simu.Assembly()
+    K, C, M, F = simu.assembly()
 
     if isFixed:
-        simu.add_dirichlet(nodesY0, [0] * dim, simu.Get_unknowns())
-        known, unknown = simu.Bc_dofs_known_unknown(simu.problemType)
+        simu.add_dirichlet(nodesY0, [0] * dim, simu.get_unknowns())
+        known, unknown = simu.bc_dofs_known_unknown(simu.problem_type)
         K_t = K[unknown, :].tocsc()[:, unknown].tocsr()
         M_t = M[unknown, :].tocsc()[:, unknown].tocsr()
         nRigid = 0
@@ -94,8 +94,8 @@ if __name__ == "__main__":
         else:
             mode = np.reshape(eigenVectors[:, n], (-1, dim))
 
-        simu._Set_dofsValues(simu.problemType, mode.ravel())
-        simu.Save_Iter()
+        simu._set_dofs_values(simu.problem_type, mode.ravel())
+        simu.save_iter()
 
         sol = np.linalg.norm(mode, axis=1)
         deformFactor = 1 / 5 / np.abs(sol).max()

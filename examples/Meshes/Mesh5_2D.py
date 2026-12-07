@@ -12,7 +12,7 @@ Mesh of a 2D cracked part.
 
 # sphinx_gallery_thumbnail_number = 3
 
-from EasyFEA import terminal, ElemType, models, Simulations, PyVista
+from EasyFEA import terminal, ElemType, models, simulations, PyVista
 from EasyFEA.geoms import Point, Line, Points, Domain
 
 if __name__ == "__main__":
@@ -55,11 +55,11 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     material = models.elastic.Isotropic(2)
-    simu = Simulations.Elastic(mesh, material)
+    simu = simulations.Elastic(mesh, material)
 
     simu.add_dirichlet(
-        mesh.nodes_conditions(lambda x, y, z: y == 0), [0] * 2, simu.Get_unknowns()
+        mesh.nodes_conditions(lambda x, y, z: y == 0), [0] * 2, simu.get_unknowns()
     )
     simu.add_dirichlet(mesh.nodes_conditions(lambda x, y, z: y == L), [L * 0.05], ["y"])
-    simu.Solve()
+    simu.solve()
     PyVista.Plot(simu, "uy", 1, plotMesh=True).show()

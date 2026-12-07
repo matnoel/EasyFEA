@@ -108,7 +108,7 @@ functions.
 ### {py:mod}`~EasyFEA.fem.operators.nonlinear` — tangent + residual
 
 Each of these returns a tangent together with an **internal** force, which the assembly
-subtracts — so a {py:class}`~EasyFEA.Simulations.Term` declares them `"KR"`, or `"KRC"`
+subtracts — so a {py:class}`~EasyFEA.simulations.Term` declares them `"KR"`, or `"KRC"`
 when a damping matrix comes too. The derivation of each is in its docstring, below.
 
 - {py:func}`~EasyFEA.fem.operators.nonlinear.second_piola_kirchhoff_stress_tensor` —

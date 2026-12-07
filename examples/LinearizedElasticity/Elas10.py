@@ -21,7 +21,7 @@ from EasyFEA import (
     models,
     Tic,
     ElemType,
-    Simulations,
+    simulations,
     PyVista,
 )
 from EasyFEA.geoms import Domain, Circle, Line
@@ -88,9 +88,9 @@ if __name__ == "__main__":
     mu = material.get_mu()
 
     # Create the simulation object
-    simu = Simulations.Elastic(mesh, material)
-    simu.Set_Rayleigh_Damping_Coefs(1e-10, 1e-10)
-    simu.Solver_Set_Hyperbolic_Algorithm(beta=1 / 4, gamma=1 / 2, dt=dt)
+    simu = simulations.Elastic(mesh, material)
+    simu.set_rayleigh_damping_coefs(1e-10, 1e-10)
+    simu.solver_set_hyperbolic_algorithm(beta=1 / 4, gamma=1 / 2, dt=dt)
 
     # Plot the result at the initial iteration if specified
     if plotIter:
@@ -102,7 +102,7 @@ if __name__ == "__main__":
     # Time loop
     t = 0
     while t <= tMax:
-        simu.Bc_Init()
+        simu.bc_init()
 
         # Set displacement boundary conditions
         simu.add_dirichlet(nodesBorders, [0, 0], ["x", "y"], description="[0,0]")
@@ -112,10 +112,10 @@ if __name__ == "__main__":
             simu.add_neumann(nodesLoad, [load], ["x"])
 
         # Solve the simulation
-        simu.Solve()
+        simu.solve()
 
         # Save the iteration results
-        simu.Save_Iter()
+        simu.save_iter()
 
         # Print the progress
         print(f"{t / tMax * 100:.3f}  %", end="\r")

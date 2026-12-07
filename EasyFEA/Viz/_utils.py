@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from ..fem._group_elem import _GroupElem
     from ..fem._mesh import Mesh
     from ..geoms._geom import _Geom
-    from ..Simulations._simu import _Simu
+    from ..simulations._simu import _Simu
     from ..utilities import _types
 
 # fmt: off
@@ -64,8 +64,10 @@ def _Get_bc_vectors(
 ) -> tuple[_types.FloatArray, _types.FloatArray]:
     """Translation and rotation (len(nodes), 3) of ``bc`` on ``nodes``, its values summed per DOF, each scaled by its largest norm."""
     problemType = bc.problem_type
-    availableUnknowns = simu.Get_unknowns(problemType)
-    nDof = simu._Get_FunctionSpace(problemType).num_nodes * simu.Get_dof_n(problemType)
+    availableUnknowns = simu.get_unknowns(problemType)
+    nDof = simu._get_function_space(problemType).num_nodes * simu.get_num_dofs_per_node(
+        problemType
+    )
     summedValues = csr_matrix(
         (bc.dofs_values, (bc.dofs, np.zeros_like(bc.dofs))), (nDof, 1)
     ).toarray()
@@ -74,7 +76,7 @@ def _Get_bc_vectors(
     vector = np.zeros((len(nodes), 3))
     vectorRot = np.zeros((len(nodes), 3))
     for direction in bc.unknowns:
-        lines = simu.Bc_dofs_nodes(nodes, [direction], problemType)
+        lines = simu.bc_dofs_nodes(nodes, [direction], problemType)
         values = np.ravel(summedValues[lines])
         if direction in unknowns_rot:
             vectorRot[:, unknowns_rot.index(direction)] = values
@@ -212,7 +214,7 @@ def _Get_arrow_tails(
     if dim < 2:
         return tails
 
-    space = simu._Get_FunctionSpace(bc.problem_type)
+    space = simu._get_function_space(bc.problem_type)
     coord = space.coord
     isSelected = np.zeros(coord.shape[0], dtype=bool)
     isSelected[nodes] = True

@@ -4,7 +4,7 @@
 
 A **mesh** can be loaded from an external file instead of being generated from geometry.
 All import paths return a {py:class}`~EasyFEA.fem.Mesh` that can be used directly in any
-simulation ({py:class}`~EasyFEA.Simulations._Simu`). Import utilities are available in
+simulation ({py:class}`~EasyFEA.simulations._Simu`). Import utilities are available in
 the {py:class}`~EasyFEA.fem.Mesher` class and in {py:mod}`EasyFEA.IO`, one module per
 format.
 

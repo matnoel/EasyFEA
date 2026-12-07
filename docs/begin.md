@@ -13,7 +13,7 @@ package:
 ```{eval-rst}
 .. jupyter-execute::
 
-    from EasyFEA import Matplotlib, ElemType, models, Simulations
+    from EasyFEA import Matplotlib, ElemType, models, simulations
     from EasyFEA.geoms import Domain
 ```
 
@@ -26,7 +26,7 @@ The most commonly used modules in EasyFEA are:
     ~EasyFEA.Viz.Matplotlib
     ~EasyFEA.fem.ElemType
     ~EasyFEA.models
-    ~EasyFEA.Simulations
+    ~EasyFEA.simulations
     ~EasyFEA.geoms
 ```
 
@@ -50,7 +50,7 @@ domain:
 ______________________________________________________________________
 
 Next, define a linear {py:class}`~EasyFEA.models.elastic.Isotropic` material and set up
-the {py:class}`~EasyFEA.Simulations.Elastic` simulation:
+the {py:class}`~EasyFEA.simulations.Elastic` simulation:
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -64,7 +64,7 @@ the {py:class}`~EasyFEA.Simulations.Elastic` simulation:
 
     mat = models.elastic.Isotropic(2, E, v, plane_stress=True, thickness=h)
 
-    simu = Simulations.Elastic(mesh, mat)
+    simu = simulations.Elastic(mesh, mat)
 ```
 
 ______________________________________________________________________
@@ -79,9 +79,9 @@ and visualizing the results is straightforward.
     nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
 
     simu.add_dirichlet(nodesX0, [0, 0], ["x", "y"])
-    simu.add_surfLoad(nodesXL, [F / h / h], ["y"])
+    simu.add_surf_load(nodesXL, [F / h / h], ["y"])
 
-    simu.Solve()
+    simu.solve()
 
     # ----------------------------------------------
     # Results

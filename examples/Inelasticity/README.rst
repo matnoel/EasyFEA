@@ -7,7 +7,7 @@ Scripts that demonstrate small-strain materials whose stress depends on the hist
 plasticity, viscoplasticity and viscoelasticity.
 
 Each material is a :py:class:`~EasyFEA.models.inelastic._Behavior`, written as one ``update`` and
-one ``stress`` at one 3D material point and driven by :py:class:`~EasyFEA.Simulations.InElastic`, which derives the
+one ``stress`` at one 3D material point and driven by :py:class:`~EasyFEA.simulations.InElastic`, which derives the
 tangent and handles 2D.
 
 .. note::

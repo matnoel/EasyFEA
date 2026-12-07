@@ -15,7 +15,7 @@ Reference: https://scikit-fem.readthedocs.io/en/latest/gettingstarted.html
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, ElemType, models, Simulations
+from EasyFEA import terminal, Matplotlib, ElemType, models, simulations
 from EasyFEA.fem import Field, BiLinearForm, LinearForm
 from EasyFEA.geoms import Domain
 
@@ -54,11 +54,11 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
 
-    simu = Simulations.WeakForms(mesh, weakForms)
+    simu = simulations.WeakForms(mesh, weakForms)
 
     simu.add_dirichlet(nodes, [0], ["u"])
 
-    simu.Solve()
+    simu.solve()
 
     # ----------------------------------------------
     # Results

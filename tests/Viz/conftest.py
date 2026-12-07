@@ -7,10 +7,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 
-from EasyFEA import ElemType, Mesher, models, Simulations
+from EasyFEA import ElemType, Mesher, models, simulations
 from EasyFEA.geoms import Domain, Line
 
-from Simulations._simus import pulled_bar
+from simulations._simus import pulled_bar
 
 from ._simus import L, H
 
@@ -22,38 +22,38 @@ def close_figures():
 
 
 @pytest.fixture
-def bar_simu(make_mesh_2D) -> Simulations.Elastic:
+def bar_simu(make_mesh_2D) -> simulations.Elastic:
     """2D QUAD4 bar (6 × 3 elements), one saved iteration per load."""
     mesh = make_mesh_2D(L=L, H=H, elemType=ElemType.QUAD4, isOrganised=True)
     return pulled_bar(mesh, withBCs=True)
 
 
 @pytest.fixture
-def bar_simu_3D(make_mesh_3D) -> Simulations.Elastic:
+def bar_simu_3D(make_mesh_3D) -> simulations.Elastic:
     """`bar_simu` on a HEXA8 box."""
     mesh = make_mesh_3D(L=L, H=H, elemType=ElemType.HEXA8, isOrganised=True)
     return pulled_bar(mesh, withBCs=True)
 
 
 @pytest.fixture
-def phasefield_simu(make_mesh_2D) -> Simulations.PhaseField:
+def phasefield_simu(make_mesh_2D) -> simulations.PhaseField:
     """QUAD4 bar, its damage injected twice: half-way, then broken at x=L."""
     mesh = make_mesh_2D(L=L, H=H, elemType=ElemType.QUAD4, isOrganised=True)
     material = models.elastic.Isotropic(2, 210e3, 0.3, plane_stress=True)
     pfm = models.PhaseField(material, "Bourdin", "AT2", 2.7, 0.1)
-    simu = Simulations.PhaseField(mesh, pfm)
+    simu = simulations.PhaseField(mesh, pfm)
     x = mesh.coord[:, 0]
     for d_max in (0.5, 1.0):
         u = np.zeros((mesh.num_nodes, 2))
         u[:, 0] = 0.01 * x
-        simu._Set_dofsValues(simu.U, u.ravel())
-        simu._Set_dofsValues(simu.D, d_max * x / L)
-        simu.Save_Iter()
+        simu._set_dofs_values(simu.U, u.ravel())
+        simu._set_dofs_values(simu.D, d_max * x / L)
+        simu.save_iter()
     return simu
 
 
 @pytest.fixture
-def frame_simu() -> Simulations.Beam:
+def frame_simu() -> simulations.Beam:
     """2D frame: clamped at the origin, hinged at (L, 0), a moment at (L, L)."""
     origin, corner, tip = (0, 0), (L, 0), (L, L)
     domain = Domain((-0.1, -0.1), (0.1, 0.1))
@@ -64,7 +64,7 @@ def frame_simu() -> Simulations.Beam:
         models.beam.Isotropic(2, line, section, 210e3, 0.3) for line in (line1, line2)
     ]
     mesh = Mesher().mesh_beams(list_beam)
-    simu = Simulations.Beam(mesh, list_beam)
+    simu = simulations.Beam(mesh, list_beam)
     nodesClamped = mesh.nodes_point(origin)
     nodesCorner = mesh.nodes_point(corner)
     nodesTip = mesh.nodes_point(tip)

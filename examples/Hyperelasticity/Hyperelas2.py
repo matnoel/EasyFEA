@@ -14,7 +14,7 @@ A hyper elastic cube in compression.
 
 import numpy as np
 
-from EasyFEA import terminal, ElemType, models, Simulations, PyVista
+from EasyFEA import terminal, ElemType, models, simulations, PyVista
 from EasyFEA.geoms import Domain
 
 if __name__ == "__main__":
@@ -55,15 +55,15 @@ if __name__ == "__main__":
     mu = isot.get_mu()
     mat = models.hyperelastic.SaintVenantKirchhoff(dim, lmbda, mu, thickness=h)
 
-    simu = Simulations.HyperElastic(mesh, mat)
+    simu = simulations.HyperElastic(mesh, mat)
 
     uc = -0.3
-    simu.add_dirichlet(nodesX0, [0] * dim, simu.Get_unknowns())
-    values = np.zeros_like(simu.Get_unknowns(), dtype=float)
+    simu.add_dirichlet(nodesX0, [0] * dim, simu.get_unknowns())
+    values = np.zeros_like(simu.get_unknowns(), dtype=float)
     values[0] = uc
-    simu.add_dirichlet(nodesXL, values, simu.Get_unknowns())
+    simu.add_dirichlet(nodesXL, values, simu.get_unknowns())
 
-    simu.Solve()
+    simu.solve()
 
     # ----------------------------------------------
     # Results

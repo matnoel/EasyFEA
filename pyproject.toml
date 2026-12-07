@@ -169,7 +169,7 @@ containers = ["EasyFEA"]
 layers = [
     "Viz",
     "IO",
-    "Simulations",
+    "simulations",
     "solvers",
     "models",
     "fem",

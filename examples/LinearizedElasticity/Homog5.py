@@ -15,7 +15,7 @@ Conduct 3d homogenization on a periodic mesh generated with `microgen <https://m
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, paths, models, Simulations, IO, PyVista
+from EasyFEA import terminal, paths, models, simulations, IO, PyVista
 from EasyFEA.fem import FeArray, MatrixType
 
 from Homog4 import Compute_ukl, Get_nodes, Get_pairedNodes
@@ -66,7 +66,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     material = models.elastic.Isotropic(3, E=1, v=0.3)
 
-    simu = Simulations.Elastic(mesh, material)
+    simu = simulations.Elastic(mesh, material)
 
     # ----------------------------------------------
     # Homogenization

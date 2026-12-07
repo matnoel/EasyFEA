@@ -16,7 +16,7 @@ An educational implementation of topology optimization inspired by `Week 10- Top
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, paths, PyVista, ElemType, models, Simulations
+from EasyFEA import terminal, Matplotlib, paths, PyVista, ElemType, models, simulations
 from EasyFEA.fem import FeArray, Field, BiLinearForm, sym_grad, trace
 from EasyFEA.geoms import Domain
 
@@ -119,9 +119,9 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
 
-    simu = Simulations.WeakForms(mesh, model)
+    simu = simulations.WeakForms(mesh, model)
 
-    simu.add_dirichlet(nodesX0, [0] * dim, simu.Get_unknowns())
+    simu.add_dirichlet(nodesX0, [0] * dim, simu.get_unknowns())
     simu.add_neumann(nodesLoad, [-1], ["y"])
 
     # ----------------------------------------------
@@ -139,8 +139,8 @@ if __name__ == "__main__":
 
         # solve u
         simu.need_update()
-        u = simu.Solve()
-        simu.Save_Iter()
+        u = simu.solve()
+        simu.save_iter()
 
         # compute compliance for elements
         u_e = field.group_elem.locates_sol_e(u, dim)
@@ -206,8 +206,8 @@ if __name__ == "__main__":
 
     def get_thresh(p_e: np.ndarray, min=0.5, max=1.0):
         grid = PyVista._pvMesh(mesh, p_e, nodeValues=False)
-        for result in simu.Results_Available():
-            grid[result] = simu.Result(result).reshape(mesh.num_nodes, -1)
+        for result in simu.results_available():
+            grid[result] = simu.result(result).reshape(mesh.num_nodes, -1)
         thresh = grid.threshold((min, max))
         return thresh
 
@@ -218,7 +218,7 @@ if __name__ == "__main__":
     if generateMovie:
 
         def Func(plotter: PyVista.pv.Plotter, iter):
-            simu.Set_Iter(iter)
+            simu.set_iter(iter)
             thresh = get_thresh(list_p_e[iter])
             plotter.add_title(
                 f"{str(iter + 1).zfill(len(str(iterMax)))}/{len(list_compliance)}"

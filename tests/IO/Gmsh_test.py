@@ -6,9 +6,9 @@
 import gmsh
 import numpy as np
 
-from EasyFEA import ElemType, Simulations, IO
+from EasyFEA import ElemType, simulations, IO
 
-from Simulations._simus import LOADS, pulled_bar
+from simulations._simus import LOADS, pulled_bar
 from ._meshes import L, H, check_mesh, check_tags, get_tags
 
 
@@ -86,7 +86,7 @@ def read_views(path: str) -> tuple[list[int], dict[str, np.ndarray]]:
 
 
 def test_Save_simu_writes_one_view_per_component_and_default_field(
-    bar_simu: Simulations.Elastic, tmp_path
+    bar_simu: simulations.Elastic, tmp_path
 ):
     path = IO.Gmsh.Save_simu(bar_simu, str(tmp_path), results=["ux"])
 
@@ -108,14 +108,14 @@ def test_Save_simu_writes_one_view_per_component_and_default_field(
 
 
 def test_Save_simu_stores_the_nodal_values_of_every_iteration(
-    bar_simu: Simulations.Elastic, tmp_path
+    bar_simu: simulations.Elastic, tmp_path
 ):
     path = IO.Gmsh.Save_simu(bar_simu, str(tmp_path), results=["ux"])
 
     _, views = read_views(path)
     for i in range(len(LOADS)):
-        bar_simu.Set_Iter(i)
-        np.testing.assert_allclose(views["ux"][i], bar_simu.Result("ux"))
+        bar_simu.set_iter(i)
+        np.testing.assert_allclose(views["ux"][i], bar_simu.result("ux"))
 
 
 def test_Save_simu_keeps_every_node_of_a_high_order_mesh(make_mesh_2D, tmp_path):
@@ -126,8 +126,8 @@ def test_Save_simu_keeps_every_node_of_a_high_order_mesh(make_mesh_2D, tmp_path)
 
     elementTypes, views = read_views(path)
     assert elementTypes == [mesh.group_elem.gmsh_id]
-    simu.Set_Iter(len(LOADS) - 1)
-    np.testing.assert_allclose(views["ux"][-1], simu.Result("ux"))
+    simu.set_iter(len(LOADS) - 1)
+    np.testing.assert_allclose(views["ux"][-1], simu.result("ux"))
 
 
 def test_Save_simu_reopens_with_curved_edges_and_high_order_views(
@@ -148,7 +148,7 @@ def test_Save_simu_reopens_with_curved_edges_and_high_order_views(
 
 
 def test_Save_simu_samples_at_most_N_iterations(
-    bar_simu: Simulations.Elastic, tmp_path
+    bar_simu: simulations.Elastic, tmp_path
 ):
     path = IO.Gmsh.Save_simu(bar_simu, str(tmp_path), N=2, results=["ux"])
 

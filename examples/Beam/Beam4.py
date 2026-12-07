@@ -12,7 +12,7 @@ Frame with two beams.
 
 import matplotlib.pyplot as plt
 
-from EasyFEA import terminal, Matplotlib, models, Mesher, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, models, Mesher, ElemType, simulations
 from EasyFEA.geoms import Domain, Line
 
 if __name__ == "__main__":
@@ -60,18 +60,18 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # Create the beam simulation
-    simu = Simulations.Beam(mesh, list_beam)
-    dof_n = simu.Get_dof_n()
+    simu = simulations.Beam(mesh, list_beam)
+    dof_n = simu.get_num_dofs_per_node()
 
     # Apply boundary conditions
-    simu.add_dirichlet(mesh.nodes_point(p1), [0] * dof_n, simu.Get_unknowns())
+    simu.add_dirichlet(mesh.nodes_point(p1), [0] * dof_n, simu.get_unknowns())
     simu.add_neumann(mesh.nodes_point(p3), [-load, load], ["y", "z"])
     if len(list_beam) > 1:
         simu.add_connection_fixed(mesh.nodes_point(p2))
 
     # Solve the beam problem and get displacement results
-    sol = simu.Solve()
-    simu.Save_Iter()
+    sol = simu.solve()
+    simu.save_iter()
 
     # ----------------------------------------------
     # Results

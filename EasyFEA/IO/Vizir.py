@@ -27,7 +27,7 @@ from ..geoms._utils import (
 if TYPE_CHECKING:
     from ..fem._mesh import Mesh
     from ..fem._group_elem import _GroupElem
-    from ..Simulations._simu import _Simu
+    from ..simulations._simu import _Simu
 
 
 def __Get_vizir_HOSolAt_key(groupElem: "_GroupElem") -> str:
@@ -523,7 +523,7 @@ def Save_simu(
         raise ValueError("types must give one solution type per result.")
 
     # sample the results
-    Niter = simu.Niter
+    Niter = simu.num_iterations
     if N is None:
         N = Niter
 
@@ -536,14 +536,14 @@ def Save_simu(
             pass
         assert type in SOLUTION_TYPES
 
-    with simu._Iter_Visit():
+    with simu._iter_visit():
         for i in _Sampled_iterations(Niter, N):
             # Update simulation iteration
-            simu.Set_Iter(i)
+            simu.set_iter(i)
 
             for result, type in zip(results, types):
                 # get dofsValues
-                dofsValues = simu.Result(result, nodeValues=True).ravel()
+                dofsValues = simu.result(result, at_nodes=True).ravel()
                 dof_n = dofsValues.size // simu.mesh.num_nodes
                 assembly_e = simu.mesh.get_assembly(dof_n)
 
@@ -562,7 +562,7 @@ def Save_simu(
                         simu.mesh.group_elem.order,
                         folder,
                         filename,
-                        simu.Results_displacement_matrix()[:, : simu.mesh.in_dim],
+                        simu.results_displacement_matrix()[:, : simu.mesh.in_dim],
                         100,
                     )
                     file.write(solution_file + "\n")

@@ -11,10 +11,10 @@ import pytest
 from pygltflib import GLTF2
 from pygltflib.validator import validate
 
-from EasyFEA import ElemType, Mesh, Simulations, IO
+from EasyFEA import ElemType, Mesh, simulations, IO
 from EasyFEA.IO.GLTF import Data, Type, Component, StructFormat, Target
 
-from Simulations._simus import LOADS
+from simulations._simus import LOADS
 from ._meshes import frames_of
 
 # validate() warns that it is provisional on every call; any other warning still surfaces
@@ -181,7 +181,7 @@ def test_Save_mesh_is_binary_only(make_mesh_2D, tmp_path):
 
 
 def test_Save_simu_writes_one_glb_per_component_and_the_norm(
-    bar_simus: list[Simulations.Elastic], tmp_path, subtests
+    bar_simus: list[simulations.Elastic], tmp_path, subtests
 ):
     for simu in bar_simus:
         with subtests.test(dim=simu.mesh.dim):
@@ -200,11 +200,11 @@ def test_Save_simu_writes_one_glb_per_component_and_the_norm(
             # the first iteration is repeated at the end, so the animation loops back
             assert len(gltf.nodes) == len(LOADS) + 1
             for i in range(len(LOADS)):
-                simu.Set_Iter(i)
+                simu.set_iter(i)
                 positions = read_accessor(
                     gltf, gltf.meshes[i].primitives[0].attributes.POSITION
                 )
-                expected = simu.mesh.coord + simu.Results_displacement_matrix()
+                expected = simu.mesh.coord + simu.results_displacement_matrix()
                 np.testing.assert_allclose(positions, expected, rtol=1e-6, atol=1e-9)
 
 

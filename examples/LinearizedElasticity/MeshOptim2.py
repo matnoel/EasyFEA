@@ -22,12 +22,12 @@ from EasyFEA import (
     models,
     ElemType,
     Mesh,
-    Simulations,
+    simulations,
     PyVista,
     IO,
 )
 from EasyFEA.geoms import Point, Points
-from EasyFEA.fem import calc_projector, mesh_optim
+from EasyFEA.fem import assemble_projector, mesh_optim
 
 from MeshOptim1 import ZZ1
 
@@ -111,7 +111,7 @@ if __name__ == "__main__":
     # Material and Simulation
     # ----------------------------------------------
     material = models.elastic.Isotropic(dim, E=210000, v=0.3, thickness=b)
-    simu = Simulations.Elastic(mesh, material)
+    simu = simulations.Elastic(mesh, material)
     simu.rho = 8100 * 1e-9
 
     def Solve_on(mesh: Mesh) -> tuple[bool, np.ndarray]:
@@ -123,15 +123,15 @@ if __name__ == "__main__":
         nodes_Load = mesh.nodes_conditions(lambda x, y, z: x == L)
 
         # do the simulation
-        simu.Bc_Init()
+        simu.bc_init()
         simu.add_dirichlet(
-            nodes_Fixed, [0] * dim, simu.Get_unknowns(), description="Fixed"
+            nodes_Fixed, [0] * dim, simu.get_unknowns(), description="Fixed"
         )
-        simu.add_surfLoad(nodes_Load, [-surfLoad], ["y"])
+        simu.add_surf_load(nodes_Load, [-surfLoad], ["y"])
 
-        simu.Solve()
+        simu.solve()
 
-        simu.Save_Iter()
+        simu.save_iter()
 
         error, error_e = ZZ1(simu)
         print(f"error = {error * 100:.3f} %")
@@ -147,14 +147,14 @@ if __name__ == "__main__":
     PyVista.Plot(simu, ZZ1(simu)[1], nodeValues=False, nColors=11).show()
 
     if plotProj:
-        simu.Set_Iter(0)
+        simu.set_iter(0)
         mesh0 = simu.mesh
         u0 = np.reshape(simu.displacement, (mesh0.num_nodes, -1))
 
-        simu.Set_Iter(1)
+        simu.set_iter(1)
         mesh1 = simu.mesh
 
-        proj = calc_projector(mesh0, mesh1)
+        proj = assemble_projector(mesh0, mesh1)
         uProj = np.zeros((mesh1.num_nodes, dim), dtype=float)
         for d in range(dim):
             uProj[:, d] = proj @ u0[:, d]
@@ -174,7 +174,7 @@ if __name__ == "__main__":
     if makeMovie:
 
         def func(plotter, n):
-            simu.Set_Iter(n)
+            simu.set_iter(n)
 
             PyVista.Plot_Mesh(simu, plotter=plotter)
 
@@ -182,7 +182,7 @@ if __name__ == "__main__":
 
             plotter.add_title(f"ZZ1 = {zz1 * 100:.2f} %")
 
-        PyVista.Movie_func(func, simu.Niter, folder, "lmt.gif")
+        PyVista.Movie_func(func, simu.num_iterations, folder, "lmt.gif")
 
     Matplotlib.Plot_Tic_History()
     plt.show()

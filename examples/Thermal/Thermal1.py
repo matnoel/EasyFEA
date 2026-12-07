@@ -10,7 +10,7 @@ Thermal1
 Thermal simulation.
 """
 
-from EasyFEA import terminal, models, ElemType, Simulations, PyVista
+from EasyFEA import terminal, models, ElemType, simulations, PyVista
 from EasyFEA.geoms import Circle, Domain, Point
 
 if __name__ == "__main__":
@@ -46,13 +46,13 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
     thermalModel = models.Thermal(k=1, c=1, thickness=1)
-    simu = Simulations.Thermal(mesh, thermalModel)
+    simu = simulations.Thermal(mesh, thermalModel)
     simu.rho = 1
 
     simu.add_dirichlet(nodesX0, [0], ["t"])
     simu.add_dirichlet(nodesXa, [40], ["t"])
 
-    simu.Solve()
+    simu.solve()
 
     # ----------------------------------------------
     # Results

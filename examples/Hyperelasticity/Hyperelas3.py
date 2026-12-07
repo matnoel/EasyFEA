@@ -12,7 +12,7 @@ A L shape part undergoing bending deformation.
 
 # sphinx_gallery_thumbnail_number = -1
 
-from EasyFEA import terminal, models, ElemType, Simulations, PyVista
+from EasyFEA import terminal, models, ElemType, simulations, PyVista
 from EasyFEA.geoms import Point, Points
 
 if __name__ == "__main__":
@@ -63,12 +63,12 @@ if __name__ == "__main__":
         dim, elas.get_lambda(), elas.get_mu(), thickness=thickness
     )
 
-    simu = Simulations.HyperElastic(mesh, material)
+    simu = simulations.HyperElastic(mesh, material)
 
-    simu.add_dirichlet(nodes_y0, [0] * dim, simu.Get_unknowns())
-    simu.add_surfLoad(nodes_Load, [sigMax], ["y"])
+    simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_unknowns())
+    simu.add_surf_load(nodes_Load, [sigMax], ["y"])
 
-    simu.Solve()
+    simu.solve()
 
     # ----------------------------------------------
     # Results

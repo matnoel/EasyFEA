@@ -24,10 +24,10 @@ ______________________________________________________________________
 ## Query available results
 
 Each simulation exposes the list of computable result fields via
-{py:meth}`~EasyFEA.Simulations._Simu.Results_Available`:
+{py:meth}`~EasyFEA.simulations._Simu.results_available`:
 
 ```python
-print(simu.Results_Available())
+print(simu.results_available())
 # e.g. ['ux', 'uy', 'uz', 'displacement_norm', 'Exx', 'Eyy', 'Sxx', 'Syy', 'Svm', ...]
 ```
 
@@ -37,12 +37,12 @@ leaves zz undefined (a 2D-only stiffness under plane strain, some phase-field sp
 zz, vm and the whole tensor are not offered.
 
 A scalar or vector field can then be retrieved as a NumPy array via
-{py:meth}`~EasyFEA.Simulations._Simu.Result`:
+{py:meth}`~EasyFEA.simulations._Simu.result`:
 
 ```python
-uy  = simu.Result("uy")                        # nodal values, shape (Nn,)
-Svm = simu.Result("Svm", nodeValues=False)     # element values, shape (Ne,)
-uy0 = simu.Result("uy", iter=0)                # saved iteration 0, simu left as it is
+uy  = simu.result("uy")                        # nodal values, shape (Nn,)
+Svm = simu.result("Svm", at_nodes=False)     # element values, shape (Ne,)
+uy0 = simu.result("uy", iter=0)                # saved iteration 0, simu left as it is
 ```
 
 ______________________________________________________________________
@@ -139,12 +139,12 @@ user-defined function. The function receives the matplotlib figure and the frame
 ```python
 import numpy as np
 
-iterations = np.arange(0, simu.Niter, max(1, simu.Niter // 20))
+iterations = np.arange(0, simu.num_iterations, max(1, simu.num_iterations // 20))
 
 def Func(fig, i):
     fig.clear()
     ax = fig.add_subplot(111)
-    simu.Set_Iter(iterations[i])
+    simu.set_iter(iterations[i])
     Matplotlib.Plot(simu, "uy", ax=ax)
 
 Matplotlib.Movie_func(Func, iterations.size, folder_save, "animation.gif")
@@ -185,10 +185,10 @@ user-defined function. The function receives the PyVista plotter and the frame i
 ```python
 import numpy as np
 
-iterations = np.arange(0, simu.Niter, max(1, simu.Niter // 20))
+iterations = np.arange(0, simu.num_iterations, max(1, simu.num_iterations // 20))
 
 def Func(plotter, i):
-    simu.Set_Iter(iterations[i])
+    simu.set_iter(iterations[i])
     PyVista.Plot(simu, "damage", plotter=plotter, clim=(0, 1))
 
 PyVista.Movie_func(Func, iterations.size, folder_save, "damage.gif")
@@ -269,17 +269,17 @@ ______________________________________________________________________
 ## Save and reload a simulation
 
 A completed simulation (including all iteration history) can be saved to disk and
-reloaded later without re-running via {py:meth}`~EasyFEA.Simulations._Simu.Save` and
-{py:func}`~EasyFEA.Simulations.Load_Simu`:
+reloaded later without re-running via {py:meth}`~EasyFEA.simulations._Simu.save` and
+{py:func}`~EasyFEA.simulations.load_simu`:
 
 ```python
-from EasyFEA import Simulations
+from EasyFEA import simulations
 
 # Save
-simu.Save(folder_save)
+simu.save(folder_save)
 
 # Reload
-simu = Simulations.Load_Simu(folder_save)
+simu = simulations.load_simu(folder_save)
 ```
 
 Iteration results are stored in `Results/results{N}.pickle` files when `simu.folder` is

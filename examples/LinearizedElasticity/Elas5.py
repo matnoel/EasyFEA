@@ -13,7 +13,7 @@ A cylindrical conduit exposed to uniform pressure.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, models, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, models, ElemType, simulations
 from EasyFEA.geoms import Point, Line, Circle, CircleArc, Contour
 
 if __name__ == "__main__":
@@ -90,7 +90,7 @@ if __name__ == "__main__":
     material = models.elastic.Isotropic(
         dim, E=210000, v=0.3, plane_stress=False, thickness=thickness
     )
-    simu = Simulations.Elastic(mesh, material)
+    simu = simulations.Elastic(mesh, material)
 
     if isSymmetric:
         nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
@@ -103,15 +103,15 @@ if __name__ == "__main__":
     if dim == 2 and not isSymmetric:
         sig *= -1
 
-    simu.add_pressureLoad(nodes_load, sig)
+    simu.add_pressure_load(nodes_load, sig)
 
-    simu.Solve()
-    simu.Save_Iter()
+    simu.solve()
+    simu.save_iter()
 
     # ----------------------------------------------
     # Results
     # ----------------------------------------------
-    factorDef = r / 5 / simu.Result("displacement_norm").max()
+    factorDef = r / 5 / simu.result("displacement_norm").max()
 
     Matplotlib.Plot_Mesh(simu, deformFactor=factorDef)
     Matplotlib.Plot_BoundaryConditions(simu)

@@ -636,7 +636,7 @@ class _FunctionSpace:
         Ndpn: int,
         components: list[int] | None = None,
     ) -> _types.IntArray:
-        """DOFs ``node * Ndpn + d`` of each node, side by side (d = index in `Get_unknowns()`, x = 0, y = 1): nodes [7, 9] at Ndpn = 2 give [14, 15, 18, 19]; a (Ne, Nnpe) connect gives (Ne, Nnpe*len(components))."""
+        """DOFs ``node * Ndpn + d`` of each node, side by side (d = index in `get_unknowns()`, x = 0, y = 1): nodes [7, 9] at Ndpn = 2 give [14, 15, 18, 19]; a (Ne, Nnpe) connect gives (Ne, Nnpe*len(components))."""
         nodes = np.asarray(nodes, dtype=np.int64)
         d = np.arange(Ndpn) if components is None else np.asarray(components)
         dofs = nodes[..., None] * Ndpn + d.astype(np.int64)

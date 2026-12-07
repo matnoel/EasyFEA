@@ -98,10 +98,10 @@ if __name__ == "__main__":
         list_indenter.append(indenter)
         simu._contactMesh = indenter
         # solve contact
-        simu.Bc_Init()
-        simu.add_dirichlet(nodes_y0, [0] * dim, simu.Get_unknowns())
-        simu.Solve()
-        simu.Save_Iter()
+        simu.bc_init()
+        simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_unknowns())
+        simu.solve()
+        simu.save_iter()
 
     print(simu)
 
@@ -109,7 +109,7 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
     def Plot_Iter(plotter, n):
-        simu.Set_Iter(n)
+        simu.set_iter(n)
         PyVista.Plot(
             simu,
             result,

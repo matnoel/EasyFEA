@@ -9,7 +9,7 @@ from sphinx_gallery.py_source_parser import split_code_and_text_blocks
 
 from EasyFEA import paths, Mesh, IO
 from EasyFEA.IO._utils import _Init_obj
-from EasyFEA.Simulations import Load_Simu
+from EasyFEA.simulations import load_simu
 
 docsDir = paths.dirname(__file__, 2)
 examplesDir = paths.join(paths.dirname(docsDir), "examples")
@@ -79,7 +79,7 @@ def PlotMeshQuality(
     IO.GLTF.Save_mesh(
         mesh,
         folder=item._outputFolder,
-        list_nodesValues_n=[mesh.get_quality(node_values=True)],
+        list_nodesValues_n=[mesh.get_quality(at_nodes=True)],
         plotMesh=True,
         cmap="viridis",
     )
@@ -91,12 +91,12 @@ def PlotSimu(
     variable = dict_globals[variables[0]]
 
     if isinstance(variable, Iterable):
-        simu = Load_Simu(variable[0])
+        simu = load_simu(variable[0])
     else:
         simu, mesh, _, _ = _Init_obj(variable)
 
-    if simu.Niter == 0:
-        simu.Save_Iter()
+    if simu.num_iterations == 0:
+        simu.save_iter()
 
     if "fps" not in kwargs.keys():
         kwargs["fps"] = 10
@@ -129,7 +129,7 @@ def PlotHomog(item: Item, dict_globals: dict[str], variables: list[str], kwargs)
 
     simu = dict_globals[variables[0]]
 
-    N = simu.Niter + 1
+    N = simu.num_iterations + 1
 
     IO.GLTF.Save_simu(
         simu,

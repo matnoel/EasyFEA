@@ -18,20 +18,20 @@ import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, models, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, models, ElemType, simulations
 from EasyFEA.geoms import Points, Circle
 from EasyFEA.fem import LagrangeCondition, FeArray, MatrixType
 
 
 def Compute_ukl(
-    simu: Simulations.Elastic,
+    simu: simulations.Elastic,
     nodes_kubc: np.ndarray,
     Ekl: np.ndarray,
     paired_nodes: np.ndarray | None = None,
     pltSol=False,
     useMean0=False,
 ):
-    simu.Bc_Init()
+    simu.bc_init()
     mesh = simu.mesh
     coord = mesh.coord
 
@@ -54,7 +54,7 @@ def Compute_ukl(
             values = Ekl @ delta
 
             for d, direction in enumerate(directions):
-                dofs = simu.Bc_dofs_nodes(nodes, [direction])
+                dofs = simu.bc_dofs_nodes(nodes, [direction])
 
                 condition = LagrangeCondition(
                     simu.U,
@@ -64,14 +64,14 @@ def Compute_ukl(
                     [values[d]],
                     [1, -1],
                 )
-                simu._Bc_Add_Lagrange(condition)
+                simu._bc_add_lagrange(condition)
 
     if useMean0:
         nodes = mesh.nodes
         vect = np.ones(mesh.num_nodes) * 1 / mesh.num_nodes
         for direction in directions:
             # sum d_i / Nn = 0
-            dofs = simu.Bc_dofs_nodes(nodes, [direction])
+            dofs = simu.bc_dofs_nodes(nodes, [direction])
             condition = LagrangeCondition(
                 simu.U,
                 nodes,
@@ -80,11 +80,11 @@ def Compute_ukl(
                 [0],
                 [vect],
             )
-            simu._Bc_Add_Lagrange(condition)
+            simu._bc_add_lagrange(condition)
 
-    ukl = simu.Solve()
+    ukl = simu.solve()
 
-    simu.Save_Iter()
+    simu.save_iter()
 
     if pltSol:
         Matplotlib.Plot(simu, "ux", deformFactor=0.3)
@@ -182,7 +182,7 @@ if __name__ == "__main__":
 
     material = models.elastic.Isotropic(2, E, v, plane_stress=False)
 
-    simu = Simulations.Elastic(mesh, material)
+    simu = simulations.Elastic(mesh, material)
 
     Matplotlib.Plot(simu, E, nodeValues=False, title="E [MPa]")
     Matplotlib.Plot(simu, v, nodeValues=False, title="v")

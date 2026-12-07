@@ -12,7 +12,7 @@ A perfectly incompressible beam clamped at one end and sheared by an imposed dis
 
 # sphinx_gallery_thumbnail_number = -1
 
-from EasyFEA import terminal, ElemType, models, Simulations, PyVista
+from EasyFEA import terminal, ElemType, models, simulations, PyVista
 from EasyFEA.geoms import Domain
 
 if __name__ == "__main__":
@@ -59,16 +59,16 @@ if __name__ == "__main__":
     # no bulk term: the pressure enforces J = 1
     mat = models.hyperelastic.NeoHookean(3, K=mu / 2)
 
-    simu = Simulations.IncompressibleHyperElastic(mesh, mat)
+    simu = simulations.IncompressibleHyperElastic(mesh, mat)
     unknowns = ["x", "y", "z"]
 
     for step in range(1, Nstep + 1):
-        simu.Bc_Init()
+        simu.bc_init()
         simu.add_dirichlet(nodesLeft, [0, 0, 0], unknowns)
         simu.add_dirichlet(nodesRight, [0, uyMax * step / Nstep, 0], unknowns)
 
-        simu.Solve()
-        simu.Save_Iter()
+        simu.solve()
+        simu.save_iter()
 
     # ----------------------------------------------
     # Results
@@ -79,7 +79,7 @@ if __name__ == "__main__":
     PyVista.Plot_BoundaryConditions(simu).show()
     PyVista.Plot(
         simu,
-        simu.Result("J") - 1,
+        simu.result("J") - 1,
         1,
         plotMesh=True,
         colorbarTitle="J - 1",

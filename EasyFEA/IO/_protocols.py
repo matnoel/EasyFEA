@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Protocol, Sequence
 
 if TYPE_CHECKING:
     from ..fem._mesh import Mesh
-    from ..Simulations._simu import _Simu
+    from ..simulations._simu import _Simu
 
 
 class MeshSaver(Protocol):

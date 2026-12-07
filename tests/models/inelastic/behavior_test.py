@@ -263,7 +263,7 @@ def test_Behavior_integrate_a_heterogeneous_elastic_model_point_by_point(subtest
 
 
 def test_Behavior_survives_a_pickle_round_trip():
-    """``Load_Simu`` pickles the material with the simulation, after its kernel is built."""
+    """``load_simu`` pickles the material with the simulation, after its kernel is built."""
     behavior = Damage(_elastic(2, plane_stress=True, thickness=5.0))
     eps = EPS[[0, 1, 5]]
     before = MaterialPoint(behavior).update(eps)

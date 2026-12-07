@@ -19,7 +19,7 @@ from EasyFEA import (
     Matplotlib,
     models,
     ElemType,
-    Simulations,
+    simulations,
     PyVista,
     IO,
 )
@@ -78,7 +78,7 @@ if __name__ == "__main__":
         ud += inc0 if simu.damage.max() < 0.6 else inc1
 
         simu.add_dirichlet(nodes_circle, [0], ['d'], simu.D)
-        simu.add_dirichlet(nodes_y0, [0]*dim, simu.Get_dofs())
+        simu.add_dirichlet(nodes_y0, [0]*dim, simu.get_dofs())
         simu.add_dirichlet(nodes_load, [ud], ['y'])
     """
 
@@ -137,7 +137,7 @@ if __name__ == "__main__":
     material = models.elastic.Isotropic(dim, E, v, True, ep)
     pfm = models.PhaseField(material, split, regu, Gc, l0)
 
-    folder_save = Simulations.PhaseField.folder(
+    folder_save = simulations.PhaseField.folder(
         f"{folder}{dim}D",
         "",
         pfm.split,
@@ -147,16 +147,16 @@ if __name__ == "__main__":
         "",
         meshTest,
         optimMesh,
-        nL=nL,
+        Nl0=nL,
     )
 
     terminal.print_color(folder_save, "green", end="\n")
 
     if doSimu:
-        simu = Simulations.PhaseField(mesh, pfm, folder=folder_save)
-        simu.Results_Set_Bc_Summary(config)
+        simu = simulations.PhaseField(mesh, pfm, folder=folder_save)
+        simu.results_set_bc_summary(config)
 
-        dofsY_load = simu.Bc_dofs_nodes(nodes_load, ["y"])
+        dofsY_load = simu.bc_dofs_nodes(nodes_load, ["y"])
 
         if pltIter:
             axIter = Matplotlib.Plot(simu, "damage")
@@ -176,25 +176,25 @@ if __name__ == "__main__":
             ud += inc0 if simu.damage.max() < 0.6 else inc1
 
             # update boundary conditions
-            simu.Bc_Init()
+            simu.bc_init()
             simu.add_dirichlet(nodes_circle, [0], ["d"], simu.D)
-            simu.add_dirichlet(nodes_y0, [0] * dim, simu.Get_unknowns())
+            simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_unknowns())
             simu.add_dirichlet(nodes_load, [ud], ["y"])
 
             # solve
-            u, d, convergence = simu.Solve(tolConv, 500, convOption)
+            u, d, convergence = simu.solve(tolConv, 500, convOption)
             # calc load
-            f = simu.Calc_Resultant(dofsY_load)
+            f = simu.compute_resultant(dofsY_load)
 
             # saves load and displacement
             list_ud.append(ud)
             list_f.append(f)
 
             # print iter
-            simu.Results_Set_Iteration_Summary(iter, ud, "mm", ud / uMax, True)
+            simu.results_set_iteration_summary(iter, ud, "mm", ud / uMax, True)
 
             # saves iteration
-            simu.Save_Iter()
+            simu.save_iter()
 
             if pltIter:
                 plt.figure(axIter.figure)
@@ -205,21 +205,21 @@ if __name__ == "__main__":
                 axLoad.scatter(ud, f / 1000, c="black")
                 plt.pause(1e-12)
 
-            if not convergence or simu.Detect_Damage(nodes_edges):
+            if not convergence or simu.detect_damage(nodes_edges):
                 # stops simulation if damage occurs on edges or convergence has not been reached
                 break
 
         # saves load and displacement
-        Simulations.Save_pickle((list_f, list_ud), folder_save, "force-displacement")
+        simulations.save_pickle((list_f, list_ud), folder_save, "force-displacement")
 
         # saves the simulation
-        simu.Save(folder_save)
+        simu.save(folder_save)
 
     else:
-        simu = Simulations.Load_Simu(folder_save)
+        simu = simulations.load_simu(folder_save)
         mesh = simu.mesh
 
-    list_f, list_ud = Simulations.Load_pickle(folder_save, "force-displacement")
+    list_f, list_ud = simulations.load_pickle(folder_save, "force-displacement")
 
     # ----------------------------------------------
     # Results
@@ -237,13 +237,14 @@ if __name__ == "__main__":
     Matplotlib.Plot_Iter_Summary(simu, folder_save)
 
     if makeMovie:
-        simu.Set_Iter(-1)
-        deformFactor = L * 0.05 / simu.Result("displacement_norm").max()
+        simu.set_iter(-1)
+        deformFactor = L * 0.05 / simu.result("displacement_norm").max()
 
-        iterations = np.arange(0, simu.Niter, simu.Niter // 20)
+        Niter = simu.num_iterations
+        iterations = np.arange(0, Niter, Niter // 20)
 
         def Func(plotter, iter):
-            simu.Set_Iter(iterations[iter])
+            simu.set_iter(iterations[iter])
             thresh = PyVista._pvMesh(simu, "damage", deformFactor).threshold((0, 0.8))
             PyVista.Plot(thresh, "damage", plotMesh=True, plotter=plotter, clim=(0, 1))
 

@@ -23,7 +23,7 @@ tension. The exact uniaxial comparison is in :ref:`StressStrain`.
 
 import numpy as np
 
-from EasyFEA import paths, ElemType, models, PyVista, Simulations
+from EasyFEA import paths, ElemType, models, PyVista, simulations
 from EasyFEA.geoms import Point, Line, CircleArc, Contour, Domain
 
 # ----------------------------------------------
@@ -78,20 +78,20 @@ material = models.inelastic.Plasticity(
     models.inelastic.yield_surfaces.VonMises(sigma_y),
     models.inelastic.isotropic_hardening.Voce(Q, b),
 )
-simu = Simulations.InElastic(mesh, material)
+simu = simulations.InElastic(mesh, material)
 
 for u in np.linspace(uMax / nStep, uMax, nStep):
-    simu.Bc_Init()
+    simu.bc_init()
     simu.add_dirichlet(bottom, [0, 0, 0], ["x", "y", "z"])
     simu.add_dirichlet(top, [0, u, 0], ["x", "y", "z"])
-    simu.Solve()
-    simu.Save_Iter()
+    simu.solve()
+    simu.save_iter()
 
 # ----------------------------------------------
 # Results
 # ----------------------------------------------
-svm_e = simu.Result("Svm", nodeValues=False)
-p_e = simu.Result("p", nodeValues=False)
+svm_e = simu.result("Svm", at_nodes=False)
+p_e = simu.result("p", at_nodes=False)
 
 print(
     f"\npeak von Mises stress {svm_e.max():.1f} MPa, peak plastic strain {p_e.max():.4f}"

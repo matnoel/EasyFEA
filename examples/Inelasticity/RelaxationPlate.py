@@ -31,7 +31,7 @@ discrete form and holds to machine precision.
 
 import numpy as np
 
-from EasyFEA import paths, ElemType, models, Simulations, Matplotlib, PyVista
+from EasyFEA import paths, ElemType, models, simulations, Matplotlib, PyVista
 from EasyFEA.geoms import Point, Points
 
 # ----------------------------------------------
@@ -88,21 +88,21 @@ material = models.inelastic.Maxwell(
     g,
     tau,
 )
-simu = Simulations.InElastic(mesh, material)
+simu = simulations.InElastic(mesh, material)
 simu.dt = dt
 
 # Stretch, then hold
 time, peak, error = [], [], []
 sig0 = None
 for step in range(nStep):
-    simu.Bc_Init()
+    simu.bc_init()
     simu.add_dirichlet(nodesX0, [0], ["x"])
     simu.add_dirichlet(nodesY0, [0], ["y"])
     simu.add_dirichlet(nodesXL, [stretch], ["x"])
-    simu.Solve()
-    simu.Save_Iter()
+    simu.solve()
+    simu.save_iter()
 
-    field = np.array([simu.Result(c, nodeValues=False) for c in ("Sxx", "Syy", "Sxy")])
+    field = np.array([simu.result(c, at_nodes=False) for c in ("Sxx", "Syy", "Sxy")])
     if sig0 is None:
         sig0 = field.copy()
 
@@ -136,9 +136,9 @@ ax.grid(alpha=0.3)
 
 # one colour scale for both: autoscaled they would look identical, since only the
 # multiplying factor changes between them
-clim = (0.0, float(np.max(simu.Result("Svm", iter=0))))
+clim = (0.0, float(np.max(simu.result("Svm", iter=0))))
 for it, t in ((0, time[0]), (-1, time[-1])):
-    simu.Set_Iter(it)
+    simu.set_iter(it)
     plotter = PyVista.Plot(
         simu,
         "Svm",

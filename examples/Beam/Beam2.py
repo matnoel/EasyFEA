@@ -13,7 +13,7 @@ A cantilever beam undergoing bending deformation.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, models, Mesher, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, models, Mesher, ElemType, simulations
 from EasyFEA.geoms import Domain, Line
 
 if __name__ == "__main__":
@@ -66,16 +66,16 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # Create the beam simulation
-    simu = Simulations.Beam(mesh, list_beam)
-    dof_n = simu.Get_dof_n()
+    simu = simulations.Beam(mesh, list_beam)
+    dof_n = simu.get_num_dofs_per_node()
 
     # Apply boundary conditions
-    simu.add_dirichlet(mesh.nodes_point(p1), [0] * dof_n, simu.Get_unknowns())
+    simu.add_dirichlet(mesh.nodes_point(p1), [0] * dof_n, simu.get_unknowns())
     simu.add_neumann(mesh.nodes_point(p2), [F], ["y"])
 
     # Solve the beam problem and get displacement results
-    sol = simu.Solve()
-    simu.Save_Iter()
+    sol = simu.solve()
+    simu.save_iter()
 
     # ----------------------------------------------
     # Results
@@ -103,7 +103,7 @@ if __name__ == "__main__":
     else:
         uy_x = uy_x_eb
 
-    uy = simu.Result("uy")
+    uy = simu.result("uy")
     x_n = mesh.coord[:, 0]
     err_uy = np.abs(uy_x(x_n) - uy).max() / np.abs(uy_x(L))
     terminal.print_color(f"\nerr uy: {err_uy * 100:.2e}%")
@@ -120,7 +120,7 @@ if __name__ == "__main__":
 
     rz_x = lambda x: F / E / Iz * (L * x - x**2 / 2)
 
-    rz = simu.Result("urz")
+    rz = simu.result("urz")
     err_rz = np.abs(rz_x(x_n) - rz).max() / np.abs(rz_x(L))
     terminal.print_color(f"\nerr rz: {err_rz * 100:.2e}%")
 
@@ -137,7 +137,7 @@ if __name__ == "__main__":
     Mz_x = lambda x: F * (L - x)
 
     x_e = x_n[mesh.connect].mean(1)  # element centroid x-coords
-    Mz = simu.Result("Mz", nodeValues=False)
+    Mz = simu.result("Mz", at_nodes=False)
     err_Mz = np.abs(Mz_x(x_e) - Mz).max() / np.abs(Mz_x(x_e)).max()
     terminal.print_color(f"\nerr Mz: {err_Mz * 100:.2e}%")
 
@@ -151,7 +151,7 @@ if __name__ == "__main__":
     # Ty
     # ------------------------
 
-    Ty = simu.Result("Ty", nodeValues=False)
+    Ty = simu.result("Ty", at_nodes=False)
     err_Ty = np.abs(F - Ty).max() / np.abs(F)
     terminal.print_color(f"\nerr Ty: {err_Ty * 100:.2e}%")
 

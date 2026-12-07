@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING
 
 from .utilities import terminal, paths, Tic, mpi
 from .fem import Mesher, ElemType, Mesh, MatrixType
-from . import models, Simulations, IO
+from . import models, simulations, IO
 from .solvers import SolverType
-from .Simulations import TimeSchemes
+from .simulations import time_schemes
 from .__about__ import __version__
 
 if TYPE_CHECKING:

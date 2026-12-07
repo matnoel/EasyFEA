@@ -10,11 +10,11 @@ import numpy as np
 import pytest
 import pyvista as pv
 
-from EasyFEA import ElemType, Simulations, IO
+from EasyFEA import ElemType, simulations, IO
 
 from _numerics import rel_error
-from Simulations import _ranks
-from Simulations._simus import LOADS, incompressible_square
+from simulations import _ranks
+from simulations._simus import LOADS, incompressible_square
 
 
 def read_steps(pvdFile: str) -> list[pv.UnstructuredGrid]:
@@ -25,7 +25,7 @@ def read_steps(pvdFile: str) -> list[pv.UnstructuredGrid]:
 
 
 def test_Save_simu_round_trips_node_and_element_fields_every_iteration(
-    bar_simu: Simulations.Elastic, tmp_path
+    bar_simu: simulations.Elastic, tmp_path
 ):
     pvdFile = IO.Paraview.Save_simu(
         bar_simu, str(tmp_path), results=["ux"], elementFields=["Exx"]
@@ -36,15 +36,15 @@ def test_Save_simu_round_trips_node_and_element_fields_every_iteration(
     assert pvdFile == str(tmp_path / "Paraview" / "simulation.pvd")
     assert len(steps) == len(LOADS)
     for i, vtu in enumerate(steps):
-        bar_simu.Set_Iter(i)
-        np.testing.assert_allclose(vtu.point_data["ux"], bar_simu.Result("ux"))
+        bar_simu.set_iter(i)
+        np.testing.assert_allclose(vtu.point_data["ux"], bar_simu.result("ux"))
         np.testing.assert_allclose(
-            vtu.cell_data["Exx"], bar_simu.Result("Exx", nodeValues=False)
+            vtu.cell_data["Exx"], bar_simu.result("Exx", at_nodes=False)
         )
 
 
 def test_Save_simu_keeps_the_default_fields_alongside_requested_ones(
-    bar_simu: Simulations.Elastic, tmp_path
+    bar_simu: simulations.Elastic, tmp_path
 ):
     pvdFile = IO.Paraview.Save_simu(
         bar_simu, str(tmp_path), results=["ux"], elementFields=["Exx"]
@@ -57,7 +57,7 @@ def test_Save_simu_keeps_the_default_fields_alongside_requested_ones(
 
 
 def test_Save_simu_writes_a_2D_tensor_with_its_6_components_in_VTK_order(
-    bar_simu: Simulations.Elastic, tmp_path
+    bar_simu: simulations.Elastic, tmp_path
 ):
     pvdFile = IO.Paraview.Save_simu(bar_simu, str(tmp_path), elementFields=["Strain"])
 
@@ -65,13 +65,13 @@ def test_Save_simu_writes_a_2D_tensor_with_its_6_components_in_VTK_order(
 
     assert strain.shape == (bar_simu.mesh.num_elements, 6)
     for i, name in enumerate(("Exx", "Eyy", "Ezz", "Exy", "Eyz", "Exz")):
-        expected = 0.0 if name in ("Eyz", "Exz") else bar_simu.Result(name, False)
+        expected = 0.0 if name in ("Eyz", "Exz") else bar_simu.result(name, False)
         np.testing.assert_allclose(strain[:, i], expected, atol=1e-15)
     assert np.abs(strain[:, 2]).min() > 0
 
 
 def test_Save_simu_samples_at_most_N_iterations_first_and_last_included(
-    bar_simu: Simulations.Elastic, tmp_path
+    bar_simu: simulations.Elastic, tmp_path
 ):
     pvdFile = IO.Paraview.Save_simu(bar_simu, str(tmp_path), N=2, results=["ux"])
 
@@ -79,12 +79,12 @@ def test_Save_simu_samples_at_most_N_iterations_first_and_last_included(
 
     assert len(steps) == 2
     for vtu, i in zip(steps, [0, len(LOADS) - 1]):
-        bar_simu.Set_Iter(i)
-        np.testing.assert_allclose(vtu.point_data["ux"], bar_simu.Result("ux"))
+        bar_simu.set_iter(i)
+        np.testing.assert_allclose(vtu.point_data["ux"], bar_simu.result("ux"))
 
 
 def test_Save_simu_timesteps_are_the_iteration_indices(
-    bar_simu: Simulations.Elastic, tmp_path
+    bar_simu: simulations.Elastic, tmp_path
 ):
     pvdFile = IO.Paraview.Save_simu(bar_simu, str(tmp_path), N=2)
 
@@ -94,7 +94,7 @@ def test_Save_simu_timesteps_are_the_iteration_indices(
 
 
 def test_Save_simu_raises_naming_an_unavailable_field(
-    bar_simu: Simulations.Elastic, tmp_path
+    bar_simu: simulations.Elastic, tmp_path
 ):
     with pytest.raises(ValueError, match="notAField"):
         IO.Paraview.Save_simu(bar_simu, str(tmp_path), results=["notAField"])
@@ -130,15 +130,15 @@ def test_CalcOffset_adds_the_header_and_the_data_bytes():
 
 def test_Save_simu_exports_the_pressure_on_the_cells_of_a_compact_space(tmp_path):
     simu = incompressible_square(ElemType.TRI6)
-    simu._Set_dofsValues(simu.U, 0.1 * simu.mesh.coord[:, :2].ravel())
-    simu._Set_dofsValues(simu.P, np.linspace(0.0, 1.0, simu.pressure.size))
-    simu.Save_Iter()
+    simu._set_dofs_values(simu.U, 0.1 * simu.mesh.coord[:, :2].ravel())
+    simu._set_dofs_values(simu.P, np.linspace(0.0, 1.0, simu.pressure.size))
+    simu.save_iter()
 
     pvdFile = IO.Paraview.Save_simu(simu, str(tmp_path))
 
     vtu = read_steps(pvdFile)[0]
     assert vtu.point_data["pressure"].shape == (simu.mesh.num_nodes,)
-    np.testing.assert_allclose(vtu.point_data["pressure"], simu.Result("pressure"))
+    np.testing.assert_allclose(vtu.point_data["pressure"], simu.result("pressure"))
     assert np.isfinite(vtu.cell_data["Piola-Kirchhoff"]).all()
 
 
@@ -146,7 +146,7 @@ def test_Save_simu_exports_the_pressure_on_the_cells_of_a_compact_space(tmp_path
 def test_Save_simu_pieces_over_the_ranks_give_back_the_serial_fields(folder):
     """The owned cells, their points by GlobalPointIds, hold the serial fields once; a point in several pieces carries one value."""
     simu = _ranks.elastic()
-    simu.Save_Iter()
+    simu.save_iter()
     comm = simu.mesh.comm
     pvdFile = IO.Paraview.Save_simu(simu, folder, results=["Svm"])
     serial = _ranks.serial_run("solve", "elastic")

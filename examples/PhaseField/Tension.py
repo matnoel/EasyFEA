@@ -20,7 +20,7 @@ from EasyFEA import (
     models,
     Tic,
     ElemType,
-    Simulations,
+    simulations,
     PyVista,
     IO,
 )
@@ -71,7 +71,7 @@ if __name__ == "__main__":
     v = 0.3
     Gc = 2.7e3  # J/m2
 
-    folder_save = Simulations.PhaseField.folder(
+    folder_save = simulations.PhaseField.folder(
         folder,
         "",
         split,
@@ -178,7 +178,7 @@ if __name__ == "__main__":
         """
 
         def Loading(dep):
-            simu.Bc_Init()
+            simu.bc_init()
             if not openCrack:
                 simu.add_dirichlet(nodes_crack, [1], ["d"], simu.D)
             if dim == 2:
@@ -190,10 +190,10 @@ if __name__ == "__main__":
         # ----------------------------------------------
         # Simulation
         # ----------------------------------------------
-        simu = Simulations.PhaseField(mesh, pfm, folder=folder_save)
-        simu.Results_Set_Bc_Summary(config)
+        simu = simulations.PhaseField(mesh, pfm, folder=folder_save)
+        simu.results_set_bc_summary(config)
 
-        dofsY_upper = simu.Bc_dofs_nodes(nodes_upper, ["y"])
+        dofsY_upper = simu.bc_dofs_nodes(nodes_upper, ["y"])
 
         nDetect = 0
         list_dep = []
@@ -206,19 +206,19 @@ if __name__ == "__main__":
 
             Loading(dep)
 
-            u, _, converg = simu.Solve(tolConv, maxIter, convOption=1)
-            simu.Save_Iter()
+            u, _, converg = simu.solve(tolConv, maxIter, conv_option=1)
+            simu.save_iter()
 
-            simu.Results_Set_Iteration_Summary(iter, dep * 1e6, "µm", 0, True)
+            simu.results_set_iteration_summary(iter, dep * 1e6, "µm", 0, True)
 
             if not converg:
                 break
 
-            f = simu.Calc_Resultant(dofsY_upper)
+            f = simu.compute_resultant(dofsY_upper)
             list_dep.append(dep)
             list_f.append(f)
 
-            if simu.Detect_Damage(nodes_edges, 1):
+            if simu.detect_damage(nodes_edges, 1):
                 nDetect += 1
                 if nDetect == 10:
                     break
@@ -227,12 +227,12 @@ if __name__ == "__main__":
         # Saving
         # ----------------------------------------------
         print()
-        Simulations.Save_pickle((list_f, list_dep), folder_save, "force-displacement")
-        simu.Save(folder_save)
+        simulations.save_pickle((list_f, list_dep), folder_save, "force-displacement")
+        simu.save(folder_save)
 
     else:
-        simu: Simulations.PhaseField = Simulations.Load_Simu(folder_save)
-        list_f, list_dep = Simulations.Load_pickle(folder_save, "force-displacement")
+        simu: simulations.PhaseField = simulations.load_simu(folder_save)
+        list_f, list_dep = simulations.load_pickle(folder_save, "force-displacement")
 
     # ----------------------------------------------
     # Results
@@ -266,13 +266,14 @@ if __name__ == "__main__":
         IO.Paraview.Save_simu(simu, folder_save, 400)
 
     if makeMovie:
-        simu.Set_Iter(-1)
-        deformFactor = L * 0.05 / simu.Result("displacement_norm").max()
+        simu.set_iter(-1)
+        deformFactor = L * 0.05 / simu.result("displacement_norm").max()
 
-        iterations = np.arange(0, simu.Niter, simu.Niter // 20)
+        Niter = simu.num_iterations
+        iterations = np.arange(0, Niter, Niter // 20)
 
         def Func(plotter, iter):
-            simu.Set_Iter(iterations[iter])
+            simu.set_iter(iterations[iter])
             thresh = PyVista._pvMesh(simu, "damage", deformFactor).threshold((0, 0.8))
             PyVista.Plot(thresh, "damage", plotMesh=True, plotter=plotter, clim=(0, 1))
 

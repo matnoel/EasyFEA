@@ -19,7 +19,7 @@ from EasyFEA import (
     Matplotlib,
     models,
     ElemType,
-    Simulations,
+    simulations,
     PyVista,
     IO,
 )
@@ -62,8 +62,8 @@ if __name__ == "__main__":
     split = models.PhaseField.SplitType.Miehe
     regu = models.PhaseField.ReguType.AT1
 
-    folder_save = Simulations.PhaseField.folder(
-        f"{folder}{dim}D", "", split, regu, "", 1, "", meshTest, optimMesh, nL=nL
+    folder_save = simulations.PhaseField.folder(
+        f"{folder}{dim}D", "", split, regu, "", 1, "", meshTest, optimMesh, Nl0=nL
     )
 
     terminal.print_color(folder_save, "green", end="\n")
@@ -176,14 +176,14 @@ if __name__ == "__main__":
                 simu.add_dirichlet(nodes_2, [0,dep, 0], ["x", "y", "z"])
         """
 
-        simu = Simulations.PhaseField(mesh, pfm, folder=folder_save)
-        simu.Results_Set_Bc_Summary(config)
+        simu = simulations.PhaseField(mesh, pfm, folder=folder_save)
+        simu.results_set_bc_summary(config)
 
         if plotIter:
             ax = Matplotlib.Plot(simu, "damage", 1, plotMesh=True)
 
         for i, dep in enumerate(displacements):
-            simu.Bc_Init()
+            simu.bc_init()
 
             if dim == 2:
                 simu.add_dirichlet(nodes_1, [0, -dep], ["x", "y"])
@@ -194,27 +194,27 @@ if __name__ == "__main__":
 
             # PyVista.Plot_BoundaryConditions(simu).show()
 
-            u, d, converg = simu.Solve()
+            u, d, converg = simu.solve()
 
-            simu.Results_Set_Iteration_Summary(
+            simu.results_set_iteration_summary(
                 i, dep, "mm", i / displacements.size, remove=True
             )
 
             assert converg
 
-            simu.Save_Iter()
+            simu.save_iter()
 
-            if simu.Detect_Damage(nodes_xL, 1):
+            if simu.detect_damage(nodes_xL, 1):
                 break
 
             if plotIter:
                 Matplotlib.Plot(simu, "damage", 1, plotMesh=True, ax=ax)
                 plt.pause(1e-12)
 
-        simu.Save(folder_save)
+        simu.save(folder_save)
 
     else:
-        simu: Simulations.PhaseField = Simulations.Load_Simu(folder_save)
+        simu: simulations.PhaseField = simulations.load_simu(folder_save)
 
     # ----------------------------------------------
     # Results
@@ -224,13 +224,14 @@ if __name__ == "__main__":
         IO.Paraview.Save_simu(simu, folder_save)
 
     if makeMovie:
-        simu.Set_Iter(-1)
-        deformFactor = L * 0.05 / simu.Result("displacement_norm").max()
+        simu.set_iter(-1)
+        deformFactor = L * 0.05 / simu.result("displacement_norm").max()
 
-        iterations = np.arange(0, simu.Niter, simu.Niter // 20)
+        Niter = simu.num_iterations
+        iterations = np.arange(0, Niter, Niter // 20)
 
         def Func(plotter, iter):
-            simu.Set_Iter(iterations[iter])
+            simu.set_iter(iterations[iter])
             thresh = PyVista._pvMesh(simu, "damage", deformFactor).threshold((0, 0.8))
             PyVista.Plot(thresh, "damage", plotMesh=True, plotter=plotter, clim=(0, 1))
 

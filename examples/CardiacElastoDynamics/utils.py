@@ -26,11 +26,11 @@ from EasyFEA import (
     Mesher,
     models,
     PyVista,
-    Simulations,
-    TimeSchemes,
+    simulations,
+    time_schemes,
 )
 from EasyFEA.fem import ElemType, FeArray, Mesh, norm, normalize, operators
-from EasyFEA.Simulations import ProblemType, Term, UnknownValues
+from EasyFEA.simulations import ProblemType, Term, UnknownValues
 from EasyFEA.utilities import _params
 from EasyFEA.utilities.mpi import COMM, RANK, SIZE
 from EasyFEA.utilities._types import FloatArray, IntArray
@@ -66,10 +66,10 @@ def __Compute_transmural_distance(
 ) -> FloatArray:
     """Solve the transmural Laplace problem `-div(grad t) = 0` with `t = 0` on the endocardium and `t = 1` on the epicardium. Returns the nodal field `t in [0, 1]` (shape `(Nn,)`), the normalised wall coordinate that drives the fibre rotation. Posed as a steady heat-conduction problem (`k = 1`, `c = 0`, no source), so it reduces to the same Laplace operator as `transmural_distance_problem` in cardiac_benchmark_toolkit."""
     thermalModel = models.Thermal(k=1.0, c=0.0)
-    simu = Simulations.Thermal(mesh, thermalModel)
+    simu = simulations.Thermal(mesh, thermalModel)
     simu.add_dirichlet(endoNodes, [0.0], ["t"])
     simu.add_dirichlet(epiNodes, [1.0], ["t"])
-    return simu.Solve()  # (Nn,)
+    return simu.solve()  # (Nn,)
 
 
 def __Compute_fiber_directions(
@@ -126,7 +126,7 @@ def __Compute_fiber_directions(
 
 def _Get_rule(mesh: Mesh, matrixType: MatrixType) -> MatrixType:
     """Rule the displacement integrates `matrixType` at on the volume group (rigi, P2 on TETRA4: TETRA10's 4 points), valid on the geometry too: fibres sampled at it land on the term's points."""
-    space = mesh._get_function_space(Simulations.HyperElastic.U)
+    space = mesh._get_function_space(simulations.HyperElastic.U)
     return space.get_rule(space.get_list_group_elem(3)[0], matrixType)
 
 
@@ -206,7 +206,7 @@ def Get_config_ellipsoid(
     if plotTags:
         PyVista.Plot_Tags(mesh, useColorCycler=True).show()
 
-    mesh = mesh._with_function_space(Simulations.HyperElastic.U, order)
+    mesh = mesh._with_function_space(simulations.HyperElastic.U, order)
 
     # fiber + sheet on the Gauss points -------------------------
     matrixType = _Get_rule(mesh, matrixType)
@@ -215,8 +215,8 @@ def Get_config_ellipsoid(
     elif fiberSource == "analytic":
         fibers_e_pg, sheets_e_pg = _fibers_analytic(
             mesh,
-            mesh.nodes_tags("endo", problem_type=Simulations.HyperElastic.U),
-            mesh.nodes_tags("epi", problem_type=Simulations.HyperElastic.U),
+            mesh.nodes_tags("endo", problem_type=simulations.HyperElastic.U),
+            mesh.nodes_tags("epi", problem_type=simulations.HyperElastic.U),
             matrixType,
         )
     else:
@@ -317,8 +317,8 @@ def Get_biventricular(
             _, idx = KDTree(dataVtk.points).query(meshioMesh.points)
             fiber_n = dataVtk["f0"][idx]
             sheet_n = dataVtk["s0"][idx]
-            Simulations.Save_pickle(fiber_n, saveFolder, "fiber_n")
-            Simulations.Save_pickle(sheet_n, saveFolder, "sheet_n")
+            simulations.save_pickle(fiber_n, saveFolder, "fiber_n")
+            simulations.save_pickle(sheet_n, saveFolder, "sheet_n")
     if SIZE > 1:
         COMM.Barrier()
 
@@ -360,8 +360,8 @@ def Get_biventricular(
 
     # get fibers
     nodes = mesh.global_nodes
-    fiber_n = Simulations.Load_pickle(saveFolder, "fiber_n")[nodes]
-    sheet_n = Simulations.Load_pickle(saveFolder, "sheet_n")[nodes]
+    fiber_n = simulations.load_pickle(saveFolder, "fiber_n")[nodes]
+    sheet_n = simulations.load_pickle(saveFolder, "sheet_n")[nodes]
 
     fibers_e_pg = mesh.group_elem.interpolate_e_q(fiber_n, matrixType)
     sheets_e_pg = mesh.group_elem.interpolate_e_q(sheet_n, matrixType)
@@ -569,7 +569,7 @@ def Get_material(
 # --------------------------------------------
 
 
-class _Ventricle(Simulations.HyperElastic):
+class _Ventricle(simulations.HyperElastic):
     """Cardiac benchmark simulation: midpoint hyperelastodynamics held by Robin springs; subclasses add the follower pressures.
 
     The springs `α·u + β·u̇ = 0` hold the heart in place without clamping it: isotropic on the basal surface (`top`), normal-direction on the epicardium (`epi`). Each is integrated once on the reference surface and scaled into `K` and `C`.
@@ -595,13 +595,13 @@ class _Ventricle(Simulations.HyperElastic):
         beta_epi: float = 5e3,
     ):
         super().__init__(mesh, material, folder=folder)
-        self.matrixType = _Get_rule(mesh, matrixType)
-        self.Solver_Set_Hyperbolic_Algorithm(dt, TimeSchemes.Hyperbolic.Midpoint)
+        self.matrix_type = _Get_rule(mesh, matrixType)
+        self.solver_set_hyperbolic_algorithm(dt, time_schemes.hyperbolic.Midpoint)
         self.rho = 1000
         self.alpha_top, self.alpha_epi = alpha_top, alpha_epi
         self.beta_top, self.beta_epi = beta_top, beta_epi
 
-    def Get_terms(
+    def get_terms(
         self, x: UnknownValues, problemType: ProblemType | None = None
     ) -> list[Term]:
         top = Term(
@@ -619,11 +619,11 @@ class _Ventricle(Simulations.HyperElastic):
             tag="epi",
             constant=True,
         )
-        return super().Get_terms(x, problemType) + [
-            top.Scaled(self.alpha_top),
-            top.Scaled(self.beta_top, "C"),
-            epi.Scaled(self.alpha_epi),
-            epi.Scaled(self.beta_epi, "C"),
+        return super().get_terms(x, problemType) + [
+            top.scaled(self.alpha_top),
+            top.scaled(self.beta_top, "C"),
+            epi.scaled(self.alpha_epi),
+            epi.scaled(self.beta_epi, "C"),
         ]
 
     def _Pressure(
@@ -634,13 +634,13 @@ class _Ventricle(Simulations.HyperElastic):
         pressure: float,
     ) -> Term:
         """Follower pressure on `tag` at `x`: it tracks the deformed normal, so it is rebuilt at every Newton iteration."""
-        u = self.Get_u_v_a(problemType, x)[0]
+        u_t, _, _ = self._get_trial_fields_at_t(problemType, x)
         return Term(
             "KR",
             operators.nonlinear.following_pressure,
             dim=2,
             tag=tag,
-            u=u,
+            u=u_t,
             pressure=pressure,
             matrix_type=MatrixType.mass,
         )
@@ -676,10 +676,10 @@ class MonoVentricle(_Ventricle):
         )
         self.pressure = 0.0
 
-    def Get_terms(
+    def get_terms(
         self, x: UnknownValues, problemType: ProblemType | None = None
     ) -> list[Term]:
-        return super().Get_terms(x, problemType) + [
+        return super().get_terms(x, problemType) + [
             self._Pressure(x, problemType, "endo", self.pressure)
         ]
 
@@ -716,10 +716,10 @@ class BiVentricle(_Ventricle):
         self.pressure_lv = 0.0
         self.pressure_rv = 0.0
 
-    def Get_terms(
+    def get_terms(
         self, x: UnknownValues, problemType: ProblemType | None = None
     ) -> list[Term]:
-        return super().Get_terms(x, problemType) + [
+        return super().get_terms(x, problemType) + [
             self._Pressure(x, problemType, "endo_lv", self.pressure_lv),
             self._Pressure(x, problemType, "endo_rv", self.pressure_rv),
         ]

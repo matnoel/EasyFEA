@@ -11,7 +11,7 @@ import numpy as np
 
 from ..utilities import _types
 from ..fem import Mesh, _GroupElem
-from ..Simulations._simu import ProblemType, _Simu
+from ..simulations._simu import ProblemType, _Simu
 
 
 def _Get_space_coord(
@@ -21,13 +21,13 @@ def _Get_space_coord(
     deformFactor: float = 0.0,
 ) -> _types.FloatArray:
     """Coordinates of every node of ``problemType``'s space, deformed as ``coord``, the mesh's from `_Init_obj`: the nodes the space adds move with ``problemType`` when it is a displacement."""
-    space = simu._Get_FunctionSpace(problemType)
+    space = simu._get_function_space(problemType)
     spaceCoord = space.coord.copy()
     Nn = coord.shape[0]
     spaceCoord[:Nn] = coord
-    dof_n = simu.Get_dof_n(problemType)
+    dof_n = simu.get_num_dofs_per_node(problemType)
     if deformFactor != 0 and spaceCoord.shape[0] > Nn and dof_n == simu.dim:
-        u = space.get_node_values(simu._Get_u_n(problemType), dof_n)
+        u = space.get_node_values(simu._get_u(problemType), dof_n)
         spaceCoord[Nn:, :dof_n] += u.reshape(-1, dof_n)[Nn:] * np.abs(deformFactor)
     return spaceCoord
 
@@ -39,7 +39,7 @@ def _Sampled_iterations(Niter: int, N: int) -> _types.IntArray:
 
 def _Check_gathered(simu: _Simu, name: str) -> None:
     """Raises unless ``simu`` holds the whole mesh: run by rank 0 alone, ``name`` would hang on the collectives of a partitioned simulation's results."""
-    if not simu.isgathered:
+    if not simu.is_gathered:
         raise ValueError(
             f"Under MPI, {name} needs the gathered simulation: call `simu._gather()` first."
         )
@@ -72,9 +72,9 @@ def _Init_obj(
 def _(obj: _Simu, deformFactor: float = 0.0):
     simu = obj
     mesh = simu.mesh
-    u = simu.Results_displacement_matrix()
+    u = simu.results_displacement_matrix()
     coord: _types.FloatArray = mesh.coord + u * np.abs(deformFactor)
-    return simu, mesh, coord, simu.inDim
+    return simu, mesh, coord, simu.in_dim
 
 
 @_Init_obj.register
@@ -129,7 +129,7 @@ def _Get_values(
             raise Exception(
                 "obj is a mesh, so the result must be an array of dimension Nn or Ne"
             )
-        values = simu.Result(result, nodeValues)  # Retrieve result from option
+        values = simu.result(result, nodeValues)  # Retrieve result from option
         if not isinstance(values, np.ndarray):
             return None  # type: ignore [return-value]
 

@@ -40,7 +40,7 @@ from ..fem import GroupElemFactory
 
 if TYPE_CHECKING:
     from typing import Unpack
-    from ..Simulations._simu import _Simu
+    from ..simulations._simu import _Simu
     from ..fem._mesh import Mesh
     from ..fem._group_elem import _GroupElem
 
@@ -727,12 +727,12 @@ def Plot_BoundaryConditions(
         return
 
     # get dirichlet and neumann boundary conditions
-    dirchlets = simu.Bc_Dirichlet
+    dirchlets = simu.bc_dirichlet
     boundaryConditions = dirchlets
-    neumanns = simu.Bc_Neuman
+    neumanns = simu.bc_neumann
     boundaryConditions.extend(neumanns)
     displays = (
-        simu.Bc_Display
+        simu.bc_display
     )  # boundary conditions for display used for lagrangian boundary conditions
     boundaryConditions.extend(displays)
 
@@ -763,8 +763,8 @@ def Plot_BoundaryConditions(
         description = bc.description
         nDir = len(unknowns)
 
-        dof_n = simu.Get_dof_n(problemType)
-        nDof = simu._Get_FunctionSpace(problemType).num_nodes * dof_n
+        dof_n = simu.get_num_dofs_per_node(problemType)
+        nDof = simu._get_function_space(problemType).num_nodes * dof_n
 
         # label
         unknowns_str = str(unknowns).replace("'", "")
@@ -1152,15 +1152,15 @@ def Movie_simu(
 
     _Check_gathered(simu, "Movie_simu")
 
-    Niter = simu.Niter
+    Niter = simu.num_iterations
     iterations = _Sampled_iterations(Niter, N)
 
     def DoAnim(plotter, i):
-        simu.Set_Iter(iterations[i])
+        simu.set_iter(iterations[i])
         Plot(simu, result, deformFactor, coef, nodeValues, plotter=plotter, **kwargs)
         plotter.add_title(f"{result} {iterations[i]:d}/{Niter - 1:d}")
 
-    with simu._Iter_Visit():
+    with simu._iter_visit():
         Movie_func(
             DoAnim,
             iterations.size,

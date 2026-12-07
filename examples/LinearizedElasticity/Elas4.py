@@ -12,7 +12,7 @@ Plate with a hole subjected to uniform tensile loading.
 
 import matplotlib.pyplot as plt
 
-from EasyFEA import terminal, Matplotlib, ElemType, models, Simulations
+from EasyFEA import terminal, Matplotlib, ElemType, models, simulations
 from EasyFEA.geoms import Point, Points, Domain, Circle
 
 if __name__ == "__main__":
@@ -63,7 +63,7 @@ if __name__ == "__main__":
     material = models.elastic.Isotropic(
         dim, E=210000, v=0.3, plane_stress=True, thickness=thickness
     )
-    simu = Simulations.Elastic(mesh, material)
+    simu = simulations.Elastic(mesh, material)
 
     if isSymmetric:
         nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
@@ -71,21 +71,21 @@ if __name__ == "__main__":
         nodes_xMax = mesh.nodes_conditions(lambda x, y, z: x == L)
         simu.add_dirichlet(nodes_x0, [0], ["x"])
         simu.add_dirichlet(nodes_y0, [0], ["y"])
-        simu.add_surfLoad(nodes_xMax, [800 / 20], ["x"])
+        simu.add_surf_load(nodes_xMax, [800 / 20], ["x"])
     else:
         nodes_xMax = mesh.nodes_conditions(lambda x, y, z: x == L)
         nodes_xMin = mesh.nodes_conditions(lambda x, y, z: x == -L)
         nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
         simu.add_dirichlet(nodes_y0, [0], ["y"])
-        simu.add_surfLoad(nodes_xMax, [800 / 20], ["x"])
-        simu.add_surfLoad(nodes_xMin, [-800 / 20], ["x"])
+        simu.add_surf_load(nodes_xMax, [800 / 20], ["x"])
+        simu.add_surf_load(nodes_xMin, [-800 / 20], ["x"])
 
-    simu.Solve()
+    simu.solve()
 
     # ----------------------------------------------
     # Results
     # ----------------------------------------------
-    uxMax = simu.Result("ux").max()
+    uxMax = simu.result("ux").max()
     Matplotlib.Plot_Mesh(simu, deformFactor=2 / uxMax)
     Matplotlib.Plot_BoundaryConditions(simu)
 
