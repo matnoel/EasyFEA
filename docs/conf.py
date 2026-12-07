@@ -9,11 +9,19 @@ import string
 import inspect
 import sys
 
-import pyvista
-import EasyFEA
-from EasyFEA.Geoms import _Init_Geoms_NInstance
-from pyvista.plotting.utilities.sphinx_gallery import DynamicScraper
-import trame_pyvista  # noqa: F401  # raises on a trame-vtk/VTK mismatch, which the gallery would otherwise hide by going static
+# No matplotlib window while building: set before anything imports pyplot, and in the
+# environment so the gallery's parallel workers inherit it (they never run this file).
+os.environ["MPLBACKEND"] = "Agg"
+
+import matplotlib  # noqa: E402
+
+matplotlib.use("Agg")
+
+import pyvista  # noqa: E402
+import EasyFEA  # noqa: E402
+from EasyFEA.Geoms import _Init_Geoms_NInstance  # noqa: E402
+from pyvista.plotting.utilities.sphinx_gallery import DynamicScraper  # noqa: E402
+import trame_pyvista  # noqa: E402, F401  # raises on a trame-vtk/VTK mismatch, which the gallery would otherwise hide by going static
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "gallery"))
 import gltf_gallery  # noqa: E402
