@@ -723,7 +723,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Mass, then its first moment along x, y, z. Collective on `mesh.comm`."""
         moments = self.mesh._sum_on_owned_elements_e(
             [
-                groupElem._get_moments_e(self.rho)
+                groupElem._get_moments(self.rho)
                 for groupElem in self.mesh.get_list_group_elem()
             ]
         )

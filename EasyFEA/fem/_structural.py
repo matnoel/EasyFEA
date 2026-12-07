@@ -15,13 +15,13 @@ if TYPE_CHECKING:
     from ._group_elem import _GroupElem
 
 
-def get_frame_e(
+def get_frame(
     group_elem: "_GroupElem",
     y_axis: _types.Coords,
     elements: _types.IntArray | None = None,
 ) -> _types.FloatArray:
     """Frame (Ne, 3, 3) of a line group, or of its `elements`, columns (i, j, k): i along the element, j = `y_axis` made orthogonal to i."""
-    i = group_elem._get_sys_coord_e()[:, :, 0]
+    i = group_elem._get_sys_coord()[:, :, 0]
     if elements is not None:
         i = i[elements]
     y = np.broadcast_to(np.asarray(y_axis, dtype=float), i.shape)
@@ -31,7 +31,7 @@ def get_frame_e(
     return np.stack([i, j, k], axis=2)
 
 
-def get_rotation_e(frame_e: _types.FloatArray, n_blocks: int) -> _types.FloatArray:
+def get_rotation(frame_e: _types.FloatArray, n_blocks: int) -> _types.FloatArray:
     """Global to local dofs (…, 3·n_blocks, 3·n_blocks): ``frameᵀ`` repeated `n_blocks` times on the diagonal."""
     frame_e = np.swapaxes(frame_e, -1, -2)
     rotation_e = np.zeros((*frame_e.shape[:-2], 3 * n_blocks, 3 * n_blocks))

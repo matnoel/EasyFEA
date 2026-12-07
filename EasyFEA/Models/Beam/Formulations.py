@@ -26,7 +26,7 @@ from numpy.polynomial import legendre
 
 from ...fem import ElemType, FeArray, MatrixType
 from ...fem._group_elem import GroupElemFactory
-from ...fem._structural import get_rotation_e
+from ...fem._structural import get_rotation
 from ...fem.operators._utils import restrict, scatter
 from ...utilities import _types
 
@@ -83,7 +83,7 @@ class BeamFormulation:
         N_e_pg = _On_global_dofs(self.N(groupElem, dim, matrixType), frame_e, dim)
         if dim == 1:
             return N_e_pg
-        Rn_e = get_rotation_e(frame_e, len(self.UNKNOWNS[dim]) // 3)
+        Rn_e = get_rotation(frame_e, len(self.UNKNOWNS[dim]) // 3)
         return FeArray.from_e(Rn_e, N_e_pg.shape[1]).T @ N_e_pg
 
     def Get_B_e_pg(
@@ -212,7 +212,7 @@ def _On_global_dofs(
     """`local_e_pg` (…, dof_n·nPe) on global dofs: ``· R``, R each element's frameᵀ on every node block; 1D beams have no rotation."""
     if dim == 1:
         return local_e_pg
-    R_e = get_rotation_e(frame_e, local_e_pg.shape[-1] // 3)
+    R_e = get_rotation(frame_e, local_e_pg.shape[-1] // 3)
     return local_e_pg @ FeArray.from_e(R_e, local_e_pg.shape[1])
 
 

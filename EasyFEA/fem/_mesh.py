@@ -256,13 +256,19 @@ class Mesh(Observable):
         mapping : list[np.ndarray], only when ``return_mapping=True``
             ``mapping[i]`` maps each node index of ``list_mesh[i]`` to its
             index in the merged mesh.
+
+        Raises
+        ------
+        ValueError
+            If a mesh is partitioned: it holds one rank's nodes in local ids,
+            so gather it first.
         """
         from ._group_elem import GroupElemFactory
 
         assert len(list_mesh) >= 1, "list_mesh must contain at least one mesh."
         if any(mesh.is_partitioned for mesh in list_mesh):
             raise ValueError(
-                "Merge needs whole meshes: a partitioned mesh holds one rank's nodes in local ids, mpi.gather it first."
+                "Merge needs whole meshes: a partitioned mesh holds one rank's nodes in local ids, gather it first."
             )
 
         if len(list_mesh) == 1:
@@ -677,7 +683,7 @@ class Mesh(Observable):
     def center(self) -> _types.FloatArray:
         """center of mass / barycenter / inertia center. MPI: of this rank's partition, ghosts included."""
         moments = sum(
-            group_elem._get_moments_e().sum(axis=0)
+            group_elem._get_moments().sum(axis=0)
             for group_elem in self.get_list_group_elem()
         )
         return moments[1:] / moments[0]  # type: ignore [index]
@@ -1361,7 +1367,7 @@ class Mesh(Observable):
         else:
             return values_e
 
-    def get_new_mesh_size_n(
+    def get_new_mesh_size(
         self, error_e: _types.FloatArray, coef: float = 1 / 2
     ) -> _types.FloatArray:
         """Returns the scalar field (at nodes) used to refine the mesh.\n
@@ -1631,7 +1637,7 @@ def mesh_optim(
     iter_max: int = 20,
     coef: float = 1 / 2,
 ) -> Mesh:
-    """Remeshes with ``do_mesh(pos_file)`` until ``criterion(mesh) -> (converged, error_e)`` converges, at most ``iter_max + 1`` meshes; ``error_e`` sizes the next one (:meth:`Mesh.get_new_mesh_size_n`, ``coef``), its .pos file in a temporary folder."""
+    """Remeshes with ``do_mesh(pos_file)`` until ``criterion(mesh) -> (converged, error_e)`` converges, at most ``iter_max + 1`` meshes; ``error_e`` sizes the next one (:meth:`Mesh.get_new_mesh_size`, ``coef``), its .pos file in a temporary folder."""
 
     from . import Mesher
 
@@ -1646,7 +1652,7 @@ def mesh_optim(
             converged, error_e = criterion(mesh)
             if converged:
                 break
-            mesh_size_n = mesh.get_new_mesh_size_n(error_e, coef)
+            mesh_size_n = mesh.get_new_mesh_size(error_e, coef)
             pos_file = Mesher().create_pos_file(
                 mesh.coord, mesh_size_n, folder, f"pos{i}"
             )

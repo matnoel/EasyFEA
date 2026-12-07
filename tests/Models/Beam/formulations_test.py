@@ -12,7 +12,7 @@ import numpy as np
 
 from EasyFEA import Models
 from EasyFEA.fem import ElemType, FeArray, MatrixType, Mesher
-from EasyFEA.fem._structural import get_frame_e
+from EasyFEA.fem._structural import get_frame
 from EasyFEA.geoms import Domain, Line
 import pytest
 
@@ -51,7 +51,7 @@ class Beam:
         self.dim = dim
         self.groupElem = mesh.group_elem
         self.x = mesh.coord[:, :2] @ axis
-        self.frame_e = get_frame_e(self.groupElem, self.beam.yAxis)
+        self.frame_e = get_frame(self.groupElem, self.beam.yAxis)
 
     def K_e(self) -> np.ndarray:
         formulation = self.beam.formulation

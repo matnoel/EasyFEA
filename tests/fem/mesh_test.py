@@ -524,14 +524,14 @@ def test_Mesh_get_quality_of_an_unavailable_criterion_is_none(capsys, subtests):
             assert capsys.readouterr().out
 
 
-def test_Mesh_get_new_mesh_size_n_shrinks_where_the_error_peaks(grid: Mesh):
+def test_Mesh_get_new_mesh_size_shrinks_where_the_error_peaks(grid: Mesh):
     error_e = np.ones(grid.num_elements)
 
-    meshSize_n = grid.get_new_mesh_size_n(error_e, 1 / 4)
+    meshSize_n = grid.get_new_mesh_size(error_e, 1 / 4)
 
     assert np.allclose(meshSize_n, 1 / 4)
     with pytest.raises(AssertionError):
-        grid.get_new_mesh_size_n(np.ones(grid.num_elements + 1))
+        grid.get_new_mesh_size(np.ones(grid.num_elements + 1))
 
 
 def test_Mesh_calc_regulation_projector_averages_the_neighbours(grid: Mesh):
@@ -1467,8 +1467,8 @@ def test_mesh_optim_refuses_a_criterion_that_is_not_callable_before_meshing():
     assert calls == []
 
 
-def test_Mesh_get_new_mesh_size_n_refuses_an_error_with_nothing_to_refine():
+def test_Mesh_get_new_mesh_size_refuses_an_error_with_nothing_to_refine():
     mesh = _DoMesh(None)
 
     with pytest.raises(ValueError, match="no element to refine"):
-        mesh.get_new_mesh_size_n(np.zeros(mesh.num_elements))
+        mesh.get_new_mesh_size(np.zeros(mesh.num_elements))

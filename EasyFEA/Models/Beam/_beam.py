@@ -14,7 +14,7 @@ from ...geoms import Line, as_coords, normalize
 
 # fem
 from ...fem import FeArray
-from ...fem._structural import get_frame_e
+from ...fem._structural import get_frame
 from . import Formulations, _section
 
 if TYPE_CHECKING:
@@ -417,7 +417,7 @@ class _BeamStructure(_IModel):
         yAxis_e = self.Get_axis_e(groupElem)[1]
         elements = np.flatnonzero(yAxis_e.any(axis=1))
         frame_e = np.zeros((groupElem.num_elements, 3, 3))
-        frame_e[elements] = get_frame_e(groupElem, yAxis_e[elements], elements)
+        frame_e[elements] = get_frame(groupElem, yAxis_e[elements], elements)
         return frame_e
 
     def Compute_Epsilon(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:

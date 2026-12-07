@@ -51,7 +51,7 @@ class _Mapping:
     # Element frame and normals
     # --------------------------------------------------------------------------------------------
 
-    def get_frame_e(
+    def get_frame(
         self, displacement_matrix: _types.AnyArray | None = None
     ) -> _types.FloatArray:
         """Element frame (Ne, 3, 3), columns (i, j, k): i along the first edge, k normal to a face."""
@@ -221,7 +221,7 @@ class _Mapping:
         return L, np.linalg.pinv(L)
 
     @cache_computed_values
-    def get_affine_e(self) -> _types.BoolArray:
+    def is_affine(self) -> _types.BoolArray:
         """Whether each element's map is affine (Ne,): always on a linear simplex, else (I - L L⁺) xᵢ = 0."""
         group_elem = self.__group_elem
         dim, Nnpe = group_elem.dim, group_elem.num_nodes_per_element
@@ -241,7 +241,7 @@ class _Mapping:
         group_elem = self.__group_elem
         dim = group_elem.dim
         coord_e = self.__get_coord_e()[..., : group_elem.in_dim]  # (Ne, Nnpe, in_dim)
-        affine_e = self.get_affine_e()
+        affine_e = self.is_affine()
 
         Jb_e = self.__get_lengths()[1] @ coord_e  # (Ne, dim+1, in_dim)
         J_e, b_e = Jb_e[:, :dim], Jb_e[:, dim]  # (Ne, dim, in_dim), (Ne, in_dim)
@@ -260,7 +260,7 @@ class _Mapping:
         dN_q = self.__group_elem.get_shape_derivatives_ref(
             matrix_type, 1
         )  # (Nq, dim, Nnpe)
-        affine_e = self.get_affine_e()
+        affine_e = self.is_affine()
         if affine_e.all():
             dx_e = dN_q[0] @ coord_e  # (Ne, dim, ncols)
             return np.broadcast_to(
@@ -278,7 +278,7 @@ class _Mapping:
         group_elem = self.__group_elem
         coord_e = self.__get_coord_e()
         if group_elem.dim != group_elem.in_dim:
-            coord_e = coord_e @ self.get_frame_e()
+            coord_e = coord_e @ self.get_frame()
         return coord_e[:, :, : group_elem.dim]
 
     def __is_simplex(self) -> bool:
@@ -459,7 +459,7 @@ class _Mapping:
 
         x_n = coordinates_n[:, :in_dim]  # (Nn, in_dim)
         invJ_e, b_e = self.__get_affine_inverse()
-        affine_n = self.get_affine_e()[elements_n]
+        affine_n = self.is_affine()[elements_n]
         iterative_n = ~affine_n
 
         # affine: ξ = (x - b) J⁻¹

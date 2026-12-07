@@ -429,7 +429,7 @@ class _GroupElem:
         """Returns the column indices used to assemble local matrices into the global matrix."""
         return _FunctionSpace._get_columns(self.get_assembly(Ndpn))
 
-    def _get_sys_coord_e(self, displacement_matrix: _types.AnyArray | None = None):
+    def _get_sys_coord(self, displacement_matrix: _types.AnyArray | None = None):
         """Get the basis transformation matrix (Ne, 3, 3).\n
         [ix, jx, kx\n
         iy, jy, ky\n
@@ -438,7 +438,7 @@ class _GroupElem:
         This matrix can be used to project points with (x, y, z) coordinates into the element's (i, j, k) coordinate system.\n
         coord_e * sysCoord_e -> coordinates in element's (i, j, k) coordinate system.
         """
-        return self.__mapping.get_frame_e(displacement_matrix)
+        return self.__mapping.get_frame(displacement_matrix)
 
     def get_normals(
         self,
@@ -701,7 +701,7 @@ class _GroupElem:
         """Jacobian ``det J``: actual over reference length, area or volume; √det(T Tᵀ) of the tangents T = ∂x/∂ξ for a line or face in space."""
         return self.__mapping.get_jacobian_determinant(matrix_type, absolute_values)
 
-    def _get_moments_e(self, rho: float | _types.FloatArray = 1.0) -> _types.FloatArray:
+    def _get_moments(self, rho: float | _types.FloatArray = 1.0) -> _types.FloatArray:
         """Per element (Ne, 4): the integral of rho, then of rho times x, y and z."""
         wJ_e_q = self.get_weighted_jacobian(MatrixType.mass)
         m_e_q = FeArray.broadcast(rho, *wJ_e_q.shape, tensor_shape=()) * wJ_e_q
