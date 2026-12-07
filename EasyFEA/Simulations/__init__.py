@@ -19,6 +19,7 @@ from ._hyperelastic import HyperElastic
 from ._incompressible_hyperelastic import IncompressibleHyperElastic
 from ._phasefield import PhaseField
 from ._beam import Beam
+from ._shell import Shell
 from ._thermal import Thermal
 from ._weakforms import WeakForms
 

@@ -50,6 +50,12 @@ With this module, you can construct:
 - Elastic beams with {py:class}`~EasyFEA.Models.Beam.Isotropic`, each with its
   formulation from {py:mod}`~EasyFEA.Models.Beam.Formulations`, in
   {py:class}`Models.Beam <EasyFEA.Models.Beam>`.
+
+(models-shell)=
+
+- Elastic flat shells with {py:class}`~EasyFEA.Models.Shell.Isotropic`, with their
+  formulation from {py:mod}`~EasyFEA.Models.Shell.Formulations` (DKQ or MITC4 plate +
+  drilling membrane), in {py:class}`Models.Shell <EasyFEA.Models.Shell>`.
 - Phase-field materials with {py:class}`~EasyFEA.Models.PhaseField`.
 - Thermal materials with {py:class}`~EasyFEA.Models.Thermal`.
 - Weak forms with {py:class}`~EasyFEA.Models.WeakForms`.
@@ -74,4 +80,7 @@ With this module, you can construct:
 .. automodule:: EasyFEA.Models.Beam
     :imported-members:
 .. automodule:: EasyFEA.Models.Beam.Formulations
+.. automodule:: EasyFEA.Models.Shell
+    :imported-members:
+.. automodule:: EasyFEA.Models.Shell.Formulations
 ```

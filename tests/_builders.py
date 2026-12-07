@@ -5,6 +5,8 @@
 
 """Meshes several test packages build."""
 
+import numpy as np
+
 from EasyFEA import ElemType, Mesh
 from EasyFEA.Geoms import Domain
 
@@ -48,3 +50,23 @@ def quads_beside_tris(quad: ElemType, tri: ElemType) -> Mesh:
     quads = left.Mesh_2D([], quad, isOrganised=True)
     tris = right.Mesh_2D([], tri)
     return Mesh.Merge([quads, tris])
+
+
+def shell_patch_mesh() -> Mesh:
+    """2 × 2 QUAD4 patch of the square [0, 2]², its centre node moved off the grid, rotated and shifted into 3D: the shell elements are distorted and off every global plane."""
+    mesh = Domain((0, 0), (2, 2), 1.0).Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+    coord = mesh.coord.copy()
+    centre = np.argmin(np.linalg.norm(coord - (1, 1, 0), axis=1))
+    coord[centre, :2] = (1.2, 0.85)
+    mesh.coord = coord @ SHELL_FRAME + (0.3, -0.2, 0.5)
+    return mesh
+
+
+SHELL_FRAME = np.array(
+    [
+        [0.36, 0.48, -0.8],
+        [-0.8, 0.6, 0.0],
+        [0.48, 0.64, 0.6],
+    ]
+)
+"""Rows: the patch's in-plane axes and normal in the global axes (a rotation)."""

@@ -4,6 +4,26 @@ This document describes the changes made to the project.
 
 ## 9.0.0 (unreleased):
 
+### Shell formulations (issue #41)
+
+- `Simulations.Shell`: linear flat shells on `QUAD4` mid-surface meshes in 3D, 6 dofs
+  per node `[x, y, z, rx, ry, rz]`, from a
+  `Models.Shell.Isotropic(E, v, thickness, formulation)` model. Each element is flat in
+  its own frame and rotated to the global axes block-diagonally, as the beams.
+- The element is chosen as a `ShellFormulation` value, a membrane plus a plate, built
+  from module-level functions of the reference point: `Models.Shell.Formulations.DKQ`
+  (default, thin) and `Models.Shell.Formulations.MITC4` (thick and thin). Both share the
+  membrane with Allman-type drilling rotations of Ibrahimbegović, Taylor & Wilson (1990,
+  `drillingPenalty` = γ/G, 1 by default); the plate is the discrete-Kirchhoff DKQ (Batoz
+  & Ben Tahar, 1982) or the Mindlin-Reissner MITC4 with assumed transverse shear strains
+  (Dvorkin & Bathe, 1984; `shearFactor`, 5/6 by default).
+- Results: membrane forces, moments and transverse shear forces `Nxx` … `Qy`, the
+  generalized strains `exx` … `gyz`, reactions, rotations.
+- `add_surfLoad` integrates a load per unit area of the mid-surface.
+- Examples `Shell1` (square plates vs Navier and Timoshenko), `Shell2` (Scordelis-Lo
+  roof), `Shell3` (Cook's membrane) and `Shell4` (thick and thin plates, MITC4 vs the
+  Mindlin-Reissner Navier series).
+
 ### Simulation state (issue #79)
 
 - **Breaking:** a simulation's state is one `SimuState` per simulation, local to each

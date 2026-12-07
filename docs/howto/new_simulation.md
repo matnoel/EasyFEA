@@ -16,6 +16,7 @@ simulation classes that cover the vast majority of common problems:
 | {py:class}`~EasyFEA.Simulations.Thermal` | Heat conduction (static, transient) |
 | {py:class}`~EasyFEA.Simulations.PhaseField` | Phase-field brittle fracture |
 | {py:class}`~EasyFEA.Simulations.Beam` | Euler–Bernoulli and Timoshenko beams |
+| {py:class}`~EasyFEA.Simulations.Shell` | Plates and shells (DKQ or MITC4 plate + drilling membrane, `Models.Shell.Formulations`) |
 | {py:class}`~EasyFEA.Simulations.DIC` | Digital Image Correlation |
 | {py:class}`~EasyFEA.Simulations.HyperElastic` | Hyperelasticity (static, dynamic) |
 | {py:class}`~EasyFEA.Simulations.IncompressibleHyperElastic` | Perfectly incompressible hyperelasticity, `[u \| p]` (static) |

@@ -24,6 +24,8 @@ With this module, you can construct:
   (see {ref}`simulations-inelastic`).
 - Euler-Bernoulli and Timoshenko beam simulations with
   {py:class}`~EasyFEA.Simulations.Beam` (each beam's `formulation=`).
+- Thin and thick plate and shell simulations, 6 dofs per node, with
+  {py:class}`~EasyFEA.Simulations.Shell` (the shell's `formulation=`).
 - PhaseField damage simulations for quasi-static brittle fracture with
   {py:class}`~EasyFEA.Simulations.PhaseField`.
 - Thermal simulations with {py:class}`~EasyFEA.Simulations.Thermal`.

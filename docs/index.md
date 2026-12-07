@@ -23,15 +23,17 @@ analysis that you can conduct using EasyFEA:
     against a rigid obstacle.
 06. {doc}`Euler-Bernoulli and Timoshenko beam simulations <examples/Beam/index>`:
     `static` and `dynamic`.
-07. {doc}`Thermal simulations <examples/Thermal/index>`: `static` and `transient`.
-08. {doc}`Phase-field damage simulations for quasi-static brittle fracture <examples/PhaseField/index>`:
+07. {doc}`Shell simulations <examples/Shell/index>`: thin and thick `plates` and
+    `shells` against closed-form solutions and published benchmarks.
+08. {doc}`Thermal simulations <examples/Thermal/index>`: `static` and `transient`.
+09. {doc}`Phase-field damage simulations for quasi-static brittle fracture <examples/PhaseField/index>`:
     advanced `2D` and `3D` simulations for `isotropic`, `transversely isotropic`, and
     `anisotropic` materials.
-09. {doc}`Weak forms simulations <examples/WeakForms/index>`: `static`, `transient` and
+10. {doc}`Weak forms simulations <examples/WeakForms/index>`: `static`, `transient` and
     `dynamic` for `linear` or `non-linear` problems.
-10. {doc}`Digital Image Correlation (DIC) analyses <examples/DIC/index>`.
-11. [Parameter identification](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-params).
-12. [Stochastic phase-field simulations](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-stochastic).
+11. {doc}`Digital Image Correlation (DIC) analyses <examples/DIC/index>`.
+12. [Parameter identification](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-params).
+13. [Stochastic phase-field simulations](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-stochastic).
 
 📸 Explore the interactive **{doc}`gallery <gallery/index>`** to visualize simulation
 results.
