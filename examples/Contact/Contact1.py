@@ -23,7 +23,7 @@ The contact pressure is obtained directly from the penalty contact as ``p = Îµâ‚
 import numpy as np
 import matplotlib.pyplot as plt
 
-from EasyFEA import Terminal, Folder, Models, ElemType, Mesh, PyVista
+from EasyFEA import terminal, paths, Models, ElemType, Mesh, PyVista
 from EasyFEA.Geoms import Domain, Points, Circle
 from EasyFEA.FEM import MatrixType, FeArray
 
@@ -118,13 +118,13 @@ def contact_pressure(simu: RigidContact, indenter: Mesh):
 
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration
     # ----------------------------------------------
 
-    folder = Folder.Results_Dir()
+    folder = paths.results_dir()
     result = "Svm"
 
     E, v = 210000.0, 0.3

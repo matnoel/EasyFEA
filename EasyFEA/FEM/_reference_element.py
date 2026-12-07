@@ -13,8 +13,8 @@ import numpy as np
 
 from ._gauss import Gauss
 from ._utils import ElemType, MatrixType
-from ..Utilities import _types
-from ..Utilities._cache import cache_computed_values
+from ..utilities import _types
+from ..utilities._cache import cache_computed_values
 
 
 class _ReferenceElement(ABC):

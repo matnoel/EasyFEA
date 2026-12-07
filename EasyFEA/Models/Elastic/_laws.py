@@ -16,7 +16,7 @@ import numpy as np
 from ...Geoms import AsCoords
 from .._utils import _IModel, _Format_parameter, Heterogeneous_Array
 from ...FEM import _kelvin_mandel
-from ...Utilities import _params, _types
+from ...utilities import _params, _types
 from ...FEM._fearray import TensorProd, FeArray
 
 if TYPE_CHECKING:
@@ -704,7 +704,7 @@ class Anisotropic(_Elastic):
         if np.abs(C - np.swapaxes(C, -2, -1)).max() > 1e-12 * np.abs(C).max():
             raise ValueError("C must be symmetric.")
         self.__C = _kelvin_mandel.From_Voigt(C) if useVoigtNotation else C.copy()
-        self.Need_Update()
+        self.need_update()
 
     def _Material_C(self) -> _types.FloatArray:
         return self.__C

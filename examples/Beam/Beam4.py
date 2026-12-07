@@ -12,11 +12,11 @@ Frame with two beams.
 
 import matplotlib.pyplot as plt
 
-from EasyFEA import Terminal, Matplotlib, Models, Mesher, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, Models, Mesher, ElemType, Simulations
 from EasyFEA.Geoms import Domain, Line
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration

@@ -14,9 +14,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import (
-    Terminal,
+    paths,
+    terminal,
     Matplotlib,
-    Folder,
     Models,
     ElemType,
     Simulations,
@@ -36,7 +36,7 @@ if __name__ == "__main__":
     optimMesh = True
 
     # outputs
-    folder = Folder.Results_Dir()
+    folder = paths.results_dir()
     plotMesh = False
     plotIter = False
     plotEnergy = False
@@ -80,10 +80,10 @@ if __name__ == "__main__":
     v = 0.3
     Gc = 1.4  # J/m2
 
-    folder_save = Simulations.PhaseField.Folder(
+    folder_save = Simulations.PhaseField.folder(
         folder, "", split, regu, "", tolConv, solver, meshTest, optimMesh
     )
-    Terminal.MyPrint(folder_save, "green", end="\n")
+    terminal.print_color(folder_save, "green", end="\n")
 
     if doSimu:
         # ----------------------------------------------

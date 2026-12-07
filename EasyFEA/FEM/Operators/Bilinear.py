@@ -9,7 +9,7 @@ import numpy as np
 
 from .._fearray import FeArray, TensorProd
 from .._utils import MatrixType
-from ...Utilities import _types
+from ...utilities import _types
 
 from ._utils import einsum, Repeat, Restrict, Scatter
 

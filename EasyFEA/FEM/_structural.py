@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from ..Utilities import _types
+from ..utilities import _types
 
 if TYPE_CHECKING:
     from ._group_elem import _GroupElem

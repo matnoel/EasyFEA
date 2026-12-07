@@ -9,7 +9,7 @@ from enum import Enum
 from typing import NamedTuple
 
 
-from ..Utilities import _types
+from ..utilities import _types
 
 
 class ResolType(str, Enum):

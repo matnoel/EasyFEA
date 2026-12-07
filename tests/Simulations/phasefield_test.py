@@ -186,9 +186,9 @@ def test_PhaseField_needUpdate_until_both_problems_are_assembled(make_mesh_2D):
     simu = Simulations.PhaseField(make_mesh_2D(), he_at1_model())
 
     simu.Assembly("displacement")
-    assert simu.needUpdate
+    assert simu.needs_update
     simu.Assembly("damage")
-    assert not simu.needUpdate
+    assert not simu.needs_update
 
 
 def test_PhaseField_Detect_Damage_compares_the_nodes_to_the_threshold(make_mesh_2D):
@@ -331,7 +331,7 @@ def test_PhaseField__Calc_Sigma_of_a_uniaxial_3d_strain_is_finite_with_miehe(
 def test_PhaseField_Folder_names_the_run_after_its_options(tmp_path):
     folder = str(tmp_path / "PhaseField")
 
-    path = Simulations.PhaseField.Folder(
+    path = Simulations.PhaseField.folder(
         folder,
         "Steel",
         "Miehe",
@@ -352,7 +352,7 @@ def test_PhaseField_Folder_names_the_run_after_its_options(tmp_path):
 
 
 def test_PhaseField_Folder_omits_the_defaults(tmp_path):
-    path = Simulations.PhaseField.Folder(
+    path = Simulations.PhaseField.folder(
         str(tmp_path),
         "",
         "He",

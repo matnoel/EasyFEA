@@ -14,11 +14,11 @@ A cantilever cylinder undergoing torsion, loaded either by a surface traction.
 
 import numpy as np
 
-from EasyFEA import Terminal, ElemType, Models, Simulations, PyVista
+from EasyFEA import terminal, ElemType, Models, Simulations, PyVista
 from EasyFEA.Geoms import Circle
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # --------------------------------------------
     # Mesh
@@ -76,9 +76,9 @@ if __name__ == "__main__":
     phi_num = np.mean((dy * uz - dz * uy) / r2, where=r2 > 2)
 
     err = abs(phi_num - phi_ana) / abs(phi_ana) * 100
-    Terminal.MyPrint(f"\nphi analytical = {phi_ana:.6e} rad")
-    Terminal.MyPrint(f"\nphi numerical  = {phi_num:.6e} rad")
-    Terminal.MyPrint(f"\nrelative error = {err:.3f} %")
+    terminal.print_color(f"\nphi analytical = {phi_ana:.6e} rad")
+    terminal.print_color(f"\nphi numerical  = {phi_num:.6e} rad")
+    terminal.print_color(f"\nrelative error = {err:.3f} %")
 
     PyVista.Plot_BoundaryConditions(simu).show()
 

@@ -10,7 +10,7 @@ import numpy as np
 from .._group_elem import _GroupElem
 from .._reference_element import _ReferenceElement
 from .._utils import MatrixType
-from ...Utilities import _types
+from ...utilities import _types
 
 
 class _QUAD4(_ReferenceElement):

@@ -9,7 +9,7 @@ import numpy as np
 
 # utils
 from ._utils import ElemType, MatrixType, _Order
-from ..Utilities import _types
+from ..utilities import _types
 
 
 class Gauss:

@@ -28,7 +28,7 @@ from ...FEM import ElemType, FeArray, MatrixType
 from ...FEM._group_elem import GroupElemFactory
 from ...FEM._structural import Get_rotation_e
 from ...FEM.Operators._utils import Restrict, Scatter
-from ...Utilities import _types
+from ...utilities import _types
 
 if TYPE_CHECKING:
     from ...FEM import _GroupElem

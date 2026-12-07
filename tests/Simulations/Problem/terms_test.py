@@ -604,7 +604,7 @@ class Heated(Simulations.Thermal):
     @source.setter
     def source(self, value: float) -> None:
         self._source = value
-        self.Need_Update()
+        self.need_update()
 
     def Get_terms(
         self, x: UnknownValues, problemType: ProblemType | None = None
@@ -636,7 +636,7 @@ class Stiffened(Heated):
     @stiffness.setter
     def stiffness(self, value: float) -> None:
         self._stiffness = value
-        self.Need_Update()
+        self.need_update()
 
     def Get_terms(
         self, x: UnknownValues, problemType: ProblemType | None = None
@@ -717,7 +717,7 @@ def test_Term_scale_reaches_the_matrix_without_integrating_again():
     simu.Assembly()
 
     simu.alpha = 5.0
-    simu.Need_Update()
+    simu.need_update()
     K = simu.Assembly()[0]
 
     assert simu.operator.calls == 1

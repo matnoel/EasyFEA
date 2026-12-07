@@ -10,7 +10,7 @@ import numpy as np
 from .._fearray import FeArray
 from .._utils import MatrixType
 from ._utils import einsum, Restrict, Scatter
-from ...Utilities import _types
+from ...utilities import _types
 
 if TYPE_CHECKING:
     from .._group_elem import _GroupElem

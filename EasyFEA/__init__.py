@@ -6,7 +6,7 @@
 import importlib
 from typing import TYPE_CHECKING
 
-from .Utilities import Terminal, Folder, Tic
+from .utilities import terminal, paths, Tic, mpi
 from .FEM import Mesher, ElemType, Mesh, MatrixType
 from . import Models, Simulations, IO
 from .Solvers import SolverType

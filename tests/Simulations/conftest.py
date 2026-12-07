@@ -15,11 +15,11 @@ FlagsReassembly = Callable[[_Simu, Callable[[], None]], None]
 def _assert_change_flags_reassembly(simu: _Simu, change: Callable[[], None]) -> None:
     for problemType in simu.problemTypes:
         simu.Assembly(problemType)
-    assert not simu.needUpdate
+    assert not simu.needs_update
 
     change()
 
-    assert simu.needUpdate
+    assert simu.needs_update
 
 
 @pytest.fixture(scope="session")

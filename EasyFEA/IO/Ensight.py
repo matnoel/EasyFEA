@@ -6,11 +6,12 @@
 """Ensight meshes (.geo)."""
 
 from __future__ import annotations
+import os
 import re
 from typing import TYPE_CHECKING
 import numpy as np
 
-from ..Utilities import Folder, _types
+from ..utilities import paths, _types
 from ..FEM._mesh import Mesh
 from ..FEM._utils import ElemType
 from ..FEM._group_elem import _GroupElem, GroupElemFactory
@@ -136,9 +137,9 @@ def _Ensight_to_PyVista(geoFile: str) -> pv.MultiBlock:
     import pyvista as pv
 
     # create case file
-    folder = Folder.Dir(geoFile)
-    name = Folder.os.path.basename(geoFile).split(".geo")[0]
-    caseFile = Folder.Join(folder, f"{name}.case")
+    folder = paths.dirname(geoFile)
+    name = os.path.basename(geoFile).split(".geo")[0]
+    caseFile = paths.join(folder, f"{name}.case")
     with open(caseFile, "w", encoding="utf-8") as f:
         f.write("FORMAT\n")
         f.write("type: ensight\n")
@@ -152,7 +153,7 @@ def _Ensight_to_PyVista(geoFile: str) -> pv.MultiBlock:
     pyVistaMesh = reader.read()
 
     # remove the created case file
-    Folder.os.remove(caseFile)
+    os.remove(caseFile)
 
     return pyVistaMesh
 
@@ -316,7 +317,7 @@ def Save_mesh(
     if useBinary:
         raise ValueError("Ensight .geo files are written as text only.")
 
-    filename = Folder.Join(folder, f"{name}.geo", mkdir=True)
+    filename = paths.join(folder, f"{name}.geo", mkdir=True)
 
     Nn = mesh.coord.shape[0]
 

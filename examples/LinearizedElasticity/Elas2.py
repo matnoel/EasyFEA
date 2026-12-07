@@ -13,11 +13,11 @@ Bending bracket component.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import Terminal, Matplotlib, Models, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, Models, ElemType, Simulations
 from EasyFEA.Geoms import Point, Points
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration

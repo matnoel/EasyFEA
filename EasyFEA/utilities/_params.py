@@ -12,22 +12,22 @@ import copy
 from . import _types
 
 
-def _CheckIsBool(value: bool) -> None:
+def _check_is_bool(value: bool) -> None:
     """Checks whether the value is a boolean"""
     assert isinstance(value, bool), "Must be a boolean."
 
 
-def _CheckIsString(value: str) -> None:
+def _check_is_string(value: str) -> None:
     """Checks whether the value is a string"""
     assert isinstance(value, str), "Must be a string."
 
 
-def _CheckIsScalar(value: _types.Number | _types.Numbers) -> None:
+def _check_is_scalar(value: _types.Number | _types.Numbers) -> None:
     """Checks whether the value is positive"""
     assert isinstance(value, (int, float)), "must be a scalar value"
 
 
-def _CheckIsScalarOrField(value: _types.Number | _types.Numbers) -> None:
+def _check_is_scalar_or_field(value: _types.Number | _types.Numbers) -> None:
     """Checks whether the value is a scalar, one value per element, or one per integration point."""
     if isinstance(value, (int, float)):
         return
@@ -37,84 +37,84 @@ def _CheckIsScalarOrField(value: _types.Number | _types.Numbers) -> None:
     ), "must be a scalar, an (Ne,) array or an (Ne, nPg) array"
 
 
-def _CheckIsPositive(value: _types.Number | _types.Numbers) -> None:
+def _check_is_positive(value: _types.Number | _types.Numbers) -> None:
     """Checks whether the value is positive"""
-    errorText = "Must be >= 0!"
+    error_text = "Must be >= 0!"
     if isinstance(value, (int, float)):
-        assert value >= 0.0, errorText
+        assert value >= 0.0, error_text
     elif isinstance(value, Iterable):
-        assert np.all(np.asarray(value) >= 0.0), errorText
+        assert np.all(np.asarray(value) >= 0.0), error_text
     else:
         raise TypeError("Unknown type.")
 
 
-def _CheckIsStrictlyPositive(value: _types.Number | _types.Numbers) -> None:
+def _check_is_strictly_positive(value: _types.Number | _types.Numbers) -> None:
     """Checks whether the value is strictly positive"""
-    errorText = "Must be > 0!"
+    error_text = "Must be > 0!"
     if isinstance(value, (int, float)):
-        assert value > 0.0, errorText
+        assert value > 0.0, error_text
     elif isinstance(value, Iterable):
-        assert np.all(np.asarray(value) > 0.0), errorText
+        assert np.all(np.asarray(value) > 0.0), error_text
     else:
         raise TypeError("Unknown type.")
 
 
-def _CheckIsNegative(value: float | Iterable) -> None:
+def _check_is_negative(value: float | Iterable) -> None:
     """Checks whether the value is negative"""
-    errorText = "Must be <= 0!"
+    error_text = "Must be <= 0!"
     if isinstance(value, (int, float)):
-        assert value <= 0.0, errorText
+        assert value <= 0.0, error_text
     elif isinstance(value, Iterable):
-        assert np.all(np.asarray(value) <= 0.0), errorText
+        assert np.all(np.asarray(value) <= 0.0), error_text
     else:
         raise TypeError("Unknown type.")
 
 
-def _CheckIsInIntervaloo(value: float | Iterable, inf, sup) -> None:
+def _check_is_in_intervaloo(value: float | Iterable, inf, sup) -> None:
     """Checks whether the value is in ]inf, sup["""
     assert inf < sup
-    errorText = f"Must be in ]{inf}, {sup}["
+    error_text = f"Must be in ]{inf}, {sup}["
     if isinstance(value, (int, float)):
-        assert inf < value < sup, errorText
+        assert inf < value < sup, error_text
     elif isinstance(value, Iterable):
         values = np.asarray(value)
         tests = (inf < values) & (values < sup)
-        assert np.all(tests), errorText
+        assert np.all(tests), error_text
     else:
         raise TypeError("Unknown type.")
 
 
-def _CheckIsInIntervalcc(value: float | Iterable, inf, sup) -> None:
+def _check_is_in_intervalcc(value: float | Iterable, inf, sup) -> None:
     """Checks whether the value is in [inf, sup]"""
     assert inf < sup
-    errorText = f"Must be in [{inf}, {sup}]"
+    error_text = f"Must be in [{inf}, {sup}]"
     if isinstance(value, (int, float)):
-        assert inf <= value <= sup, errorText
+        assert inf <= value <= sup, error_text
     elif isinstance(value, Iterable):
         values = np.asarray(value)
         tests = (inf <= values) & (values <= sup)
-        assert np.all(tests), errorText
+        assert np.all(tests), error_text
     else:
         raise TypeError("Unknown type.")
 
 
-def _CheckIsInIntervalco(value: float | Iterable, inf, sup) -> None:
+def _check_is_in_intervalco(value: float | Iterable, inf, sup) -> None:
     """Checks whether the value is in [inf, sup["""
     assert inf < sup
-    errorText = f"Must be in [{inf}, {sup}["
+    error_text = f"Must be in [{inf}, {sup}["
     values = np.asarray(value)
-    assert np.all((inf <= values) & (values < sup)), errorText
+    assert np.all((inf <= values) & (values < sup)), error_text
 
 
-def _CheckIsInIntervaloc(value: float | Iterable, inf, sup) -> None:
+def _check_is_in_intervaloc(value: float | Iterable, inf, sup) -> None:
     """Checks whether the value is in ]inf, sup]"""
     assert inf < sup
-    errorText = f"Must be in ]{inf}, {sup}]"
+    error_text = f"Must be in ]{inf}, {sup}]"
     values = np.asarray(value)
-    assert np.all((inf < values) & (values <= sup)), errorText
+    assert np.all((inf < values) & (values <= sup)), error_text
 
 
-def _CheckIsIntAbove(value: int, inf: int) -> None:
+def _check_is_int_above(value: int, inf: int) -> None:
     """Checks whether the value is an int > inf"""
     assert isinstance(value, (int, np.integer)) and not isinstance(value, bool), (
         "Must be an int."
@@ -122,34 +122,34 @@ def _CheckIsIntAbove(value: int, inf: int) -> None:
     assert value > inf, f"Must be > {inf}!"
 
 
-def _CheckIsInValues(value, values: Iterable) -> None:
+def _check_is_in_values(value, values: Iterable) -> None:
     """Checks whether the value is in [inf, sup]"""
-    errorText = f"{value} Must be in {values}"
-    assert value in values, errorText
+    error_text = f"{value} Must be in {values}"
+    assert value in values, error_text
 
 
-def _CheckIsVector(value) -> None:
+def _check_is_vector(value) -> None:
     """Checks whether the value is a (..., 3) numpy array."""
-    errorText = "value must be a (3,), (Ne, 3) or (Ne, nPg, 3) array"
+    error_text = "value must be a (3,), (Ne, 3) or (Ne, nPg, 3) array"
     assert isinstance(value, np.ndarray) and value.shape[-1] == 3 and value.ndim <= 3, (
-        errorText
+        error_text
     )
 
 
 class Updatable(ABC):
     @abstractmethod
-    def Need_Update(self, value=True) -> None:
+    def need_update(self, value=True) -> None:
         """Indicates whether the object needs to be updated."""
-        self.__needUpdate = value
+        self.__needs_update = value
 
     @property
-    def needUpdate(self) -> bool:
+    def needs_update(self) -> bool:
         """The object needs to be updated."""
         try:
-            return self.__needUpdate
+            return self.__needs_update
         except AttributeError:
-            self.__needUpdate = True
-            return self.__needUpdate
+            self.__needs_update = True
+            return self.__needs_update
 
 
 class _Parameter:
@@ -163,7 +163,7 @@ class _Parameter:
         self._checker(value)
         instance.__dict__[self.__name] = value
         if isinstance(instance, Updatable):
-            instance.Need_Update()
+            instance.need_update()
 
     def _checker(self, value):
         raise NotImplementedError(f"Checker not implemented on {type(self)}")
@@ -171,51 +171,51 @@ class _Parameter:
 
 class BoolParameter(_Parameter):
     def _checker(self, value):
-        _CheckIsBool(value)
+        _check_is_bool(value)
 
 
 class StringParameter(_Parameter):
     def _checker(self, value):
-        _CheckIsString(value)
+        _check_is_string(value)
 
 
 class ScalarParameter(_Parameter):
     def _checker(self, value):
-        _CheckIsScalar(value)
+        _check_is_scalar(value)
 
 
 class ScalarOrFieldParameter(_Parameter):
     """A scalar, or one value per element and integration point — an ``(Ne, nPg)`` array."""
 
     def _checker(self, value):
-        _CheckIsScalarOrField(value)
+        _check_is_scalar_or_field(value)
 
 
 class PositiveParameter(_Parameter):
     def _checker(self, value):
-        _CheckIsPositive(value)
+        _check_is_positive(value)
 
 
 class PositiveScalarParameter(_Parameter):
     def _checker(self, value):
-        _CheckIsScalar(value)
-        _CheckIsPositive(value)
+        _check_is_scalar(value)
+        _check_is_positive(value)
 
 
 class StrictlyPositiveParameter(_Parameter):
     def _checker(self, value):
-        _CheckIsStrictlyPositive(value)
+        _check_is_strictly_positive(value)
 
 
 class StrictlyPositiveScalarParameter(_Parameter):
     def _checker(self, value):
-        _CheckIsScalar(value)
-        _CheckIsStrictlyPositive(value)
+        _check_is_scalar(value)
+        _check_is_strictly_positive(value)
 
 
 class NegativeParameter(_Parameter):
     def _checker(self, value):
-        _CheckIsNegative(value)
+        _check_is_negative(value)
 
 
 class IntAboveParameter(_Parameter):
@@ -223,7 +223,7 @@ class IntAboveParameter(_Parameter):
         self.__inf = inf
 
     def _checker(self, value):
-        _CheckIsIntAbove(value, self.__inf)
+        _check_is_int_above(value, self.__inf)
 
 
 class ParameterInValues(_Parameter):
@@ -231,7 +231,7 @@ class ParameterInValues(_Parameter):
         self.__values = values
 
     def _checker(self, value):
-        _CheckIsInValues(value, self.__values)
+        _check_is_in_values(value, self.__values)
 
 
 class IntervalooParameter(_Parameter):
@@ -240,12 +240,12 @@ class IntervalooParameter(_Parameter):
         self.__sup = sup
 
     def _checker(self, value):
-        _CheckIsInIntervaloo(value, inf=self.__inf, sup=self.__sup)
+        _check_is_in_intervaloo(value, inf=self.__inf, sup=self.__sup)
 
 
 class IntervalooScalarParameter(IntervalooParameter):
     def _checker(self, value):
-        _CheckIsScalar(value)
+        _check_is_scalar(value)
         super()._checker(value)
 
 
@@ -255,12 +255,12 @@ class IntervalccParameter(_Parameter):
         self.__sup = sup
 
     def _checker(self, value):
-        _CheckIsInIntervalcc(value, inf=self.__inf, sup=self.__sup)
+        _check_is_in_intervalcc(value, inf=self.__inf, sup=self.__sup)
 
 
 class IntervalccScalarParameter(IntervalccParameter):
     def _checker(self, value):
-        _CheckIsScalar(value)
+        _check_is_scalar(value)
         super()._checker(value)
 
 
@@ -270,12 +270,12 @@ class IntervalcoParameter(_Parameter):
         self.__sup = sup
 
     def _checker(self, value):
-        _CheckIsInIntervalco(value, inf=self.__inf, sup=self.__sup)
+        _check_is_in_intervalco(value, inf=self.__inf, sup=self.__sup)
 
 
 class IntervalcoScalarParameter(IntervalcoParameter):
     def _checker(self, value):
-        _CheckIsScalar(value)
+        _check_is_scalar(value)
         super()._checker(value)
 
 
@@ -285,18 +285,18 @@ class IntervalocParameter(_Parameter):
         self.__sup = sup
 
     def _checker(self, value):
-        _CheckIsInIntervaloc(value, inf=self.__inf, sup=self.__sup)
+        _check_is_in_intervaloc(value, inf=self.__inf, sup=self.__sup)
 
 
 class IntervalocScalarParameter(IntervalocParameter):
     def _checker(self, value):
-        _CheckIsScalar(value)
+        _check_is_scalar(value)
         super()._checker(value)
 
 
 class VectorParameter(_Parameter):
     def _checker(self, value):
-        _CheckIsVector(value)
+        _check_is_vector(value)
 
 
 class InstanceParameter(_Parameter):

@@ -12,11 +12,11 @@ A perfectly incompressible beam clamped at one end and sheared by an imposed dis
 
 # sphinx_gallery_thumbnail_number = -1
 
-from EasyFEA import Terminal, ElemType, Models, Simulations, PyVista
+from EasyFEA import terminal, ElemType, Models, Simulations, PyVista
 from EasyFEA.Geoms import Domain
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration

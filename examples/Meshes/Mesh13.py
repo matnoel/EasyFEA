@@ -12,11 +12,11 @@ Mesh a heterogeneous RVE with cracks.
 
 # sphinx_gallery_thumbnail_number = 2
 
-from EasyFEA import Terminal, ElemType, PyVista
+from EasyFEA import terminal, ElemType, PyVista
 from EasyFEA.Geoms import Point, Line, Domain, Circle
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration

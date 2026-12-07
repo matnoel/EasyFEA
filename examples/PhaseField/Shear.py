@@ -15,9 +15,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import (
-    Terminal,
+    paths,
+    terminal,
     Matplotlib,
-    Folder,
     Models,
     Tic,
     ElemType,
@@ -28,7 +28,7 @@ from EasyFEA import (
 from EasyFEA.Geoms import Point, Points, Domain, Line, Contour
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration
@@ -42,7 +42,7 @@ if __name__ == "__main__":
     optimMesh = True
 
     # outputs
-    folder = Folder.Results_Dir() + f"{dim}D"
+    folder = paths.results_dir() + f"{dim}D"
     plotMesh = False
     plotEnergy = False
     makeParaview = False
@@ -76,7 +76,7 @@ if __name__ == "__main__":
     v = 0.3
     Gc = 2.7e3  # J/m2
 
-    folder_save = Simulations.PhaseField.Folder(
+    folder_save = Simulations.PhaseField.folder(
         folder,
         "",
         split,
@@ -88,7 +88,7 @@ if __name__ == "__main__":
         optimMesh,
         not openCrack,
     )
-    Terminal.MyPrint(folder_save, "green", end="\n")
+    terminal.print_color(folder_save, "green", end="\n")
 
     if doSimu:
         # ----------------------------------------------
@@ -278,7 +278,7 @@ if __name__ == "__main__":
     if plotEnergy:
         Matplotlib.Plot_Energy(simu, N=400, folder=folder_save)
 
-    Tic.Resume()
+    Tic.resume()
 
     if doSimu:
         Matplotlib.Plot_Tic_History(folder_save, False)

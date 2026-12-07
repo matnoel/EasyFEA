@@ -14,8 +14,8 @@ from ...FEM import BoundaryCondition, Operators
 from ...Solvers import Constraints, LagrangeConstraint, System
 from ...Solvers._backends import Backend
 from ...Solvers._problem_protocol import _Problem
-from ...Utilities import Terminal, Tic, _types
-from ...Utilities._mpi import Reduce_max, Reduce_sum
+from ...utilities import terminal, Tic, _types
+from ...utilities import mpi
 from ._assembly import Assembly
 from ._dof_layout import DofLayout
 from ._problem_type import ProblemType
@@ -43,14 +43,14 @@ class Problem(_Problem):
         self.dofLayout = DofLayout(simu, problemTypes)
         self.isNonLinear = isNonLinear
         """whether the terms read the iterate"""
-        self.needUpdate = True
+        self.needs_update = True
         """whether the contributions changed since last integrated"""
         self.__list_contribution: list[_Contribution] | None = None
         self.__A: sparse.csr_matrix | None = None
         """the kept A, read-only"""
         self.__ACoefs: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self.__termRows: _types.BoolArray | None = None
-        """rows a K, C or M term fills, kept until `Need_Update`"""
+        """rows a K, C or M term fills, kept until `need_update`"""
         self._loadNp1: _types.FloatArray | None = None
         """the end-of-step external load of the last b built, committed as the next step's F_n"""
         self.__pinnedFor: _types.BoolArray | None = None
@@ -116,7 +116,7 @@ class Problem(_Problem):
         """The fields' contributions integrated at `trial` (default committed)."""
         if trial is None:
             trial = self.simu._Get_committed_unknown_values()
-        self.needUpdate = False
+        self.needs_update = False
         return self.simu._Get_list_contribution(self.problemTypes, trial)
 
     def Get_contributions(self) -> list[_Contribution]:
@@ -127,9 +127,9 @@ class Problem(_Problem):
             self.__list_contribution = self.__Integrate_contributions()
         return self.__list_contribution
 
-    def Need_Update(self) -> None:
+    def need_update(self) -> None:
         """Marks the contributions stale, forgets them, A and the connected rows."""
-        self.needUpdate = True
+        self.needs_update = True
         self.__termRows = None
         self.__list_contribution = None
         self.__A = None
@@ -165,7 +165,7 @@ class Problem(_Problem):
         self._loadNp1 = F_np1
         b = self.assembly.Get_b(list_contribution, load, fields)
 
-        tic.Tac("Matrix", f"b ({', '.join(self.problemTypes)})", simu._verbosity)
+        tic.tac("Matrix", f"b ({', '.join(self.problemTypes)})", simu._verbosity)
 
         return b
 
@@ -173,7 +173,7 @@ class Problem(_Problem):
         """`assembly.Get_A`, timed."""
         tic = Tic()
         A = self.assembly.Get_A(list_contribution, coefs)
-        tic.Tac("Matrix", "Assemble A", self.simu._verbosity)
+        tic.tac("Matrix", "Assemble A", self.simu._verbosity)
         return A
 
     def __Get_A(self) -> sparse.csr_matrix:
@@ -326,9 +326,9 @@ class Problem(_Problem):
             ]
             orphans = np.intersect1d(orphans, simu.Get_dofs(self.problemTypes))
             touched = np.isin(orphans, np.concatenate(conditions)).sum()
-        touched = Reduce_sum(int(touched), simu.mesh.comm)
+        touched = mpi.reduce_sum(int(touched), simu.mesh.comm)
         if touched > 0:
-            Terminal.MyPrintError(
+            terminal.print_error(
                 f"WARNING: {touched} dofs in no element carry a load or a Dirichlet condition: they stay at 0 (or the Dirichlet value), their loads dropped."
             )
 
@@ -343,7 +343,7 @@ class Problem(_Problem):
         if len(self.problemTypes) == 1:
             return np.empty(0, dtype=np.int64), {}
         stale = self.__pinnedFor is None or not np.array_equal(free, self.__pinnedFor)
-        if Reduce_max(stale, self.simu.mesh.comm):
+        if mpi.reduce_max(stale, self.simu.mesh.comm):
             self.__pinned = self.__Find_pinned(free)
             self.__pinnedFor = free.copy()
         return self.__pinned
@@ -364,7 +364,7 @@ class Problem(_Problem):
             if slot in _MATRICES and rows == cols
         }
         A = self.__Get_A()
-        owned = self.dofLayout.Owned_mask()
+        owned = self.dofLayout._owned_mask()
         pinned: list[int] = []
         weights = {}
         comm = simu.mesh.comm
@@ -375,8 +375,8 @@ class Problem(_Problem):
             isField[dofs] = True
             # rows complete only where owned under MPI
             A_rc = A[:, isField][owned & free & ~isField]
-            constant = Reduce_sum(np.sum((A_rc @ np.ones(A_rc.shape[1])) ** 2), comm)
-            scale = Reduce_sum(A_rc.multiply(A_rc).sum(), comm)
+            constant = mpi.reduce_sum(np.sum((A_rc @ np.ones(A_rc.shape[1])) ** 2), comm)
+            scale = mpi.reduce_sum(A_rc.multiply(A_rc).sum(), comm)
             if constant <= (1e-10) ** 2 * scale:
                 space = simu._Get_FunctionSpace(problemType)
                 node = space.Get_dof_nodes(np.flatnonzero(space.globalNodes == 0))
@@ -406,7 +406,7 @@ class Problem(_Problem):
         for problemType, weights in dict_weights.items():
             values = x[slices[problemType]]
             owned = simu.Get_dofs(problemType)
-            mean = Reduce_sum(weights[owned] @ values[owned], comm) / Reduce_sum(
+            mean = mpi.reduce_sum(weights[owned] @ values[owned], comm) / mpi.reduce_sum(
                 weights[owned].sum(), comm
             )
             values -= mean

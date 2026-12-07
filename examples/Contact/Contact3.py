@@ -10,13 +10,13 @@ Contact3
 Frictionless contact between a thin elastic arch strip and a rigid blocki.
 """
 
-from EasyFEA import Terminal, Folder, Models, ElemType, PyVista
+from EasyFEA import terminal, paths, Models, ElemType, PyVista
 from EasyFEA.Geoms import Point, Domain, Points
 
 from _utils import RigidContact
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration
@@ -37,7 +37,7 @@ if __name__ == "__main__":
     delta = 2 * t
     penalty = 1e6  # contact stiffness
 
-    folder = Folder.Results_Dir()
+    folder = paths.results_dir()
 
     # ----------------------------------------------
     # Mesh

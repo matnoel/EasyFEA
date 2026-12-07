@@ -23,8 +23,8 @@ from typing import (
 from functools import singledispatchmethod, wraps
 
 # utilities
-from ..Utilities import Terminal, Folder, Tic, _types
-from ..Utilities._mpi import CAN_USE_MPI, MPI_COMM, MPI_SIZE, MPI_RANK
+from ..utilities import terminal, paths, Tic, _types
+from ..utilities import mpi
 
 # geom
 from ..Geoms import (
@@ -145,7 +145,7 @@ class Mesher:
         self._Init_gmsh()
 
         if verbosity:
-            Terminal.Section("Init GMSH interface")
+            terminal.section("Init GMSH interface")
 
     def __CheckType(self, dim: int, elemType: ElemType) -> None:
         """Checks that the element type is available."""
@@ -1039,7 +1039,7 @@ class Mesher:
         # specify whether contour surfaces can be organized
         canBeOrganised = len(contour1.geoms) == 4
         if not canBeOrganised:
-            Terminal.MyPrintError(
+            terminal.print_error(
                 "Caution! We recommend handling surfaces with 3 or 4 corners."
             )
         # specify if it is necessary to recombine bonding surfaces
@@ -1083,7 +1083,7 @@ class Mesher:
             self._Synchronize()
             gmsh.model.mesh.setTransfiniteVolume(shell, points)
 
-        tic.Tac("Mesh", "Link contours", self.__verbosity)
+        tic.tac("Mesh", "Link contours", self.__verbosity)
 
         # get entities
         entities = self.Get_Entities(points, lines, surfaces, [shell])
@@ -1146,7 +1146,7 @@ class Mesher:
         if meshOrder is not None:
             gmsh.model.mesh.setOrder(meshOrder)
 
-        tic.Tac("Mesh", "Mesh import", self.__verbosity)
+        tic.tac("Mesh", "Mesh import", self.__verbosity)
 
         if setPhysicalGroupsFromEntities:
             existing_names = {
@@ -1206,7 +1206,7 @@ class Mesher:
         if elemType is None:
             elemType = ElemType.TRI3 if dim == 2 else ElemType.TETRA4
         elif elemType in __doesNotWork:
-            from ..Utilities.Terminal import MyPrintError
+            from ..utilities.terminal import print_error as MyPrintError
 
             MyPrintError(
                 f"It is not possible to mesh an imported part with the following elements: {__doesNotWork}"
@@ -1244,7 +1244,7 @@ class Mesher:
         gmsh.option.setNumber("Mesh.MeshSizeMin", meshSize)
         gmsh.option.setNumber("Mesh.MeshSizeMax", meshSize)
 
-        tic.Tac("Mesh", "File import", self.__verbosity)
+        tic.tac("Mesh", "File import", self.__verbosity)
 
         self._Mesh_Generate(dim, elemType, path=path)
 
@@ -1525,7 +1525,7 @@ class Mesher:
         # methods: untagged elements are dropped by the exporters (Ensight)
         self._Set_PhysicalGroups()
 
-        tic.Tac("Mesh", "Geometry", self.__verbosity)
+        tic.tac("Mesh", "Geometry", self.__verbosity)
 
         self._Mesh_Generate(1, elemType, path=path)
 
@@ -1683,7 +1683,7 @@ class Mesher:
 
         self._Set_PhysicalGroups()
 
-        tic.Tac("Mesh", "Geometry", self.__verbosity)
+        tic.tac("Mesh", "Geometry", self.__verbosity)
 
         self._Mesh_Generate(
             2, elemType, crackLines=crackLines, openPoints=openPoints, path=path
@@ -1790,7 +1790,7 @@ class Mesher:
 
         self._Set_PhysicalGroups()
 
-        tic.Tac("Mesh", "Geometry", self.__verbosity)
+        tic.tac("Mesh", "Geometry", self.__verbosity)
 
         self._Mesh_Generate(
             3,
@@ -1914,7 +1914,7 @@ class Mesher:
 
         self._Set_PhysicalGroups()
 
-        tic.Tac("Mesh", "Geometry", self.__verbosity)
+        tic.tac("Mesh", "Geometry", self.__verbosity)
 
         self._Mesh_Generate(
             3,
@@ -1969,7 +1969,7 @@ class Mesher:
 
         gmsh.view.addListData(view, "SP", coord.shape[0], data.ravel())
 
-        path = Folder.Join(folder, f"{filename}.pos", mkdir=True)
+        path = paths.join(folder, f"{filename}.pos", mkdir=True)
 
         gmsh.view.write(view, path)
 
@@ -2042,7 +2042,7 @@ class Mesher:
                 gmsh.model.mesh.field.setNumber(field, "ZAxis", extrude[2])
 
             elif isinstance(geom, str):
-                if not Folder.Exists(geom):
+                if not paths.exists(geom):
                     print("The .pos file does not exist.")
                     continue
 
@@ -2180,10 +2180,10 @@ class Mesher:
 
         tic = Tic()
 
-        if MPI_RANK == 0:
+        if mpi.RANK == 0:
             gmsh.model.mesh.generate(dim)
 
-            tic.Tac("Mesh", "gmsh.model.mesh.generate", self.__verbosity)
+            tic.tac("Mesh", "gmsh.model.mesh.generate", self.__verbosity)
 
             # set mesh order
             Mesher._Set_mesh_order(elemType)
@@ -2192,7 +2192,7 @@ class Mesher:
                 # remove all duplicated nodes and elements
                 gmsh.model.mesh.removeDuplicateNodes()
                 gmsh.model.mesh.removeDuplicateElements()
-                tic.Tac("Mesh", "Remove duplicate nodes and elements", self.__verbosity)
+                tic.tac("Mesh", "Remove duplicate nodes and elements", self.__verbosity)
 
             if dim == 3 and self._factory is gmsh.model.occ:
                 for _, volume in gmsh.model.getEntities(3):
@@ -2209,7 +2209,7 @@ class Mesher:
                 gmsh.plugin.setNumber("Crack", "SwapOrientation", 1)
                 gmsh.plugin.run("Crack")
                 # DONT DELETE must be called for 1D and 2D cracks
-                tic.Tac("Mesh", "Run plugin crack (1D)", self.__verbosity)
+                tic.tac("Mesh", "Run plugin crack (1D)", self.__verbosity)
 
             if crackSurfaces is not None:  # 2D CRACKS
                 gmsh.plugin.setNumber("Crack", "Dimension", 2)
@@ -2220,21 +2220,21 @@ class Mesher:
                     )
                 gmsh.plugin.setNumber("Crack", "SwapOrientation", 1)
                 gmsh.plugin.run("Crack")
-                tic.Tac("Mesh", "Run plugin crack (2D)", self.__verbosity)
+                tic.tac("Mesh", "Run plugin crack (2D)", self.__verbosity)
 
             # Open gmsh interface if necessary
             if "-nopopup" not in sys.argv and self.__openGmsh:
                 gmsh.fltk.run()
 
             if path != "":
-                # gmsh.write(Folder.Join([folder, "model.geo"])) # It doesn't seem to work, but that's okay
+                # gmsh.write(paths.join([folder, "model.geo"])) # It doesn't seem to work, but that's okay
                 self._Synchronize()
 
-                folder = Folder.Dir(path)
+                folder = paths.dirname(path)
                 os.makedirs(folder, exist_ok=True)
 
                 gmsh.write(path)
-                tic.Tac("Mesh", "gmsh.write", self.__verbosity)
+                tic.tac("Mesh", "gmsh.write", self.__verbosity)
 
         # gmsh accepted the geometry, so what follows can no longer fail because of it
         self._isMeshed = True
@@ -2383,7 +2383,7 @@ class Mesher:
         Parameters
         ----------
         Nproc : int
-            number of partitions, independent of MPI_SIZE
+            number of partitions, independent of mpi.SIZE
         coef : float
             coef applied to the node coordinates
         """
@@ -2410,7 +2410,7 @@ class Mesher:
             Nelems = np.concatenate(gmsh.model.mesh.getElements(meshDim)[1]).size
             assert Nproc <= Nelems, f"Nproc must be less than or equal to {Nelems}!"
             gmsh.model.mesh.partition(Nproc)
-            tic.Tac("Mesh", "gmsh.model.mesh.partition", self.__verbosity)
+            tic.tac("Mesh", "gmsh.model.mesh.partition", self.__verbosity)
             dict_dim = {
                 gmshId: gmsh.model.mesh.getElementProperties(gmshId)[1]
                 for gmshId in elementTypes
@@ -2500,23 +2500,23 @@ class Mesher:
                 dict_groupElem[groupElem.elemType] = groupElem
 
             elemType = GroupElemFactory.Get_ElemInFos(gmshId)[0]
-            tic.Tac("Mesh", f"Create {elemType}", self.__verbosity)
+            tic.tac("Mesh", f"Create {elemType}", self.__verbosity)
 
-        tic.Tac("Mesh", "Construct mesh object", self.__verbosity)
+        tic.tac("Mesh", "Construct mesh object", self.__verbosity)
 
         return list_dict_groupElem
 
     def _Mesh_Get_Mesh(self, coef: float = 1.0) -> Mesh:
         """Creates the mesh object from the created gmsh mesh.
 
-        Under mpi the mesh is split into MPI_SIZE partitions on rank 0 and scattered, so the returned Mesh is this rank's view. Use `_Mesh_Get_Meshes` to build a split of any size in a single process.
+        Under mpi the mesh is split into mpi.SIZE partitions on rank 0 and scattered, so the returned Mesh is this rank's view. Use `_Mesh_Get_Meshes` to build a split of any size in a single process.
         """
 
-        useMpi = CAN_USE_MPI and MPI_SIZE > 1
+        useMpi = mpi.CAN_USE_MPI and mpi.SIZE > 1
 
-        if MPI_RANK == 0:
+        if mpi.RANK == 0:
             list_dict_groupElem = self.__Get_dict_groupElems(
-                MPI_SIZE if useMpi else 1, coef
+                mpi.SIZE if useMpi else 1, coef
             )
         else:
             list_dict_groupElem = None
@@ -2524,8 +2524,8 @@ class Mesher:
         gmsh.finalize()
 
         if useMpi:
-            # scatter requires one item per rank, hence Nproc == MPI_SIZE above
-            dict_groupElem = MPI_COMM.scatter(list_dict_groupElem, root=0)
+            # scatter requires one item per rank, hence Nproc == mpi.SIZE above
+            dict_groupElem = mpi.COMM.scatter(list_dict_groupElem, root=0)
             for groupElem in dict_groupElem.values():
                 groupElem.isPartitioned = True
         else:
@@ -2538,7 +2538,7 @@ class Mesher:
     def _Mesh_Get_Meshes(self, Nproc: int, coef: float = 1.0) -> list[Mesh]:
         """Creates the `Nproc` partitioned meshes from the created gmsh mesh, without scattering them.
 
-        Same inputs as `_Mesh_Get_Mesh`, but the partition count is decoupled from MPI_SIZE and every piece is returned, so a split can be built and inspected in a single process (no mpirun, mpi4py not required).
+        Same inputs as `_Mesh_Get_Mesh`, but the partition count is decoupled from mpi.SIZE and every piece is returned, so a split can be built and inspected in a single process (no mpirun, mpi4py not required).
 
         Parameters
         ----------

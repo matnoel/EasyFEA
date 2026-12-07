@@ -6,17 +6,17 @@
 
 import numpy as np
 
-from EasyFEA.Utilities._mpi import Owned
+from EasyFEA.utilities import mpi
 
 
 def owned_elements(groupElem) -> np.ndarray:
     """Rows of the elements this rank owns."""
-    return np.arange(groupElem.Ne)[Owned(groupElem._elementOwners, groupElem.rank)]
+    return np.arange(groupElem.Ne)[mpi._owned(groupElem._elementOwners, groupElem.rank)]
 
 
 def owned_nodes(space) -> np.ndarray:
     """Node ids of the DOF rows this rank owns."""
-    return space._dofNodes[Owned(space._dofOwners, space.rank)]
+    return space._dofNodes[mpi._owned(space._dofOwners, space.rank)]
 
 
 def held_nodes(space) -> np.ndarray:

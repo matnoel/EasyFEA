@@ -14,7 +14,7 @@ from ._utils import Point, Rotate, Symmetry, AsCoords, Distance_To_Polyline
 
 from ..FEM._utils import ElemType
 from typing import Iterable, TYPE_CHECKING, TypeAlias
-from ..Utilities import _types, _params
+from ..utilities import _types, _params
 
 if TYPE_CHECKING:
     from ..Geoms import Point, Line, Circle, CircleArc, Points, Contour, Domain

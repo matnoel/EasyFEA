@@ -15,7 +15,7 @@ from typing import Any, Callable, Iterator, TYPE_CHECKING
 
 import numpy as np
 
-from ...Utilities._cache import cached_computed_values
+from ...utilities._cache import cached_computed_values
 
 if TYPE_CHECKING:
     from typing import Concatenate

@@ -14,9 +14,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import (
-    Terminal,
+    paths,
+    terminal,
     Matplotlib,
-    Folder,
     Models,
     Tic,
     ElemType,
@@ -28,7 +28,7 @@ from EasyFEA.Geoms import Domain, Point
 from MeshOptim1 import ZZ1
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration
@@ -36,7 +36,7 @@ if __name__ == "__main__":
     dim = 2  # Define the dimension of the problem (2D or 3D)
 
     # outputs
-    folder = Folder.Results_Dir() + f"{dim}D"
+    folder = paths.results_dir() + f"{dim}D"
     plotResult = True
     makeParaview = False
 
@@ -133,7 +133,7 @@ if __name__ == "__main__":
             simu.Solve()
             simu.Save_Iter()
 
-            time = tic.Tac("Resolutions", "Total time", False)
+            time = tic.tac("Resolutions", "Total time", False)
 
             # Get the computed deformation energy
             Wdef = simu.Result("Wdef")
@@ -242,7 +242,7 @@ if __name__ == "__main__":
 
     # Show the total computation time
     print()
-    Tic.Resume()
+    Tic.resume()
 
     # Display the computation time history
     # Matplotlib.Plot_Tic_History(folder)

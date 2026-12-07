@@ -9,7 +9,7 @@ import numpy as np
 
 from ._utils import Point, AsPoint, AsCoords
 from ._geom import _Geom
-from ..Utilities import _types
+from ..utilities import _types
 
 
 class Line(_Geom):

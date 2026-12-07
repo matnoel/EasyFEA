@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 # utilities
-from ..Utilities import Tic, _types
+from ..utilities import Tic, _types
 
 # fem
 if TYPE_CHECKING:
@@ -155,7 +155,7 @@ class Elastic(_Simu):
         r"""Sets damping coefficients \( C = coefK * K + coefM * M \)."""
         self.__coefM = coefM
         self.__coefK = coefK
-        self.Need_Update()
+        self.need_update()
 
     def Results_Available(self) -> list[str]:
         return [
@@ -200,7 +200,7 @@ class Elastic(_Simu):
             for groupElem in space.Get_list_groupElem(self.dim)
         ]
 
-        tic.Tac("PostProcessing", "Calc Psi Elas", False)
+        tic.tac("PostProcessing", "Calc Psi Elas", False)
 
         return list_Wdef_e
 

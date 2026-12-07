@@ -13,11 +13,11 @@ A cylindrical conduit exposed to uniform pressure.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import Terminal, Matplotlib, Models, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, Models, ElemType, Simulations
 from EasyFEA.Geoms import Point, Line, Circle, CircleArc, Contour
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration

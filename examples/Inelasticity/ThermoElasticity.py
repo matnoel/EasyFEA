@@ -26,7 +26,7 @@ from typing import NamedTuple
 from EasyFEA import ElemType, Models, PyVista, Simulations
 from EasyFEA.Geoms import Point, Line, Contour
 from EasyFEA.Models.InElastic import _Behavior, ONE
-from EasyFEA.Utilities import _params
+from EasyFEA.utilities import _params
 
 # ----------------------------------------------
 # Configuration

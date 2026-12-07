@@ -12,11 +12,11 @@ Meshing a 3D bracket.
 
 # sphinx_gallery_thumbnail_number = 2
 
-from EasyFEA import Terminal, ElemType, PyVista
+from EasyFEA import terminal, ElemType, PyVista
 from EasyFEA.Geoms import Point, Points
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     L = 120
     h = L * 0.3

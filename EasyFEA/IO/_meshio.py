@@ -10,8 +10,8 @@ import re
 from typing import Any, Iterable, TYPE_CHECKING
 import numpy as np
 
-from ..Utilities import Terminal, _types
-from ..Utilities._requires import Create_requires_decorator
+from ..utilities import terminal, _types
+from ..utilities._requires import create_requires_decorator
 from ..FEM._mesh import Mesh
 from ..FEM._utils import ElemType
 from ..FEM._group_elem import _GroupElem, GroupElemFactory
@@ -24,7 +24,7 @@ from ._vtk import (
 if TYPE_CHECKING:
     import meshio
 
-requires_meshio = Create_requires_decorator("meshio")
+requires_meshio = create_requires_decorator("meshio")
 
 
 DICT_ELEMTYPE_TO_MESHIO = {
@@ -302,7 +302,7 @@ def _Meshio_to_EasyFEA(meshioMesh: meshio.Mesh) -> Mesh:
 
     mesh = Mesh(dict_groupElem)
 
-    Terminal.MyPrint("Successfully imported the mesh in EasyFEA.\n")
+    terminal.print_color("Successfully imported the mesh in EasyFEA.\n")
     print(mesh)
 
     # named sets keep the tags verbatim; integer refs are the fallback for formats that

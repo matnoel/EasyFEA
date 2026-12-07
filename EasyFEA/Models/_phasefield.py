@@ -3,23 +3,19 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-from typing import TYPE_CHECKING
 from enum import Enum
 from functools import lru_cache, partialmethod
+from typing import TYPE_CHECKING
 
 # utilities
 import numpy as np
-from ..Utilities import Tic
+
+from ..utilities import Tic
 
 # fem
 if TYPE_CHECKING:
     from ..FEM import Kinematics
-from ..FEM import FeArray, Trace, TensorProd, Det, Norm
-
-# others
-from ._utils import (
-    _IModel,
-)
+from ..FEM import Det, FeArray, Norm, TensorProd, Trace
 from ..FEM._kelvin_mandel import (
     IDX,
     INDEX,
@@ -27,13 +23,17 @@ from ..FEM._kelvin_mandel import (
     Vector_to_Matrix,
     Matrix_to_Vector,
 )
-from ..Utilities import _params, _types
+from ..utilities import _params, _types
+
+# others
+from ._utils import (
+    _IModel,
+)
 
 # ----------------------------------------------
 # Elasticity
 # ----------------------------------------------
-
-from .Elastic._laws import _Elastic, Isotropic
+from .Elastic._laws import Isotropic, _Elastic
 
 # ----------------------------------------------
 # Phase field
@@ -321,7 +321,7 @@ class PhaseField(_IModel):
         psiP_e_pg = 0.5 * Epsilon_e_pg @ SigmaP_e_pg
         psiM_e_pg = 0.5 * Epsilon_e_pg @ SigmaM_e_pg
 
-        tic.Tac("Matrix", "psiP_e_pg and psiM_e_pg", False)
+        tic.tac("Matrix", "psiP_e_pg and psiM_e_pg", False)
 
         return psiP_e_pg, psiM_e_pg
 
@@ -431,7 +431,7 @@ class PhaseField(_IModel):
         SigmaP_e_pg = cP_e_pg @ Epsilon_e_pg
         SigmaM_e_pg = cM_e_pg @ Epsilon_e_pg
 
-        tic.Tac("Matrix", "SigmaP_e_pg and SigmaM_e_pg", False)
+        tic.tac("Matrix", "SigmaP_e_pg and SigmaM_e_pg", False)
 
         return SigmaP_e_pg, SigmaM_e_pg
 
@@ -479,7 +479,7 @@ class PhaseField(_IModel):
         cP_e_pg = C_e_pg
         cM_e_pg = np.zeros_like(cP_e_pg)
 
-        tic.Tac("Split", "cP_e_pg and cM_e_pg", False)
+        tic.tac("Split", "cP_e_pg and cM_e_pg", False)
 
         return cP_e_pg, cM_e_pg
 
@@ -514,7 +514,7 @@ class PhaseField(_IModel):
         )
         cM_e_pg = bulk * (Rm_e_pg * IxI)
 
-        tic.Tac("Split", "cP_e_pg and cM_e_pg", False)
+        tic.tac("Split", "cP_e_pg and cM_e_pg", False)
 
         return cP_e_pg, cM_e_pg
 
@@ -601,7 +601,7 @@ class PhaseField(_IModel):
                 cP_e_pg = Cpp
                 cM_e_pg = Cmm + Cpm + Cmp
 
-        tic.Tac("Split", "cP_e_pg and cM_e_pg", False)
+        tic.tac("Split", "cP_e_pg and cM_e_pg", False)
 
         return cP_e_pg, cM_e_pg  # type: ignore
 
@@ -705,7 +705,7 @@ class PhaseField(_IModel):
                 else:
                     raise Exception("Unknown split.")
 
-        tic.Tac("Split", "cP_e_pg and cM_e_pg", False)
+        tic.tac("Split", "cP_e_pg and cM_e_pg", False)
 
         return cP_e_pg, cM_e_pg  # type: ignore
 
@@ -719,7 +719,7 @@ class PhaseField(_IModel):
         tic = Tic()
         sqrtC, inv_sqrtC = material.Get_sqrt_C_S()
         # inv(sqrtC) = sqrtS
-        tic.Tac("Split", "sqrt C and S", False)
+        tic.tac("Split", "sqrt C and S", False)
 
         Ne, nPg, nS = Epsilon_e_pg.shape
         C = FeArray.broadcast(material.C, Ne, nPg, tensor_shape=(nS, nS))
@@ -743,12 +743,12 @@ class PhaseField(_IModel):
         projP_e_pg = inv_sqrtC @ projPt_e_pg @ sqrtC
         projM_e_pg = inv_sqrtC @ projMt_e_pg @ sqrtC
 
-        tic.Tac("Split", "proj Tild to proj", False)
+        tic.tac("Split", "proj Tild to proj", False)
 
         cP_e_pg = C @ projP_e_pg
         cM_e_pg = C @ projM_e_pg
 
-        tic.Tac("Split", "cP_e_pg and cM_e_pg", False)
+        tic.tac("Split", "cP_e_pg and cM_e_pg", False)
 
         if verif:
             vector_e_pg = Epsilon_e_pg.copy()
@@ -792,7 +792,7 @@ class PhaseField(_IModel):
         # Initialize the second-order tensor [e,pg,dim,dim]
         matrix_e_pg = Vector_to_Matrix(vector_e_pg)
 
-        tic.Tac("Split", "vector_e_pg -> matrix_e_pg", False)
+        tic.tac("Split", "vector_e_pg -> matrix_e_pg", False)
 
         I_e_pg = np.zeros_like(matrix_e_pg)
         for d in range(dim):
@@ -814,7 +814,7 @@ class PhaseField(_IModel):
             eigs_e_pg[:, :, 0] = (tr_e_pg - np.sqrt(delta)) / 2
             eigs_e_pg[:, :, 1] = (tr_e_pg + np.sqrt(delta)) / 2
 
-            tic.Tac("Split", "Eigenvalues", False)
+            tic.tac("Split", "Eigenvalues", False)
 
             # m1 = (matrice_e_pg - v2*I)/(v1-v2)
             v1_m_v2 = eigs_e_pg[:, :, 0] - eigs_e_pg[:, :, 1]
@@ -831,7 +831,7 @@ class PhaseField(_IModel):
                 M1[elems, pdgs] = m1_tot[elems, pdgs]
             M2 = I_e_pg - M1
 
-            tic.Tac("Split", "Eigenprojectors", False)
+            tic.tac("Split", "Eigenprojectors", False)
 
         elif dim == 3:
             # [Q.-C. He Closed-form coordinate-free]
@@ -841,7 +841,7 @@ class PhaseField(_IModel):
             I2_e_pg = 1 / 2 * (I1_e_pg**2 - Trace(matrix_e_pg @ matrix_e_pg))
             I3_e_pg = Det(matrix_e_pg)
 
-            tic.Tac("Split", "Invariants", False)
+            tic.tac("Split", "Invariants", False)
 
             g_e_pg = I1_e_pg**2 - 3 * I2_e_pg
             sqrt_g_e_pg = np.sqrt(g_e_pg)
@@ -876,7 +876,7 @@ class PhaseField(_IModel):
             M3 = FeArray.zeros(*matrix_e_pg.shape)
             M3[..., 2, 2] = 1
 
-            tic.Tac("Split", "proj case 4", False)
+            tic.tac("Split", "proj case 4", False)
 
             I_rg = 1 / 3 * ((I1_e_pg - sqrt_g_e_pg) * I_e_pg)
 
@@ -899,7 +899,7 @@ class PhaseField(_IModel):
                 # M2[case2] = 1 / 2 * (I_e_pg - M1)[case2]
                 M3[case2] = 1 / 2 * (I_e_pg - M1)[case2]
 
-                tic.Tac("Split", "proj case 2", False)
+                tic.tac("Split", "proj case 2", False)
 
             # -------------------------------------
             # 3. Two minimum eigenvalues
@@ -920,7 +920,7 @@ class PhaseField(_IModel):
                 M1[case3] = 1 / 2 * (I_e_pg - M3)[case3]
                 # M2[case3] = 1 / 2 * (I_e_pg - M3)[case3]
 
-                tic.Tac("Split", "proj case 3", False)
+                tic.tac("Split", "proj case 3", False)
 
             # -------------------------------------
             # 1. Three distinct eigenvalues
@@ -959,7 +959,7 @@ class PhaseField(_IModel):
                     / ((v3_c1 - v1_c1) * (v3_c1 - v2_c1))
                 )
 
-                tic.Tac("Split", "proj case 1", False)
+                tic.tac("Split", "proj case 1", False)
 
             # -------------------------------------
             # merge values in eigs_e_pg
@@ -993,7 +993,7 @@ class PhaseField(_IModel):
             list_m = [m1, m2, m3]
             list_M = [M1, M2, M3]
 
-        tic.Tac("Split", "Eigenvectors", False)
+        tic.tac("Split", "Eigenvectors", False)
 
         if verif:
             valnum, vectnum = np.linalg.eigh(matrix_e_pg)
@@ -1125,12 +1125,12 @@ class PhaseField(_IModel):
             gammap = dvalp - BetaP
             # gammam = dvalm - BetaM
 
-            tic.Tac("Split", "Betas and gammas", False)
+            tic.tac("Split", "Betas and gammas", False)
 
             m1xm1 = TensorProd(m1, m1, ndim=1)
             m2xm2 = TensorProd(m2, m2, ndim=1)
 
-            tic.Tac("Split", "mi ⊗ mi", False)
+            tic.tac("Split", "mi ⊗ mi", False)
 
             # Projector P such that EpsP = projP • Eps
             projP = (
@@ -1147,7 +1147,7 @@ class PhaseField(_IModel):
             # )
             projM = np.eye(3) - projP
 
-            tic.Tac("Split", "projP and projM", False)
+            tic.tac("Split", "projP and projM", False)
 
         elif dim == 3:
             m1, m2, m3 = list_m
@@ -1180,7 +1180,7 @@ class PhaseField(_IModel):
             # thetam[..., 1] = (valm[..., 0] - valm[..., 2]) / (2 * v1_m_v3)
             # thetam[..., 2] = (valm[..., 1] - valm[..., 2]) / (2 * v2_m_v3)
 
-            tic.Tac("Split", "thetap and thetam", False)
+            tic.tac("Split", "thetap and thetam", False)
 
             # Diagonal terms Σ_k dvalp_k · mk⊗mk — all 3 in one vectorized pass.
             m_all = np.stack([m1, m2, m3])
@@ -1192,7 +1192,7 @@ class PhaseField(_IModel):
             diag_sum = (mxm * dvalp_w).sum(axis=0)
             # (Ne, nPg, 6, 6)
 
-            tic.Tac("Split", "Σ_a d_a^+ ma ⊗ ma", False)
+            tic.tac("Split", "Σ_a d_a^+ ma ⊗ ma", False)
 
             # index maps (_rI = _cK, _rJ = _cL by convention)
             _rI = np.array([0, 1, 2, 1, 0, 0])
@@ -1229,7 +1229,7 @@ class PhaseField(_IModel):
             G_sum = (G_all * thetap_w).sum(axis=0)
             # (Ne, nPg, 6, 6)
 
-            tic.Tac("Split", "Σ_a Σ_b!=a θ_ab G_ab", False)
+            tic.tac("Split", "Σ_a Σ_b!=a θ_ab G_ab", False)
 
             projP = FeArray.asfearray(diag_sum + G_sum)
 
@@ -1245,7 +1245,7 @@ class PhaseField(_IModel):
             # )
             projM = np.eye(6) - projP
 
-            tic.Tac("Split", "projP and projM", False)
+            tic.tac("Split", "projP and projM", False)
 
         if verif:
             vectorP = projP @ vector_e_pg

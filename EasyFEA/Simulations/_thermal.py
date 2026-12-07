@@ -6,7 +6,7 @@
 from typing import TYPE_CHECKING
 
 # utilities
-from ..Utilities import _types
+from ..utilities import _types
 
 # fem
 if TYPE_CHECKING:

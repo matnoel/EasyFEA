@@ -19,7 +19,7 @@ from ._utils import (
     Polar_Coords,
 )
 from ._geom import _Geom
-from ..Utilities import _params, _types
+from ..utilities import _params, _types
 
 
 class Circle(_Geom):
@@ -58,7 +58,7 @@ class Circle(_Geom):
             normal direction to the circle, by default (0,0,1)
         """
 
-        _params._CheckIsPositive(diam)
+        _params._check_is_positive(diam)
 
         center = AsPoint(center)
 
@@ -315,7 +315,7 @@ class CircleArc(_Geom):
         mat = np.array([i, j, k]).T
 
         # midpoint coordinates
-        _params._CheckIsInIntervalcc(coef, -1, 1)
+        _params._check_is_in_intervalcc(coef, -1, 1)
         if P is not None:
             # P lies on the minor arc iff it is within half the span of its midpoint
             halfSpan = Angle_Between(i1, i2) / 2

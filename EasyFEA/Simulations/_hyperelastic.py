@@ -7,7 +7,7 @@ import numpy as np
 from typing import TYPE_CHECKING
 
 # utilities
-from ..Utilities import _types
+from ..utilities import _types
 
 # fem
 if TYPE_CHECKING:
@@ -140,7 +140,7 @@ class HyperElastic(_Simu):
     @matrixType.setter
     def matrixType(self, value: MatrixType) -> None:
         self.__matrixType = value
-        self.Need_Update()
+        self.need_update()
 
     @property
     def material(self) -> "_HyperElastic":

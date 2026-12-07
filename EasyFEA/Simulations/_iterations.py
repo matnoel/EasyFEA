@@ -10,8 +10,8 @@ import pickle
 from typing import Any, Callable, NamedTuple
 
 from ..FEM import ElemType
-from ..Utilities import Folder
-from ..Utilities._mpi import MPI_RANK, Allgather, Bcast
+from ..utilities import paths
+from ..utilities import mpi
 from ._state import SimuState
 from .Problem._problem_type import ProblemType
 
@@ -89,7 +89,7 @@ def Get_local(
             where, saved = f"Iteration {index}", copy.deepcopy(entry.file)
         else:
             where = __Own_path(entry.folder, entry.file, comm)
-            if not Folder.Exists(where):
+            if not paths.exists(where):
                 where = __Own_path(folder, entry.file, comm)
             saved = __Load(where)
         __Check_sizes(where, saved, sizes)
@@ -108,7 +108,7 @@ def Get_rankStates(entries: list[Entry], index: int, folder: str) -> list[SimuSt
     return [
         __Load(path)
         for path in Rank_paths(
-            entries, index, folder, Folder.Join("Results", entry.file)
+            entries, index, folder, paths.join("Results", entry.file)
         )
     ]
 
@@ -117,15 +117,15 @@ def Rank_paths(entries: list[Entry], index: int, folder: str, path: str) -> list
     """``Rank{r}/path`` of every rank the iteration at `index` was saved over, each in the folder it was written in, else in `folder` for a moved run."""
     entry = __Entry_at(entries, index)
     assert entry.ranks is not None
-    paths = []
+    rank_paths = []
     for r in range(entry.ranks):
-        written = Folder.Join(__Rank_dir(entry.folder, r), path)
-        paths.append(
+        written = paths.join(__Rank_dir(entry.folder, r), path)
+        rank_paths.append(
             written
-            if Folder.Exists(written)
-            else Folder.Join(__Rank_dir(folder, r), path)
+            if paths.exists(written)
+            else paths.join(__Rank_dir(folder, r), path)
         )
-    return paths
+    return rank_paths
 
 
 def Memory(entries: list[Entry]) -> list[int]:
@@ -152,7 +152,7 @@ def Set_whole(entries: list[Entry], index: int, saved: SimuState) -> None:
 
 def Get_scalars(entries: list[Entry], index: int, comm) -> dict[str, Any]:
     """A copy of the scalars of the iteration at `index`, from memory: rank 0's on every rank of `comm`, collective; refused on another rank when `comm` is None."""
-    scalars = Bcast(__Entry_at(entries, index).scalars, comm)
+    scalars = mpi.bcast(__Entry_at(entries, index).scalars, comm)
     if scalars is None:
         raise ValueError("A saved iteration's scalars are held by rank 0 only.")
     return copy.deepcopy(scalars)
@@ -211,7 +211,7 @@ def _Collectively(comm, function: Callable, *args) -> Any:
         result, error = function(*args), None
     except (OSError, KeyError, ValueError, pickle.UnpicklingError) as e:
         result, error = None, f"Rank {comm.Get_rank()}: {type(e).__name__}: {e}"
-    errors = [e for e in Allgather(error, comm) if e is not None]
+    errors = [e for e in mpi.allgather(error, comm) if e is not None]
     if errors:
         raise ValueError(errors[0])
     return result
@@ -242,16 +242,16 @@ def __Entry(entry: "Entry | tuple") -> Entry:
 
 
 def __Results_path(folder: str, file: str, mkdir: bool = False) -> str:
-    return Folder.Join(folder, "Results", file, mkdir=mkdir)
+    return paths.join(folder, "Results", file, mkdir=mkdir)
 
 
 def __Rank_dir(folder: str, rank: int) -> str:
-    return Folder.Join(folder, f"Rank{rank}")
+    return paths.join(folder, f"Rank{rank}")
 
 
 def __Dump(obj: Any, path: str) -> None:
     """Pickles `obj` to `path` through a temporary file replaced at once, so that a reader never sees a file half written."""
-    tmp = f"{path}.tmp{MPI_RANK}"
+    tmp = f"{path}.tmp{mpi.RANK}"
     with open(tmp, "wb") as f:
         pickle.dump(obj, f)
     os.replace(tmp, path)

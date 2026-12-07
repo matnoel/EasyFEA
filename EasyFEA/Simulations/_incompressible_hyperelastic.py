@@ -16,7 +16,7 @@ from ..FEM import (
     _GroupElem,
 )
 from ..Models.HyperElastic._laws import _HyperElastic
-from ..Utilities import _types
+from ..utilities import _types
 from ..Solvers import Newton
 from .Problem._problem_type import ProblemType
 from ._simu import _Simu, UnknownValues
@@ -140,7 +140,7 @@ class IncompressibleHyperElastic(_Simu):
     @matrixType.setter
     def matrixType(self, value: MatrixType) -> None:
         self.__matrixType = value
-        self.Need_Update()
+        self.need_update()
 
     @property
     def material(self) -> _HyperElastic:

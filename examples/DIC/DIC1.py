@@ -15,13 +15,14 @@ The images were downloaded from `Recherche Data Gouv <https://doi.org/10.57745/N
 Further implementation details are available in my `PhD thesis <https://hal.univ-lorraine.fr/MSME_MECA/tel-04866760v1>`_ (Section 2, Chapter 2, written in French).
 """
 
+import os
 # sphinx_gallery_thumbnail_number = -2
 
 import matplotlib.pyplot as plt
 from PIL import Image  # matplotlib dependency
 import numpy as np
 
-from EasyFEA import Matplotlib, Folder, Models
+from EasyFEA import Matplotlib, paths, Models
 from EasyFEA.Simulations import Elastic, DIC
 from EasyFEA.Geoms import Circle, Domain
 
@@ -40,15 +41,15 @@ if __name__ == "__main__":
 
     useRegularization = True
 
-    imagesDir = Folder.Join(Folder.Dir(), "_images1")
+    imagesDir = paths.join(paths.dirname(), "_images1")
 
     # ----------------------------------------------
     # Load images
     # ----------------------------------------------
 
     images = [
-        Folder.Join(imagesDir, image)
-        for image in sorted(Folder.os.listdir(imagesDir))
+        paths.join(imagesDir, image)
+        for image in sorted(os.listdir(imagesDir))
         if image.endswith(".png")
     ]
 

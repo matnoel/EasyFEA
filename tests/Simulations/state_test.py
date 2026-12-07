@@ -179,7 +179,7 @@ def _rank_state(mesh: Mesh) -> SimuState:
 
 def test_Assembled_places_the_owned_rows_of_every_rank_at_their_global_ids():
     pieces = _pieces(3)
-    whole = Mesh._Assembled([piece._Owned_part() for piece in pieces])
+    whole = Mesh._Assembled([piece._owned_part() for piece in pieces])
     assert len(whole.Get_list_groupElem()) == 2
 
     state = SimuState.Assembled([(_rank_state(p), p) for p in pieces], whole)
@@ -208,7 +208,7 @@ def test_Assembled_of_a_whole_mesh_is_its_state():
 
 def test_Assembled_refuses_a_state_of_another_partition():
     pieces = _pieces(2)
-    whole = Mesh._Assembled([piece._Owned_part() for piece in pieces])
+    whole = Mesh._Assembled([piece._owned_part() for piece in pieces])
     states = [_rank_state(p) for p in pieces]
 
     with pytest.raises(ValueError, match="rank 1 .* another partition"):

@@ -11,7 +11,7 @@ from scipy import sparse
 from scipy.sparse import _sparsetools
 
 from ...FEM._function_space import _FunctionSpace
-from ...Utilities import _types
+from ...utilities import _types
 from ._dof_layout import DofLayout
 from ._problem_type import ProblemType
 from ._terms import _MATRICES, _Contribution

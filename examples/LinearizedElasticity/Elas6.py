@@ -13,11 +13,11 @@ A bi-fixed beam undergoing bending deformation.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import Terminal, Matplotlib, Models, Mesher, ElemType, Simulations, PyVista
+from EasyFEA import terminal, Matplotlib, Models, Mesher, ElemType, Simulations, PyVista
 from EasyFEA.Geoms import Point, Points, Line
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration

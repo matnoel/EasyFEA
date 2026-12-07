@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from ..Utilities import Tic, _types
+from ..utilities import Tic, _types
 
 if TYPE_CHECKING:
     from ..FEM import Mesh
@@ -198,7 +198,7 @@ class InElastic(_Simu):
         R_e = Operators.Linear.InternalForce(
             groupElem, sigma_e_pg, matrixType=matrixType
         )
-        tic.Tac("Matrix", f"Construct K_e and R_e ({groupElem.elemType})", False)
+        tic.tac("Matrix", f"Construct K_e and R_e ({groupElem.elemType})", False)
         return K_e, R_e
 
     # --------------------------------------------------------------------------

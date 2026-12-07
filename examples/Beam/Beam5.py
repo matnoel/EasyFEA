@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import (
-    Terminal,
+    terminal,
     Matplotlib,
     Models,
     Mesher,
@@ -24,7 +24,7 @@ from EasyFEA import (
 from EasyFEA.Geoms import Domain, Line
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration

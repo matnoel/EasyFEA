@@ -8,7 +8,7 @@ from typing import Any, Protocol
 
 from scipy import sparse
 
-from ..Utilities import _types
+from ..utilities import _types
 from ._constraints import Constraints
 from ._system import System
 

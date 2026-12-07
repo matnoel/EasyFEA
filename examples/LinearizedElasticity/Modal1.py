@@ -16,11 +16,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy.sparse import linalg
 
-from EasyFEA import Terminal, Matplotlib, Models, ElemType, Simulations, PyVista
+from EasyFEA import terminal, Matplotlib, Models, ElemType, Simulations, PyVista
 from EasyFEA.Geoms import Domain
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration

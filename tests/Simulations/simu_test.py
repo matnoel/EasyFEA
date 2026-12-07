@@ -31,7 +31,7 @@ from EasyFEA.Geoms import Domain, Line
 from EasyFEA.Simulations import Integrate_terms
 from EasyFEA.Simulations.Problem import Problem
 from EasyFEA.Solvers import Backend, Newton
-from EasyFEA.Utilities import MPI_SIZE
+from EasyFEA.utilities import mpi
 
 from _builders import element_mesh
 from _numerics import rel_error, scatter
@@ -1135,7 +1135,7 @@ def test_Simu_mesh_transform_flags_reassembly(subtests):
 
             transform(simu.mesh)
 
-            assert simu.needUpdate
+            assert simu.needs_update
 
 
 def test_Simu_mesh_change_resets_the_conditions_and_the_solution():
@@ -1144,7 +1144,7 @@ def test_Simu_mesh_change_resets_the_conditions_and_the_solution():
 
     simu.mesh = _box()
 
-    assert simu.needUpdate
+    assert simu.needs_update
     assert simu.Bc_Dirichlet == []
     assert np.all(simu.thermal == 0) and simu.thermal.size == simu.mesh.Nn
 
@@ -1158,15 +1158,15 @@ def test_Simu_Nmesh_counts_the_meshes_set():
     assert simu.Nmesh == 3
 
 
-def test_Simu_isGathered_in_serial():
-    assert _thermal().isGathered
+def test_Simu_isgathered_in_serial():
+    assert _thermal().isgathered
 
 
-def test_Simu__Gather_keeps_the_mesh_in_serial():
+def test_Simu__gather_keeps_the_mesh_in_serial():
     simu = _thermal()
     mesh = simu.mesh
 
-    simu._Gather()
+    simu._gather()
 
     assert simu.mesh is mesh
 
@@ -1205,7 +1205,7 @@ def test_Simu__Solver_Get_A_b_subtracts_an_internal_force_Assembly_leaves_out(
     def F_b(slots: str) -> tuple[np.ndarray, np.ndarray]:
         terms = [Simulations.Term(slots, Ones)]
         monkeypatch.setattr(simu, "Get_terms", lambda x, problemType=None: terms)
-        simu.Need_Update()
+        simu.need_update()
         return simu.Assembly()[3], simu._Solver_Get_A_b()[1]
 
     simu.Solver_Set_Nonlinear_Strategy(Newton())
@@ -1309,7 +1309,8 @@ def test_Simu__Solver_Get_A_b_reads_a_block_term_on_its_column_field(monkeypatch
 
 def test_Simu_in_parallel_requires_petsc4py(monkeypatch: pytest.MonkeyPatch):
     _simu = importlib.import_module("EasyFEA.Simulations._simu")
-    monkeypatch.setattr(_simu, "MPI_SIZE", 2)
+    _mpi = importlib.import_module("EasyFEA.utilities.mpi")
+    monkeypatch.setattr(_mpi, "SIZE", 2)
     monkeypatch.setattr(_simu, "_Get_PETSc", lambda: None)
 
     with pytest.raises(ModuleNotFoundError, match="petsc4py"):
@@ -1343,7 +1344,7 @@ def test_Simu_Solve_with_petsc_runs_one_simulation_per_process_under_EASYFEA_MPI
     pytest.importorskip("petsc4py")
     pytest.importorskip("mpi4py")
     mpirun = shutil.which("mpirun")
-    if mpirun is None or MPI_SIZE > 1:
+    if mpirun is None or mpi.SIZE > 1:
         pytest.skip("needs mpirun, outside of it")
     script = tmp_path / "sweep.py"
     script.write_text(_SWEEP)
@@ -2014,8 +2015,8 @@ def test_Simu_load_on_a_rank_holding_no_element_of_the_selection_adds_nothing(
     groupElem = simu.mesh.Get_list_groupElem(2)[0]
     # one vertex: selected on this rank, no complete face over it
     nodes = groupElem.connect[0, :1]
-    _simu = importlib.import_module("EasyFEA.Simulations._simu")
-    monkeypatch.setattr(_simu, "MPI_SIZE", 2)
+    _mpi = importlib.import_module("EasyFEA.utilities.mpi")
+    monkeypatch.setattr(_mpi, "SIZE", 2)
 
     simu.add_surfLoad(nodes, [2.0], ["y"])
 
@@ -2067,7 +2068,7 @@ def test_Simu__Bc_Add_Lagrange_ties_two_temperatures():
     simu._Bc_Add_Lagrange(_tie(simu, nodes, "t"))
     simu.Solve()
 
-    assert simu.needUpdate is False
+    assert simu.needs_update is False
     assert rel_error(simu.thermal[nodes[0]], simu.thermal[nodes[1]]) < 1e-12
     assert 0.25 < simu.thermal[nodes[0]] < 0.75
 
@@ -2656,12 +2657,12 @@ _memory_or_folder = pytest.mark.parametrize(
 
 @pytest.mark.mpi
 @pytest.mark.usefixtures("petsc")
-def test_Simu__Gather_twice_leaves_every_rank_as_the_first_did():
+def test_Simu__gather_twice_leaves_every_rank_as_the_first_did():
     simu = _ranks.elastic()
-    simu._Gather()
+    simu._gather()
     displacement = simu.displacement.copy()
 
-    simu._Gather()
+    simu._gather()
 
     assert simu.mesh.isPartitioned == (simu.mesh.comm is not None)
     np.testing.assert_array_equal(simu.displacement, displacement)
@@ -2669,12 +2670,12 @@ def test_Simu__Gather_twice_leaves_every_rank_as_the_first_did():
 
 @pytest.mark.mpi
 @pytest.mark.usefixtures("petsc")
-def test_Simu__Gather_refuses_a_parameter_per_node():
+def test_Simu__gather_refuses_a_parameter_per_node():
     simu = _ranks.elastic()
     simu.rho = np.ones(simu.mesh.Nn)
 
     with pytest.raises(NotImplementedError, match="rho"):
-        simu._Gather()
+        simu._gather()
 
 
 @pytest.mark.mpi
@@ -2791,7 +2792,7 @@ def test_Load_Simu_over_the_ranks_raises_on_every_rank_when_one_file_is_empty(fo
 @pytest.mark.mpi
 @pytest.mark.parametrize("case", ["plastic", "two_meshes"])
 @_memory_or_folder
-def test_Simu__Gather_after_a_restart_gives_the_serial_iterations(
+def test_Simu__gather_after_a_restart_gives_the_serial_iterations(
     case, inFolder, folder
 ):
     simu = _ranks.RUNS[case](folder if inFolder else "")
@@ -2800,7 +2801,7 @@ def test_Simu__Gather_after_a_restart_gives_the_serial_iterations(
     comm = simu.mesh.comm
     serial = _ranks.serial_run_here("iterations", case) if comm.Get_rank() == 0 else {}
 
-    simu._Gather()
+    simu._gather()
 
     if comm.Get_rank() == 0:
         _ranks.assert_iterations_equal(_ranks.iterations_of(simu, case), serial)

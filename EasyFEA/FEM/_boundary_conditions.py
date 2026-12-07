@@ -11,7 +11,7 @@ import numpy as np
 
 from ._function_space import _FunctionSpace
 
-from ..Utilities import _types
+from ..utilities import _types
 
 if TYPE_CHECKING:
     from ..Simulations.Problem._problem_type import ProblemType

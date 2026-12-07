@@ -12,11 +12,11 @@ Plate with a hole subjected to uniform tensile loading.
 
 import matplotlib.pyplot as plt
 
-from EasyFEA import Terminal, Matplotlib, ElemType, Models, Simulations
+from EasyFEA import terminal, Matplotlib, ElemType, Models, Simulations
 from EasyFEA.Geoms import Point, Points, Domain, Circle
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration

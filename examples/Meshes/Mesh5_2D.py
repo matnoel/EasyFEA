@@ -12,11 +12,11 @@ Mesh of a 2D cracked part.
 
 # sphinx_gallery_thumbnail_number = 3
 
-from EasyFEA import Terminal, ElemType, Models, Simulations, PyVista
+from EasyFEA import terminal, ElemType, Models, Simulations, PyVista
 from EasyFEA.Geoms import Point, Line, Points, Domain
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     L = 1
     openCrack = True

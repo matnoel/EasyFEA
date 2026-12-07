@@ -12,6 +12,7 @@ A hexahedral mesh (HEXA8) uses :\n
 - QUAD4 (dim=2)
 - HEXA8 (dim=3)"""
 
+import os
 import copy
 import pickle
 import tempfile
@@ -23,18 +24,11 @@ from scipy.spatial import cKDTree
 from scipy.sparse.csgraph import connected_components
 
 # utilities
-from ..Utilities import Terminal, Folder, Tic, _types
-from ..Utilities._observers import Observable
-from ..Utilities._mpi import (
-    MPI_COMM,
-    MPI_RANK,
-    Reduce_sum,
-    Gather,
-    Place_rows,
-    Owned,
-    Sum_owned,
-)
-from ..Utilities._cache import cache_computed_values, cached_computed_values
+from ..utilities import terminal, paths, Tic, _types
+from ..utilities._observers import Observable
+from ..utilities import mpi
+
+from ..utilities._cache import cache_computed_values, cached_computed_values
 
 # fem
 from ._utils import ElemType, MatrixType
@@ -128,9 +122,7 @@ class Mesh(Observable):
         text = f"elemType: {'+'.join(list_elemType)}"
 
         list_Ne = [str(groupElem.Ne) for groupElem in list_groupElem]
-        onRank = (
-            "" if not self.isPartitioned else f" (rank {MPI_RANK}, ghosts included)"
-        )
+        onRank = "" if not self.isPartitioned else f" (rank {mpi.RANK}, ghosts included)"
         text += f"\nNe{onRank}: {'+'.join(list_Ne)}"
         text += f"\nNn: {self.Nn}"
         return text
@@ -266,7 +258,7 @@ class Mesh(Observable):
         assert len(list_mesh) >= 1, "list_mesh must contain at least one mesh."
         if any(mesh.isPartitioned for mesh in list_mesh):
             raise ValueError(
-                "Merge needs whole meshes: a partitioned mesh holds one rank's nodes in local ids, gather it first."
+                "Merge needs whole meshes: a partitioned mesh holds one rank's nodes in local ids, mpi.gather it first."
             )
 
         if len(list_mesh) == 1:
@@ -446,28 +438,28 @@ class Mesh(Observable):
         # the added nodes of the spaces move with the geometry, their numbering stays
         for space in self.__dict_functionSpace.values():
             space._Update_coord()
-        self._Notify("The mesh has been modified")
+        self._notify("The mesh has been modified")
 
     @property
     def connect(self) -> _types.IntArray:
         """connectivity matrix (Ne, nPe)"""
         return self.groupElem.connect
 
-    def _Gather(self) -> "Mesh | None":
+    def _gather(self) -> "Mesh | None":
         """The whole mesh on rank 0, assembled from every rank's owned part; None on the other ranks, `self` when this rank holds it whole. Collective on `comm`."""
         comm = self.comm
         if comm is None:
             return self
-        parts = Gather(self._Owned_part(), comm)
+        parts = mpi.gather(self._owned_part(), comm)
         return None if parts is None else Mesh._Assembled(parts, self.__verbosity)
 
-    def _Owned_part(self) -> "_MeshPart":
+    def _owned_part(self) -> "_MeshPart":
         """The elements this rank owns and the nodes it holds, in global ids, from which `_Assembled` builds the whole mesh."""
         globalNodes = self.globalNodes
         groups = {}
         for elemType, groupElem in self.__dict_groupElem.items():
             owned = np.zeros(groupElem.Ne, dtype=bool)
-            owned[Owned(groupElem._elementOwners, groupElem.rank)] = True
+            owned[mpi._owned(groupElem._elementOwners, groupElem.rank)] = True
             globalElements = groupElem._globalElements
             elementTags = groupElem._dict_elements_tags
             tags = {}
@@ -482,13 +474,18 @@ class Mesh(Observable):
                 globalNodes[groupElem.connect[owned]],
                 tags,
             )
-        return _MeshPart(globalNodes, self.coord, groups, self.__Get_orders())
+        return _MeshPart(
+            globalNodes,
+            self.coord,
+            groups,
+            self.__Get_orders(),
+        )
 
     @staticmethod
     def _Assembled(parts: list["_MeshPart"], verbosity: bool = False) -> "Mesh":
-        """The whole mesh, numbered by global id, from the owned parts of every rank (`_Owned_part`), those of a live run or of its saved partitions."""
+        """The whole mesh, numbered by global id, from the owned parts of every rank (`__owned_part`), those of a live run or of its saved partitions."""
         Nn = 1 + max(int(part.nodes.max(initial=-1)) for part in parts)
-        coordinates = Place_rows([(part.nodes, part.coord) for part in parts], Nn)
+        coordinates = mpi._place_rows([(part.nodes, part.coord) for part in parts], Nn)
         dict_groupElem = {}
         # a rank's partition may miss a group or a tag (e.g. a boundary it does not touch)
         elemTypes = dict.fromkeys(e for part in parts for e in part.groups)
@@ -499,7 +496,7 @@ class Mesh(Observable):
             first = groups[0]
             rows = [(group.elements, group.connect) for group in groups]
             Ne = 1 + max(int(group.elements.max(initial=-1)) for group in groups)
-            connect = Place_rows(rows, Ne)
+            connect = mpi._place_rows(rows, Ne)
             groupElem = first.groupClass(first.gmshId, connect, coordinates)
             for tag in dict.fromkeys(t for group in groups for t in group.tags):
                 nodes, elements = (
@@ -623,8 +620,8 @@ class Mesh(Observable):
 
     @property
     def comm(self):
-        """Communicator of the ranks sharing this mesh, None when this rank holds it whole: reduce with `Reduce_sum(value, mesh.comm)`."""
-        return MPI_COMM if self.isPartitioned else None
+        """Communicator of the ranks sharing this mesh, None when this rank holds it whole: reduce with `mpi.reduce_sum(value, mesh.comm)`."""
+        return mpi.COMM if self.isPartitioned else None
 
     def _Sum_on_ownedElements_e(
         self, list_values_e: Sequence[_types.FloatArray], dim: int | None = None
@@ -636,8 +633,8 @@ class Mesh(Observable):
         ):
             # one reduction: a rank may hold no element of a group
             owners, rank = groupElem._elementOwners, groupElem.rank
-            local = local + Sum_owned(values_e, owners, rank, None)
-        return Reduce_sum(local, self.comm)
+            local = local + mpi.sum_owned(values_e, owners, rank, None)
+        return mpi.reduce_sum(local, self.comm)
 
     def __Get_measure(self, dim: int) -> float:
         """Length, area or volume of the groups of dimension `dim`."""
@@ -753,7 +750,7 @@ class Mesh(Observable):
             space.Ncoords > self.Nn for space in self.__dict_functionSpace.values()
         ):
             self.__hasWarnedSelection = True
-            Terminal.MyPrintError(
+            terminal.print_error(
                 "WARNING: Nodes_* selected the geometry's nodes, but a function space adds nodes to this mesh: give problemType= to select them too, or they stay out of the selection."
             )
 
@@ -915,7 +912,7 @@ class Mesh(Observable):
             nodes = np.unique(np.concatenate(list_nodes_used))
 
             if neighborLayer > 1 and elements.size == self.Ne:
-                Terminal.MyPrint("All the neighbors have been found.")
+                terminal.print_color("All the neighbors have been found.")
                 break
 
         return elements
@@ -952,7 +949,7 @@ class Mesh(Observable):
                     dict_nodes[tag] = np.unique(concat)
 
         if len(dict_nodes) == 0:
-            Terminal.MyPrintError(
+            terminal.print_error(
                 "There is no tags available in the mesh, so don't forget to use the '_Set_PhysicalGroups()' function before meshing your geometry with '_Meshing()' in the gmsh interface 'Gmsh_Interface'."
             )
             return np.asarray([], dtype=int)
@@ -979,7 +976,7 @@ class Mesh(Observable):
         dict_elements = self.groupElem._dict_elements_tags
 
         if len(dict_elements) == 0:
-            Terminal.MyPrintError(
+            terminal.print_error(
                 "There is no tags available in the mesh, so don't forget to use the '_Set_PhysicalGroups()' function before meshing your geometry with '_Meshing()' in the gmsh interface 'Gmsh_Interface'."
             )
             return np.asarray([], dtype=int)
@@ -1052,7 +1049,7 @@ class Mesh(Observable):
             values_n = (connect_n_e @ values_e) * 1 / elements_n
             result_n[self.nodes, c] = values_n.ravel()
 
-        tic.Tac("PostProcessing", "Element to nodes values", False)
+        tic.tac("PostProcessing", "Element to nodes values", False)
 
         if isDim1:
             return result_n.ravel()
@@ -1269,7 +1266,7 @@ class Mesh(Observable):
             # only available for triangular elements
 
             if groupElem.elemType not in [ElemType.TRI3, ElemType.TRI6, ElemType.TRI10]:
-                Terminal.MyPrintError(
+                terminal.print_error(
                     "The gamma criterion is only available for triangular elements."
                 )
                 return None  # type: ignore [return-value]
@@ -1290,7 +1287,7 @@ class Mesh(Observable):
         elif criteria == "angular":
             # only available for 2d elements
             if groupElem.dim != 2:
-                Terminal.MyPrintError(
+                terminal.print_error(
                     "The angular criterion is only available for 2D elements."
                 )
                 return None  # type: ignore [return-value]
@@ -1304,7 +1301,7 @@ class Mesh(Observable):
             values_e = jacobian_e_pg.max(1) / jacobian_e_pg.min(1)
 
         else:
-            Terminal.MyPrintError(f"The criterion ({criteria}) is not implemented")
+            terminal.print_error(f"The criterion ({criteria}) is not implemented")
             return None  # type: ignore [return-value]
 
         return np.asarray(values_e)
@@ -1427,19 +1424,19 @@ class Mesh(Observable):
 
         mesh = self
         if gather:
-            mesh = mesh._Gather()
+            mesh = mesh._gather()
             if mesh is None:
                 return
         elif mesh.isPartitioned:
             rank = next(iter(mesh.__dict_groupElem.values())).rank
-            folder = Folder.Join(folder, f"Rank{rank}")
+            folder = paths.join(folder, f"Rank{rank}")
 
-        path_mesh = Folder.Join(folder, f"{filename}.pickle", mkdir=True)
+        path_mesh = paths.join(folder, f"{filename}.pickle", mkdir=True)
         mesh._Dump(path_mesh)
 
-        if MPI_RANK == 0:
-            path = folder.replace(Folder.EASYFEA_DIR, "")
-            Terminal.MyPrint(f"Saved mesh data in:\n{path}\n", "green")
+        if mpi.RANK == 0:
+            path = folder.replace(paths.EASYFEA_DIR, "")
+            terminal.print_color(f"Saved mesh data in:\n{path}\n", "green")
 
         return path_mesh
 
@@ -1450,7 +1447,7 @@ class Mesh(Observable):
         tmp = f"{path}.tmp"
         with open(tmp, "wb") as file:
             pickle.dump(data, file)
-        Folder.os.replace(tmp, path)
+        os.replace(tmp, path)
 
     def _Get_data(self) -> tuple:
         """What `_Dump` pickles, from which `_From_data` rebuilds the mesh: each group's connect, coordinates, partition and node tags, and the non-isoparametric spaces; no observer."""
@@ -1513,7 +1510,7 @@ def Load_Mesh(path: str) -> Mesh:
         The loaded mesh.
     """
 
-    assert Folder.Exists(path), f"The file {path} cannot be found."
+    assert paths.exists(path), f"The file {path} cannot be found."
 
     with open(path, "rb") as file:
         data = pickle.load(file)
@@ -1577,7 +1574,7 @@ def Calc_projector(
         Add(groupElem, remaining[found], elem_n[found], xi_n[found])
         remaining = remaining[~found]
 
-    tic.Tac("Mesh", "Mapping between meshes", False)
+    tic.tac("Mesh", "Mapping between meshes", False)
 
     if extrapolate and remaining.size > 0:
         centers = [
@@ -1605,7 +1602,7 @@ def Calc_projector(
         dtype=float,
     )
 
-    tic.Tac("Mesh", "Projector construction", False)
+    tic.tac("Mesh", "Projector construction", False)
 
     return proj.tocsr()
 

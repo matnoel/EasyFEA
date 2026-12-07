@@ -782,6 +782,6 @@ def test_Beam_is_serial_only(monkeypatch):
     beam = Models.Beam.Isotropic(2, line, _section(), E, v)
     mesh = Mesher().Mesh_Beams([beam])
 
-    monkeypatch.setattr("EasyFEA.Simulations._beam.MPI_SIZE", 2)
+    monkeypatch.setattr("EasyFEA.utilities.mpi.SIZE", 2)
     with pytest.raises(NotImplementedError, match="serial-only"):
         Simulations.Beam(mesh, beam)

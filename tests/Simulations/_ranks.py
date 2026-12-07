@@ -20,8 +20,7 @@ from EasyFEA.Geoms import Domain, Line
 from EasyFEA.Models.InElastic import Plasticity
 from EasyFEA.Models.InElastic.IsotropicHardening import Linear as LinearHardening
 from EasyFEA.Models.InElastic.Yield import VonMises
-from EasyFEA.Utilities import Allgather, Bcast, Reduce_sum
-from EasyFEA.Utilities._mpi import MPI_COMM, MPI_RANK
+from EasyFEA.utilities import mpi
 
 from _owned import owned_nodes
 from Simulations._simus import incompressible
@@ -365,8 +364,8 @@ def serial_run_here(child: str, *args: str) -> dict[str, np.ndarray]:
 
 def serial_run(child: str, *args: str) -> dict[str, np.ndarray]:
     """`serial_run_here` on rank 0, broadcast to every rank: collective."""
-    run = serial_run_here(child, *args) if MPI_RANK == 0 else None
-    return Bcast(run, MPI_COMM)
+    run = serial_run_here(child, *args) if mpi.RANK == 0 else None
+    return mpi.bcast(run, mpi.COMM)
 
 
 @functools.cache
@@ -390,7 +389,7 @@ def check_solve(case: str) -> None:
     simu = solved(case)
     mesh = simu.mesh
     nodes = owned_nodes(mesh._Get_FunctionSpace())
-    assert mesh.Nn < Reduce_sum(nodes.size, mesh.comm)
+    assert mesh.Nn < mpi.reduce_sum(nodes.size, mesh.comm)
     assert mesh.coord.shape == (mesh.Nn, 3)
     fields = fields_of(simu)
     assert fields.shape[0] == mesh.Nn
@@ -403,7 +402,7 @@ def check_solve(case: str) -> None:
     np.testing.assert_array_equal(rows[:, :2], mesh.coord[nodes, :2])
     scale = np.abs(serial["nodes"][:, 2:]).max()
     assert np.abs(fields[nodes] - rows[:, 2:]).max(initial=0.0) < 1e-6 * scale
-    for scalarsRank in Allgather(scalars, mesh.comm):
+    for scalarsRank in mpi.allgather(scalars, mesh.comm):
         np.testing.assert_array_equal(scalarsRank, scalars)
     # a vanishing resultant is round-off of the largest scalar
     atol = 1e-12 * np.abs(serial["scalars"]).max(initial=1.0)
@@ -417,7 +416,7 @@ def check_gather(case: str) -> None:
     comm = simu.mesh.comm
     serial = serial_run("solve", case)
 
-    simu._Gather()
+    simu._gather()
 
     if comm.Get_rank() != 0:
         assert simu.mesh.isPartitioned

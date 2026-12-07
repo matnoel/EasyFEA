@@ -15,8 +15,8 @@ Wave propagation.
 import matplotlib.pyplot as plt
 
 from EasyFEA import (
-    Folder,
-    Terminal,
+    paths,
+    terminal,
     Matplotlib,
     Models,
     Tic,
@@ -27,14 +27,14 @@ from EasyFEA import (
 from EasyFEA.Geoms import Domain, Circle, Line
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration
     # ----------------------------------------------
 
     # outputs
-    folder = Folder.Results_Dir()
+    folder = paths.results_dir()
     plotModel = False
     plotIter = False
     makeMovie = True

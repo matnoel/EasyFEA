@@ -15,13 +15,13 @@ Conduct full-field homogenization.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import Terminal, Matplotlib, Models, Geoms, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, Models, Geoms, ElemType, Simulations
 from EasyFEA.FEM import FeArray, MatrixType
 
 from Homog1 import Compute_ukl, Plot_Paired_Nodes
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration

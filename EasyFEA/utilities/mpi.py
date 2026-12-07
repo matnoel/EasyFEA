@@ -11,13 +11,13 @@ import numpy as np
 from functools import wraps
 from typing import Any, Callable, NamedTuple
 
-from ._requires import Create_requires_decorator, Params, R
+from ._requires import create_requires_decorator, Params, R
 
 # MPI launchers (mpirun, srun, mpiexec, …) set at least one of these env vars.
 # Only import mpi4py when actually running under an MPI launcher to avoid
 # MPI_Init hanging when invoked as a plain `python script.py`.
 _MPI_LAUNCHER_VARS = [
-    "OMPI_COMM_WORLD_SIZE",  # Open MPI
+    "OCOMM_WORLD_SIZE",  # Open MPI
     "PMI_SIZE",  # MPICH / Hydra, Slurm pmi2
     "MV2_COMM_WORLD_SIZE",  # MVAPICH2
     "PMIX_RANK",  # PMIx (Open MPI 4+, Slurm pmix)
@@ -30,15 +30,15 @@ if _UNDER_MPIRUN and os.environ.get("EASYFEA_MPI", "").lower() != "off":
         from mpi4py import MPI
 
         CAN_USE_MPI = True
-        MPI_COMM = MPI.COMM_WORLD
-        MPI_SIZE = MPI_COMM.Get_size()
-        MPI_RANK = MPI_COMM.Get_rank()
+        COMM = MPI.COMM_WORLD
+        SIZE = COMM.Get_size()
+        RANK = COMM.Get_rank()
 
     except Exception as error:
         CAN_USE_MPI = False
-        MPI_COMM = None
-        MPI_SIZE = 1
-        MPI_RANK = 0
+        COMM = None
+        SIZE = 1
+        RANK = 0
         warnings.warn(
             f"launched under an MPI launcher but mpi4py could not be loaded ({error}): every process "
             "runs the whole simulation on its own. See docs/howto/use_mpi.md.",
@@ -46,11 +46,11 @@ if _UNDER_MPIRUN and os.environ.get("EASYFEA_MPI", "").lower() != "off":
         )
 else:
     CAN_USE_MPI = False
-    MPI_COMM = None
-    MPI_SIZE = 1
-    MPI_RANK = 0
+    COMM = None
+    SIZE = 1
+    RANK = 0
 
-requires_mpi = Create_requires_decorator("mpi4py")
+requires_mpi = create_requires_decorator("mpi4py")
 
 
 def rank0_only(func: Callable[Params, R]) -> Callable[Params, R | None]:
@@ -62,7 +62,7 @@ def rank0_only(func: Callable[Params, R]) -> Callable[Params, R | None]:
 
     @wraps(func)
     def wrapper(*args: Params.args, **kwargs: Params.kwargs) -> R | None:
-        if MPI_RANK == 0:
+        if RANK == 0:
             return func(*args, **kwargs)
         return None
 
@@ -71,12 +71,12 @@ def rank0_only(func: Callable[Params, R]) -> Callable[Params, R | None]:
 
 # Reductions
 # ----------
-# A partitioned run computes every integral, extremum and count over the rank's own rows, so a result is only global once reduced over the mesh's communicator: `Reduce_sum(value, mesh.comm)`. `comm` is None when the rank holds the mesh whole (serial, gathered, loaded), and then nothing is reduced, so a script is written once for any number of ranks.
+# A partitioned run computes every integral, extremum and count over the rank's own rows, so a result is only global once reduced over the mesh's communicator: `reduce_sum(value, mesh.comm)`. `comm` is None when the rank holds the mesh whole (serial, gathered, loaded), and then nothing is reduced, so a script is written once for any number of ranks.
 #
 # Collective on `comm`: every rank of it must call them, in the same order.
 
 
-def Reduce_sum(value, comm):
+def reduce_sum(value, comm):
     """Sum of `value` over the ranks of `comm`, elementwise for arrays; `value` itself when `comm` is None."""
 
     if comm is None:
@@ -85,7 +85,7 @@ def Reduce_sum(value, comm):
     return comm.allreduce(value, op=MPI.SUM)
 
 
-def Reduce_min(value: float, comm) -> float:
+def reduce_min(value: float, comm) -> float:
     """Smallest `value` over the ranks of `comm`; scalars only, a rank with nothing to contribute passes `np.inf`."""
 
     if comm is None:
@@ -94,7 +94,7 @@ def Reduce_min(value: float, comm) -> float:
     return comm.allreduce(value, op=MPI.MIN)
 
 
-def Reduce_max(value: float, comm) -> float:
+def reduce_max(value: float, comm) -> float:
     """Largest `value` over the ranks of `comm`; scalars only, a rank with nothing to contribute passes `-np.inf`."""
 
     if comm is None:
@@ -103,7 +103,7 @@ def Reduce_max(value: float, comm) -> float:
     return comm.allreduce(value, op=MPI.MAX)
 
 
-def Exscan_sum(value: int, comm) -> int:
+def exscan_sum(value: int, comm) -> int:
     """Sum of `value` over the ranks of `comm` before this one, 0 on the first; 0 when `comm` is None."""
 
     if comm is None:
@@ -112,7 +112,7 @@ def Exscan_sum(value: int, comm) -> int:
     return comm.exscan(value, op=MPI.SUM) or 0
 
 
-def Allgather(value, comm) -> list:
+def allgather(value, comm) -> list:
     """Every rank's `value` in rank order, `[value]` when `comm` is None; reduce locally first and gather the candidate, never the raw data."""
 
     if comm is None:
@@ -121,7 +121,7 @@ def Allgather(value, comm) -> list:
     return comm.allgather(value)
 
 
-def Bcast(value, comm):
+def bcast(value, comm):
     """Rank 0's `value` on every rank of `comm`; `value` itself when `comm` is None."""
 
     if comm is None:
@@ -130,7 +130,7 @@ def Bcast(value, comm):
     return comm.bcast(value, root=0)
 
 
-def Gather(value, comm) -> list | None:
+def gather(value, comm) -> list | None:
     """Every rank's `value` in rank order on rank 0 of `comm`, None on the others; `[value]` when `comm` is None."""
 
     if comm is None:
@@ -138,14 +138,35 @@ def Gather(value, comm) -> list | None:
 
     return comm.gather(value, root=0)
 
+def scatter(values, comm):
+    """Scatter `values` from rank 0 to every rank of `comm`; identity when `comm` is None."""
+    if comm is None:
+        return values[0] if isinstance(values, (list, tuple)) else values
+    return comm.scatter(values, root=0)
 
-# Owned and ghost rows
+
+def alltoall(values, comm):
+    """All-to-all exchange over `comm`; identity when `comm` is None."""
+    if comm is None:
+        return values
+    return comm.alltoall(values)
+
+
+def barrier(comm) -> None:
+    """Barrier over `comm`; no-op when `comm` is None."""
+    if comm is None:
+        return
+    comm.barrier()
+
+
+
+# _owned and ghost rows
 # --------------------
 # A partitioned array holds its rank's rows, ghosts included: the leading axis indexes rows, each with a global id and an owner rank (-1 for none). Every owned/ghost question goes through these four functions.
 
 
 class Exchange(NamedTuple):
-    """The rows a rank sends its neighbours and the ghost rows it receives, built once by `Build_exchange`; never pickled (its graph communicator does not)."""
+    """The rows a rank sends its neighbours and the ghost rows it receives, built once by `_build_exchange`; never pickled (its graph communicator does not)."""
 
     size: int
     """number of rows of the arrays it scatters"""
@@ -153,47 +174,47 @@ class Exchange(NamedTuple):
     """rows sent, grouped by destination"""
     recv: np.ndarray
     """ghost rows received, grouped by source"""
-    sendCounts: np.ndarray
-    recvCounts: np.ndarray
+    send_counts: np.ndarray
+    recv_counts: np.ndarray
     graph: Any
     """the neighbour graph communicator"""
 
 
-def Owned(owners: np.ndarray | None, rank: int) -> np.ndarray | slice:
+def _owned(owners: np.ndarray | None, rank: int) -> np.ndarray | slice:
     """Rows `rank` owns: a mask over `owners`, `slice(None)` when there are none (never partitioned)."""
     if owners is None:
         return slice(None)
     return owners == rank
 
 
-def Sum_owned(values, owners: np.ndarray | None, rank: int, comm):
+def sum_owned(values, owners: np.ndarray | None, rank: int, comm):
     """Sum over the leading axis of the rows `rank` owns, reduced over `comm`: each row counted once over the ranks. Collective on `comm`."""
-    return Reduce_sum(np.asarray(values)[Owned(owners, rank)].sum(axis=0), comm)
+    return reduce_sum(np.asarray(values)[_owned(owners, rank)].sum(axis=0), comm)
 
 
-def Build_exchange(globalIds: np.ndarray, owners: np.ndarray, comm) -> Exchange | None:
-    """The exchange of the rows of global ids `globalIds` and owners `owners` (-1 for none, never a ghost), None when `comm` is None. Collective on `comm`."""
+def _build_exchange(global_ids: np.ndarray, owners: np.ndarray, comm) -> Exchange | None:
+    """The exchange of the rows of global ids `global_ids` and owners `owners` (-1 for none, never a ghost), None when `comm` is None. Collective on `comm`."""
     if comm is None:
         return None
     rank = comm.Get_rank()
-    rows = np.arange(globalIds.size)
-    isGhost = (owners != rank) & (owners >= 0)
-    order = np.argsort(owners[isGhost], kind="stable")
-    ghostOwners = owners[isGhost][order]
-    ghostIds = globalIds[isGhost][order]
-    recv = rows[isGhost][order]
-    sources, recvCounts = np.unique(ghostOwners, return_counts=True)
+    rows = np.arange(global_ids.size)
+    is_ghost = (owners != rank) & (owners >= 0)
+    order = np.argsort(owners[is_ghost], kind="stable")
+    ghost_owners = owners[is_ghost][order]
+    ghost_ids = global_ids[is_ghost][order]
+    recv = rows[is_ghost][order]
+    sources, recv_counts = np.unique(ghost_owners, return_counts=True)
 
     # the ghosts each rank owns, asked of it; what the others ask of this rank
-    splits = np.searchsorted(ghostOwners, np.arange(1, comm.Get_size()))
-    asked = comm.alltoall(np.split(ghostIds, splits))
-    sendCounts = np.array([ids.size for ids in asked], dtype=int)
-    destinations = np.flatnonzero(sendCounts)
-    asked = np.concatenate([np.empty(0, dtype=globalIds.dtype), *asked])
-    sorter = np.argsort(globalIds, kind="stable")
-    found = np.searchsorted(globalIds, asked, sorter=sorter)
+    splits = np.searchsorted(ghost_owners, np.arange(1, comm.Get_size()))
+    asked = comm.alltoall(np.split(ghost_ids, splits))
+    send_counts = np.array([ids.size for ids in asked], dtype=int)
+    destinations = np.flatnonzero(send_counts)
+    asked = np.concatenate([np.empty(0, dtype=global_ids.dtype), *asked])
+    sorter = np.argsort(global_ids, kind="stable")
+    found = np.searchsorted(global_ids, asked, sorter=sorter)
     found = sorter[np.minimum(found, sorter.size - 1)] if sorter.size else found
-    assert np.array_equal(globalIds[found], asked), (
+    assert np.array_equal(global_ids[found], asked), (
         "A rank owns a row it does not hold."
     )
 
@@ -201,16 +222,16 @@ def Build_exchange(globalIds: np.ndarray, owners: np.ndarray, comm) -> Exchange 
         sources.tolist(), destinations.tolist(), reorder=False
     )
     return Exchange(
-        globalIds.size,
+        global_ids.size,
         found,
         recv,
-        sendCounts[destinations],
-        recvCounts,
+        send_counts[destinations],
+        recv_counts,
         graph,
     )
 
 
-def Scatter_forward(values: np.ndarray, exchange: Exchange | None) -> None:
+def _scatter_forward(values: np.ndarray, exchange: Exchange | None) -> None:
     """Copies onto the ghost rows of `values` (rows on the leading axis, any trailing shape and dtype) their owners' values, in place; nothing when `exchange` is None. Collective on its graph."""
     if exchange is None:
         return
@@ -225,17 +246,17 @@ def Scatter_forward(values: np.ndarray, exchange: Exchange | None) -> None:
     send = np.ascontiguousarray(rows[exchange.send])
     recv = np.empty((exchange.recv.size, width), dtype=rows.dtype)
 
-    def Counts(counts):
+    def counts_sizes(counts):
         counts = counts * width
         return counts.tolist(), (np.cumsum(counts) - counts).tolist()
 
     exchange.graph.Neighbor_alltoallv(
-        [send, Counts(exchange.sendCounts)], [recv, Counts(exchange.recvCounts)]
+        [send, counts_sizes(exchange.send_counts)], [recv, counts_sizes(exchange.recv_counts)]
     )
     rows[exchange.recv] = recv
 
 
-def Place_rows(parts: list[tuple[np.ndarray, np.ndarray]], size: int) -> np.ndarray:
+def _place_rows(parts: list[tuple[np.ndarray, np.ndarray]], size: int) -> np.ndarray:
     """An array of `size` rows holding each part's values at its rows: ``[(ids, values), ...]``."""
     values = parts[0][1]
     placed = np.zeros_like(values, shape=(size, *values.shape[1:]))
@@ -245,17 +266,17 @@ def Place_rows(parts: list[tuple[np.ndarray, np.ndarray]], size: int) -> np.ndar
 
 
 @requires_mpi
-def Concatenate_array(array: np.ndarray) -> np.ndarray:
+def _concatenate_array(array: np.ndarray) -> np.ndarray:
     """Returns the rank-ordered concatenation of every rank's ``array``.
 
-    Equivalent to ``np.concatenate(MPI_COMM.allgather(array))`` but uses a buffer-based ``Allgatherv`` instead of pickled ``allgather``. The small
-    int-array case (owned-DOF indices) is the hot caller; switching to ``Allgatherv`` avoids the per-rank pickle/unpickle round-trip.
+    Equivalent to ``np.concatenate(COMM.allgather(array))`` but uses a buffer-based ``allgatherv`` instead of pickled ``allgather``. The small
+    int-array case (owned-DOF indices) is the hot caller; switching to ``allgatherv`` avoids the per-rank pickle/unpickle round-trip.
 
     Ranks may contribute arrays of different sizes — ``counts`` and ``displs`` drive the variable layout. All ranks must agree on the trailing dims;
     only the leading dim (size) may vary per rank.
     """
     array = np.ascontiguousarray(array)
-    counts = np.array(MPI_COMM.allgather(array.size), dtype=int)
+    counts = np.array(COMM.allgather(array.size), dtype=int)
     total = int(counts.sum())
     if total == 0:
         return np.empty(0, dtype=array.dtype)
@@ -264,7 +285,7 @@ def Concatenate_array(array: np.ndarray) -> np.ndarray:
 
     mpi_type = MPI._typedict[array.dtype.char]
     buf = np.empty(total, dtype=array.dtype)
-    MPI_COMM.Allgatherv(
+    COMM.allgatherv(
         sendbuf=[array, mpi_type],
         recvbuf=[buf, counts, displs, mpi_type],
     )

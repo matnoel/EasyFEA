@@ -23,13 +23,13 @@ tension. The exact uniaxial comparison is in :ref:`StressStrain`.
 
 import numpy as np
 
-from EasyFEA import Folder, ElemType, Models, PyVista, Simulations
+from EasyFEA import paths, ElemType, Models, PyVista, Simulations
 from EasyFEA.Geoms import Point, Line, CircleArc, Contour, Domain
 
 # ----------------------------------------------
 # Configuration
 # ----------------------------------------------
-folder = Folder.Results_Dir()
+folder = paths.results_dir()
 
 L, H = 1.0, 3.0  # mm, width and gauge length
 e = L * 0.5  # waist width, and the extruded thickness

@@ -70,12 +70,12 @@ def test_SimuSaver_rank0_only_needs_the_gathered_simulation(
     bar_simu, monkeypatch, subtests, tmp_path
 ):
     """Rank 0 alone reading a partitioned simulation's results would hang on their collectives."""
-    monkeypatch.setattr(type(bar_simu), "isGathered", property(lambda self: False))
+    monkeypatch.setattr(type(bar_simu), "isgathered", property(lambda self: False))
     for module, kwargs in (
         (IO.GLTF, {}),
         (IO.USD, {}),
         (IO.Vizir, {"results": ["ux"], "types": [1]}),
     ):
         with subtests.test(module=module.__name__):
-            with pytest.raises(ValueError, match="_Gather"):
+            with pytest.raises(ValueError, match="_gather"):
                 module.Save_simu(bar_simu, str(tmp_path), **kwargs)

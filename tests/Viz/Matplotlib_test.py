@@ -798,13 +798,13 @@ def test_Plot_Iter_Summary_draws_nothing_without_a_summary(bar_simu):
 # ----------------------------------------------
 @pytest.fixture
 def tic_history():
-    Tic.Clear()
+    Tic.clear()
     tic = Tic()
-    tic.Tac("Assembly", "K")
-    tic.Tac("Assembly", "F")
-    tic.Tac("Solve", "x")
+    tic.tac("Assembly", "K")
+    tic.tac("Assembly", "F")
+    tic.tac("Solve", "x")
     yield
-    Tic.Clear()
+    Tic.clear()
 
 
 def test_Plot_Tic_History_draws_one_bar_per_category(tic_history, tmp_path):
@@ -825,7 +825,7 @@ def test_Plot_Tic_History_details_adds_a_figure_per_category_with_subcategories(
 
 
 def test_Plot_Tic_History_draws_nothing_without_history():
-    Tic.Clear()
+    Tic.clear()
 
     Matplotlib.Plot_Tic_History()
 
@@ -867,9 +867,9 @@ def test_Movie_simu_needs_a_simulation(bar_simu, tmp_path):
 
 def test_Movie_simu_needs_the_gathered_simulation(bar_simu, monkeypatch, tmp_path):
     """Rank 0 alone reading a partitioned simulation's results would hang on their collectives."""
-    monkeypatch.setattr(type(bar_simu), "isGathered", property(lambda self: False))
+    monkeypatch.setattr(type(bar_simu), "isgathered", property(lambda self: False))
 
-    with pytest.raises(ValueError, match="_Gather"):
+    with pytest.raises(ValueError, match="_gather"):
         Matplotlib.Movie_simu(bar_simu, "Svm", str(tmp_path))
 
 

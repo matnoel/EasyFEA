@@ -11,15 +11,15 @@ from scipy.sparse.linalg import SuperLU, splu
 import pickle
 
 # utilities
-from ..Utilities import Tic, Folder, Terminal, _types
-from ..Utilities._observers import Observable, _IObserver
-from ..Utilities._requires import Create_requires_decorator, _Is_available
+from ..utilities import Tic, paths, terminal, _types
+from ..utilities._observers import Observable, _IObserver
+from ..utilities._requires import create_requires_decorator, _is_available
 
 # fem
 from ..FEM import Mesh, BoundaryCondition, FeArray, MatrixType
 
-CAN_USE_CV2 = _Is_available("cv2")
-requires_cv2 = Create_requires_decorator("cv2", libraries=["opencv-python"])
+CAN_USE_CV2 = _is_available("cv2")
+requires_cv2 = create_requires_decorator("cv2", libraries=["opencv-python"])
 
 
 class DIC(_IObserver):
@@ -60,7 +60,7 @@ class DIC(_IObserver):
             raise ValueError(
                 "DIC is serial: correlate on a mesh the ranks do not share, made with EASYFEA_MPI=off."
             )
-        mesh._Add_observer(self)
+        mesh._add_observer(self)
         self.__mesh = mesh
 
         self._verbosity: bool = verbosity
@@ -90,7 +90,7 @@ class DIC(_IObserver):
     def Get_scaled_mesh(self, scale: float = 1.0) -> Mesh:
         assert scale != 0.0
         meshC = self.__mesh.copy()
-        [meshC._Remove_observer(observer) for observer in meshC.observers.copy()]
+        [meshC._remove_observer(observer) for observer in meshC.observers.copy()]
         meshC.coord = meshC.coord * scale
         return meshC
 
@@ -143,13 +143,13 @@ class DIC(_IObserver):
     def alpha(self) -> float:
         return (self._lr / self.ldic) ** 2
 
-    def _Update(self, observable: Observable, event: str) -> None:
+    def _update(self, observable: Observable, event: str) -> None:
         if isinstance(observable, Mesh):
             raise Exception(
                 "The current implementation does not allow you to make any modifications to the mesh."
             )
         else:
-            Terminal.MyPrintError("Notification not yet implemented")
+            terminal.print_error("Notification not yet implemented")
 
     # core functions
 
@@ -207,7 +207,7 @@ class DIC(_IObserver):
         roi[pixels] = 1
         self.__roi = np.asarray(roi == 1, dtype=bool)
 
-        tic.Tac("DIC", "ROI", self._verbosity)
+        tic.tac("DIC", "ROI", self._verbosity)
 
     @property
     def roi(self) -> _types.IntArray:
@@ -289,7 +289,7 @@ class DIC(_IObserver):
 
         self.__Op_LU = splu(Op.tocsc())
 
-        tic.Tac("DIC", "N_x and N_y", self._verbosity)
+        tic.tac("DIC", "N_x and N_y", self._verbosity)
 
         # ----------------------------------------------
         # Build the Laplacian operator (R)
@@ -323,7 +323,7 @@ class DIC(_IObserver):
         self._R = sparse.csr_matrix((B_e.ravel(), (rows, columns)), (Ndof, Ndof))
         """Laplacian operator"""
 
-        tic.Tac("DIC", "Laplacian operator", self._verbosity)
+        tic.tac("DIC", "Laplacian operator", self._verbosity)
 
     def _Get_ldic(self, coef: float = 8.0) -> float:
         """Get the characteristic length of the mesh, i.e. coef * the average mesh size."""
@@ -378,7 +378,7 @@ class DIC(_IObserver):
         # self._M_reg_LU = splu(self._M.tocsc(), permc_spec="MMD_AT_PLUS_A")
         self._M_reg_LU = splu(self._M_reg.tocsc())
 
-        tic.Tac("DIC", "Construct L and M", self._verbosity)
+        tic.tac("DIC", "Construct L and M", self._verbosity)
 
     @requires_cv2
     def _Get_u_from_images(
@@ -580,7 +580,7 @@ class DIC(_IObserver):
 
     def Save(self, folder: str, filename: str = "dic") -> None:
         """Saves the dic analysis in folder as 'filename.pickle'."""
-        path_dic = Folder.Join(folder, f"{filename}.pickle", mkdir=True)
+        path_dic = paths.join(folder, f"{filename}.pickle", mkdir=True)
         with open(path_dic, "wb") as file:
             pickle.dump(self, file)
 
@@ -670,8 +670,8 @@ def Load_DIC(folder: str, filename: str = "dic") -> DIC:
     DIC
         The loaded dic analysis."""
 
-    path_dic = Folder.Join(folder, f"{filename}.pickle")
-    if not Folder.Exists(path_dic):
+    path_dic = paths.join(folder, f"{filename}.pickle")
+    if not paths.exists(path_dic):
         raise Exception(f"The dic analysis does not exist in {path_dic}")
 
     with open(path_dic, "rb") as file:

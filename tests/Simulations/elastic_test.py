@@ -208,12 +208,12 @@ def test_Elastic_material_rejected_change_does_not_flag_reassembly(
             material = _isotropic()
             simu = Simulations.Elastic(mesh, material)
             simu.Assembly()
-            assert not simu.needUpdate
+            assert not simu.needs_update
 
             with pytest.raises(AssertionError):
                 setattr(material, name, value)
 
-            assert not simu.needUpdate
+            assert not simu.needs_update
 
 
 def test_Elastic_Set_Rayleigh_Damping_Coefs_builds_C_from_K_and_M(make_mesh_2D):

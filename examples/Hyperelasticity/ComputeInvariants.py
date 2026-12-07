@@ -10,7 +10,7 @@ ComputeInvariants
 Compute invariants used in hyperelastic constitutive laws.
 """
 
-from EasyFEA import Terminal
+from EasyFEA import terminal
 
 try:
     import sympy
@@ -95,7 +95,7 @@ def __MyDiff(func, list_func: list, order: int | None = None):
 
 
 def Compute(func, name: str, usepprint=True):
-    Terminal.Section(name)
+    terminal.section(name)
 
     myprint = sympy.pprint if usepprint else print
 
@@ -111,7 +111,7 @@ def Compute(func, name: str, usepprint=True):
 
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     cxx, cyy, czz, cyz, cxz, cxy = sympy.symbols("cxx, cyy, czz, cyz, cxz, cxy")
     C = sympy.Matrix([[cxx, cxy, cxz], [cxy, cyy, cyz], [cxz, cyz, czz]])

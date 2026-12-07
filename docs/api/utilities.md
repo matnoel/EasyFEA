@@ -4,7 +4,7 @@
 
 Once `simu.Solve()` has run, {py:mod}`EasyFEA.Viz` draws the results,
 {py:mod}`EasyFEA.IO` reads and writes meshes and simulations, and
-{py:mod}`EasyFEA.Utilities` holds the helpers every layer uses (console, folders,
+{py:mod}`EasyFEA.utilities` holds the helpers every layer uses (console, folders,
 timing).
 
 - {py:mod}`~EasyFEA.Viz.Matplotlib` and {py:mod}`~EasyFEA.Viz.PyVista` are the two
@@ -27,8 +27,8 @@ timing).
     ~EasyFEA.IO.Vizir
     ~EasyFEA.IO.USD
     ~EasyFEA.IO.GLTF
-    ~EasyFEA.Utilities.Terminal
-    ~EasyFEA.Utilities.Folder
+    ~EasyFEA.utilities.terminal
+    ~EasyFEA.utilities.paths
 ```
 
 ```{seealso}
@@ -59,8 +59,8 @@ timing).
 ## Utilities API
 
 ```{eval-rst}
-.. automodule:: EasyFEA.Utilities
+.. automodule:: EasyFEA.utilities
     :imported-members:
-.. automodule:: EasyFEA.Utilities.Terminal
-.. automodule:: EasyFEA.Utilities.Folder
+.. automodule:: EasyFEA.utilities.terminal
+.. automodule:: EasyFEA.utilities.paths
 ```

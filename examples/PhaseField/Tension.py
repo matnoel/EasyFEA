@@ -14,9 +14,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import (
-    Terminal,
+    paths,
+    terminal,
     Matplotlib,
-    Folder,
     Models,
     Tic,
     ElemType,
@@ -39,7 +39,7 @@ if __name__ == "__main__":
     optimMesh = True
 
     # outputs
-    folder = Folder.Results_Dir() + f"{dim}D"
+    folder = paths.results_dir() + f"{dim}D"
     plotMesh = False
     plotEnergy = False
     makeParaview = False
@@ -71,7 +71,7 @@ if __name__ == "__main__":
     v = 0.3
     Gc = 2.7e3  # J/m2
 
-    folder_save = Simulations.PhaseField.Folder(
+    folder_save = Simulations.PhaseField.folder(
         folder,
         "",
         split,
@@ -83,7 +83,7 @@ if __name__ == "__main__":
         optimMesh,
         not openCrack,
     )
-    Terminal.MyPrint(folder_save, "green", end="\n")
+    terminal.print_color(folder_save, "green", end="\n")
 
     if doSimu:
         # ----------------------------------------------
@@ -278,7 +278,7 @@ if __name__ == "__main__":
 
         PyVista.Movie_func(Func, iterations.size, folder_save, "damage.gif")
 
-    Tic.Resume()
+    Tic.resume()
 
     if doSimu:
         Matplotlib.Plot_Tic_History(folder_save, False)

@@ -16,9 +16,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import (
-    Terminal,
+    paths,
+    terminal,
     Matplotlib,
-    Folder,
     Models,
     ElemType,
     Mesh,
@@ -32,7 +32,7 @@ from EasyFEA.FEM import Calc_projector, Mesh_Optim
 from MeshOptim1 import ZZ1
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration
@@ -47,7 +47,7 @@ if __name__ == "__main__":
     e = (L - 2 * r) / 2
 
     # outputs
-    folder = Folder.Results_Dir()
+    folder = paths.results_dir()
     plotProj = False
     makeMovie = True
     makeParaview = False

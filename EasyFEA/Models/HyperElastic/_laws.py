@@ -18,7 +18,7 @@ from .._utils import _IModel
 from ...FEM import _kelvin_mandel
 from ...FEM._kelvin_mandel import Matrix_to_Vector, Tensor_to_Kelvin
 from ...FEM._kinematics import _Kinematics3D
-from ...Utilities import _params, _types
+from ...utilities import _params, _types
 
 # ----------------------------------------------
 # Hyper Elastic

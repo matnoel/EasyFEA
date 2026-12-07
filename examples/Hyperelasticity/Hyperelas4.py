@@ -12,18 +12,18 @@ A cantilever beam undergoing bending deformation in dynamic.
 
 # sphinx_gallery_thumbnail_number = -2
 
-from EasyFEA import Terminal, Folder, ElemType, Models, Simulations, PyVista
+from EasyFEA import terminal, paths, ElemType, Models, Simulations, PyVista
 from EasyFEA.Geoms import Domain
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration
     # ----------------------------------------------
 
     # outputs
-    folder = Folder.Results_Dir()
+    folder = paths.results_dir()
     makeMovie = True
     result = "uy"
 

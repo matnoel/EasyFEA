@@ -9,8 +9,8 @@ import os
 import platform
 from enum import Enum
 
-from ._mpi import rank0_only, _UNDER_MPIRUN
-from .Folder import _Is_building_gallery
+from . import mpi
+from .paths import _is_building_gallery
 
 
 class __Colors(str, Enum):
@@ -24,74 +24,74 @@ class __Colors(str, Enum):
     magenta = "\033[35m"
 
 
-class __Sytles(str, Enum):
+class __Styles(str, Enum):
     BOLD = "\033[1m"
     ITALIC = "\033[3m"
     UNDERLINE = "\033[4m"
     RESET = "\33[0m"
 
 
-@rank0_only
-def MyPrint(
+@mpi.rank0_only
+def print_color(
     text: str,
     color="cyan",
     bold=False,
     italic=False,
-    underLine=False,
+    under_line=False,
     end: str = "",
 ) -> str | None:
     dct = dict(map(lambda item: (item.name, item.value), __Colors))
 
     if color not in dct:
-        return MyPrint(f"Color must be in {dct.keys()}", "red")
+        return print_color(f"Color must be in {dct.keys()}", "red")
 
     else:
-        formatedText = ""
+        formatted_text = ""
 
         if bold:
-            formatedText += __Sytles.BOLD
+            formatted_text += __Styles.BOLD
         if italic:
-            formatedText += __Sytles.ITALIC
-        if underLine:
-            formatedText += __Sytles.UNDERLINE
+            formatted_text += __Styles.ITALIC
+        if under_line:
+            formatted_text += __Styles.UNDERLINE
 
-        formatedText += dct[color] + str(text)
+        formatted_text += dct[color] + str(text)
 
-        formatedText += __Sytles.RESET
+        formatted_text += __Styles.RESET
 
-        if end == "\r" and _UNDER_MPIRUN:
+        if end == "\r" and mpi._UNDER_MPIRUN:
             # mpirun only forwards whole lines, so end one and step back onto it
-            formatedText, end = "\033[2K" + formatedText, "\n\033[F"
+            formatted_text, end = "\033[2K" + formatted_text, "\n\033[F"
 
-        print(formatedText, end=end)
-        return formatedText
-
-
-def MyPrintError(text: str) -> str | None:
-    return MyPrint(text, "red")
+        print(formatted_text, end=end)
+        return formatted_text
 
 
-def Section(text: str, verbosity=True) -> str:
+def print_error(text: str) -> str | None:
+    return print_color(text, "red")
+
+
+def section(text: str, verbosity=True) -> str:
     """Creates a new section in the terminal."""
     edges = "======================="
 
-    lengthText = len(text)
+    length_text = len(text)
 
-    lengthTot = 45
+    length_tot = 45
 
-    edges = "=" * int((lengthTot - lengthText) / 2)
+    edges = "=" * int((length_tot - length_text) / 2)
 
     section = f"\n\n{edges} {text} {edges}\n"
 
     if verbosity:
-        MyPrint(section)
+        print_color(section)
 
     return section
 
 
-def Clear() -> None:
+def clear() -> None:
     """Clears the terminal."""
-    if not _Is_building_gallery():
+    if not _is_building_gallery():
         syst = platform.system()
         if syst in ["Linux", "Darwin"]:
             os.system("clear")

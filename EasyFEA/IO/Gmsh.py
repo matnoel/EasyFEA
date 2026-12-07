@@ -6,13 +6,14 @@
 """Gmsh meshes (.msh)."""
 
 from __future__ import annotations
+import os
 import sys
 from typing import TYPE_CHECKING, Sequence
 import gmsh
 import numpy as np
 
-from ..Utilities import Folder, Terminal, _types
-from ..Utilities._requires import Create_requires_decorator
+from ..utilities import paths, terminal, _types
+from ..utilities._requires import create_requires_decorator
 from ..FEM._mesh import Mesh
 from ._utils import _Sampled_iterations
 from ._meshio import (
@@ -26,7 +27,7 @@ if TYPE_CHECKING:
     import meshio
     from ..Simulations._simu import _Simu
 
-requires_matplotlib = Create_requires_decorator("matplotlib")
+requires_matplotlib = create_requires_decorator("matplotlib")
 
 
 @requires_meshio
@@ -75,9 +76,9 @@ def Save_mesh(
         data.copy() for data in meshioMesh.cell_data["gmsh:physical"]
     ]
 
-    filename = Folder.Join(folder, f"{name}.msh", mkdir=True)
+    filename = paths.join(folder, f"{name}.msh", mkdir=True)
 
-    Terminal.MyPrint(f"\nCreation of: {filename}", "green")
+    terminal.print_color(f"\nCreation of: {filename}", "green")
 
     meshio.gmsh.write(filename, meshioMesh, "2.2", bool(useBinary))
     # Error with 4.1
@@ -106,7 +107,7 @@ def Load_mesh(path: str) -> Mesh:
     meshioMesh: meshio.Mesh = meshio.gmsh.read(path)
 
     if len(meshioMesh.cells) == 0:
-        Terminal.MyPrintError(
+        terminal.print_error(
             f"The gmsh mesh:\n {path}\n does not contain any elements!"
         )
         return None  # type: ignore [return-value]
@@ -159,10 +160,10 @@ def Save_simu(
     """
 
     results = list(results)
-    path = Folder.Join(folder, "simu.msh", mkdir=True)
-    if Folder.os.path.exists(path):
+    path = paths.join(folder, "simu.msh", mkdir=True)
+    if os.path.exists(path):
         # each view is appended to the file
-        Folder.os.remove(path)
+        os.remove(path)
 
     # get mesh informations
     mesh = simu.mesh
@@ -262,7 +263,7 @@ def Save_simu(
 
         # the mesh is written with the first view only
         gmsh.option.setNumber(
-            "PostProcessing.SaveMesh", int(not Folder.os.path.exists(path))
+            "PostProcessing.SaveMesh", int(not os.path.exists(path))
         )
         gmsh.view.write(view, path, True)
 

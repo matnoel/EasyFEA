@@ -8,7 +8,7 @@
 from ..FEM import Field, BiLinearForm, LinearForm
 
 from ._utils import _IModel
-from ..Utilities import _params
+from ..utilities import _params
 
 
 class WeakForms(_IModel):

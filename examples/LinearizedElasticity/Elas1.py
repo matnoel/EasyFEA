@@ -13,11 +13,11 @@ A cantilever beam undergoing bending deformation.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import Terminal, Matplotlib, Models, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, Models, ElemType, Simulations
 from EasyFEA.Geoms import Domain
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration
@@ -81,7 +81,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     print(simu)
 
-    Terminal.Section("Result")
+    terminal.section("Result")
 
     print(f"err W : {np.abs(W_an - W_num) / W_an * 100:.2f} %")
 

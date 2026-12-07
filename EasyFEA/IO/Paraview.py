@@ -5,14 +5,15 @@
 
 """This module allows you to save a simulation's results on Paraview (https://www.paraview.org/)."""
 
+import os
 import numpy as np
 from typing import TYPE_CHECKING, Sequence
 
 # utilities
-from ..Utilities import Terminal, Folder, Tic
-from ..Utilities._mpi import MPI_SIZE, MPI_RANK, MPI_COMM, Owned
+from ..utilities import terminal, paths, Tic
+from ..utilities import mpi
 
-from ..Utilities import _types
+from ..utilities import _types
 from ..FEM._kelvin_mandel import VTK_ORDER
 from ._vtk import DICT_EASYFEA_TO_VTK_INDEXES, DICT_ELEMTYPE_TO_VTK
 from ._utils import _Init_obj, _Sampled_iterations
@@ -68,10 +69,10 @@ def Save_simu(
             f"Save_simu: {unavailable} not available, must be in {availableResults}"
         )
 
-    if MPI_SIZE > 1 and simu.isGathered:
+    if mpi.SIZE > 1 and simu.isgathered:
         raise Exception(
-            "Save_simu: simu.isGathered must be False on all ranks when MPI_SIZE > 1. "
-            "Calling simu._Gather() before Save_simu causes rank 0 to hold the full global mesh "
+            "Save_simu: simu.isgathered must be False on all ranks when mpi.SIZE > 1. "
+            "Calling simu._gather() before Save_simu causes rank 0 to hold the full global mesh "
             "while other ranks keep their partitions; the resulting .pvtu references all pieces, "
             "so ParaView renders the full mesh plus every partition — producing duplicate elements "
             "and corrupted fields."
@@ -81,12 +82,12 @@ def Save_simu(
     N = np.min([Niter, N])
     iterations = _Sampled_iterations(Niter, N)
 
-    folder = Folder.Join(folder, "Paraview")
+    folder = paths.join(folder, "Paraview")
 
-    Folder.os.makedirs(folder, exist_ok=True)
+    os.makedirs(folder, exist_ok=True)
 
-    if MPI_SIZE > 1:
-        MPI_COMM.Barrier()  # ensure folder exists before all ranks proceed
+    if mpi.SIZE > 1:
+        mpi.COMM.Barrier()  # ensure folder exists before all ranks proceed
 
     defaultNodeFields, defaultElementFields = simu.Results_nodeFields_elementFields(
         details
@@ -95,7 +96,7 @@ def Save_simu(
     savedElementFields = list(dict.fromkeys([*defaultElementFields, *elementFields]))
 
     if len(savedNodeFields) == 0 and len(savedElementFields) == 0:
-        Terminal.MyPrintError(
+        terminal.print_error(
             "The simulation has no solution fields to display in paraview."
         )
 
@@ -127,13 +128,13 @@ def Save_simu(
                 __Make_vtu(simu.mesh, folder, iter, nodeResults, elementResults)
             )
 
-            times.append(tic.Tac("Paraview", "Make vtu", False))
+            times.append(tic.tac("Paraview", "Make vtu", False))
 
             iteration = i + 1
-            rmTime = Tic.Get_Remaining_Time(iteration, N, times[-1])
+            rmTime = Tic.get_remaining_time(iteration, N, times[-1])
 
             iteration = str(iteration).zfill(len(str(N)))
-            Terminal.MyPrint(
+            terminal.print_color(
                 f"Generate paraview {iteration}/{N} {rmTime}     ", end="\r"
             )
 
@@ -141,11 +142,11 @@ def Save_simu(
 
     tic = Tic()
 
-    pvdFile = Folder.os.path.join(folder, "simulation")
-    if MPI_RANK == 0:
+    pvdFile = os.path.join(folder, "simulation")
+    if mpi.RANK == 0:
         __Make_pvd(pvdFile, pvFiles, iterations.tolist())
 
-    tic.Tac("Paraview", "Make pvd", False)
+    tic.tac("Paraview", "Make pvd", False)
 
     return pvdFile + ".pvd"
 
@@ -178,12 +179,12 @@ def _Save_mesh(
         nodeFields = {}
     print("\n")
 
-    folder = Folder.Join(folder, "Paraview")
+    folder = paths.join(folder, "Paraview")
 
-    Folder.os.makedirs(folder, exist_ok=True)
+    os.makedirs(folder, exist_ok=True)
 
-    if MPI_SIZE > 1:
-        MPI_COMM.Barrier()  # ensure folder exists before all ranks proceed
+    if mpi.SIZE > 1:
+        mpi.COMM.Barrier()  # ensure folder exists before all ranks proceed
 
     pvFiles: list[str] = []
     times = []
@@ -199,22 +200,24 @@ def _Save_mesh(
 
         pvFiles.append(__Make_vtu(mesh, folder, i, nodeResults, elementResults))
 
-        times.append(tic.Tac("Paraview", "Make vtu", False))
+        times.append(tic.tac("Paraview", "Make vtu", False))
 
         iteration = i + 1
-        rmTime = Tic.Get_Remaining_Time(iteration, N, times[-1])
+        rmTime = Tic.get_remaining_time(iteration, N, times[-1])
 
         iteration = str(iteration).zfill(len(str(N)))
-        Terminal.MyPrint(f"Generate paraview {iteration}/{N} {rmTime}     ", end="\r")
+        terminal.print_color(
+            f"Generate paraview {iteration}/{N} {rmTime}     ", end="\r"
+        )
 
     print("\n")
 
     tic = Tic()
 
-    if MPI_RANK == 0:
-        __Make_pvd(Folder.os.path.join(folder, "simulation"), pvFiles, list(range(N)))
+    if mpi.RANK == 0:
+        __Make_pvd(os.path.join(folder, "simulation"), pvFiles, list(range(N)))
 
-    tic.Tac("Paraview", "Make pvd", False)
+    tic.tac("Paraview", "Make pvd", False)
 
 
 # ----------------------------------------------
@@ -232,14 +235,14 @@ def __Make_vtu(
     nodeResults: dict[str, _types.AnyArray],
     elementResults: dict[str, _types.AnyArray],
 ) -> str:
-    """Generates the .vtu file for this rank and, when MPI_SIZE > 1, the .pvtu
+    """Generates the .vtu file for this rank and, when mpi.SIZE > 1, the .pvtu
     descriptor (rank 0 only). Returns the path to reference in the .pvd."""
 
-    rank_folder = Folder.Rank_Dir(folder)
+    rank_folder = paths.rank_dir(folder)
 
-    Folder.os.makedirs(rank_folder, exist_ok=True)
+    os.makedirs(rank_folder, exist_ok=True)
 
-    filename = Folder.Join(rank_folder, f"solution_{iter}.vtu")
+    filename = paths.join(rank_folder, f"solution_{iter}.vtu")
 
     # get mesh data
     Ne = mesh.Ne
@@ -274,9 +277,9 @@ def __Make_vtu(
         list_nPe_e.append(np.full(groupElem.Ne, nPe, dtype=np.uint64))
 
         # Ghost data (MPI only): vtkGhostType marks cells/points shared with neighbours; value 1 means duplicate cells or points.
-        if MPI_SIZE > 1:
+        if mpi.SIZE > 1:
             gc = np.ones(groupElem.Ne, dtype=np.uint8)
-            gc[Owned(groupElem._elementOwners, groupElem.rank)] = 0
+            gc[mpi._owned(groupElem._elementOwners, groupElem.rank)] = 0
             list_ghostCells.append(gc)
 
     # connect as a vector (e.g (n1^1, n2^1, n3^1, ..., n1^e, n2^e, n3^e))
@@ -286,13 +289,13 @@ def __Make_vtu(
 
     ghostCells: _types.IntArray = None
     ghostPoints: _types.IntArray = None
-    if MPI_SIZE > 1:
+    if mpi.SIZE > 1:
         ghostCells = np.concatenate(list_ghostCells)
         ghostPoints = np.ones(Nn, dtype=np.uint8)
         space = mesh._Get_FunctionSpace()
-        isOwned = np.zeros(mesh.Nn, dtype=bool)
-        isOwned[Owned(space._dofOwners, space.rank)] = True
-        ghostPoints[isOwned[nodes]] = 0
+        is_owned = np.zeros(mesh.Nn, dtype=bool)
+        is_owned[mpi._owned(space._dofOwners, space.rank)] = True
+        ghostPoints[is_owned[nodes]] = 0
 
     globalPointIds = mesh.globalNodes[nodes].astype(np.uint64)
 
@@ -450,16 +453,16 @@ def __Make_vtu(
         file.write("\n\t</AppendedData>\n")
         file.write("</VTKFile> \n")
 
-    if MPI_SIZE > 1:
-        MPI_COMM.Barrier()  # wait for all ranks to finish writing their .vtu
+    if mpi.SIZE > 1:
+        mpi.COMM.Barrier()  # wait for all ranks to finish writing their .vtu
 
-        if MPI_RANK == 0:
+        if mpi.RANK == 0:
             piece_files = [
-                Folder.Join(folder, f"Rank{r}", f"solution_{iter}.vtu")
-                for r in range(MPI_SIZE)
+                paths.join(folder, f"Rank{r}", f"solution_{iter}.vtu")
+                for r in range(mpi.SIZE)
             ]
             return __Make_pvtu(
-                Folder.Join(folder, f"solution_{iter}"),
+                paths.join(folder, f"solution_{iter}"),
                 piece_files,
                 nodeFields_meta,
                 elementFields_meta,
@@ -481,7 +484,7 @@ def __Make_pvd(filename: str, pvFiles: list[str], timesteps: list[int]):
 
     filename = filename + ".pvd"
 
-    dir = Folder.Dir(filename)
+    dir = paths.dirname(filename)
 
     with open(filename, "w", encoding="utf-8") as file:
         file.write('<?xml version="1.0" ?>\n')
@@ -499,7 +502,7 @@ def __Make_pvd(filename: str, pvFiles: list[str], timesteps: list[int]):
         file.write("\t</Collection>\n")
         file.write("</VTKFile>\n")
 
-    tic.Tac("Paraview", "Make pvd", False)
+    tic.tac("Paraview", "Make pvd", False)
 
 
 def __Make_pvtu(
@@ -515,7 +518,7 @@ def __Make_pvtu(
 
     endian_paraview = "LittleEndian"
     pvtu_filename = filename + ".pvtu"
-    dir = Folder.Dir(pvtu_filename)
+    dir = paths.dirname(pvtu_filename)
 
     with open(pvtu_filename, "w", encoding="utf-8") as file:
         file.write('<?xml version="1.0" ?>\n')

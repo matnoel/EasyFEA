@@ -9,7 +9,7 @@ from __future__ import annotations
 from functools import singledispatch
 import numpy as np
 
-from ..Utilities import _types
+from ..utilities import _types
 from ..FEM import Mesh, _GroupElem
 from ..Simulations._simu import ProblemType, _Simu
 
@@ -39,9 +39,9 @@ def _Sampled_iterations(Niter: int, N: int) -> _types.IntArray:
 
 def _Check_gathered(simu: _Simu, name: str) -> None:
     """Raises unless ``simu`` holds the whole mesh: run by rank 0 alone, ``name`` would hang on the collectives of a partitioned simulation's results."""
-    if not simu.isGathered:
+    if not simu.isgathered:
         raise ValueError(
-            f"Under MPI, {name} needs the gathered simulation: call `simu._Gather()` first."
+            f"Under MPI, {name} needs the gathered simulation: call `simu._gather()` first."
         )
 
 

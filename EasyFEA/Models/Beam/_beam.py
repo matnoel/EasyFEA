@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 # materials
 from .._utils import _IModel, _Format_parameter
-from ...Utilities import _params, _types, Tic
+from ...utilities import _params, _types, Tic
 
 # ----------------------------------------------
 # Beam
@@ -139,7 +139,7 @@ class _Beam(_IModel):
         section.Translate(*-section.center)
         Iyz = _section.Get_Iyz(section)
         assert np.abs(Iyz) <= 1e-9, "The section must have at least 1 symetry axis."
-        self.Need_Update()
+        self.need_update()
         self.__section: Mesh = section
         self.__area = _section.Get_area(section)
         self.__Iy = _section.Get_Iy(section)
@@ -177,7 +177,7 @@ class _Beam(_IModel):
             # make sure that x,y,z are orthogonal
             yAxis = Normalize(np.cross(zAxis, xAxis))
 
-        self.Need_Update()
+        self.need_update()
 
         self.__yAxis = yAxis
 
@@ -190,7 +190,7 @@ class _Beam(_IModel):
     def formulation(self, value: Formulations.BeamFormulation) -> None:
         if not isinstance(value, Formulations.BeamFormulation):
             raise TypeError("formulation must be a BeamFormulation.")
-        self.Need_Update()
+        self.need_update()
         self.__formulation = value
 
     @property
@@ -513,7 +513,7 @@ class _BeamStructure(_IModel):
             Sigma_e_pg[:, :, 4] = Mx_e_pg / J_e_pg * y_e_pg  # Sxz = Tz/S + Mx/Ix*y
             Sigma_e_pg[:, :, 5] = -Mx_e_pg / J_e_pg * z_e_pg  # Sxy = Ty/S - Mx/Ix*z
 
-        tic.Tac("Matrix", "Sigma_e_pg", False)
+        tic.tac("Matrix", "Sigma_e_pg", False)
 
         return FeArray.asfearray(Sigma_e_pg)
 

@@ -7,9 +7,9 @@ from abc import ABC, abstractmethod
 from functools import cached_property
 
 # utilities
-from ..Utilities._observers import Observable
-from ..Utilities import _types
-from ..Utilities._params import Updatable, _Parameter
+from ..utilities._observers import Observable
+from ..utilities import _types
+from ..utilities._params import Updatable, _Parameter
 import numpy as np
 
 # pyright: reportPossiblyUnboundVariable=false
@@ -32,14 +32,14 @@ class _IModel(Observable, Updatable, ABC):
     def thickness(self) -> float:
         """thickness used in the model"""
 
-    def Need_Update(self, value=True):
-        super().Need_Update(value)
+    def need_update(self, value=True):
+        super().need_update(value)
         if value:
             for cls in type(self).__mro__:
                 for name, attr in vars(cls).items():
                     if isinstance(attr, cached_property):
                         self.__dict__.pop(name, None)
-            self._Notify("The model has been modified.")
+            self._notify("The model has been modified.")
 
     @property
     def isHeterogeneous(self) -> bool:

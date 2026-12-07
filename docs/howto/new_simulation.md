@@ -114,7 +114,7 @@ pressure:
 from EasyFEA import MatrixType, Simulations
 from EasyFEA.Simulations import ProblemType, Term, UnknownValues
 from EasyFEA.FEM import Operators
-from EasyFEA.Utilities import _params
+from EasyFEA.utilities import _params
 
 class Ventricle(Simulations.HyperElastic):
 

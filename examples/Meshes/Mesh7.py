@@ -14,11 +14,11 @@ Meshing a 3D part in revolution.
 
 import numpy as np
 
-from EasyFEA import Terminal, ElemType, PyVista
+from EasyFEA import terminal, ElemType, PyVista
 from EasyFEA.Geoms import Point, Points, Circle, Line
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     width = 1
     height = 2

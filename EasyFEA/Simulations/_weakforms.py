@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 # utilities
-from ..Utilities import Tic, _types
+from ..utilities import Tic, _types
 
 # fem
 if TYPE_CHECKING:
@@ -175,7 +175,7 @@ class WeakForms(_Simu):
 
         tic = Tic()
         values_e = form.Integrate_e(field)
-        tic.Tac("Matrix", "Integrate the weak form.", self._verbosity)
+        tic.tac("Matrix", "Integrate the weak form.", self._verbosity)
         return values_e
 
     def Results_displacement_matrix(self) -> _types.FloatArray:

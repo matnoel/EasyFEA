@@ -101,12 +101,12 @@ def test_HyperElastic_autodiff_law_assembles_like_the_shipped_one():
 def test_HyperElastic_matrixType_sets_the_rule_results_are_sampled_at():
     simu = _svk_bar(bar_mesh("TRI3"))
     simu.Assembly()
-    assert not simu.needUpdate
+    assert not simu.needs_update
     assert simu.matrixType == MatrixType.rigi
 
     simu.matrixType = MatrixType.mass
 
-    assert simu.needUpdate
+    assert simu.needs_update
     Exx = component(simu._Calc_GreenLagrange(), simu.mesh, 0, MatrixType.mass)
     assert rel_error(Exx, _Exx(STRAIN)) < 1e-10
 

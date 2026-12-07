@@ -19,33 +19,33 @@ class Observable:
             self.__observers: list[_IObserver] = []
             return self.__observers.copy()
 
-    def _Add_observer(self, observer) -> None:
+    def _add_observer(self, observer) -> None:
         """Add observer."""
 
         if not isinstance(observer, _IObserver):
-            from .Terminal import MyPrintError
+            from .terminal import print_error
 
-            MyPrintError(f"observer must be an {_IObserver.__name__}")
+            print_error(f"observer must be an {_IObserver.__name__}")
             return
 
         if observer not in self.observers:
             self.__observers.append(observer)
 
-    def _Remove_observer(self, observer) -> None:
+    def _remove_observer(self, observer) -> None:
         """Remove the observer."""
 
         if observer in self.observers:
             self.__observers.remove(observer)
 
-    def _Notify(self, event: str) -> None:
+    def _notify(self, event: str) -> None:
         """Notifies the observers."""
 
-        [observer._Update(self, event) for observer in self.observers]
+        [observer._update(self, event) for observer in self.observers]
 
 
 class _IObserver(ABC):
     """The observer interface"""
 
     @abstractmethod
-    def _Update(self, observable: Observable, event: str) -> None:
+    def _update(self, observable: Observable, event: str) -> None:
         """Receive an update/event from an observable object (observer pattern)."""

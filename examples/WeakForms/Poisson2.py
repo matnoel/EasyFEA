@@ -15,12 +15,12 @@ Reference: https://scikit-fem.readthedocs.io/en/latest/gettingstarted.html
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import Terminal, Matplotlib, ElemType, Models, Simulations
+from EasyFEA import terminal, Matplotlib, ElemType, Models, Simulations
 from EasyFEA.FEM import Field, BiLinearForm, LinearForm
 from EasyFEA.Geoms import Domain
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Mesh

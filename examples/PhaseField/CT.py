@@ -14,9 +14,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import (
-    Terminal,
+    paths,
+    terminal,
     Matplotlib,
-    Folder,
     Models,
     ElemType,
     Simulations,
@@ -26,7 +26,7 @@ from EasyFEA import (
 from EasyFEA.Geoms import Point, Points, Circle, Line, Contour, Domain
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Config
@@ -40,7 +40,7 @@ if __name__ == "__main__":
     optimMesh = True
 
     # outputs
-    folder = Folder.Results_Dir()
+    folder = paths.results_dir()
     plotGeom = False
     plotIter = False
     makeParaview = False
@@ -62,11 +62,11 @@ if __name__ == "__main__":
     split = Models.PhaseField.SplitType.Miehe
     regu = Models.PhaseField.ReguType.AT1
 
-    folder_save = Simulations.PhaseField.Folder(
+    folder_save = Simulations.PhaseField.folder(
         f"{folder}{dim}D", "", split, regu, "", 1, "", meshTest, optimMesh, nL=nL
     )
 
-    Terminal.MyPrint(folder_save, "green", end="\n")
+    terminal.print_color(folder_save, "green", end="\n")
 
     # ----------------------------------------------
     # Geom

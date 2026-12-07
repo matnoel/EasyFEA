@@ -7,17 +7,9 @@
 import numpy as np
 from scipy import sparse
 
-from ..Utilities import Tic, _types
-from ..Utilities._mpi import (
-    Exchange,
-    Owned,
-    Sum_owned,
-    Build_exchange,
-    Scatter_forward,
-    Exscan_sum,
-    Reduce_max,
-    Reduce_sum,
-)
+from ..utilities import Tic, _types
+from ..utilities import mpi
+
 from ._backends import Backend, _PETScSolver
 from ._constraints import Constraints, LagrangeConstraint, ResolType
 
@@ -35,7 +27,7 @@ class System:
         self.__owners = owners
         self.__rank = rank
         self.__globalIds = globalIds
-        self.__exchange: Exchange | None = None
+        self.__exchange: mpi.Exchange | None = None
         self.__known: _types.BoolArray | None = None
         self.rows: _types.IntArray = np.empty(0, dtype=int)
         """the owned unknowns, in PETSc order"""
@@ -54,32 +46,32 @@ class System:
             "_petsc": _PETScSolver(),
         }
 
-    def Get_exchange(self, comm) -> Exchange | None:
-        """Exchange of the vector's rows, None unless shared; built on first use. Collective on `comm`."""
+    def Get_exchange(self, comm) -> mpi.Exchange | None:
+        """mpi.Exchange of the vector's rows, None unless shared; built on first use. Collective on `comm`."""
         if self.__exchange is None and self.__globalIds is not None:
             assert self.__owners is not None
-            self.__exchange = Build_exchange(self.__globalIds, self.__owners, comm)
+            self.__exchange = mpi._build_exchange(self.__globalIds, self.__owners, comm)
         return self.__exchange
 
-    def Scatter_forward(self, values: np.ndarray, comm) -> None:
+    def _scatter_forward(self, values: np.ndarray, comm) -> None:
         """Copies onto the ghost rows of a vector of the problem their owners' values. Collective on `comm`."""
-        Scatter_forward(values, self.Get_exchange(comm))
+        mpi._scatter_forward(values, self.Get_exchange(comm))
 
     def Set_known(self, known: _types.BoolArray, comm) -> None:
         """Numbers the owned unknowns rank after rank, the multipliers last; kept while `known` holds. Collective on `comm`."""
         changed = self.__known is None or not np.array_equal(known, self.__known)
-        if not Reduce_max(changed, comm):
+        if not mpi.reduce_max(changed, comm):
             return
         owned = np.zeros(known.size, dtype=bool)
         size = known.size if self.__owners is None else self.__owners.size
-        owned[:size][Owned(self.__owners, self.__rank)] = True
+        owned[:size][mpi._owned(self.__owners, self.__rank)] = True
         # the multipliers on the last rank
         owned[size:] = comm is None or self.__rank == comm.Get_size() - 1
         self.__known = known
         self.rows = np.flatnonzero(owned & ~known)
         ids = np.full(known.size, -1, dtype=np.int64)
-        ids[self.rows] = Exscan_sum(self.rows.size, comm) + np.arange(self.rows.size)
-        self.Scatter_forward(ids, comm)
+        ids[self.rows] = mpi.exscan_sum(self.rows.size, comm) + np.arange(self.rows.size)
+        self._scatter_forward(ids, comm)
         self.ids = ids
         self.rowIds = np.where(owned, ids, -1)
 
@@ -91,7 +83,7 @@ class System:
 
     def Norm(self, values: _types.FloatArray, comm) -> float:
         """2-norm of the owned rows of a vector of the problem, the same on every rank. Collective on `comm`."""
-        return float(np.sqrt(Sum_owned(values**2, self.__owners, self.__rank, comm)))
+        return float(np.sqrt(mpi.sum_owned(values**2, self.__owners, self.__rank, comm)))
 
     def Free(self) -> None:
         """Destroys the kept PETSc solver. Collective."""
@@ -128,7 +120,7 @@ class System:
         dx = np.zeros(b.size)
         dx[knownDofs] = constraints.knownValues - x[knownDofs]
         # the known values of the ghosts from their owner
-        self.Scatter_forward(dx, comm)
+        self._scatter_forward(dx, comm)
         if constraints.resolution == ResolType.r3:
             A, b, known = _Penalty(A, b, dx, known)
         self.Set_known(known, comm)
@@ -143,14 +135,14 @@ class System:
         rhsNorm = _Residual_norm(residual[self.rows[self.rows < size]], comm)
 
         dx += backend.Solve(A, residual, self, comm)
-        self.Scatter_forward(dx, comm)
-        tic.Tac("Solver", f"Solve ({type(backend).__name__})", False)
+        self._scatter_forward(dx, comm)
+        tic.tac("Solver", f"Solve ({type(backend).__name__})", False)
         return dx[:size], rhsNorm
 
     def __Has_zero_diagonal(self, A: sparse.csr_matrix, comm) -> bool:
         """Whether a numbered row has no diagonal entry, on any rank (a saddle point); only owned rows are complete under MPI."""
         diagonal = A.diagonal()[self.rows]
-        return Reduce_sum(int(np.count_nonzero(diagonal == 0)), comm) > 0
+        return mpi.reduce_sum(int(np.count_nonzero(diagonal == 0)), comm) > 0
 
 
 def _Lagrange(
@@ -203,7 +195,7 @@ def _Penalty(
 
 def _Residual_norm(residual: _types.FloatArray, comm) -> float:
     """2-norm of the ranks' rows of `residual`; raises on NaN/Inf. Collective on `comm`."""
-    rhsNorm = float(np.sqrt(Reduce_sum(np.linalg.norm(residual) ** 2, comm)))
+    rhsNorm = float(np.sqrt(mpi.reduce_sum(np.linalg.norm(residual) ** 2, comm)))
     if not np.isfinite(rhsNorm):
         raise FloatingPointError("The residual has NaN or Inf entries.")
     return rhsNorm

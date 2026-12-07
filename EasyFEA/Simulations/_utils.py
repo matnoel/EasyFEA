@@ -3,9 +3,10 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
+import os
 from typing import Callable, Protocol
 
-from ..Utilities import Folder, _types
+from ..utilities import paths, _types
 from ..FEM._fearray import FeArray
 from ..FEM import _kelvin_mandel
 
@@ -20,9 +21,9 @@ import pickle
 def Save_pickle(obj, folder: str, filename: str) -> None:
     """Saves the object in folder/filename.pickle."""
 
-    file = Folder.Join(folder, f"{filename}.pickle")
+    file = paths.join(folder, f"{filename}.pickle")
 
-    Folder.os.makedirs(folder, exist_ok=True)
+    os.makedirs(folder, exist_ok=True)
 
     with open(file, "wb") as f:
         pickle.dump(obj, f)
@@ -31,11 +32,11 @@ def Save_pickle(obj, folder: str, filename: str) -> None:
 def Load_pickle(folder: str, filename: str):
     """Returns folder/filename.pickle object."""
 
-    file = Folder.Join(folder, f"{filename}.pickle")
+    file = paths.join(folder, f"{filename}.pickle")
 
-    shortName = file.replace(Folder.EASYFEA_DIR, "")
+    shortName = file.replace(paths.EASYFEA_DIR, "")
     error = f"{shortName} does not exist"
-    assert Folder.Exists(file), error
+    assert paths.exists(file), error
 
     with open(file, "rb") as f:
         obj = pickle.load(f)

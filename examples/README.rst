@@ -10,7 +10,7 @@ New to EasyFEA? Start with the :ref:`HelloWorld` script described in the :ref:`b
 .. list-table::
     :header-rows: 1
 
-    * - Folder
+    * - paths
       - Description
     * - :ref:`LinearizedElasticity <easyfea-examples-linearized-elasticity>`
       - Elastostatic, dynamic, contact, homogenization, and mesh optimization.

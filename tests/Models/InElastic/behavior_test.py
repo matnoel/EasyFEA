@@ -218,12 +218,12 @@ def test_Behavior_Integrate_reports_a_failed_local_solve():
         MaterialPoint(NoRoot(_elastic())).Update(EPS)
 
 
-def test_Behavior_Update_after_Need_Update_rebuilds_the_kernel():
+def test_Behavior_Update_after_need_update_rebuilds_the_kernel():
     behavior = Linear(_elastic())
     point = MaterialPoint(behavior)
     point.Update(EPS)
     behavior.k = 2.0
-    behavior.Need_Update()
+    behavior.need_update()
 
     assert np.allclose(point.Update(EPS).stress, 2 * C @ EPS)
 

@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any, Callable, Protocol
 
 if TYPE_CHECKING:
     from typing import Unpack
-    from ..Utilities import _types
+    from ..utilities import _types
     from ._utils import PlotOptions
 
 

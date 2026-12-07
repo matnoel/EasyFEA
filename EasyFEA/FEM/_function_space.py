@@ -9,15 +9,9 @@ from typing import TYPE_CHECKING, Iterable
 
 import numpy as np
 
-from ..Utilities import _types
-from ..Utilities._mpi import (
-    MPI_COMM,
-    Allgather,
-    Reduce_max,
-    Concatenate_array,
-    Exchange,
-    Build_exchange,
-)
+from ..utilities import _types
+from ..utilities import mpi
+
 from ._utils import ElemType, MatrixType, _Order
 
 if TYPE_CHECKING:
@@ -37,7 +31,7 @@ class _FunctionSpace:
         self.__dict_groupElem = dict_groupElem
         self.__Nn = nodes.size
         self.__rows: _types.IntArray | None = None
-        self.__exchange: Exchange | None = None
+        self.__exchange: mpi.Exchange | None = None
         # super-parametric: the nodes no group reaches carry no DOF
         if nodes.size > 0 and nodes[-1] >= nodes.size:
             rows = np.full(nodes[-1] + 1, -1, dtype=int)
@@ -75,8 +69,8 @@ class _FunctionSpace:
         """rank of the partition the space belongs to, 0 in serial"""
         return self.__Get_partition_group().rank
 
-    def _Get_exchange(self) -> Exchange | None:
-        """Exchange of the DOF rows (Nn,), None unless partitioned; the node exchange of the groups when every node carries a DOF. Collective on a partitioned mesh."""
+    def _Get_exchange(self) -> mpi.Exchange | None:
+        """mpi.Exchange of the DOF rows (Nn,), None unless partitioned; the node exchange of the groups when every node carries a DOF. Collective on a partitioned mesh."""
         group = self.__Get_partition_group()
         if not _FunctionSpace.__Is_partitioned(self.__dict_groupElem):
             return None
@@ -86,8 +80,8 @@ class _FunctionSpace:
             nodes = self._dofNodes
             owners = group._nodeOwners
             assert owners is not None
-            self.__exchange = Build_exchange(
-                self.globalNodes[nodes], owners[nodes], MPI_COMM
+            self.__exchange = mpi._build_exchange(
+                self.globalNodes[nodes], owners[nodes], mpi.COMM
             )
         return self.__exchange
 
@@ -108,10 +102,10 @@ class _FunctionSpace:
             next(iter(groups)),
         )
 
-    def __Gather_held(self, nodes: _types.IntArray) -> _types.IntArray:
+    def __gather_held(self, nodes: _types.IntArray) -> _types.IntArray:
         """The node ids this rank holds among every rank's ``nodes``, sorted; exchanged in global ids. Collective."""
         globalNodes = self.globalNodes
-        exchanged = Concatenate_array(globalNodes[nodes])
+        exchanged = mpi._concatenate_array(globalNodes[nodes])
         held = exchanged[np.isin(exchanged, globalNodes)]
         return np.sort(_FunctionSpace.__Get_local(globalNodes, held))
 
@@ -200,7 +194,7 @@ class _FunctionSpace:
         partitioned = _FunctionSpace.__Is_partitioned(groups)
         nodes = nodes.astype(np.int64)
         selected = np.zeros(self.Ncoords, bool)
-        selected[self.__Gather_held(nodes) if partitioned else nodes] = True
+        selected[self.__gather_held(nodes) if partitioned else nodes] = True
         closure = [np.empty(0, np.int64)]
         for groupElem, partner in groups.items():
             if 0 < groupElem.dim < mainDim:
@@ -209,7 +203,7 @@ class _FunctionSpace:
         added = np.unique(np.concatenate(closure, dtype=np.int64))
         # a rank can hold a node without the face it sits on
         if partitioned:
-            added = self.__Gather_held(added)
+            added = self.__gather_held(added)
             # the nodes of this rank's main-dimension elements
             held = [p.nodes for g, p in groups.items() if g.dim == mainDim]
             added = added[np.isin(added, np.concatenate(held))]
@@ -234,13 +228,13 @@ class _FunctionSpace:
         tags = list(dict_nodes)
         if partitioned:
             tags = sorted(
-                set().union(*Allgather(tags, MPI_COMM if partitioned else None))
+                set().union(*mpi.allgather(tags, mpi.COMM if partitioned else None))
             )
         for tag in tags:
             nodes = np.concatenate(
                 [np.empty(0, np.int64), *dict_nodes.get(tag, [])], dtype=np.int64
             )
-            nodes = np.unique(self.__Gather_held(nodes) if partitioned else nodes)
+            nodes = np.unique(self.__gather_held(nodes) if partitioned else nodes)
             for groupElem, partner in groups.items():
                 if partner is not groupElem:
                     partner.Set_Tag(
@@ -363,7 +357,7 @@ class _FunctionSpace:
         comm = mesh.comm
         # global id of each mesh node (Nn,), and the whole mesh's node count
         globalNodes = mesh.globalNodes
-        NnGlobal = int(Reduce_max(int(globalNodes.max(initial=-1)), comm)) + 1
+        NnGlobal = int(mpi.reduce_max(int(globalNodes.max(initial=-1)), comm)) + 1
 
         # owner rank of each mesh node (Nn,), from the partition
         first = next(iter(mesh.dict_groupElem.values()))
@@ -442,7 +436,7 @@ class _FunctionSpace:
         # 5. the global ids, one support size at a time over all groups and ranks: equal rows are one node, the geometry node holding it or else Nn + k in the serial row order
         NnSpace = NnGlobal
         # the support sizes of every rank, so that all run the same collectives
-        sizes = sorted(set().union(*Allgather(set(bySize), comm)))
+        sizes = sorted(set().union(*mpi.allgather(set(bySize), comm)))
         for size in sizes:
             items = bySize.get(size, [])
             table = np.vstack(

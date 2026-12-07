@@ -5,6 +5,7 @@ This reproduces *Benchmark 1: monoventricular mechanics* (§3) of the cardiac el
 Two fiber sources are supported (see :func:`Get_config`). ``"analytic"`` builds the fibers/sheets directly here (truncated-ellipsoid geometry + transmural Laplace problem) and needs no external data. ``"vtu"`` reads the ``mesh.msh`` / ``fiber.vtu`` / ``sheet.vtu`` files under ``data/``, generated with the ``cardiac_benchmark_toolkit`` (https://github.com/Reidmen/cardiac_benchmark_toolkit) — via the fork https://github.com/matnoel/cardiac_benchmark_toolkit (``morefem`` branch), which adds the export of the sheet field.
 """
 
+from pathlib import Path
 import os
 from dataclasses import dataclass
 from functools import partial
@@ -20,7 +21,7 @@ except ModuleNotFoundError as err:
 import meshio
 
 from EasyFEA import (
-    Folder,
+    paths,
     MatrixType,
     Mesher,
     Models,
@@ -30,13 +31,13 @@ from EasyFEA import (
 )
 from EasyFEA.FEM import ElemType, FeArray, Mesh, Norm, Normalize, Operators
 from EasyFEA.Simulations import ProblemType, Term, UnknownValues
-from EasyFEA.Utilities import _params
-from EasyFEA.Utilities._mpi import MPI_COMM, MPI_RANK, MPI_SIZE
-from EasyFEA.Utilities._types import FloatArray, IntArray
+from EasyFEA.utilities import _params
+from EasyFEA.utilities.mpi import COMM, RANK, SIZE
+from EasyFEA.utilities._types import FloatArray, IntArray
 
-RESULTS_DIR = Folder.Join(Folder.Dir(), "results")
+RESULTS_DIR = paths.join(paths.dirname(), "results")
 
-DATA_DIR = Folder.Join(Folder.Dir(), "data")
+DATA_DIR = paths.join(paths.dirname(), "data")
 
 # --------------------------------------------
 # MonoVentricular
@@ -137,9 +138,9 @@ def _fibers_from_vtu(
     """`fiber.vtu` / `sheet.vtu` source: read the FEniCS-generated nodal `f0` / `s0` on the mesh's nodes (`mesh.globalNodes` under MPI), interpolate them to the Gauss points, then Gram-Schmidt to restore `f _|_ s` (interpolation through the shape functions bends the alignment)."""
     nodes = mesh.globalNodes
 
-    fiberFile = Folder.Join(path, "fiber.vtu")
+    fiberFile = paths.join(path, "fiber.vtu")
     fibers_n = meshio.vtu.read(fiberFile).point_data["f0"][nodes]
-    sheetFile = Folder.Join(path, "sheet.vtu")
+    sheetFile = paths.join(path, "sheet.vtu")
     sheets_n = meshio.vtu.read(sheetFile).point_data["s0"][nodes]
 
     fibers_e_pg = mesh.groupElem.Interpolate_e_pg(fibers_n, matrixType)
@@ -186,7 +187,7 @@ def Get_config_ellipsoid(
 
     # Mesh -------------------------
 
-    mesh = Mesher().Mesh_Import_mesh(Folder.Join(path, "mesh.msh"))
+    mesh = Mesher().Mesh_Import_mesh(paths.join(path, "mesh.msh"))
 
     if plotMesh:
         PyVista.Plot_Mesh(mesh).show()
@@ -293,19 +294,19 @@ def Get_biventricular(
 
     On the first call the dolfin ``<name>.xdmf`` (+ ``.h5``) produced by the cardiac_benchmark_toolkit is converted once to a portable ``<name>.msh`` via :func:`_Dolfin_xdmf_to_gmsh`; later calls just import the ``.msh``. Surface tags come back as ``S10/S20/S30/S40`` (endo/epi/base — map them with ``mesh.Set_Tag`` as needed).
     """
-    assert Folder.Exists(folder)
-    name = Folder.Path(folder).name
+    assert paths.exists(folder)
+    name = Path(folder).name
 
-    saveFolder = Folder.Join(RESULTS_DIR, name)
+    saveFolder = paths.join(RESULTS_DIR, name)
 
-    xdmfFile = Folder.Join(folder, "mesh.xdmf")
-    gmshFile = Folder.Join(saveFolder, "mesh.msh", mkdir=True)
-    dataFile = Folder.Join(folder, "data.vtk")
-    fiberFile = Folder.Join(saveFolder, "fiber_n.pickle")
-    sheetFile = Folder.Join(saveFolder, "sheet_n.pickle")
+    xdmfFile = paths.join(folder, "mesh.xdmf")
+    gmshFile = paths.join(saveFolder, "mesh.msh", mkdir=True)
+    dataFile = paths.join(folder, "data.vtk")
+    fiberFile = paths.join(saveFolder, "fiber_n.pickle")
+    sheetFile = paths.join(saveFolder, "sheet_n.pickle")
 
-    if MPI_RANK == 0:
-        if not all(Folder.Exists(f) for f in (gmshFile, fiberFile, sheetFile)):
+    if RANK == 0:
+        if not all(paths.exists(f) for f in (gmshFile, fiberFile, sheetFile)):
             print(f"Building gmsh mesh from dolfin XDMF: {gmshFile}")
             meshioMesh = __Dolfin_xdmf_to_meshio(xdmfFile)
             meshio.write(gmshFile, meshioMesh, file_format="gmsh22")
@@ -318,8 +319,8 @@ def Get_biventricular(
             sheet_n = dataVtk["s0"][idx]
             Simulations.Save_pickle(fiber_n, saveFolder, "fiber_n")
             Simulations.Save_pickle(sheet_n, saveFolder, "sheet_n")
-    if MPI_SIZE > 1:
-        MPI_COMM.Barrier()
+    if SIZE > 1:
+        COMM.Barrier()
 
     mesh = Mesher().Mesh_Import_mesh(gmshFile)
 

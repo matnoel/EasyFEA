@@ -8,66 +8,66 @@ from typing import Any
 
 import pytest
 
-from EasyFEA import Terminal
-from EasyFEA.Utilities import MPI_RANK
+from EasyFEA import terminal
+from EasyFEA.utilities import mpi
 
 RED, CYAN, RESET = "\033[31m", "\033[36m", "\033[0m"
 BOLD, ITALIC, UNDERLINE = "\033[1m", "\033[3m", "\033[4m"
 
 
 def test_MyPrint_prints_and_returns_the_colored_text(capsys):
-    text = Terminal.MyPrint("hello", "red")
+    text = terminal.print_color("hello", "red")
     assert text == RED + "hello" + RESET
     assert capsys.readouterr().out == text
 
 
 def test_MyPrint_defaults_to_cyan():
-    assert Terminal.MyPrint("hello") == CYAN + "hello" + RESET
+    assert terminal.print_color("hello") == CYAN + "hello" + RESET
 
 
 def test_MyPrint_prefixes_the_style(subtests):
-    for style, code in [("bold", BOLD), ("italic", ITALIC), ("underLine", UNDERLINE)]:
+    for style, code in [("bold", BOLD), ("italic", ITALIC), ("under_line", UNDERLINE)]:
         with subtests.test(style=style):
             kwargs: dict[str, Any] = {style: True}
-            assert Terminal.MyPrint("hello", **kwargs) == code + CYAN + "hello" + RESET
+            assert terminal.print_color("hello", **kwargs) == code + CYAN + "hello" + RESET
 
 
 def test_MyPrint_reports_an_unknown_color_in_red():
-    text = Terminal.MyPrint("hello", "pink")
+    text = terminal.print_color("hello", "pink")
     assert text.startswith(RED + "Color must be in")
 
 
 def test_MyPrint_appends_the_end_argument(capsys):
-    Terminal.MyPrint("hello", end="\n")
+    terminal.print_color("hello", end="\n")
     assert capsys.readouterr().out.endswith(RESET + "\n")
 
 
 @pytest.mark.mpi
 def test_MyPrint_prints_on_rank_0_only(capsys):
-    text = Terminal.MyPrint("hello")
-    assert (text is not None) == (MPI_RANK == 0)
-    assert (capsys.readouterr().out != "") == (MPI_RANK == 0)
+    text = terminal.print_color("hello")
+    assert (text is not None) == (mpi.RANK == 0)
+    assert (capsys.readouterr().out != "") == (mpi.RANK == 0)
 
 
 @pytest.mark.mpi
 def test_MyPrint_ends_a_carriage_return_line_under_mpirun(capsys):
-    Terminal.MyPrint("50 %", end="\r")
-    if MPI_RANK == 0:
+    terminal.print_color("50 %", end="\r")
+    if mpi.RANK == 0:
         assert capsys.readouterr().out.endswith(RESET + "\n\033[F")
 
 
 def test_MyPrintError_prints_in_red():
-    assert Terminal.MyPrintError("error") == RED + "error" + RESET
+    assert terminal.print_error("error") == RED + "error" + RESET
 
 
 def test_Section_centers_the_text_between_edges(capsys):
-    section = Terminal.Section("Solve")
+    section = terminal.section("Solve")
     assert section == f"\n\n{'=' * 20} Solve {'=' * 20}\n"
     assert section in capsys.readouterr().out
 
 
 def test_Section_prints_nothing_without_verbosity(capsys):
-    Terminal.Section("Solve", verbosity=False)
+    terminal.section("Solve", verbosity=False)
     assert capsys.readouterr().out == ""
 
 
@@ -88,11 +88,11 @@ def test_Clear_runs_the_system_clear_command(monkeypatch, commands, subtests):
         with subtests.test(system=system):
             commands.clear()
             monkeypatch.setattr(platform, "system", lambda: system)
-            Terminal.Clear()
+            terminal.clear()
             assert commands == [command]
 
 
 def test_Clear_does_nothing_while_building_the_gallery(monkeypatch, commands):
     monkeypatch.setenv("EASYFEA_BUILDING_GALLERY", "1")
-    Terminal.Clear()
+    terminal.clear()
     assert commands == []

@@ -16,11 +16,11 @@ Meshing of a specimen for a spatially oriented tensile test.
 
 import numpy as np
 
-from EasyFEA import Terminal, ElemType, PyVista
+from EasyFEA import terminal, ElemType, PyVista
 from EasyFEA.Geoms import Point, Line, CircleArc, Contour, Domain
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration

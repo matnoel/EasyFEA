@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 import numpy as np
 
-from EasyFEA import Terminal, Matplotlib, Models, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, Models, ElemType, Simulations
 from EasyFEA.Geoms import Points, Circle
 from EasyFEA.FEM import LagrangeCondition, FeArray, MatrixType
 
@@ -126,7 +126,7 @@ def Plot_Paired_Nodes(mesh, corners: np.ndarray) -> np.ndarray:
 
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration

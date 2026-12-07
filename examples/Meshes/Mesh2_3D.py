@@ -12,11 +12,11 @@ Meshing a hydraulic dam.
 
 # sphinx_gallery_thumbnail_number = 2
 
-from EasyFEA import Terminal, ElemType, PyVista
+from EasyFEA import terminal, ElemType, PyVista
 from EasyFEA.Geoms import Points
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     h = 180
     N = 5

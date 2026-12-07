@@ -11,8 +11,8 @@ import numpy as np
 
 from ..FEM import ElemType, FeArray, Mesh, _GroupElem
 from ..FEM._function_space import _FunctionSpace
-from ..Utilities import _types
-from ..Utilities._mpi import Owned
+from ..utilities import _types
+from ..utilities import mpi
 from .Problem._problem_type import ProblemType, _As_problemTypes
 
 Role = Literal["u", "v", "a"]
@@ -216,7 +216,7 @@ class SimuState:
                 kind = f"{role} of {problemType}"
                 SimuState.__Check_rows(label, kind, values.size, space.Nn * dof_n)
                 rows = values.reshape(space.Nn, dof_n)
-                parts.append(SimuState.__Owned_nodes(space, whole, rows))
+                parts.append(SimuState.___owned_nodes(space, whole, rows))
             return SimuState.__Placed(parts, whole.Nn).ravel()
 
         def nodal(name: str, attribute: str) -> _types.FloatArray:
@@ -228,7 +228,7 @@ class SimuState:
                     label, f"external variable {name}", len(values), mesh.Nn
                 )
                 parts.append(
-                    SimuState.__Owned_nodes(mesh._Get_FunctionSpace(), whole, values)
+                    SimuState.___owned_nodes(mesh._Get_FunctionSpace(), whole, values)
                 )
             return SimuState.__Placed(parts, whole.Nn)
 
@@ -241,7 +241,7 @@ class SimuState:
                 values = state.dict_internals[elemType][name]
                 kind = f"internal variable {elemType.value}/{name}"
                 SimuState.__Check_rows(label, kind, len(values), group.Ne)
-                owned = Owned(group._elementOwners, group.rank)
+                owned = mpi._owned(group._elementOwners, group.rank)
                 parts.append((group._globalElements[owned], values[owned]))
             return SimuState.__Placed(parts, SimuState.__Group(wholeMesh, elemType).Ne)
 
@@ -290,11 +290,11 @@ class SimuState:
         )
 
     @staticmethod
-    def __Owned_nodes(
+    def ___owned_nodes(
         space: _FunctionSpace, whole: _FunctionSpace, rows: np.ndarray
     ) -> tuple[_types.IntArray, np.ndarray]:
         """The rows of `rows`, one per node of `space`, that its rank owns, and their rows in `whole`, the same space on the whole mesh, numbered by global id."""
-        nodes = space._dofNodes[Owned(space._dofOwners, space.rank)]
+        nodes = space._dofNodes[mpi._owned(space._dofOwners, space.rank)]
         ids = whole.Get_dofs(space.globalNodes[nodes], 1)
         return ids, rows[space.Get_dofs(nodes, 1)]
 

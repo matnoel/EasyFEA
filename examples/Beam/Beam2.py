@@ -13,11 +13,11 @@ A cantilever beam undergoing bending deformation.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import Terminal, Matplotlib, Models, Mesher, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, Models, Mesher, ElemType, Simulations
 from EasyFEA.Geoms import Domain, Line
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration
@@ -106,7 +106,7 @@ if __name__ == "__main__":
     uy = simu.Result("uy")
     x_n = mesh.coord[:, 0]
     err_uy = np.abs(uy_x(x_n) - uy).max() / np.abs(uy_x(L))
-    Terminal.MyPrint(f"\nerr uy: {err_uy * 100:.2e}%")
+    terminal.print_color(f"\nerr uy: {err_uy * 100:.2e}%")
 
     axUy = Matplotlib.Init_Axes()
     axUy.plot(x, uy_x(x), label="Analytical", c="blue")
@@ -122,7 +122,7 @@ if __name__ == "__main__":
 
     rz = simu.Result("urz")
     err_rz = np.abs(rz_x(x_n) - rz).max() / np.abs(rz_x(L))
-    Terminal.MyPrint(f"\nerr rz: {err_rz * 100:.2e}%")
+    terminal.print_color(f"\nerr rz: {err_rz * 100:.2e}%")
 
     axRz = Matplotlib.Init_Axes()
     axRz.plot(x, rz_x(x), label="Analytical", c="blue")
@@ -139,7 +139,7 @@ if __name__ == "__main__":
     x_e = x_n[mesh.connect].mean(1)  # element centroid x-coords
     Mz = simu.Result("Mz", nodeValues=False)
     err_Mz = np.abs(Mz_x(x_e) - Mz).max() / np.abs(Mz_x(x_e)).max()
-    Terminal.MyPrint(f"\nerr Mz: {err_Mz * 100:.2e}%")
+    terminal.print_color(f"\nerr Mz: {err_Mz * 100:.2e}%")
 
     axMz = Matplotlib.Init_Axes()
     axMz.plot(x, Mz_x(x), label="Analytical", c="blue")
@@ -153,7 +153,7 @@ if __name__ == "__main__":
 
     Ty = simu.Result("Ty", nodeValues=False)
     err_Ty = np.abs(F - Ty).max() / np.abs(F)
-    Terminal.MyPrint(f"\nerr Ty: {err_Ty * 100:.2e}%")
+    terminal.print_color(f"\nerr Ty: {err_Ty * 100:.2e}%")
 
     axTy = Matplotlib.Init_Axes()
     axTy.axhline(F, label="Analytical", c="blue")

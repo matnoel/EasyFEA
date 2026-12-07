@@ -8,7 +8,7 @@ r"""Time schemes of :math:`\Krm \, \urm_t + \Crm \, \vrm_t + \Mrm \, \arm_t = \F
 from abc import ABC, abstractmethod
 from typing import Any
 
-from ...Utilities import _params
+from ...utilities import _params
 from .._state import Role
 
 _Field = Any

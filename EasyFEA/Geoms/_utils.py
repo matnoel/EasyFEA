@@ -8,7 +8,7 @@ import copy
 from collections.abc import Collection
 from typing import Union
 
-from ..Utilities import _types, _params
+from ..utilities import _types, _params
 from functools import singledispatch
 
 
@@ -58,7 +58,7 @@ class Point:
 
     @x.setter
     def x(self, value: _types.Number) -> None:
-        _params._CheckIsScalar(value)
+        _params._check_is_scalar(value)
         self.__coord[0] = value
 
     @property
@@ -68,7 +68,7 @@ class Point:
 
     @y.setter
     def y(self, value: _types.Number) -> None:
-        _params._CheckIsScalar(value)
+        _params._check_is_scalar(value)
         self.__coord[1] = value
 
     @property
@@ -78,7 +78,7 @@ class Point:
 
     @z.setter
     def z(self, value: _types.Number) -> None:
-        _params._CheckIsScalar(value)
+        _params._check_is_scalar(value)
         self.__coord[2] = value
 
     @property

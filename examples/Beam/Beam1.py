@@ -13,11 +13,11 @@ Beam subjected to pure tensile loading.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import Terminal, Matplotlib, Models, Mesher, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, Models, Mesher, ElemType, Simulations
 from EasyFEA.Geoms import Domain, Line
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration
@@ -92,7 +92,7 @@ if __name__ == "__main__":
     ux = simu.Result("ux")
     x_n = mesh.coord[:, 0]
     err_ux = np.abs(ux_x(x_n) - ux).max() / np.abs(ux_x(L))
-    Terminal.MyPrint(f"\nerr ux: {err_ux * 100:.2e}%")
+    terminal.print_color(f"\nerr ux: {err_ux * 100:.2e}%")
 
     axUx = Matplotlib.Init_Axes()
     axUx.plot(x, ux_x(x), label="Analytical", c="blue")
@@ -109,7 +109,7 @@ if __name__ == "__main__":
     x_e = x_n[mesh.connect].mean(1)  # element centroid x-coords
     N = simu.Result("N", nodeValues=False)
     err_N = np.abs(N_x(x_e) - N).max() / np.abs(N_x(x_e)).max()
-    Terminal.MyPrint(f"\nerr N: {err_N * 100:.2e}%")
+    terminal.print_color(f"\nerr N: {err_N * 100:.2e}%")
 
     axN = Matplotlib.Init_Axes()
     axN.plot(x, N_x(x), label="Analytical", c="blue")

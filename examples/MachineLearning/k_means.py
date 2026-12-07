@@ -13,7 +13,7 @@ KMeans using scikit-learn according to https://www.youtube.com/watch?v=i-gxm_ofj
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import Terminal, Matplotlib
+from EasyFEA import terminal, Matplotlib
 
 from sklearn.cluster import KMeans
 from sklearn.datasets import make_blobs
@@ -22,7 +22,7 @@ from sklearn.metrics import silhouette_score
 if __name__ == "__main__":
     # https://www.youtube.com/watch?v=i-gxm_ofjBo
 
-    Terminal.Clear()
+    terminal.clear()
 
     N = 1000
 

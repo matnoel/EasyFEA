@@ -14,7 +14,7 @@ import numpy as np
 
 from ..FEM._fearray import FeArray
 from ..FEM import _kelvin_mandel
-from ..Utilities._requires import Create_requires_decorator
+from ..utilities._requires import create_requires_decorator
 
 try:
     import jax
@@ -22,7 +22,7 @@ try:
 except ImportError:
     pass
 
-requires_jax = Create_requires_decorator("jax")
+requires_jax = create_requires_decorator("jax")
 
 
 @requires_jax

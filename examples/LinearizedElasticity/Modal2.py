@@ -17,7 +17,7 @@ import numpy as np
 from scipy.sparse import linalg, eye
 
 from EasyFEA import (
-    Terminal,
+    terminal,
     Matplotlib,
     Models,
     Mesher,
@@ -74,7 +74,7 @@ def Construct_struct(
 
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration

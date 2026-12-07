@@ -9,53 +9,53 @@ import os
 import inspect
 from pathlib import Path
 
-from ._mpi import MPI_SIZE, MPI_RANK
+from . import mpi
 
 
-def Dir(path: str = None, n: int = 1) -> str:
+def dirname(path: str = None, n: int = 1) -> str:
     """Returns the directory located n parent levels above the given path."""
 
     if path is None:
-        path = __Get_pythonScript()
+        path = __get_python_script()
 
     assert isinstance(path, str), "path must be str"
     assert isinstance(n, int) and n > 0, "n must be a positive integer"
 
-    normPath = os.path.normpath(path)
+    norm_path = os.path.normpath(path)
 
-    dir = os.path.dirname(normPath)
+    directory = os.path.dirname(norm_path)
     for _ in range(n - 1):
-        dir = os.path.dirname(dir)
+        directory = os.path.dirname(directory)
 
-    return dir
-
-
-EASYFEA_DIR = Dir(__file__, 3)
+    return directory
 
 
-def Join(*args: str, mkdir=False) -> str:
+EASYFEA_DIR = dirname(__file__, 3)
+
+
+def join(*args: str, mkdir=False) -> str:
     """Joins two or more pathname components and create (or not) the path."""
 
     path = os.path.join(*args)
 
-    if not Exists(path) and mkdir:
+    if not exists(path) and mkdir:
         if "." in path:
-            dir = Dir(path)
-            os.makedirs(dir, exist_ok=True)
+            directory = dirname(path)
+            os.makedirs(directory, exist_ok=True)
         else:
             os.makedirs(path, exist_ok=True)
 
     return path
 
 
-def _Is_building_gallery() -> bool:
+def _is_building_gallery() -> bool:
     """True while sphinx-gallery builds the docs: `docs/conf.py` sets `EASYFEA_BUILDING_GALLERY`."""
     return os.environ.get("EASYFEA_BUILDING_GALLERY", "").lower() in ("1", "true")
 
 
-def __Get_pythonScript():
+def __get_python_script():
     stack = inspect.stack()
-    if _Is_building_gallery():
+    if _is_building_gallery():
         # In Sphinx Gallery, Python scripts are parsed with `py_source_parser.py`
         # See: https://github.com/sphinx-gallery/sphinx-gallery/blob/master/sphinx_gallery/py_source_parser.py
         # The parsed code is executed by the `execute_code_block` function
@@ -64,56 +64,56 @@ def __Get_pythonScript():
         # See: https://github.com/sphinx-gallery/sphinx-gallery/blob/fc649a70dbbc23e0229adeaa5a60422ec592333b/sphinx_gallery/gen_rst.py#L1127-L1222
 
         # Look for the `execute_code_block` function in the stack
-        pythonScript = None
+        python_script = None
         for frame in stack:
             function = frame.function
             if function == "execute_code_block":
                 # get local variables
                 f_locals = frame[0].f_locals
                 try:
-                    pythonScript = f_locals["script_vars"]["src_file"]
+                    python_script = f_locals["script_vars"]["src_file"]
                 except KeyError as err:
                     raise Exception(
                         "sphinx_gallery may change over time; look out for `execute_script` or `execute_code_block` functions."
                     ) from err
         # make sure that the file is detected
-        assert pythonScript is not None, (
+        assert python_script is not None, (
             "`execute_code_block` function was not detected"
         )
 
     else:
-        pythonScript = stack[2].filename
+        python_script = stack[2].filename
 
-    return pythonScript
+    return python_script
 
 
-def Results_Dir() -> str:
+def results_dir() -> str:
     """Provides the directory path where results should be stored, relative to the calling Python script: `<script_directory>/results/<script_name>`.
 
     WARNING
     -------
     This function does not work in a Jupyter notebook!
     """
-    pythonScript = __Get_pythonScript()
+    python_script = __get_python_script()
 
-    # get pythonScript as a path
-    path = Path(pythonScript)
-    assert path.exists(), f"{pythonScript} does not exist."
-    assert path.is_file(), f"{pythonScript} must be a file."
-    assert Join(EASYFEA_DIR, "EasyFEA") not in pythonScript, (
+    # get python_script as a path
+    path = Path(python_script)
+    assert path.exists(), f"{python_script} does not exist."
+    assert path.is_file(), f"{python_script} must be a file."
+    assert join(EASYFEA_DIR, "EasyFEA") not in python_script, (
         "You cannot write results in the src directory; therefore, you should not use this function in the src files."
     )
 
-    return Join(Dir(pythonScript), "results", path.stem)
+    return join(dirname(python_script), "results", path.stem)
 
 
-def Exists(path: str) -> bool:
+def exists(path: str) -> bool:
     """Test whether a path exists. Returns False for broken symbolic links"""
     return os.path.exists(path)
 
 
-def Rank_Dir(path: str) -> str:
-    if MPI_SIZE > 1:
-        return os.path.join(path, f"Rank{MPI_RANK}")
+def rank_dir(path: str) -> str:
+    if mpi.SIZE > 1:
+        return os.path.join(path, f"Rank{mpi.RANK}")
     else:
         return path

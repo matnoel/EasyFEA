@@ -10,13 +10,13 @@ Contact2
 Frictionless contact between a deformable block and a rigid indenter.
 """
 
-from EasyFEA import Terminal, Folder, Models, ElemType, PyVista
+from EasyFEA import terminal, paths, Models, ElemType, PyVista
 from EasyFEA.Geoms import Point, Domain, Points
 
 from _utils import RigidContact
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration
@@ -33,7 +33,7 @@ if __name__ == "__main__":
     delta = 0.1
     penalty = 1e7  # contact stiffness (larger -> less penetration)
 
-    folder = Folder.Results_Dir()
+    folder = paths.results_dir()
 
     # ----------------------------------------------
     # Body

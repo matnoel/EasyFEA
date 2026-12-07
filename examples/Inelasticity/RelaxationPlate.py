@@ -31,13 +31,13 @@ discrete form and holds to machine precision.
 
 import numpy as np
 
-from EasyFEA import Folder, ElemType, Models, Simulations, Matplotlib, PyVista
+from EasyFEA import paths, ElemType, Models, Simulations, Matplotlib, PyVista
 from EasyFEA.Geoms import Point, Points
 
 # ----------------------------------------------
 # Configuration
 # ----------------------------------------------
-folder = Folder.Results_Dir()
+folder = paths.results_dir()
 
 L, h, r = 120.0, 60.0, 12.0  # mm
 thickness = 5.0

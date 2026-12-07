@@ -34,13 +34,13 @@ Chakrabarty, *Theory of Plasticity*, 3rd ed., Elsevier (2006), ch. 3.
 import numpy as np
 from scipy.integrate import simpson
 
-from EasyFEA import Folder, Matplotlib, ElemType, Models, PyVista, Simulations
+from EasyFEA import paths, Matplotlib, ElemType, Models, PyVista, Simulations
 from EasyFEA.Geoms import Domain, Line
 
 # ----------------------------------------------
 # Configuration
 # ----------------------------------------------
-folder = Folder.Results_Dir()
+folder = paths.results_dir()
 
 L, h, w = 80.0, 20.0, 5.0  # mm — length, depth, thickness
 E, v = 210000.0, 0.3  # MPa

@@ -12,11 +12,11 @@ Cook's membrane: a perfectly incompressible tapered panel, clamped on the left a
 
 # sphinx_gallery_thumbnail_number = -1
 
-from EasyFEA import Terminal, ElemType, Models, Simulations, PyVista
+from EasyFEA import terminal, ElemType, Models, Simulations, PyVista
 from EasyFEA.Geoms import Points
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration

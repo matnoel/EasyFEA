@@ -13,11 +13,11 @@ Hydraulic dam subjected to water pressure and its own weight.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import Terminal, Matplotlib, Models, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, Models, ElemType, Simulations
 from EasyFEA.Geoms import Points
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration

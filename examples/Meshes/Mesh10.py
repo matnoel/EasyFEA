@@ -13,20 +13,20 @@ Simplified turbine mesh with data extraction in matlab.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import Terminal, Folder, Mesher, ElemType, PyVista
+from EasyFEA import terminal, paths, Mesher, ElemType, PyVista
 from EasyFEA.Geoms import Point, Points, Contour, CircleArc, Line
 
 import scipy.io
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Contour
     # ----------------------------------------------
 
     # outputs
-    folder = Folder.Results_Dir()
+    folder = paths.results_dir()
     addCylinder = True
     repeat = False
 
@@ -304,7 +304,7 @@ if __name__ == "__main__":
             # partsC = factory.copy(parts)
             # factory.rotate(partsC, 0,0,0,0,0,1, angleRev*(i+1))
 
-    mesher._Mesh_Generate(3, elemType, path=Folder.Join(folder, "blade.msh"))
+    mesher._Mesh_Generate(3, elemType, path=paths.join(folder, "blade.msh"))
 
     mesh = mesher._Mesh_Get_Mesh()
 
@@ -324,7 +324,7 @@ if __name__ == "__main__":
     mesh.Set_Tag(nodesCyl, "cylindre")
 
     if saveToMatlab:
-        matFile = Folder.Join(folder, "blade.mat")
+        matFile = paths.join(folder, "blade.mat")
         msh = {
             "connect": np.asarray(mesh.connect + 1, dtype=float),
             "coord": mesh.coord,

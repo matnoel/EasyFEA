@@ -12,11 +12,11 @@ Transient thermal simulation.
 
 # sphinx_gallery_thumbnail_number = -1
 
-from EasyFEA import Terminal, Folder, Models, ElemType, Simulations, PyVista
+from EasyFEA import terminal, paths, Models, ElemType, Simulations, PyVista
 from EasyFEA.Geoms import Circle, Domain, Point
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration
@@ -24,7 +24,7 @@ if __name__ == "__main__":
     dim = 3  # Set the simulation dimension (2D or 3D)
 
     # outputs
-    folder = Folder.Results_Dir() + f"{dim}D"
+    folder = paths.results_dir() + f"{dim}D"
     makeMovie = True
     result = "thermal"
 

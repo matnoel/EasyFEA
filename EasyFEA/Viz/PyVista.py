@@ -12,7 +12,7 @@ import numpy as np
 from functools import singledispatch
 
 # utilities
-from ..Utilities import Folder, Terminal, Tic, _types
+from ..utilities import paths, terminal, Tic, _types
 from ..IO._utils import (
     _Check_gathered,
     _Init_obj,
@@ -44,14 +44,14 @@ if TYPE_CHECKING:
     from ..FEM._mesh import Mesh
     from ..FEM._group_elem import _GroupElem
 
-from ..Utilities._requires import Create_requires_decorator
-from ..Utilities._mpi import rank0_only
+from ..utilities._requires import create_requires_decorator
+from ..utilities import mpi
 
 try:
     import pyvista as pv
 except ImportError:
     pass
-requires_pyvista = Create_requires_decorator("matplotlib", "pyvista")
+requires_pyvista = create_requires_decorator("matplotlib", "pyvista")
 
 
 # pyvista spellings of our options, refused in **kwargs
@@ -272,7 +272,7 @@ def Plot(
         bounds,
     )
 
-    tic.Tac("PyVista", "Plot")
+    tic.tac("PyVista", "Plot")
 
     return plotter
 
@@ -429,17 +429,17 @@ def Plot_Nodes(
 
         if nodes.ndim == 1:
             if nodes.size == 0:
-                Terminal.MyPrintError("The list of nodes is empty.")
+                terminal.print_error("The list of nodes is empty.")
                 return
             if nodes.size > mesh.Nn:
-                Terminal.MyPrintError("The list of nodes must be of size <= mesh.Nn")
+                terminal.print_error("The list of nodes must be of size <= mesh.Nn")
                 return
             else:
                 coord = coord[nodes]
         elif nodes.ndim == 2 and nodes.shape[1] == 3:
             coord = nodes  # type: ignore [assignment]
         else:
-            Terminal.MyPrintError(
+            terminal.print_error(
                 "Nodes must be either a list of nodes or a matrix of 3D vectors of dimension (n, 3)."
             )
             return
@@ -723,7 +723,7 @@ def Plot_BoundaryConditions(
     simu, mesh, coord, inDim = _Init_obj(simu, deformFactor)  # type: ignore [assignment]
 
     if simu is None:
-        Terminal.MyPrintError("simu must be a _Simu object")
+        terminal.print_error("simu must be a _Simu object")
         return
 
     # get dirichlet and neumann boundary conditions
@@ -870,7 +870,7 @@ def Plot_BoundaryConditions(
         bounds,
     )
 
-    tic.Tac("PyVista", "Plot_BoundaryConditions")
+    tic.tac("PyVista", "Plot_BoundaryConditions")
 
     return plotter
 
@@ -933,7 +933,7 @@ def Plot_Tags(
         for groupElem in mesh.dict_groupElem.values()
     ]
     if np.max(nTtags) == 0:
-        Terminal.MyPrintError(
+        terminal.print_error(
             "There is no tags available in the mesh, so don't forget to use the '_Set_PhysicalGroups()' function before meshing your geometry with in the gmsh interface."
         )
         return None  # type: ignore [return-value]
@@ -997,7 +997,7 @@ def Plot_Tags(
                 justification_vertical="bottom" if dim == 0 else "center",
             )
 
-    tic.Tac("PyVista", "Plot_Tags")
+    tic.tac("PyVista", "Plot_Tags")
 
     _Annotate(
         plotter,
@@ -1103,7 +1103,7 @@ def Plot_Geoms(
 # ----------------------------------------------
 # Movie
 # ----------------------------------------------
-@rank0_only
+@mpi.rank0_only
 @requires_pyvista
 def Movie_simu(
     simu: _Simu,
@@ -1147,7 +1147,7 @@ def Movie_simu(
     simu = _Init_obj(simu)[0]  # type: ignore [assignment]
 
     if simu is None:
-        Terminal.MyPrintError("Must give a simulation.")
+        terminal.print_error("Must give a simulation.")
         return
 
     _Check_gathered(simu, "Movie_simu")
@@ -1170,7 +1170,7 @@ def Movie_simu(
         )
 
 
-@rank0_only
+@mpi.rank0_only
 @requires_pyvista
 def Movie_func(
     func: Callable[[pv.Plotter, int], None],
@@ -1200,7 +1200,7 @@ def Movie_func(
 
     plotter = _Plotter(True)
 
-    filename = Folder.Join(folder, filename, mkdir=True)
+    filename = paths.join(folder, filename, mkdir=True)
 
     if ".gif" in filename:
         plotter.open_gif(filename, fps=_Movie_fps(filename, fps))
@@ -1220,13 +1220,13 @@ def Movie_func(
 
         plotter.write_frame()
 
-        time = tic.Tac("PyVista", "Movie_func", False)
+        time = tic.tac("PyVista", "Movie_func", False)
 
         iteration = i + 1
-        rmTime = Tic.Get_Remaining_Time(iteration, N, time)
+        rmTime = Tic.get_remaining_time(iteration, N, time)
 
         iteration = str(iteration).zfill(len(str(N)))  # type: ignore [assignment]
-        Terminal.MyPrint(f"Generate movie {iteration}/{N} {rmTime}    ", end="\r")
+        terminal.print_color(f"Generate movie {iteration}/{N} {rmTime}    ", end="\r")
 
     print()
     plotter.close()
@@ -1410,7 +1410,7 @@ def _pvEdges(mesh: Mesh, points: _types.FloatArray) -> pv.PolyData | None:
 
 @singledispatch
 def _pvGeom(geom) -> pv.DataSet | list[pv.DataSet]:
-    Terminal.MyPrintError(
+    terminal.print_error(
         "geom must be in [Point, Line, Domain, Circle, CircleArc, Contour, Points]"
     )
     return None  # type: ignore [return-value]

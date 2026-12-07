@@ -10,7 +10,7 @@ import numpy as np
 
 from ..Elastic._laws import _Elastic
 from ...FEM._fearray import FeArray
-from ...Utilities import _params
+from ...utilities import _params
 from ._behavior import ZERO_SCALAR, ZERO_TENSOR, _Behavior, Newton
 from .IsotropicHardening import Hardening, Perfect
 from .Yield import Surface

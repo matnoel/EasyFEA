@@ -13,9 +13,9 @@ A cantilever beam undergoing dynamic bending deformation.
 import matplotlib.pyplot as plt
 
 from EasyFEA import (
-    Terminal,
+    paths,
+    terminal,
     Matplotlib,
-    Folder,
     Models,
     ElemType,
     Simulations,
@@ -25,7 +25,7 @@ from EasyFEA import (
 from EasyFEA.Geoms import Domain
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration
@@ -33,7 +33,7 @@ if __name__ == "__main__":
     dim = 2
 
     # outputs
-    folder = Folder.Results_Dir()
+    folder = paths.results_dir()
     makeParaview = False
     makeMovie = True
     result = "uy"

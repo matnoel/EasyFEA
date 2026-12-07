@@ -11,9 +11,8 @@ from typing import Callable
 import pytest
 
 from EasyFEA import ElemType, Mesh
-from EasyFEA.Utilities import MPI_SIZE, Bcast
 from EasyFEA.Geoms import Domain, Points, Line
-from EasyFEA.Utilities._mpi import MPI_COMM
+from EasyFEA.utilities import mpi
 
 # no figure window: matplotlib and pyvista read these on first use
 os.environ["MPLBACKEND"] = "Agg"
@@ -25,7 +24,7 @@ pytest.register_assert_rewrite("Simulations._ranks")
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """`mpi` tests run only under `mpirun` (`make test-mpi`)."""
-    if MPI_SIZE > 1:
+    if mpi.SIZE > 1:
         return
     skip = pytest.mark.skip(reason="needs make test-mpi")
     for item in items:
@@ -38,11 +37,11 @@ def pytest_runtest_makereport(item: pytest.Item, call):
     """Under `mpirun`, a failure on one rank aborts every rank: the others would wait for it in a collective forever."""
     outcome = yield
     report = outcome.get_result()
-    if MPI_SIZE > 1 and report.failed:
+    if mpi.SIZE > 1 and mpi.COMM is not None and report.failed:
         # pytest's global capture would swallow the report, and Abort never flushes it
         item.config.pluginmanager.getplugin("capturemanager").suspend_global_capture()
         print(f"\n{report.nodeid} FAILED\n{report.longreprtext}", flush=True)
-        MPI_COMM.Abort(1)
+        mpi.COMM.Abort(1)
 
 
 @pytest.fixture
@@ -53,7 +52,7 @@ def petsc() -> None:
 @pytest.fixture(name="folder")
 def _shared_folder(petsc: None, tmp_path: Path) -> str:
     """Rank 0's `tmp_path`, on every rank."""
-    return Bcast(str(tmp_path), MPI_COMM)
+    return mpi.bcast(str(tmp_path), mpi.COMM)
 
 
 L = 2

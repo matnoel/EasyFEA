@@ -15,13 +15,13 @@ Conduct 3d homogenization on a periodic mesh generated with `microgen <https://m
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import Terminal, Folder, Models, Simulations, IO, PyVista
+from EasyFEA import terminal, paths, Models, Simulations, IO, PyVista
 from EasyFEA.FEM import FeArray, MatrixType
 
 from Homog4 import Compute_ukl, Get_nodes, Get_pairedNodes
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration
@@ -32,14 +32,14 @@ if __name__ == "__main__":
     plotPBC = False
     plotSurfaces = False
 
-    folderResults = Folder.Results_Dir()
-    meshes_dir = Folder.Join(Folder.Dir(n=2), "_meshes")
+    folderResults = paths.results_dir()
+    meshes_dir = paths.join(paths.dirname(n=2), "_meshes")
 
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
 
-    gmshFile = Folder.Join(meshes_dir, "octet_truss.msh")
+    gmshFile = paths.join(meshes_dir, "octet_truss.msh")
     mesh = IO.Gmsh.Load_mesh(gmshFile)
     mesh.Translate(*-mesh.center)  # center mesh on 0,0,0
 

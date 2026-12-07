@@ -14,18 +14,18 @@ Transient thermal simulation.
 
 import numpy as np
 
-from EasyFEA import Terminal, Folder, Models, ElemType, Simulations, PyVista
+from EasyFEA import terminal, paths, Models, ElemType, Simulations, PyVista
 from EasyFEA.Geoms import Domain, Point
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration
     # ----------------------------------------------
 
     # outputs
-    folder = Folder.Results_Dir()
+    folder = paths.results_dir()
     makeMovie = True
     result = "thermal"
 

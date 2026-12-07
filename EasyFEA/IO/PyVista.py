@@ -10,8 +10,8 @@ from collections import Counter
 from typing import TYPE_CHECKING
 import numpy as np
 
-from ..Utilities import _types
-from ..Utilities._requires import Create_requires_decorator
+from ..utilities import _types
+from ..utilities._requires import create_requires_decorator
 from ..FEM._mesh import Mesh
 from ..FEM._utils import ElemType
 from ..FEM._group_elem import _GroupElem, GroupElemFactory
@@ -26,7 +26,7 @@ from ._vtk import (
 if TYPE_CHECKING:
     import pyvista as pv
 
-requires_pyvista = Create_requires_decorator("matplotlib", "pyvista")
+requires_pyvista = create_requires_decorator("matplotlib", "pyvista")
 
 
 def Surface_reconstruction(mesh: Mesh) -> Mesh:

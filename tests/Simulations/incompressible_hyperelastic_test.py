@@ -782,11 +782,11 @@ def test_IncompressibleHyperElastic_matrixType_defaults_to_mass_and_asks_for_an_
     assert simu.matrixType == MatrixType.mass
 
     simu.Assembly()
-    assert not simu.needUpdate
+    assert not simu.needs_update
     simu.matrixType = MatrixType.rigi
 
     assert simu.matrixType == MatrixType.rigi
-    assert simu.needUpdate
+    assert simu.needs_update
 
 
 def test_IncompressibleHyperElastic_material_is_the_given_law():
@@ -923,13 +923,13 @@ def test_IncompressibleHyperElastic_Solve_under_mpi_is_the_exact_stretch():
 
 
 @pytest.mark.mpi
-def test_IncompressibleHyperElastic_Gather_gives_rank_0_the_exact_stretch():
+def test_IncompressibleHyperElastic_gather_gives_rank_0_the_exact_stretch():
     pytest.importorskip("petsc4py")
     simu = _stretched_square()
     simu.Solve()
     isRoot = simu.mesh.comm.Get_rank() == 0
 
-    simu._Gather()
+    simu._gather()
 
     if not isRoot:
         return

@@ -3,6 +3,7 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
+import os
 from abc import ABC, abstractmethod
 import inspect
 import pickle
@@ -18,23 +19,13 @@ from functools import cache
 from ..__about__ import __version__
 
 # utilities
-from ..Utilities import Folder, Terminal, Tic, _params, _types
-from ..Utilities._cache import (
+from ..utilities import paths, terminal, Tic, _params, _types
+from ..utilities._cache import (
     CACH_NAME,
     clear_cached_computed_values,
 )
-from ..Utilities._observers import Observable, _IObserver
-from ..Utilities._mpi import (
-    MPI_COMM,
-    MPI_SIZE,
-    Bcast,
-    MPI_RANK,
-    Gather,
-    Place_rows,
-    Reduce_sum,
-    Owned,
-    Scatter_forward,
-)
+from ..utilities._observers import Observable, _IObserver
+from ..utilities import mpi
 
 # fem
 from ..FEM import (
@@ -251,7 +242,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         fields = tuple(x if s == slot else None for s in _MATRICES)
         product = problem.Get_product(fields)
         energy = 0.5 * x[dofs] @ product[dofs]
-        return Reduce_sum(energy, self.mesh.comm)
+        return mpi.reduce_sum(energy, self.mesh.comm)
 
     def __Get_reaction(self, problem: Problem, slots: str | None) -> _types.FloatArray:
         """Internal force of the slots (default the scheme's), complete on owned rows only."""
@@ -279,9 +270,9 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         reaction = self.__Get_reaction(problem, slots)
         if dofs is None:
             dofs = np.arange(reaction.size)
-        reaction[~problem.dofLayout.Owned_mask()] = 0.0
+        reaction[~problem.dofLayout._owned_mask()] = 0.0
         # a ghost row from its owner
-        problem.system.Scatter_forward(reaction, self.mesh.comm)
+        problem.system._scatter_forward(reaction, self.mesh.comm)
         return reaction[dofs]
 
     def Calc_Resultant(
@@ -293,10 +284,10 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Sum of :meth:`Calc_Reaction` over `dofs`, each dof once over the ranks; collective on `mesh.comm`."""
         problem = self.__Get_problem(problemType)
         reaction = self.__Get_reaction(problem, slots)
-        isOwned = problem.dofLayout.Owned_mask()
+        is_owned = problem.dofLayout._owned_mask()
         dofs = np.asarray(dofs, dtype=int)
-        resultant = float(np.sum(reaction[dofs[isOwned[dofs]]]))
-        return Reduce_sum(resultant, self.mesh.comm)
+        resultant = float(np.sum(reaction[dofs[is_owned[dofs]]]))
+        return mpi.reduce_sum(resultant, self.mesh.comm)
 
     def __Solver_Get_lb_ub(
         self, problemType: ProblemType | tuple[ProblemType, ...]
@@ -368,7 +359,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             for name, v in self.__state.dict_iterRecord.items()
         }
         self.__state = saved.Restored(record)
-        self.Need_Update()
+        self.need_update()
         return self.__Results(saved, scalars)
 
     def __Results(self, saved: SimuState, scalars: dict[str, Any]) -> dict[str, Any]:
@@ -401,9 +392,11 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def __Get_rankMeshes(self, iter: int, index: int) -> list[Mesh]:
         """Every rank's mesh of index `index`, over which the iteration `iter` was saved; read once."""
         if index not in self.__dict_rankMeshes:
-            path = Folder.Join("Meshes", f"mesh{index}.pickle")
-            paths = _iterations.Rank_paths(self.__list_results, iter, self.folder, path)
-            self.__dict_rankMeshes[index] = [Load_Mesh(p) for p in paths]
+            path = paths.join("Meshes", f"mesh{index}.pickle")
+            rank_paths = _iterations.Rank_paths(
+                self.__list_results, iter, self.folder, path
+            )
+            self.__dict_rankMeshes[index] = [Load_Mesh(p) for p in rank_paths]
         return self.__dict_rankMeshes[index]
 
     def __Get_dof_n_dict(self) -> dict[ProblemType, int]:
@@ -435,7 +428,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             return self.__mesh
         mesh = self.__listMesh[index]
         if isinstance(mesh, str):
-            mesh = Load_Mesh(Folder.Join(self.folder, mesh))
+            mesh = Load_Mesh(paths.join(self.folder, mesh))
             mesh.isPartitioned = self.mesh.isPartitioned
         return mesh
 
@@ -448,8 +441,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             return
         comm = self.mesh.comm
         root = "" if comm is None else f"Rank{comm.Get_rank()}"
-        path = Folder.Join(root, "Meshes", f"mesh{index}.pickle")
-        self.mesh._Dump(Folder.Join(self.folder, path, mkdir=True))
+        path = paths.join(root, "Meshes", f"mesh{index}.pickle")
+        self.mesh._Dump(paths.join(self.folder, path, mkdir=True))
         self.__listMesh[index] = path
 
     @contextmanager
@@ -593,13 +586,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def __str__(self) -> str:
         """Returns a string representation of the simulation; "" off rank 0."""
 
-        if MPI_RANK != 0:
+        if mpi.RANK != 0:
             return ""
 
-        text = Terminal.Section("Mesh", False)
+        text = terminal.section("Mesh", False)
         text += "\n" + str(self.mesh)  # type: ignore
 
-        text += Terminal.Section("Model", False)
+        text += terminal.section("Model", False)
         text += "\n" + str(self.model)
 
         text += "\n\nsolver:"
@@ -619,8 +612,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             text += str(self.solver)
 
         results = self.Results_Get_Iteration_Summary()
-        if results and not self.isGathered:
-            warning = "Warning: values of rank 0's partition, ghosts included. For the whole mesh: simu._Gather() or Save(..., gather=True)."
+        if results and not self.isgathered:
+            warning = "Warning: values of rank 0's partition, ghosts included. For the whole mesh: simu._gather() or Save(..., gather=True)."
             results = warning + "\n" + textwrap.dedent(results)
 
         # a section left unspecified by the simulation is dropped
@@ -629,13 +622,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             ("Results", results),
         ):
             if summary:
-                text += Terminal.Section(title, False)
+                text += terminal.section(title, False)
                 text += "\n" + textwrap.dedent(summary)
 
-        text += Terminal.Section("TicTac", False)
+        text += terminal.section("TicTac", False)
 
-        if Tic.nTic() > 0:
-            text += Tic.Resume(False)
+        if Tic.n_tic() > 0:
+            text += Tic.resume(False)
 
         return text
 
@@ -657,7 +650,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """
 
         if verbosity:
-            Terminal.Section("Simulation")
+            terminal.section("Simulation")
 
         self.__model = model
 
@@ -694,7 +687,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         # Solver used
         self.__dict_solver: dict[tuple[ProblemType, ...], SolverType] = {}
         """Solver of a monolithic problem overriding `solver`; kept across mesh changes."""
-        if MPI_SIZE > 1:
+        if mpi.SIZE > 1:
             if _Get_PETSc() is None:
                 raise ModuleNotFoundError(
                     "You must install petsc4py in order to run a simulation in parallel."
@@ -715,8 +708,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self.Bc_Init()
 
         # simulation will look for material and mesh modifications
-        model._Add_observer(self)
-        mesh._Add_observer(self)
+        model._add_observer(self)
+        mesh._add_observer(self)
 
     @property
     def model(self) -> _IModel:
@@ -764,8 +757,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     @folder.setter
     def folder(self, value: str) -> None:
         assert isinstance(value, str)
-        if value != "" and not Folder.Exists(value):
-            Folder.os.makedirs(value, exist_ok=True)
+        if value != "" and not paths.exists(value):
+            os.makedirs(value, exist_ok=True)
         self.__folder = value
         self.__Write_mesh()
 
@@ -839,7 +832,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             self.__isMeshSaved = False
 
             self.__Forget_mesh()
-            mesh._Add_observer(self)
+            mesh._add_observer(self)
 
             self.Bc_Init()
             sizes = {
@@ -854,21 +847,21 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return len(self.__listMesh)
 
     @property
-    def isGathered(self) -> bool:
+    def isgathered(self) -> bool:
         """Whether the simulation holds the complete global mesh."""
         return not self.mesh.isPartitioned
 
-    def _Gather(self):
+    def _gather(self):
         """Gives rank 0 the whole mesh and the current state placed by global id: u, v, a of each problem type, the internal and nodal external variables, the heterogeneous parameters and the iterations kept in memory; rank 0 becomes a serial simulation, the other ranks keep their partition. Collective."""
         # rank 0 already whole: every rank leaves together
-        if MPI_SIZE == 1 or Bcast(self.isGathered, MPI_COMM):
+        if mpi.SIZE == 1 or mpi.bcast(self.isgathered, mpi.COMM):
             return
 
         # rank 0 turns serial: its solvers on the world comm are freed while every rank is here
         self.__Free_solvers()
 
         comm = self.mesh.comm
-        self.__Assemble(lambda get: Gather(get(self), comm))
+        self.__Assemble(lambda get: mpi.gather(get(self), comm))
 
     def _Assemble_ranks(self, simus: list["_Simu"]) -> None:
         """Turns this simulation whole from `simus`, every rank's of a run saved over the ranks, itself rank 0's."""
@@ -890,7 +883,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 if rankItems is not None
             }
             for i, rankMeshes in self.__dict_rankMeshes.items():
-                parts = [mesh._Owned_part() for mesh in rankMeshes]
+                parts = [mesh._owned_part() for mesh in rankMeshes]
                 mesh = Mesh._Assembled(parts, self.mesh.verbosity)
                 mesh._ResetMatrix()
                 self.__listMesh[i] = mesh
@@ -906,7 +899,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 placed.Restored(self.__state.dict_iterRecord),
                 dict_nextExternals=placed.dict_nextExternals,
             )
-            self.Need_Update()
+            self.need_update()
 
             for p, (owner, name) in enumerate(self.__Parameters()):
                 values = [rankValues[p] for rankValues in parameters]
@@ -938,7 +931,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def __Mesh_of_item(self, item: "str | tuple") -> Mesh:
         """The mesh `__Get_mesh_item` gave, detached."""
         if isinstance(item, str):
-            return Load_Mesh(Folder.Join(self.folder, item))
+            return Load_Mesh(paths.join(self.folder, item))
         return Mesh._From_data(item)
 
     def __Element_parameters(self) -> list[np.ndarray | None]:
@@ -951,7 +944,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 values.append(np.asarray(value))
             elif np.ndim(value) > 0 and len(value) == mesh.Nn:
                 raise NotImplementedError(
-                    f"{type(owner).__name__}.{name} has one value per node: _Gather places per-element parameters only."
+                    f"{type(owner).__name__}.{name} has one value per node: _gather places per-element parameters only."
                 )
             else:
                 values.append(None)
@@ -993,21 +986,21 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """
 
         mesh = self.__Get_mesh(index)
-        mesh._Add_observer(self)
+        mesh._add_observer(self)
 
         self.__mesh = mesh
         self.__Forget_mesh()
 
-    def _Update(self, observable: Observable, event: str) -> None:
+    def _update(self, observable: Observable, event: str) -> None:
         if isinstance(observable, _IModel):
-            self.Need_Update()
+            self.need_update()
         elif isinstance(observable, Mesh):
             self._Check_dim_mesh_material()
             self.__Forget_mesh()
             if observable is self.__mesh:
                 self.__Fork_mesh()
         else:
-            Terminal.MyPrintError("Notification not yet implemented")
+            terminal.print_error("Notification not yet implemented")
 
     def __Fork_mesh(self) -> None:
         """After an edit of the current mesh, written to `folder`: a new mesh index if an iteration is saved on its index, whose file keeps the geometry before the edit, else the file rewritten; the state carried over."""
@@ -1031,12 +1024,12 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 problem.Free()
 
     def __Forget_mesh(self) -> None:
-        """Forgets what the mesh's connectivity built: the cached values and every `Problem`, its solver freed. Never in `Need_Update`, which fires on every Newton iteration. Collective."""
+        """Forgets what the mesh's connectivity built: the cached values and every `Problem`, its solver freed. Never in `need_update`, which fires on every Newton iteration. Collective."""
         clear_cached_computed_values(self)
         self.__Free_solvers()
         self.__dict_problem = {}
 
-    def Need_Update(
+    def need_update(
         self, problemType: ProblemType | tuple[ProblemType, ...] | None = None
     ) -> None:
         """Drops the contributions of every problem sharing a field with `problemType`, of every problem by default: its next reader rebuilds them."""
@@ -1047,13 +1040,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             if problemTypes is None or not problemTypes.isdisjoint(
                 problem.problemTypes
             ):
-                problem.Need_Update()
+                problem.need_update()
 
     @property
-    def needUpdate(self) -> bool:
+    def needs_update(self) -> bool:
         """Whether the contributions of a problem of the simulation are stale."""
         problems = [self.__dict_problem.get(f) for f in self._Get_monolithic_problems()]
-        return any(problem is None or problem.needUpdate for problem in problems)
+        return any(problem is None or problem.needs_update for problem in problems)
 
     # ----------------------------------------------
     # Solver
@@ -1091,7 +1084,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         for problemType in problemTypes:
             list_contribution += Integrate_terms(self, terms[problemType], problemType)
 
-        tic.Tac("Matrix", f"Contributions ({assembled}).", self._verbosity)
+        tic.tac("Matrix", f"Contributions ({assembled}).", self._verbosity)
 
         return list_contribution
 
@@ -1120,7 +1113,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def solver(self, value: str):
         solvers = list(SolverType)
         if value not in solvers:
-            Terminal.MyPrintError(
+            terminal.print_error(
                 f"The solver {value} cannot be used. The solver must be in {solvers}"
             )
         else:
@@ -1151,7 +1144,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
     @staticmethod
     def __Check_distributed(solverType: str) -> None:
-        if MPI_SIZE > 1 and solverType != SolverType.petsc:
+        if mpi.SIZE > 1 and solverType != SolverType.petsc:
             raise ValueError(
                 f"Only petsc solves a system distributed over the ranks, not {solverType}."
             )
@@ -1442,7 +1435,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         solved = set(problemTypes)
         for problem in self.__dict_problem.values():
             if solved.isdisjoint(problem.problemTypes):
-                problem.Need_Update()
+                problem.need_update()
 
     def _Solver_Solve_problemType(
         self,
@@ -1451,9 +1444,9 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     ) -> _types.FloatArray:
         """Solves the monolithic problem holding `problemType`, nonlinear from `x0` (checked by :meth:`Solve`); called by :meth:`Solve`."""
 
-        if MPI_SIZE > 1 and self.isGathered:
+        if mpi.SIZE > 1 and self.isgathered:
             raise RuntimeError(
-                "Under MPI, Solve needs a partitioned mesh: mesh under mpirun, or load one saved partitioned, and solve before `_Gather`."
+                "Under MPI, Solve needs a partitioned mesh: mesh under mpirun, or load one saved partitioned, and solve before `_gather`."
             )
 
         problem = self.__Get_problem(problemType)
@@ -1498,11 +1491,11 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             )
         )
         name = ", ".join(problem.problemTypes)
-        if MPI_RANK == 0:
-            Terminal.Section(f"{name} problem at iteration {self.Niter}")
+        if mpi.RANK == 0:
+            terminal.section(f"{name} problem at iteration {self.Niter}")
         tic = Tic()
         x, norms = strategy(problem, backend, start)
-        timeIter = tic.Tac(f"Resolution {name}", "Newton iterations", False)
+        timeIter = tic.tac(f"Resolution {name}", "Newton iterations", False)
         self._Iter_Record(newtonIter=len(norms), timeIter=timeIter, list_norm_r=norms)
         return x
 
@@ -1689,7 +1682,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             )
 
         # ── MPI compatibility ─────────────────────────────────────────────────
-        if MPI_SIZE > 1:
+        if mpi.SIZE > 1:
             # PCSOR is sequential: does not support mpiaij.
             if pcType == "sor":
                 raise ValueError(
@@ -1778,7 +1771,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             return "preonly", "lu", "superlu_dist"
         if _Simu.__PETSc_Has("mumps"):
             return "preonly", "lu", "mumps"
-        if MPI_SIZE == 1:
+        if mpi.SIZE == 1:
             # No external direct solver: built-in LU (serial only).
             return "preonly", "lu", "petsc"
         # MPI context without any parallel direct solver: iterative fallback.
@@ -1796,7 +1789,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         dofLayout = DofLayout(self, problemTypes)
         owners, rank = dofLayout.Owners()
         size = dofLayout.Ndof
-        return np.arange(size)[Owned(owners, rank)]
+        return np.arange(size)[mpi._owned(owners, rank)]
 
     # ----------------------------------------------
     # Boundary conditions
@@ -1904,7 +1897,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         dofsKnown = np.flatnonzero(~unknown)
         dofsUnknown = np.flatnonzero(unknown)
 
-        tic.Tac("Solver", f"Get dofs ({problemType})", self._verbosity)
+        tic.tac("Solver", f"Get dofs ({problemType})", self._verbosity)
 
         return dofsKnown, dofsUnknown
 
@@ -2284,11 +2277,11 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self.__Check_problemTypes(problemType)
 
         if self.dim == 1:
-            Terminal.MyPrintError("Cant apply pressure on 1D mesh.")
+            terminal.print_error("Cant apply pressure on 1D mesh.")
             return
 
         if len(self.Get_unknowns(problemType)) == 0:
-            Terminal.MyPrintError("Cant apply pressure on scalar problems.")
+            terminal.print_error("Cant apply pressure on scalar problems.")
             return
 
         dofsValues, dofs, nodes = self.__Bc_pressureload(problemType, nodes, magnitude)
@@ -2663,7 +2656,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         # selected nodes on this rank, but no complete element of the selection
         if len(dofs) == 0:
-            if MPI_SIZE > 1:
+            if mpi.SIZE > 1:
                 return
             raise ValueError(f"No {problemType} element lies in the selection.")
 
@@ -2676,7 +2669,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         )
         self.__Bc_Neumann.append(new_Bc)
 
-        tic.Tac("Boundary Conditions", "Add Neumann condition ", self._verbosity)
+        tic.tac("Boundary Conditions", "Add Neumann condition ", self._verbosity)
 
     def __Bc_Add_Dirichlet(
         self,
@@ -2701,7 +2694,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         self.__Bc_Dirichlet.append(new_Bc)
 
-        tic.Tac("Boundary Conditions", "Add Dirichlet condition", self._verbosity)
+        tic.tac("Boundary Conditions", "Add Dirichlet condition", self._verbosity)
 
     # Functions to create links between degrees of freedom
 
@@ -2738,7 +2731,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         if result in availableResults:
             return True
         else:
-            Terminal.MyPrintError(
+            terminal.print_error(
                 f"\nFor a {self.problemType} problem result must be in : \n {availableResults}"
             )
             return False
@@ -2746,7 +2739,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def Results_Set_Iteration_Summary(self, text: str, remove: bool = False) -> None:
         """Sets and print the iteration's summary."""
         end = "\r" if remove else "\n"
-        Terminal.MyPrint(text, end=end)
+        terminal.print_color(text, end=end)
 
     def Results_Get_Iteration_Summary(self) -> str:
         """Returns the iteration's summary, empty when the simulation specifies none."""
@@ -2798,7 +2791,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         # exact on the owned rows only
         values_n = mesh.Get_Node_Values(values_e)
-        Scatter_forward(values_n, mesh._Get_FunctionSpace()._Get_exchange())
+        mpi._scatter_forward(values_n, mesh._Get_FunctionSpace()._Get_exchange())
         return values_n.ravel() if is1d else values_n
 
     def Save(
@@ -2808,23 +2801,23 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         gather=False,
         additionalInfos: str = "",
     ) -> str | None:
-        """Saves the simulation as 'filename.pickle' and its summary in the folder; on a partitioned mesh, each rank its partition in 'Rank{r}/', the iterations kept in memory written to it as `Save_Iter` would. Collective unless `gather`."""
+        """Saves the simulation as 'filename.pickle' and its summary in the folder; on a partitioned mesh, each rank its partition in 'Rank{r}/', the iterations kept in memory written to it as `Save_Iter` would. Collective unless `mpi.gather`."""
 
-        if gather:
-            self._Gather()
-            if MPI_RANK != 0:
+        if mpi.gather:
+            self._gather()
+            if mpi.RANK != 0:
                 return None
 
         comm = self.mesh.comm
-        root = folder if comm is None else Folder.Join(folder, f"Rank{comm.Get_rank()}")
-        path_simu = Folder.Join(root, f"{filename}.pickle", mkdir=True)
+        root = folder if comm is None else paths.join(folder, f"Rank{comm.Get_rank()}")
+        path_simu = paths.join(root, f"{filename}.pickle", mkdir=True)
 
         # meshes read from the folder they were saved in, before it changes
         list_mesh = []
         for i in range(self.Nmesh):
-            path = Folder.Join(root, "Meshes", f"mesh{i}.pickle", mkdir=True)
+            path = paths.join(root, "Meshes", f"mesh{i}.pickle", mkdir=True)
             self.__Get_mesh(i)._Dump(path)
-            list_mesh.append(Folder.os.path.relpath(path, folder))
+            list_mesh.append(os.path.relpath(path, folder))
         self.__listMesh = list_mesh
         self.folder = folder
 
@@ -2832,15 +2825,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         if comm is not None:
             isRoot = comm.Get_rank() == 0
             # an earlier serial save would read first, one over more ranks as this one's
-            if isRoot and Folder.Exists(
-                old := Folder.Join(folder, f"{filename}.pickle")
-            ):
-                Folder.os.remove(old)
+            if isRoot and paths.exists(old := paths.join(folder, f"{filename}.pickle")):
+                os.remove(old)
             stale = comm.Get_size()
-            while isRoot and Folder.Exists(
-                old := Folder.Join(folder, f"Rank{stale}", f"{filename}.pickle")
+            while isRoot and paths.exists(
+                old := paths.join(folder, f"Rank{stale}", f"{filename}.pickle")
             ):
-                Folder.os.remove(old)
+                os.remove(old)
                 stale += 1
             _iterations.Write_memory(self.__list_results, folder, comm)
 
@@ -2855,22 +2846,22 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             _iterations._Collectively(comm, dump)
 
         # Save simulation summary
-        path_summary = Folder.Join(folder, "summary.txt", mkdir=True)
+        path_summary = paths.join(folder, "summary.txt", mkdir=True)
         summary = f"Simulation completed on: {datetime.now()}\n"
         summary += f"version: {__version__}"
-        if MPI_SIZE > 1:
-            summary += f"\nNproc: {MPI_SIZE}"
+        if mpi.SIZE > 1:
+            summary += f"\nNproc: {mpi.SIZE}"
         summary += str(self)
         if str(additionalInfos) != "":
-            summary += Terminal.Section("Additional information", False)
+            summary += terminal.section("Additional information", False)
             summary += "\n" + str(additionalInfos)
 
-        if MPI_RANK == 0:
+        if mpi.RANK == 0:
             with open(path_summary, "w", encoding="utf8") as file:
                 file.write(summary)
 
-            path = folder.replace(Folder.EASYFEA_DIR, "")
-            Terminal.MyPrint(f"Saved simulation and summary in:\n{path}\n", "green")
+            path = folder.replace(paths.EASYFEA_DIR, "")
+            terminal.print_color(f"Saved simulation and summary in:\n{path}\n", "green")
 
         return path_simu
 
@@ -2891,12 +2882,12 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             groups = mesh.Get_list_groupElem()
             splits = np.cumsum([groupElem.Ne for groupElem in groups])[:-1]
             for groupElem, part in zip(groups, np.split(value, splits)):
-                owned = Owned(groupElem._elementOwners, groupElem.rank)
+                owned = mpi._owned(groupElem._elementOwners, groupElem.rank)
                 rows = (groupElem._globalElements[owned], part[owned])
                 parts.setdefault(groupElem.elemType, []).append(rows)
         return np.concatenate(
             [
-                Place_rows(parts[groupElem.elemType], groupElem.Ne)
+                mpi._place_rows(parts[groupElem.elemType], groupElem.Ne)
                 for groupElem in wholeMesh.Get_list_groupElem()
             ]
         )
@@ -2911,8 +2902,8 @@ def Load_Simu(folder: str, filename: str = "simulation", gather=False) -> _Simu:
         simulation's folder.
     filename : str, optional
         The simualtion's name, by default "simulation".
-    gather : bool, optional
-        Gather simu on root rank, by default False.
+    mpi.gather : bool, optional
+        mpi.gather simu on root rank, by default False.
 
     Returns
     -------
@@ -2920,38 +2911,38 @@ def Load_Simu(folder: str, filename: str = "simulation", gather=False) -> _Simu:
         The loaded simulation.
     """
 
-    path_simu = Folder.Join(folder, f"{filename}.pickle")
+    path_simu = paths.join(folder, f"{filename}.pickle")
     ranks = 0
-    while Folder.Exists(Folder.Join(folder, f"Rank{ranks}", f"{filename}.pickle")):
+    while paths.exists(paths.join(folder, f"Rank{ranks}", f"{filename}.pickle")):
         ranks += 1
-    if MPI_SIZE > 1:
-        if ranks != MPI_SIZE:
+    if mpi.SIZE > 1:
+        if ranks != mpi.SIZE:
             raise ValueError(
-                f"{folder} holds a simulation saved over {ranks or 1} rank(s): load it on as many, not {MPI_SIZE}."
+                f"{folder} holds a simulation saved over {ranks or 1} rank(s): load it on as many, not {mpi.SIZE}."
             )
-        path_simu = Folder.Join(folder, f"Rank{MPI_RANK}", f"{filename}.pickle")
-    elif ranks > 0 and not Folder.Exists(path_simu):
-        paths = [
-            Folder.Join(folder, f"Rank{r}", f"{filename}.pickle") for r in range(ranks)
+        path_simu = paths.join(folder, f"Rank{mpi.RANK}", f"{filename}.pickle")
+    elif ranks > 0 and not paths.exists(path_simu):
+        rank_paths = [
+            paths.join(folder, f"Rank{r}", f"{filename}.pickle") for r in range(ranks)
         ]
-        simus = [__Load_pickle(path, folder) for path in paths]
+        simus = [__Load_pickle(path, folder) for path in rank_paths]
         if any(simu is None for simu in simus):
             return None  # type: ignore [return-value]
         simus[0]._Assemble_ranks(simus)
         return simus[0]
-    assert Folder.Exists(path_simu), f"The file {path_simu} cannot be found."
+    assert paths.exists(path_simu), f"The file {path_simu} cannot be found."
 
-    if MPI_SIZE > 1:
-        simu = _iterations._Collectively(MPI_COMM, __Loaded, path_simu, folder)
+    if mpi.SIZE > 1:
+        simu = _iterations._Collectively(mpi.COMM, __Loaded, path_simu, folder)
     else:
         simu = __Load_pickle(path_simu, folder)
     if simu is None:
         return None  # type: ignore [return-value]
     # the same partition on the same ranks: shared again
-    simu.mesh.isPartitioned = MPI_SIZE > 1
+    simu.mesh.isPartitioned = mpi.SIZE > 1
 
-    if gather:
-        simu._Gather()
+    if mpi.gather:
+        simu._gather()
     return simu
 
 
@@ -2969,7 +2960,7 @@ def __Load_pickle(path: str, folder: str) -> _Simu:
         with open(path, "rb") as file:
             simu: _Simu = pickle.load(file)
     except EOFError:
-        Terminal.MyPrintError(f"The file:\n{path}\nis empty or corrupted.")
+        terminal.print_error(f"The file:\n{path}\nis empty or corrupted.")
         return None  # type: ignore [return-value]
     simu.folder = folder
     return simu

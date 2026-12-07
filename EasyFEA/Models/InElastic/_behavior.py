@@ -15,8 +15,8 @@ from .._utils import _IModel
 from ..Elastic._laws import _Elastic
 from ...FEM._fearray import FeArray
 from ...FEM import _kelvin_mandel
-from ...Utilities import _params, Tic
-from ...Utilities._observers import _IObserver, Observable
+from ...utilities import _params, Tic
+from ...utilities._observers import _IObserver, Observable
 
 if TYPE_CHECKING:
     from jax import Array
@@ -152,7 +152,7 @@ class _Behavior(_IModel, _IObserver):
         assert not self.Externals._field_defaults, (
             "an external variable has no default: a reference value is a parameter"
         )
-        elastic._Add_observer(self)
+        elastic._add_observer(self)
         self.__elastic = elastic
         self._tol = 1e-10
         self._maxIter = 20
@@ -199,12 +199,12 @@ class _Behavior(_IModel, _IObserver):
     def __C_e_pg(self, Ne: int, nPg: int) -> FeArray.FeArrayALike:
         return FeArray.broadcast(self.C, Ne, nPg, tensor_shape=(6, 6))
 
-    def _Update(
+    def _update(
         self,
         observable: Observable,
         event: str,
     ) -> None:
-        self.Need_Update()
+        self.need_update()
 
     @abstractmethod
     def Update(
@@ -229,8 +229,8 @@ class _Behavior(_IModel, _IObserver):
         """The internal variables of the virgin material; override it when their size depends on the instance."""
         return self.Internals()
 
-    def Need_Update(self, value=True) -> None:
-        super().Need_Update(value)
+    def need_update(self, value=True) -> None:
+        super().need_update(value)
         # jit captured the parameters at its first trace
         for cached in ("_C", *_Behavior.__KERNELS):
             self.__dict__.pop(cached, None)
@@ -244,7 +244,7 @@ class _Behavior(_IModel, _IObserver):
         point: Callable,
         in_axes: int | tuple = 0,
     ) -> Callable:
-        """``point`` lifted to every Gauss point, built once until :meth:`Need_Update`."""
+        """``point`` lifted to every Gauss point, built once until :meth:`need_update`."""
         if name not in self.__dict__:
             from .._autodiff import Enable_x64, Vmap_e_pg
 
@@ -408,7 +408,7 @@ class _Behavior(_IModel, _IObserver):
             f"constitutive integration did not converge at {int(failed.sum())} of "
             f"{failed.size} Gauss points - reduce the load step"
         )
-        tic.Tac("Matrix", "Behavior integrate", False)
+        tic.tac("Matrix", "Behavior integrate", False)
         return sig, C_alg, z
 
     def Compute_Sigma(

@@ -7,11 +7,11 @@
 
 import numpy as np
 
-from ..Utilities import Folder
-from ..Utilities._mpi import rank0_only
-from ..Utilities._requires import Create_requires_decorator
+from ..utilities import paths
+from ..utilities import mpi
+from ..utilities._requires import create_requires_decorator
 
-requires_matplotlib = Create_requires_decorator("matplotlib")
+requires_matplotlib = create_requires_decorator("matplotlib")
 
 
 @requires_matplotlib
@@ -69,7 +69,7 @@ def _Get_colors_for_values(
     return colors
 
 
-@rank0_only
+@mpi.rank0_only
 @requires_matplotlib
 def _Save_colorbar(
     vMin: float,
@@ -130,7 +130,7 @@ def _Save_colorbar(
     if label != "":
         cb.set_label(label, fontsize=12)
 
-    path = Folder.Join(folder, filename + ".png", mkdir=True)
+    path = paths.join(folder, filename + ".png", mkdir=True)
     plt.savefig(
         path,
         dpi=150,

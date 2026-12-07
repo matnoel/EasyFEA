@@ -7,7 +7,7 @@
 
 import numpy as np
 
-from ...Utilities import _types
+from ...utilities import _types
 
 
 def einsum(*args) -> np.ndarray:

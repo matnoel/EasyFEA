@@ -9,7 +9,7 @@ import pytest
 import numpy as np
 from scipy.spatial import cKDTree
 
-from EasyFEA import Folder, Mesher, Models, Simulations
+from EasyFEA import paths, Mesher, Models, Simulations
 from EasyFEA.FEM import (
     ElemType,
     MatrixType,
@@ -20,7 +20,8 @@ from EasyFEA.FEM import (
     Mesh_Optim,
 )
 from EasyFEA.Geoms import Points, Circle, Domain, Line, Rotate
-from EasyFEA.Utilities import _IObserver, Allgather, MPI_RANK, Observable, Reduce_max
+from EasyFEA.utilities import _IObserver, Observable
+from EasyFEA.utilities import mpi
 from _owned import owned_elements, owned_nodes, held_nodes
 
 from _builders import grid_mesh, quads_beside_tris, slab_mesh
@@ -195,14 +196,14 @@ class _Recorder(_IObserver):
     def __init__(self):
         self.events: list[str] = []
 
-    def _Update(self, observable: Observable, event: str) -> None:
+    def _update(self, observable: Observable, event: str) -> None:
         self.events.append(event)
 
 
 def test_Mesh_coord_setter_moves_every_group_and_notifies(grid: Mesh):
     mesh = grid.copy()
     recorder = _Recorder()
-    mesh._Add_observer(recorder)
+    mesh._add_observer(recorder)
     coord = mesh.coord
     coord[:, 0] *= 2
 
@@ -218,8 +219,8 @@ def test_Mesh_connect_is_the_main_connectivity(grid: Mesh):
     assert np.array_equal(grid.connect, grid.groupElem.connect)
 
 
-def test_Mesh__Gather_in_serial_is_the_mesh(grid: Mesh):
-    assert grid._Gather() is grid
+def test_Mesh__gather_in_serial_is_the_mesh(grid: Mesh):
+    assert grid._gather() is grid
 
 
 def test_Mesh_verbosity_prints_the_mesh(capsys, grid: Mesh):
@@ -659,7 +660,7 @@ def test_Mesh_Optim_refines_and_cleans_its_pos_files():
     Mesh_Optim(DoMesh, _Quality(0.99), iterMax=1)
 
     assert refines[0] is None and len(refines) == 2
-    assert refines[1] is not None and not Folder.Exists(refines[1])
+    assert refines[1] is not None and not paths.exists(refines[1])
 
 
 # ----------------------------------------------------------------------------
@@ -865,7 +866,7 @@ def test_Mesh__With_FunctionSpace_returns_a_new_mesh_leaving_the_original(unit_b
     assert meshP2 is not mesh and meshP2.observers == []
     assert mesh._Get_FunctionSpace(ELASTIC) is space and space.Nn == mesh.Nn
     assert np.array_equal(mesh.coord, unit_box(ElemType.TETRA4).coord)
-    simu.Need_Update()
+    simu.need_update()
     assert simu.mesh is mesh and (simu.Assembly()[0] != K).nnz == 0
 
 
@@ -1275,7 +1276,7 @@ def _assert_all_ranks_hold(
 ) -> None:
     """Every rank holds the ``expected`` coordinates; agreed across ranks first, so that one rank failing does not leave the others waiting."""
     gap = _held(space, nodes) ^ {tuple(row) for row in np.round(expected, 9).tolist()}
-    assert max(Allgather(len(gap), mesh.comm)) == 0
+    assert max(mpi.allgather(len(gap), mesh.comm)) == 0
 
 
 @pytest.mark.mpi
@@ -1290,7 +1291,7 @@ def test_Mesh_Nodes_Tags_problemType_under_mpi_holds_the_nodes_of_this_rank():
         nodes = mesh.Nodes_Tags(tag, problemType=ELASTIC)
         # the plane the tag lies in, from every rank's nodes it holds
         held = nodes[np.isin(nodes, held_nodes(space))]
-        coord = np.concatenate(Allgather(space.coord[held], mesh.comm))
+        coord = np.concatenate(mpi.allgather(space.coord[held], mesh.comm))
         axis = int(np.argmin(np.ptp(coord, axis=0)))
         expected = local[local[:, axis] == coord[0, axis]]
         _assert_all_ranks_hold(mesh, space, nodes, expected)
@@ -1320,7 +1321,7 @@ def _square() -> Mesh:
 
 
 def _all_ranks(array: np.ndarray, mesh: Mesh) -> np.ndarray:
-    return np.concatenate(Allgather(array, mesh.comm))
+    return np.concatenate(mpi.allgather(array, mesh.comm))
 
 
 @pytest.mark.mpi
@@ -1360,7 +1361,7 @@ def test_Mesh_under_mpi_pickled_loads_detached(tmp_path):
     mesh = _square()
 
     loaded = pickle.loads(pickle.dumps(mesh))
-    path = mesh.Save(str(tmp_path / str(MPI_RANK)), "mesh")
+    path = mesh.Save(str(tmp_path / str(mpi.RANK)), "mesh")
     saved = Load_Mesh(path)
 
     for detached in (loaded, saved):
@@ -1374,7 +1375,7 @@ def test_Mesh_under_mpi_pickled_loads_detached(tmp_path):
 
 @pytest.mark.mpi
 def test_Mesh_under_mpi_Get_Meshes_pieces_never_communicate():
-    if MPI_RANK == 0:
+    if mpi.RANK == 0:
         mesher = Mesher()
         mesher._Surfaces(Domain((0, 0), (1, 1), 0.2))
         mesher._Mesh_Generate(2, ElemType.TRI3)
@@ -1411,11 +1412,11 @@ def test_Mesh__With_FunctionSpace_over_the_ranks_have_the_serial_ids(order):
 
     serial = _ranks.serial_run("space", str(order))["coord"]
 
-    assert Reduce_max(int(globalNodes.max()), mesh.comm) + 1 == serial.shape[0]
+    assert mpi.reduce_max(int(globalNodes.max()), mesh.comm) + 1 == serial.shape[0]
     np.testing.assert_allclose(
         space.coord[held], serial[globalNodes[held]], rtol=0, atol=1e-12
     )
-    owned = np.concatenate(Allgather(globalNodes[owned_nodes(space)], mesh.comm))
+    owned = np.concatenate(mpi.allgather(globalNodes[owned_nodes(space)], mesh.comm))
     assert np.array_equal(np.sort(owned), np.arange(serial.shape[0]))
 
 

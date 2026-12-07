@@ -11,7 +11,7 @@ Params = ParamSpec("Params")
 R = TypeVar("R")
 
 
-def _Is_available(module: str) -> bool:
+def _is_available(module: str) -> bool:
     """Whether `module` can be imported, without importing it."""
     try:
         return find_spec(module) is not None
@@ -19,7 +19,7 @@ def _Is_available(module: str) -> bool:
         return False
 
 
-def Create_requires_decorator(
+def create_requires_decorator(
     *modules: str, libraries: list[str] | None = None
 ) -> Callable[[Callable[Params, R]], Callable[Params, R]]:
     """Creates a decorator that checks if modules are available before executing a function.
@@ -30,7 +30,7 @@ def Create_requires_decorator(
         A decorator that raises an ImportError if the modules are not available.
     """
 
-    can_use_modules = all(_Is_available(module) for module in modules)
+    can_use_modules = all(_is_available(module) for module in modules)
 
     install = " ".join(modules if libraries is None else libraries)
 

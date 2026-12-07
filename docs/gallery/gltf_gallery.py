@@ -7,19 +7,19 @@ from pathlib import Path
 
 from sphinx_gallery.py_source_parser import split_code_and_text_blocks
 
-from EasyFEA import Folder, Mesh, IO
+from EasyFEA import paths, Mesh, IO
 from EasyFEA.IO._utils import _Init_obj
 from EasyFEA.Simulations import Load_Simu
 
-docsDir = Folder.Dir(__file__, 2)
-examplesDir = Folder.Join(Folder.Dir(docsDir), "examples")
-sgExamplesDir = Folder.Join(docsDir, "examples")  # sphinx-gallery's gallery_dirs
-modelViewerDir = Folder.Join(docsDir, "_static", "model-viewer")
+docsDir = paths.dirname(__file__, 2)
+examplesDir = paths.join(paths.dirname(docsDir), "examples")
+sgExamplesDir = paths.join(docsDir, "examples")  # sphinx-gallery's gallery_dirs
+modelViewerDir = paths.join(docsDir, "_static", "model-viewer")
 
 # served at the html root by `html_extra_path`; survives `make clean`, like docs/examples
-extraDir = Folder.Join(docsDir, "_cache", "html")
-galleryDir = Folder.Join(extraDir, "gallery")
-cacheModelViewerDir = Folder.Join(extraDir, "_static", "model-viewer")
+extraDir = paths.join(docsDir, "_cache", "html")
+galleryDir = paths.join(extraDir, "gallery")
+cacheModelViewerDir = paths.join(extraDir, "_static", "model-viewer")
 
 
 class Item:
@@ -38,14 +38,14 @@ class Item:
         self._variables = variables
         self._function = function
         self._kwargs = kwargs
-        self._outputFolder = Folder.Join(galleryDir, script.replace(".py", ""))
+        self._outputFolder = paths.join(galleryDir, script.replace(".py", ""))
 
     @property
     def htmlFile(self) -> str:
-        return Folder.Join(self._outputFolder, f"{Path(self._outputFolder).stem}.html")
+        return paths.join(self._outputFolder, f"{Path(self._outputFolder).stem}.html")
 
     def export(self, dict_globals: dict) -> None:
-        if Folder.Exists(self._outputFolder):
+        if paths.exists(self._outputFolder):
             shutil.rmtree(self._outputFolder)
 
         self._function(self, dict_globals, self._variables, self._kwargs)
@@ -336,15 +336,15 @@ def Prepare() -> None:
     shutil.copytree(modelViewerDir, cacheModelViewerDir, dirs_exist_ok=True)
 
     for item in list_item:
-        md5File = Folder.Join(sgExamplesDir, f"{item._script}.md5")
-        if not Folder.Exists(item.htmlFile) and Folder.Exists(md5File):
+        md5File = paths.join(sgExamplesDir, f"{item._script}.md5")
+        if not paths.exists(item.htmlFile) and paths.exists(md5File):
             os.remove(md5File)
 
     Write_index()
 
 
 def Write_index() -> None:
-    indexFile = Folder.Join(Folder.Dir(__file__), "index.md", mkdir=True)
+    indexFile = paths.join(paths.dirname(__file__), "index.md", mkdir=True)
 
     content = """
     ```{eval-rst}
@@ -367,7 +367,7 @@ def Write_index() -> None:
     for item in list_item:
         htmlPath = os.path.relpath(item.htmlFile, galleryDir)
         scriptPath = os.path.relpath(
-            Folder.Join(extraDir, "examples", item._script.replace(".py", ".html")),
+            paths.join(extraDir, "examples", item._script.replace(".py", ".html")),
             galleryDir,
         )
         content += f"""

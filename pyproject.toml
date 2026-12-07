@@ -174,7 +174,7 @@ layers = [
     "Models",
     "FEM",
     "Geoms",
-    "Utilities",
+    "utilities",
 ]
 ignore_imports = [
     "EasyFEA.Geoms._geom -> EasyFEA.FEM._mesher",

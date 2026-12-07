@@ -22,7 +22,7 @@ Reference: Holzapfel & Ogden, Phil. Trans. R. Soc. A 367 (2009).
 
 import numpy as np
 
-from EasyFEA import Terminal, Models, ElemType, MatrixType
+from EasyFEA import terminal, Models, ElemType, MatrixType
 from EasyFEA.Models._autodiff import Enable_x64
 from EasyFEA.FEM import Kinematics, FeArray
 from EasyFEA.Geoms import Domain, Point
@@ -56,7 +56,7 @@ def Reduced(I1, I2, I3):
 
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     K, K1, K2 = 200.0, 30.0, 8.0  # MPa
     lmbda, mu = 121153.0, 80769.0

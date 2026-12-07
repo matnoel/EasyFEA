@@ -16,12 +16,12 @@ An educational implementation of topology optimization inspired by `Week 10- Top
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import Terminal, Matplotlib, Folder, PyVista, ElemType, Models, Simulations
+from EasyFEA import terminal, Matplotlib, paths, PyVista, ElemType, Models, Simulations
 from EasyFEA.FEM import FeArray, Field, BiLinearForm, Sym_Grad, Trace
 from EasyFEA.Geoms import Domain
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration
@@ -40,7 +40,7 @@ if __name__ == "__main__":
 
     # outputs
     generateMovie = True
-    folder = Folder.Results_Dir()
+    folder = paths.results_dir()
 
     # ----------------------------------------------
     # Mesh
@@ -138,7 +138,7 @@ if __name__ == "__main__":
         pOld_e = p_e.copy()
 
         # solve u
-        simu.Need_Update()
+        simu.need_update()
         u = simu.Solve()
         simu.Save_Iter()
 
@@ -187,7 +187,7 @@ if __name__ == "__main__":
         # compute relative error : || p_e - pOld_e || / || pOld_e ||
         err = np.linalg.norm(p_e - pOld_e) / np.linalg.norm(pOld_e)
 
-        Terminal.MyPrint(
+        terminal.print_color(
             f"Iteration {str(iter).zfill(len(str(iterMax)))}, compliance = {c:.3e}, volume fraction = {p_e.mean():.3f}, err = {err:.3e}",
             end="\r",
         )

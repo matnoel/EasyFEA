@@ -40,13 +40,13 @@ one is perfectly plastic.
 import numpy as np
 from scipy.optimize import brentq
 
-from EasyFEA import Folder, ElemType, Models, Simulations, PyVista, Matplotlib
+from EasyFEA import paths, ElemType, Models, Simulations, PyVista, Matplotlib
 from EasyFEA.Geoms import CircleArc, Contour, Line, Circle
 
 # ----------------------------------------------
 # Configuration
 # ----------------------------------------------
-folder = Folder.Results_Dir()
+folder = paths.results_dir()
 
 a, b = 100.0, 200.0  # mm, inner and outer radius
 E, v = 210000.0, 0.3  # MPa

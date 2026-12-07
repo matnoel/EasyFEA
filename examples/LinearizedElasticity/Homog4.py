@@ -15,7 +15,7 @@ Conduct 3d homogenization on a simple RVE.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import Terminal, Models, Mesh, ElemType, Simulations, PyVista
+from EasyFEA import terminal, Models, Mesh, ElemType, Simulations, PyVista
 from EasyFEA.Geoms import Points, Circle
 from EasyFEA.FEM import LagrangeCondition, FeArray, MatrixType
 
@@ -191,7 +191,7 @@ def Get_pairedNodes(
 
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration

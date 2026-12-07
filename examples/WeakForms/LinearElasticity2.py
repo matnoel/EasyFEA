@@ -15,12 +15,12 @@ Note that this simulation is also performed in `examples/Dynamic/Dynamic1.py`.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import Folder, Terminal, ElemType, Models, Simulations, PyVista
+from EasyFEA import paths, terminal, ElemType, Models, Simulations, PyVista
 from EasyFEA.FEM import Field, BiLinearForm, FeArray, Sym_Grad, Trace
 from EasyFEA.Geoms import Domain
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration
@@ -30,7 +30,7 @@ if __name__ == "__main__":
 
     # outputs
     makeMovie = True
-    folder = Folder.Results_Dir()
+    folder = paths.results_dir()
 
     # geom
     L = 120  # mm

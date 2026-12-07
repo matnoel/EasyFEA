@@ -240,16 +240,16 @@ ______________________________________________________________________
 The solve is handled for you, but **anything your script computes itself is
 partition-local until you reduce it**. A `.sum()` over elements, a `.min()` over Gauss
 points, a `.max()` over a node tag: each returns this rank's share, silently and without
-error. {py:mod}`EasyFEA.Utilities._mpi` provides the reductions over the mesh's
+error. {py:mod}`EasyFEA.utilities._mpi` provides the reductions over the mesh's
 communicator `mesh.comm`, which is `None` when the rank holds the mesh whole (serial,
 gathered, loaded) and then nothing is reduced, so the script is written once and runs
 under any number of ranks:
 
 ```python
-from EasyFEA.Utilities import Reduce_sum, Reduce_min, Reduce_max, Allgather
+from EasyFEA.utilities import Reduce_sum, Reduce_min, Reduce_max, Allgather
 
-volume = Reduce_sum(vol_e[elements].sum(), mesh.comm)   # an integral over the mesh
-minDetF = Reduce_min(np.linalg.det(F_e_pg).min(), mesh.comm)
+volume = reduce_sum(vol_e[elements].sum(), mesh.comm)   # an integral over the mesh
+minDetF = reduce_min(np.linalg.det(F_e_pg).min(), mesh.comm)
 ```
 
 Two traps worth knowing:
@@ -277,7 +277,7 @@ first, then gather one candidate per rank, never the raw data:
 ```python
 coord = mesh.groupElem.coord                 # dense, this rank's nodes, no empty rows
 apex = min(
-    Allgather(coord[np.argmin(coord[:, 2])], mesh.comm), key=lambda point: point[2]
+    allgather(coord[np.argmin(coord[:, 2])], mesh.comm), key=lambda point: point[2]
 )
 ```
 
@@ -288,9 +288,9 @@ the complete global mesh, call {py:meth}`~EasyFEA.Simulations._Simu._Gather` aft
 solve loop:
 
 ```python
-simu._Gather()  # the full mesh and current state on rank 0; other ranks untouched
+simu._gather()  # the full mesh and current state on rank 0; other ranks untouched
 
-if MPI_RANK == 0:
+if RANK == 0:
     Matplotlib.Plot(simu, "uy")
 ```
 
@@ -314,7 +314,7 @@ automatically.
 ```python
 from EasyFEA import IO
 
-# Call directly after the solve loop — do NOT call _Gather() first.
+# Call directly after the solve loop — do NOT call _gather() first.
 IO.Paraview.Save_simu(simu, folder, N=200)
 ```
 
@@ -330,7 +330,7 @@ ______________________________________________________________________
 ## Known limitations
 
 - **Serial-only solvers.** Setting any solver other than `petsc` raises in MPI mode.
-  `petsc4py` is the only supported solver when `MPI_SIZE > 1`.
+  `petsc4py` is the only supported solver when `SIZE > 1`.
 
 - **Beam simulations.** {py:class}`~EasyFEA.Simulations.Beam` simulations are not
   supported in MPI mode: the section properties of a
@@ -346,6 +346,6 @@ ______________________________________________________________________
   the global filter construction impossible without an explicit gather step.
 
 - **Interactive visualization.** PyVista interactive windows and `plt.show()` calls
-  could be guarded by `if MPI_RANK == 0:` after calling
+  could be guarded by `if RANK == 0:` after calling
   {py:meth}`~EasyFEA.Simulations._Simu._Gather`, to avoid spawning multiple figures or
   deadlocking non-root ranks.

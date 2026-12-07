@@ -8,20 +8,20 @@
 from __future__ import annotations
 import time
 
-from ._mpi import MPI_RANK, CAN_USE_MPI
+from . import mpi
 
-if CAN_USE_MPI:
+if mpi.CAN_USE_MPI:
     from mpi4py import MPI
 
 
 class Tic:
-    __get_time = MPI.Wtime if CAN_USE_MPI else time.perf_counter
+    __get_time = MPI.Wtime if mpi.CAN_USE_MPI else time.perf_counter
 
     def __init__(self):
         self.__start = Tic.__get_time()
 
     @staticmethod
-    def Get_time_unity(time: float) -> tuple[float, str]:
+    def get_time_unity(time: float) -> tuple[float, str]:
         """Returns time with unity"""
         if time >= 86400:
             unite, coef = "j", 1 / 86400
@@ -39,24 +39,24 @@ class Tic:
         return time * coef, unite
 
     @staticmethod
-    def Get_Remaining_Time(i: int, N: int, time: float) -> str:
+    def get_remaining_time(i: int, n: int, time: float) -> str:
         """Returns remaining time asssuming that time is in s."""
 
         if i == 0:
             return ""
         else:
-            timeLeft = (N - i) * time
-            timeLeft, unit = Tic.Get_time_unity(timeLeft)
-            return f"({i / N * 100:3.2f} %) {timeLeft:3.2f} {unit}"
+            time_left = (n - i) * time
+            time_left, unit = Tic.get_time_unity(time_left)
+            return f"({i / n * 100:3.2f} %) {time_left:3.2f} {unit}"
 
-    def Tac(self, category="", text="", verbosity=False) -> float:
+    def tac(self, category="", text="", verbosity=False) -> float:
         """Returns the time elapsed since the last `Tic` or `Tac`."""
 
         tf = Tic.__get_time() - self.__start
 
-        tfCoef, unite = Tic.Get_time_unity(tf)
+        tf_coef, unite = Tic.get_time_unity(tf)
 
-        textWithTime = f"{text} ({tfCoef:.3f} {unite})"
+        text_with_time = f"{text} ({tf_coef:.3f} {unite})"
 
         if category not in Tic.__History:
             Tic.__History[category] = {}
@@ -68,13 +68,13 @@ class Tic:
 
         self.__start = Tic.__get_time()
 
-        if verbosity and MPI_RANK == 0:
-            print(textWithTime)
+        if verbosity and mpi.RANK == 0:
+            print(text_with_time)
 
         return tf
 
     @staticmethod
-    def Clear() -> None:
+    def clear() -> None:
         """Deletes history."""
         Tic.__History = {}
 
@@ -82,11 +82,11 @@ class Tic:
     """history = { category: { text: [total_time, count] } }"""
 
     @staticmethod
-    def nTic() -> int:
+    def n_tic() -> int:
         return len(Tic.__History)
 
     @staticmethod
-    def Resume(verbosity=True) -> str:
+    def resume(verbosity=True) -> str:
         """Returns the TicTac summary"""
 
         if Tic.__History == {}:
@@ -95,16 +95,16 @@ class Tic:
         resume = ""
 
         for category in Tic.__History:
-            timesCategory = float(sum(v[0] for v in Tic.__History[category].values()))
-            timesCategory, unite = Tic.Get_time_unity(timesCategory)
-            resumeCategory = f"{category}: {timesCategory:.3f} {unite}"
-            if verbosity and MPI_RANK == 0:
-                print(resumeCategory)
-            resume += "\n" + resumeCategory
+            times_category = float(sum(v[0] for v in Tic.__History[category].values()))
+            times_category, unite = Tic.get_time_unity(times_category)
+            resume_category = f"{category}: {times_category:.3f} {unite}"
+            if verbosity and mpi.RANK == 0:
+                print(resume_category)
+            resume += "\n" + resume_category
 
         return resume
 
     @staticmethod
-    def Get_History() -> dict[str, dict[str, list]]:
+    def get_history() -> dict[str, dict[str, list]]:
         """Returns the history as `{category: {text: [total_time, count]}}`."""
         return Tic.__History

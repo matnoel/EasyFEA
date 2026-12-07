@@ -22,7 +22,7 @@ from enum import Enum
 
 import numpy as np
 
-from EasyFEA import Terminal, Matplotlib, Folder, PyVista, MatrixType, Simulations
+from EasyFEA import terminal, Matplotlib, paths, PyVista, MatrixType, Simulations
 
 from utils import (
     RESULTS_DIR,
@@ -42,7 +42,7 @@ class Config(str, Enum):
 
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Config
@@ -64,7 +64,7 @@ if __name__ == "__main__":
     order = 1
     # order = 2  # P2 displacement on the TETRA4 geometry
 
-    results_dir = Folder.Join(RESULTS_DIR, config.name, meshName)
+    results_dir = paths.join(RESULTS_DIR, config.name, meshName)
 
     doSimu = True
     plotGraph = False
@@ -113,7 +113,7 @@ if __name__ == "__main__":
         # ----------------------------------------------
 
         mesh, fibers_e_pg, sheets_e_pg = Get_config_ellipsoid(
-            Folder.Join(DATA_DIR, meshName),
+            paths.join(DATA_DIR, meshName),
             matrixType=matrixType,
             fiberSource=fiberSource,
             order=order,
@@ -163,9 +163,9 @@ if __name__ == "__main__":
     else:
         simu = Simulations.Load_Simu(results_dir)
 
-    simu._Gather()
+    simu._gather()
 
-    if plotParticles and simu.isGathered:
+    if plotParticles and simu.isgathered:
         coords = [(0.025, 0.03, 0), (0, 0.03, 0)]
         evalCoords = np.array(coords)
 
@@ -199,7 +199,7 @@ if __name__ == "__main__":
         ax.figure.set_size_inches(width * 1.5, height * 2.5)
         Matplotlib.Save_fig(results_dir, "particles")
 
-    if saveParticles and simu.isGathered:
+    if saveParticles and simu.isgathered:
         # per-iteration deformed volume, on the displacement's own elements (TETRA10 cells for P2)
         deformed = simu.mesh._Get_FunctionSpace(simu.problemType).Get_mesh()
         coord = deformed.coord

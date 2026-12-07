@@ -18,7 +18,7 @@ take N as well, since a block forces equal counts on opposite sides.
 
 import numpy as np
 
-from EasyFEA import Terminal, ElemType, PyVista
+from EasyFEA import terminal, ElemType, PyVista
 from EasyFEA.Geoms import Circle, Domain, Line
 
 if __name__ == "__main__":
@@ -29,7 +29,7 @@ if __name__ == "__main__":
     else:
         elemType = ElemType.HEXA8
 
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Geom

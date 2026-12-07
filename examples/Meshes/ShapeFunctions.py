@@ -16,14 +16,14 @@ Create Lagrange finite element shape functions.
 
 import numpy as np
 import matplotlib.pyplot as plt
-from EasyFEA import Terminal, Matplotlib
+from EasyFEA import terminal, Matplotlib
 
 try:
     import sympy
 except ModuleNotFoundError as err:
     raise Exception("sympy must be installed!") from err
 
-Terminal.Clear()
+terminal.clear()
 
 # SEGMENTS
 # TRIANGLES
@@ -283,7 +283,7 @@ def Do_Segments():
     # ----------------------------------------------
 
     name = "SEG2"
-    Terminal.Section(name)
+    terminal.section(name)
 
     list_x = [-1, 1]
     Plot_Nodes(name, list_x)
@@ -302,7 +302,7 @@ def Do_Segments():
     # ----------------------------------------------
 
     name = "SEG3"
-    Terminal.Section(name)
+    terminal.section(name)
 
     list_x = [-1, 1, 0]
     Plot_Nodes(name, list_x)
@@ -321,7 +321,7 @@ def Do_Segments():
     # ----------------------------------------------
 
     name = "SEG4"
-    Terminal.Section(name)
+    terminal.section(name)
 
     list_x = [-1, 1, -1 / 3, 1 / 3]
     Plot_Nodes(name, list_x)
@@ -340,7 +340,7 @@ def Do_Segments():
     # ----------------------------------------------
 
     name = "SEG5"
-    Terminal.Section(name)
+    terminal.section(name)
 
     list_x = [-1, 1, -1 / 2, 0, 1 / 2]
     Plot_Nodes(name, list_x)
@@ -372,7 +372,7 @@ def Do_Triangles():
     # ----------------------------------------------
 
     name = "TRI3"
-    Terminal.Section(name)
+    terminal.section(name)
 
     list_x = [0, 1, 0]
     list_y = [0, 0, 1]
@@ -398,7 +398,7 @@ def Do_Triangles():
     # ----------------------------------------------
 
     name = "TRI6"
-    Terminal.Section(name)
+    terminal.section(name)
 
     list_x = [0, 1, 0, 0.5, 0.5, 0]
     list_y = [0, 0, 1, 0, 0.5, 0.5]
@@ -424,7 +424,7 @@ def Do_Triangles():
     # ----------------------------------------------
 
     name = "TRI10"
-    Terminal.Section(name)
+    terminal.section(name)
 
     # fmt: off
     list_x = [
@@ -464,7 +464,7 @@ def Do_Triangles():
     # ----------------------------------------------
 
     name = "TRI15"
-    Terminal.Section(name)
+    terminal.section(name)
 
     # fmt: off
     list_x = [
@@ -527,7 +527,7 @@ def Do_Quadrangles():
     # ----------------------------------------------
 
     name = "QUAD4"
-    Terminal.Section(name)
+    terminal.section(name)
 
     list_x = [-1, 1, 1, -1]
     list_y = [-1, -1, 1, 1]
@@ -553,7 +553,7 @@ def Do_Quadrangles():
     # ----------------------------------------------
 
     name = "QUAD8"
-    Terminal.Section(name)
+    terminal.section(name)
 
     list_x = [-1, 1, 1, -1, 0, 1, 0, -1]
     list_y = [-1, -1, 1, 1, -1, 0, 1, 0]
@@ -579,7 +579,7 @@ def Do_Quadrangles():
     # ----------------------------------------------
 
     name = "QUAD9"
-    Terminal.Section(name)
+    terminal.section(name)
 
     list_x = [-1, 1, 1, -1, 0, 1, 0, -1, 0]
     list_y = [-1, -1, 1, 1, -1, 0, 1, 0, 0]
@@ -620,7 +620,7 @@ def Do_Tetrahedron():
     # ----------------------------------------------
 
     name = "TETRA4"
-    Terminal.Section(name)
+    terminal.section(name)
 
     list_x = [0, 1, 0, 0]
     list_y = [0, 0, 1, 0]
@@ -655,7 +655,7 @@ def Do_Tetrahedron():
     # ----------------------------------------------
 
     name = "TETRA10"
-    Terminal.Section(name)
+    terminal.section(name)
 
     list_x = [0, 1, 0, 0, 0.5, 0.5, 0, 0, 0, 0.5]
     list_y = [0, 0, 1, 0, 0, 0.5, 0.5, 0, 0.5, 0]
@@ -691,7 +691,7 @@ def Do_Hexahedron():
     # ----------------------------------------------
 
     name = "HEXA8"
-    Terminal.Section(name)
+    terminal.section(name)
 
     list_x = [-1, 1, 1, -1, -1, 1, 1, -1]
     list_y = [-1, -1, 1, 1, -1, -1, 1, 1]
@@ -720,7 +720,7 @@ def Do_Hexahedron():
     # ----------------------------------------------
 
     name = "HEXA20"
-    Terminal.Section(name)
+    terminal.section(name)
 
     # fmt: off
     list_x = [-1,1,1,-1,
@@ -784,7 +784,7 @@ def Do_Hexahedron():
     # ----------------------------------------------
 
     name = "HEXA27"
-    Terminal.Section(name)
+    terminal.section(name)
 
     # fmt: off
     list_x = [
@@ -880,7 +880,7 @@ def Do_Prism():
     # ----------------------------------------------
 
     name = "PRISM6"
-    Terminal.Section(name)
+    terminal.section(name)
 
     list_x = [0, 1, 0, 0, 1, 0]
     list_y = [0, 0, 1, 0, 0, 1]
@@ -915,7 +915,7 @@ def Do_Prism():
     # ----------------------------------------------
 
     name = "PRISM15"
-    Terminal.Section(name)
+    terminal.section(name)
 
     list_x = [0, 1, 0, 0, 1, 0, 0.5, 0, 0, 0.5, 1, 0, 0.5, 0, 0.5]
     list_y = [0, 0, 1, 0, 0, 1, 0, 0.5, 0, 0.5, 0, 1, 0, 0.5, 0.5]
@@ -966,7 +966,7 @@ def Do_Prism():
     # ----------------------------------------------
 
     name = "PRISM18"
-    Terminal.Section(name)
+    terminal.section(name)
 
     list_x = [0, 1, 0, 0, 1, 0, 0.5, 0, 0, 0.5, 1, 0, 0.5, 0, 0.5, 0.5, 0, 0.5]
     list_y = [0, 0, 1, 0, 0, 1, 0, 0.5, 0, 0.5, 0, 1, 0, 0.5, 0.5, 0, 0.5, 0.5]

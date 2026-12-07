@@ -8,7 +8,7 @@
 import numpy as np
 
 from ._fearray import FeArray
-from ..Utilities import _types
+from ..utilities import _types
 
 ORDER = ("xx", "yy", "zz", "yz", "xz", "xy")
 """Component names, in Kelvin–Mandel order."""

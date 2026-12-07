@@ -6,13 +6,14 @@
 """Module containing functions used to display simulations and meshes with matplotlib (https://matplotlib.org/)."""
 
 from __future__ import annotations
+import os
 from typing import Callable, TYPE_CHECKING, Any, Sequence, TypeAlias
 import numpy as np
 import re
 
-from ..Utilities import Folder, Tic, _types
-from ..Utilities._mpi import rank0_only
-from ..Utilities.Terminal import MyPrint, MyPrintError
+from ..utilities import paths, Tic, _types
+from ..utilities import mpi
+from ..utilities.terminal import print_color as MyPrint, print_error as MyPrintError
 from ..IO._utils import (
     _Check_gathered,
     _Init_obj,
@@ -42,7 +43,7 @@ if TYPE_CHECKING:
     from ..FEM._group_elem import _GroupElem
     from ..Geoms._geom import _Geom
 
-from ..Utilities._requires import Create_requires_decorator
+from ..utilities._requires import create_requires_decorator
 
 # Matplotlib: https://matplotlib.org/
 try:
@@ -58,7 +59,7 @@ try:
     Axes: TypeAlias = plt.Axes | Axes3D
 except ImportError:
     pass
-requires_matplotlib = Create_requires_decorator("matplotlib")
+requires_matplotlib = create_requires_decorator("matplotlib")
 
 # Ideas: https://www.python-graph-gallery.com/
 
@@ -517,7 +518,7 @@ def Plot(
     if showGrid:
         ax.grid(True)
 
-    tic.Tac("Matplotlib", "Plot")
+    tic.tac("Matplotlib", "Plot")
 
     # If the folder has been filled in, save the figure.
     if folder != "":
@@ -769,7 +770,7 @@ def Plot_Mesh(
             bounds,
         )
 
-    tic.Tac("Matplotlib", "Plot_Mesh")
+    tic.tac("Matplotlib", "Plot_Mesh")
 
     if folder != "":
         Save_fig(folder, "mesh")
@@ -898,7 +899,7 @@ def Plot_Nodes(
         bounds,
     )
 
-    tic.Tac("Matplotlib", "Plot_Nodes")
+    tic.tac("Matplotlib", "Plot_Nodes")
 
     return ax
 
@@ -1038,7 +1039,7 @@ def Plot_Elements(
                 for element in elements
             ]
 
-    tic.Tac("Matplotlib", "Plot_Elements")
+    tic.tac("Matplotlib", "Plot_Elements")
 
     if len(drawn) > 0:
         drawnNodes = np.unique(np.concatenate(drawn))
@@ -1258,7 +1259,7 @@ def Plot_BoundaryConditions(
         plotLegend,
     )
 
-    tic.Tac("Matplotlib", "Plot_BoundaryConditions")
+    tic.tac("Matplotlib", "Plot_BoundaryConditions")
 
     return ax
 
@@ -1492,7 +1493,7 @@ def Plot_Tags(
         bounds,
     )
 
-    tic.Tac("Matplotlib", "Plot_Tags")
+    tic.tac("Matplotlib", "Plot_Tags")
 
     if folder != "":
         Save_fig(folder, "geom")
@@ -1527,7 +1528,7 @@ def __Annotation_Event(collections: list, fig: plt.Figure | Any, ax: Axes) -> No
 # ----------------------------------------------
 # Plot 1D
 # ----------------------------------------------
-@rank0_only
+@mpi.rank0_only
 @requires_matplotlib
 def Plot_Energy(
     simu: _Simu,
@@ -1593,10 +1594,10 @@ def Plot_Energy(
 
             list_dict_energy.append(simu.Results_dict_Energy())
 
-            time = tic.Tac("PostProcessing", "Calc Energy", False)
+            time = tic.tac("PostProcessing", "Calc Energy", False)
             times.append(time)
 
-            rmTime = Tic.Get_Remaining_Time(i, iterations.size - 1, time)
+            rmTime = Tic.get_remaining_time(i, iterations.size - 1, time)
 
             print(f"Calc Energy {i}/{iterations.size - 1} {rmTime}     ", end="\r")
     print("\n")
@@ -1646,10 +1647,10 @@ def Plot_Energy(
     if folder != "":
         Save_fig(folder, "Energy")
 
-    tic.Tac("PostProcessing", "Calc Energy", False)
+    tic.tac("PostProcessing", "Calc Energy", False)
 
 
-@rank0_only
+@mpi.rank0_only
 @requires_matplotlib
 def Plot_Iter_Summary(simu, folder="", iterMin=None, iterMax=None) -> None:
     """Plots a summary of iterations between iterMin and iterMax.
@@ -1704,12 +1705,12 @@ def Plot_Iter_Summary(simu, folder="", iterMin=None, iterMax=None) -> None:
         Save_fig(folder, "resumeConvergence")
 
 
-@rank0_only
+@mpi.rank0_only
 @requires_matplotlib
 def Plot_Tic_History(folder="", details=False) -> None:
     """Plots the `Tic` history, per category and, with `details`, per subcategory."""
 
-    history = Tic.Get_History()
+    history = Tic.get_history()
     if history == {}:
         return
 
@@ -1784,7 +1785,7 @@ def _Plot_Bar(
 
         space = " "
 
-        unitTime, unit = Tic.Get_time_unity(time / rep)
+        unitTime, unit = Tic.get_time_unity(time / rep)
 
         if rep > 1:
             repTemps = f" ({rep} x {np.round(unitTime, 2)} {unit})"
@@ -1818,7 +1819,7 @@ def _Plot_Bar(
 # ----------------------------------------------
 # Animation
 # ----------------------------------------------
-@rank0_only
+@mpi.rank0_only
 @requires_matplotlib
 def Movie_simu(
     simu,
@@ -1900,7 +1901,7 @@ def Movie_simu(
         )
 
 
-@rank0_only
+@mpi.rank0_only
 @requires_matplotlib
 def Movie_func(
     func: Callable[[plt.Figure], None] | Callable[[plt.Figure, int], None],
@@ -1941,7 +1942,7 @@ def Movie_func(
         fig = plt.figure()
 
     # Name of the video in the folder where the folder is communicated
-    filename = Folder.Join(folder, filename, mkdir=True)
+    filename = paths.join(folder, filename, mkdir=True)
 
     fps = _Movie_fps(filename, fps)
     writer = (
@@ -1959,10 +1960,10 @@ def Movie_func(
 
             writer.grab_frame()
 
-            time = tic.Tac("Matplotlib", "Movie_func", False)
+            time = tic.tac("Matplotlib", "Movie_func", False)
 
             iteration = i + 1
-            rmTime = Tic.Get_Remaining_Time(iteration, N, time)
+            rmTime = Tic.get_remaining_time(iteration, N, time)
 
             iteration = str(iteration).zfill(len(str(N)))  # type: ignore [assignment]
             MyPrint(f"Generate movie {iteration}/{N} {rmTime}    ", end="\r")
@@ -1976,7 +1977,7 @@ def Movie_func(
 _DRAWN_BOUNDS = "_easyfea_drawn_bounds"
 
 
-@rank0_only
+@mpi.rank0_only
 @requires_matplotlib
 def Save_fig(
     folder: str, filename: str, transparent=False, extension="pdf", dpi="figure"
@@ -2006,15 +2007,15 @@ def Save_fig(
     # Remove leading/trailing spaces and dots
     filename = filename.strip(". ")
 
-    path = Folder.Join(folder, filename + "." + extension)
+    path = paths.join(folder, filename + "." + extension)
 
-    Folder.os.makedirs(folder, exist_ok=True)
+    os.makedirs(folder, exist_ok=True)
 
     tic = Tic()
 
     plt.savefig(path, dpi=dpi, transparent=transparent, bbox_inches="tight")
 
-    tic.Tac("Matplotlib", "Save figure")
+    tic.tac("Matplotlib", "Save figure")
 
 
 def _Get_list_surfaces(mesh, dimElem: int) -> list[list[int]]:

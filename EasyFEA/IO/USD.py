@@ -10,23 +10,23 @@ from typing import TYPE_CHECKING, Sequence
 
 import numpy as np
 
-from ..Utilities._requires import Create_requires_decorator
-from ..Utilities._mpi import rank0_only
+from ..utilities._requires import create_requires_decorator
+from ..utilities import mpi
 from ._utils import _Check_gathered, _Init_obj, _Sampled_iterations
 from ._colors import _Get_colors_for_values, _Save_colorbar
 from .PyVista import Surface_reconstruction
 from .GLTF import _get_list_nodesValues
 
-from ..Utilities import Folder, Terminal
+from ..utilities import paths, terminal
 
 if TYPE_CHECKING:
     from ..FEM._mesh import Mesh
     from ..Simulations import _Simu
 
-requires_pxr = Create_requires_decorator("pxr", libraries=["usd-core"])
+requires_pxr = create_requires_decorator("pxr", libraries=["usd-core"])
 
 
-@rank0_only
+@mpi.rank0_only
 @requires_pxr
 def Save_simu(
     simu: _Simu,
@@ -80,7 +80,7 @@ def Save_simu(
     simu, mesh, _, _ = _Init_obj(simu)  # type: ignore [assignment]
 
     if simu is None:
-        Terminal.MyPrintError("Must give a simulation.")
+        terminal.print_error("Must give a simulation.")
         return None
 
     _Check_gathered(simu, "USD.Save_simu")
@@ -178,7 +178,7 @@ def _get_lines(mesh: Mesh) -> np.ndarray:
     return np.concatenate(list_lines, axis=0)
 
 
-@rank0_only
+@mpi.rank0_only
 @requires_pxr
 def Save_mesh(
     mesh: Mesh | list[Mesh],
@@ -274,7 +274,7 @@ def Save_mesh(
         )
 
     # init stage
-    usdcFile = Folder.Join(folder, f"{name}.usdc")
+    usdcFile = paths.join(folder, f"{name}.usdc")
     stage = Usd.Stage.CreateNew(usdcFile)
     stage.SetTimeCodesPerSecond(fps)
     stage.SetStartTimeCode(0)
@@ -455,7 +455,7 @@ def Save_mesh(
 
     stage.GetRootLayer().Save()
 
-    usdzFile = Folder.Join(folder, f"{name}.usdz")
+    usdzFile = paths.join(folder, f"{name}.usdz")
     UsdUtils.CreateNewUsdzPackage(usdcFile, usdzFile)
 
     return usdzFile

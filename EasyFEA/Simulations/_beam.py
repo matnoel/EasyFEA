@@ -8,8 +8,8 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 # utilities
-from ..Utilities import Terminal, Tic, _types
-from ..Utilities._mpi import MPI_SIZE, Sum_owned
+from ..utilities import terminal, Tic, _types
+from ..utilities import mpi
 
 # fem
 if TYPE_CHECKING:
@@ -77,7 +77,7 @@ class Beam(_Simu):
             If True, the simulation can write in the terminal. Defaults to False.
         """
 
-        if MPI_SIZE > 1:
+        if mpi.SIZE > 1:
             raise NotImplementedError(
                 "Beam simulations are serial-only: run with EASYFEA_MPI=off."
             )
@@ -101,7 +101,7 @@ class Beam(_Simu):
             any(beam.formulation == Formulations.Timoshenko for beam in list_beam)
             and mesh.Get_list_groupElem(dim=1)[0].elemType is ElemType.SEG2
         ):
-            Terminal.MyPrint(
+            terminal.print_color(
                 "Beam: SEG2 + Timoshenko has only O(h²) convergence "
                 "(linear transverse displacement). "
                 "Use SEG3 or higher for accurate results at coarse meshes.",
@@ -114,7 +114,7 @@ class Beam(_Simu):
         self.solver = SolverType.scipy
 
         # turn beams into observable objects
-        [beam._Add_observer(self) for beam in list_beam]  # type: ignore [func-returns-value]
+        [beam._add_observer(self) for beam in list_beam]  # type: ignore [func-returns-value]
 
     def Results_nodeFields_elementFields(
         self, details=False
@@ -250,7 +250,7 @@ class Beam(_Simu):
         problemType=None,
         description="",
     ):
-        Terminal.MyPrintError("Surface loads cannot be applied in beam problems.")
+        terminal.print_error("Surface loads cannot be applied in beam problems.")
 
     def add_volumeLoad(
         self,
@@ -260,7 +260,7 @@ class Beam(_Simu):
         problemType=None,
         description="",
     ):
-        Terminal.MyPrintError("Volumetric loads cannot be applied in beam problems.")
+        terminal.print_error("Volumetric loads cannot be applied in beam problems.")
 
     def add_connection_fixed(self, nodes: _types.IntArray, description="Fixed"):
         """Adds a fixed connection.
@@ -353,7 +353,7 @@ class Beam(_Simu):
         else:
             self.add_dirichlet(nodes, [0] * len(unknowns), unknowns)
 
-        tic.Tac("Boundary Conditions", "Connection", self._verbosity)
+        tic.tac("Boundary Conditions", "Connection", self._verbosity)
 
         self._Bc_Add_Display(nodes, unknowns, description, problemType)
 
@@ -404,16 +404,16 @@ class Beam(_Simu):
             area_e_pg[mesh.Elements_Tags(beam.name)] = beam.area
         return rho_e_pg * area_e_pg * wJ_e_pg
 
-    def __Sum_owned(self, values_e: np.ndarray) -> np.ndarray:
+    def __sum_owned(self, values_e: np.ndarray) -> np.ndarray:
         """Sum of `values_e` over the elements, each counted once over the ranks; collective."""
         groupElem = self.mesh.groupElem
-        return Sum_owned(
+        return mpi.sum_owned(
             values_e, groupElem._elementOwners, groupElem.rank, self.mesh.comm
         )
 
     @property
     def mass(self) -> float:
-        return float(self.__Sum_owned(np.asarray(self.__Mass_e_pg()).sum(axis=1)))
+        return float(self.__sum_owned(np.asarray(self.__Mass_e_pg()).sum(axis=1)))
 
     @property
     def center(self) -> _types.FloatArray:
@@ -421,7 +421,7 @@ class Beam(_Simu):
         mesh = self.mesh
         coord_e_pg = mesh.groupElem.Get_GaussCoordinates_e_pg(MatrixType.mass)
         moments_e = np.asarray(self.__Mass_e_pg() * coord_e_pg).sum(axis=1)
-        center = self.__Sum_owned(moments_e) / self.mass
+        center = self.__sum_owned(moments_e) / self.mass
 
         if not isinstance(self.rho, np.ndarray) and not mesh.isPartitioned:
             diff = np.linalg.norm(center - mesh.center) / np.linalg.norm(center)

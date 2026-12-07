@@ -20,18 +20,18 @@ This example comes from:
 
 import numpy as np
 
-from EasyFEA import Terminal, Folder, Models, ElemType, Simulations, PyVista, IO
+from EasyFEA import terminal, paths, Models, ElemType, Simulations, PyVista, IO
 from EasyFEA.Geoms import Points, Point, Circle
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration
     # ----------------------------------------------
 
     # outputs
-    folder = Folder.Results_Dir()
+    folder = paths.results_dir()
     makeMovie = False
     makeParaview = True
 

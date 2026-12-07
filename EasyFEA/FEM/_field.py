@@ -11,7 +11,7 @@ from typing import Callable
 
 # from fem
 from . import FeArray, _GroupElem, MatrixType, Mesh
-from ..Utilities import _types
+from ..utilities import _types
 
 
 class Field:

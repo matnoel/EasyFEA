@@ -8,7 +8,7 @@
 from functools import wraps
 import numpy as np
 
-CACH_NAME = "__cachedComputedValues"
+CACH_NAME = "__cached_computed_values"
 
 
 def cache_computed_values(func):
@@ -18,18 +18,18 @@ def cache_computed_values(func):
 
         key = (func.__name__, args, frozenset(kwargs.items()))
         # frozenset is used here to make kwargs arguments hashable.
-        cachedComputedValues = cached_computed_values(self)
+        cache = cached_computed_values(self)
 
-        if key not in cachedComputedValues:
+        if key not in cache:
             result = func(self, *args, **kwargs)
             # Mark numpy arrays read-only so the cached buffer is protected
             # without duplicating it on every access (copy.copy was a full
             # data copy, doubling peak memory on every Assembly call).
             if isinstance(result, np.ndarray) and result.flags.writeable:
                 result.flags.writeable = False
-            cachedComputedValues[key] = result
+            cache[key] = result
 
-        return cachedComputedValues[key]
+        return cache[key]
 
     return wrapper
 

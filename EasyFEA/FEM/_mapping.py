@@ -12,8 +12,8 @@ import numpy as np
 from ._fearray import FeArray, Det, Inv, Normalize
 from ._utils import MatrixType
 
-from ..Utilities import _types
-from ..Utilities._cache import cache_computed_values
+from ..utilities import _types
+from ..utilities._cache import cache_computed_values
 
 if TYPE_CHECKING:
     from ._group_elem import _GroupElem

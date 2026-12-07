@@ -13,8 +13,8 @@ Frame with two beams in dynamic.
 import matplotlib.pyplot as plt
 
 from EasyFEA import (
-    Folder,
-    Terminal,
+    paths,
+    terminal,
     Matplotlib,
     Models,
     Mesher,
@@ -26,14 +26,14 @@ from EasyFEA import (
 from EasyFEA.Geoms import Circle, Line
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration
     # ----------------------------------------------
 
     # outputs
-    folder = Folder.Results_Dir()
+    folder = paths.results_dir()
     makeParaview = False
     makeMovie = True
     result = "uy"

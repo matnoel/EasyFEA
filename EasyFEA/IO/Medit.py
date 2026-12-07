@@ -5,7 +5,7 @@
 
 """Medit meshes (.mesh, .meshb)."""
 
-from ..Utilities import Folder, Terminal
+from ..utilities import paths, terminal
 from ..FEM._mesh import Mesh
 from ._meshio import requires_meshio, _EasyFEA_to_Meshio, _Meshio_to_EasyFEA
 
@@ -52,9 +52,9 @@ def Save_mesh(
     meshioMesh = _EasyFEA_to_Meshio(mesh, dict_tags_converter or {})
 
     extension = "meshb" if useBinary else "mesh"
-    filename = Folder.Join(folder, f"{name}.{extension}", mkdir=True)
+    filename = paths.join(folder, f"{name}.{extension}", mkdir=True)
 
-    Terminal.MyPrint(f"\nCreation of: {filename}\n", "green")
+    terminal.print_color(f"\nCreation of: {filename}\n", "green")
     meshio.medit.write(filename, meshioMesh)
 
     return filename
@@ -86,7 +86,7 @@ def Load_mesh(path: str) -> Mesh:
     # Please note that your python's meshio must come from https://github.com/matnoel/meshio/tree/medit_higher_order_elements
 
     if len(meshioMesh.cells) == 0:
-        Terminal.MyPrintError(
+        terminal.print_error(
             f"The medit mesh:\n {path}\n does not contain any elements!"
         )
         return None  # type: ignore [return-value]

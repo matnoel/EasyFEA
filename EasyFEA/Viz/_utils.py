@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from ..FEM._mesh import Mesh
     from ..Geoms._geom import _Geom
     from ..Simulations._simu import _Simu
-    from ..Utilities import _types
+    from ..utilities import _types
 
 # fmt: off
 # [colors.rgb2hex(color) for color in plt.get_cmap("tab10").colors]

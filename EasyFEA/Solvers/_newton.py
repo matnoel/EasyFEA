@@ -6,8 +6,8 @@
 
 from typing import Protocol
 
-from ..Utilities import _params, _types
-from ..Utilities._mpi import MPI_RANK
+from ..utilities import _params, _types
+from ..utilities import mpi
 from ._backends import Backend
 from ._problem_protocol import _Problem
 
@@ -72,7 +72,7 @@ class Newton:
             x += dx
             norms.append(rhsNorm)
             relNorm = rhsNorm / norms[0] if norms[0] > 0 else 0.0
-            if self.verbosity and MPI_RANK == 0:
+            if self.verbosity and mpi.RANK == 0:
                 print(
                     f"At Newton iteration {len(norms)} relative norm is {relNorm:14.12e}"
                 )

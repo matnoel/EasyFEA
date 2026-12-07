@@ -195,7 +195,7 @@ class ResetEasyFEA:
 
     def __call__(self, gallery_conf, fname):
         _Init_Geoms_NInstance()
-        EasyFEA.Tic.Clear()
+        EasyFEA.Tic.clear()
 
     def __repr__(self):
         return "ResetEasyFEA"

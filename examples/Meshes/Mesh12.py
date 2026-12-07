@@ -10,17 +10,17 @@ Mesh12
 Meshing of a part designed by cad software.
 """
 
-from EasyFEA import Terminal, Folder, Mesher, ElemType, PyVista
+from EasyFEA import terminal, paths, Mesher, ElemType, PyVista
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
-    parts_dir = Folder.Join(Folder.Dir(n=2), "_parts")
+    parts_dir = paths.join(paths.dirname(n=2), "_parts")
 
-    stp = Folder.Join(parts_dir, "beam.stp")
+    stp = paths.join(parts_dir, "beam.stp")
     mesh_stp = Mesher().Mesh_Import_part(stp, 3, 13 / 5, ElemType.TETRA4)
 
-    igs = Folder.Join(parts_dir, "beam.igs")
+    igs = paths.join(parts_dir, "beam.igs")
     mesh_igs = Mesher().Mesh_Import_part(igs, 3, 13 / 5, ElemType.TETRA10)
     # An igs file will provide a contour mesh only.
 

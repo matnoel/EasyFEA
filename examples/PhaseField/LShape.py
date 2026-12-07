@@ -14,9 +14,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import (
-    Terminal,
+    paths,
+    terminal,
     Matplotlib,
-    Folder,
     Models,
     ElemType,
     Simulations,
@@ -26,7 +26,7 @@ from EasyFEA import (
 from EasyFEA.Geoms import Point, Points, Domain, Circle
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration
@@ -38,7 +38,7 @@ if __name__ == "__main__":
     optimMesh = True
 
     # outputs
-    folder = Folder.Results_Dir()
+    folder = paths.results_dir()
     pltIter = False
     pltLoad = False
     makeMovie = True
@@ -137,7 +137,7 @@ if __name__ == "__main__":
     material = Models.Elastic.Isotropic(dim, E, v, True, ep)
     pfm = Models.PhaseField(material, split, regu, Gc, l0)
 
-    folder_save = Simulations.PhaseField.Folder(
+    folder_save = Simulations.PhaseField.folder(
         f"{folder}{dim}D",
         "",
         pfm.split,
@@ -150,7 +150,7 @@ if __name__ == "__main__":
         nL=nL,
     )
 
-    Terminal.MyPrint(folder_save, "green", end="\n")
+    terminal.print_color(folder_save, "green", end="\n")
 
     if doSimu:
         simu = Simulations.PhaseField(mesh, pfm, folder=folder_save)

@@ -8,6 +8,7 @@
 # https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#geometry
 
 from __future__ import annotations
+import os
 from typing import TYPE_CHECKING, Sequence
 from enum import Enum
 import struct
@@ -19,13 +20,13 @@ import webbrowser
 
 import numpy as np
 
-from ..Utilities._requires import Create_requires_decorator
-from ..Utilities._mpi import rank0_only
+from ..utilities._requires import create_requires_decorator
+from ..utilities import mpi
 from ._utils import _Check_gathered, _Init_obj, _Sampled_iterations
 from ._colors import _Get_colors_for_values, _Save_colorbar
 from .PyVista import Surface_reconstruction
 
-from ..Utilities import Folder, Terminal
+from ..utilities import paths, terminal
 
 if TYPE_CHECKING:
     import pygltflib
@@ -69,7 +70,7 @@ class Target(int, Enum):
     ELEMENT_ARRAY_BUFFER = 34963
 
 
-requires_pygltflib = Create_requires_decorator("pygltflib")
+requires_pygltflib = create_requires_decorator("pygltflib")
 
 
 # --------------------------------------------
@@ -276,7 +277,7 @@ class Data:
         return bufferData
 
 
-@rank0_only
+@mpi.rank0_only
 @requires_pygltflib
 def Save_simu(
     simu: _Simu,
@@ -319,7 +320,7 @@ def Save_simu(
     simu, mesh, _, _ = _Init_obj(simu)  # type: ignore [assignment]
 
     if simu is None:
-        Terminal.MyPrintError("Must give a simulation.")
+        terminal.print_error("Must give a simulation.")
         return None
 
     _Check_gathered(simu, "GLTF.Save_simu")
@@ -396,7 +397,7 @@ def Save_simu(
     return folder
 
 
-@rank0_only
+@mpi.rank0_only
 @requires_pygltflib
 def Save_mesh(
     mesh: Mesh | list[Mesh],
@@ -668,7 +669,7 @@ def Save_mesh(
         gltf.animations.append(anim)
 
     # save
-    path = Folder.Join(folder, f"{name}.glb", mkdir=True)
+    path = paths.join(folder, f"{name}.glb", mkdir=True)
     gltf.save_binary(path)
 
     return path
@@ -687,11 +688,11 @@ def _Create_modelViewer_folder(
     useModelSelector: bool = False,
 ):
 
-    assert Folder.Exists(folder)
+    assert paths.exists(folder)
 
     # -------------------- create reset.css --------------------
     _write_file(
-        Folder.Join(folder, "reset.css"),
+        paths.join(folder, "reset.css"),
         """
         :not(:defined) > * {
             display: none;
@@ -713,7 +714,7 @@ def _Create_modelViewer_folder(
 
     # -------------------- create mode-viewer.css --------------------
     _write_file(
-        Folder.Join(folder, "model-viewer.css"),
+        paths.join(folder, "model-viewer.css"),
         """
         model-viewer {
             width: 100%;
@@ -753,7 +754,7 @@ def _Create_modelViewer_folder(
     if useAnimation:
         # -------------------- create animation.css --------------------
         _write_file(
-            Folder.Join(folder, "animation.css"),
+            paths.join(folder, "animation.css"),
             """
             #autoplay-toggle {
                 position: fixed;
@@ -784,7 +785,7 @@ def _Create_modelViewer_folder(
 
         # -------------------- create animation.js --------------------
         _write_file(
-            Folder.Join(folder, "animation.js"),
+            paths.join(folder, "animation.js"),
             """
             const modelSelector = document.getElementById('model-selector');
             const viewer = document.getElementById('model-viewer');
@@ -872,7 +873,7 @@ def _Create_modelViewer_folder(
     if useColorbar:
         # -------------------- create colorbar.css --------------------
         _write_file(
-            Folder.Join(folder, "colorbar.css"),
+            paths.join(folder, "colorbar.css"),
             """
             .colorbar-overlay {
                 position: fixed;
@@ -895,7 +896,7 @@ def _Create_modelViewer_folder(
     if useModelSelector:
         # -------------------- create model-selector.css --------------------
         _write_file(
-            Folder.Join(folder, "model-selector.css"),
+            paths.join(folder, "model-selector.css"),
             """
             #model-selector {
                 position: fixed;
@@ -917,7 +918,7 @@ def _Create_modelViewer_folder(
 
         # -------------------- create model-selector.js --------------------
         _write_file(
-            Folder.Join(folder, "model-selector.js"),
+            paths.join(folder, "model-selector.js"),
             """
             document.addEventListener('DOMContentLoaded', function() {
                 const modelSelector = document.getElementById('model-selector');
@@ -935,7 +936,7 @@ def _Create_modelViewer_folder(
         )
 
 
-@rank0_only
+@mpi.rank0_only
 def Create_html(
     path: str,
     modelViewerDir: str = None,
@@ -947,15 +948,15 @@ def Create_html(
 
     import pygltflib
 
-    isDir = Folder.os.path.isdir(path)
+    isDir = os.path.isdir(path)
 
-    folder = path if isDir else Folder.Dir(path)
+    folder = path if isDir else paths.dirname(path)
     filename = Path(path).stem
 
     # ---------- get glb files ----------
     extensions = (".glb", "gltf")
     list_glbFile = [
-        file for file in Folder.os.listdir(folder) if file.endswith(extensions)
+        file for file in os.listdir(folder) if file.endswith(extensions)
     ]
     list_glbFile.sort()
     if len(list_glbFile) == 0:
@@ -963,7 +964,7 @@ def Create_html(
             f"No glb or gltf files were detected in the {folder} folder."
         )
     list_glb = [
-        pygltflib.GLTF2().load(Folder.Join(folder, file)) for file in list_glbFile
+        pygltflib.GLTF2().load(paths.join(folder, file)) for file in list_glbFile
     ]
     NglbFile = len(list_glb)
     useModelSelector = allowModelSelectorButton and isDir and NglbFile > 1
@@ -987,15 +988,15 @@ def Create_html(
 
     # ---------- get colorbars ----------
     list_colorbar = [
-        file for file in Folder.os.listdir(folder) if file.startswith("colorbar")
+        file for file in os.listdir(folder) if file.startswith("colorbar")
     ]
     list_colorbar.sort()
     useColorbar = allowColorbar and len(list_colorbar) == NglbFile
 
     # ---------- get model viewer directory ----------
     if modelViewerDir is None:
-        modelViewerDir = Folder.Join(folder, "model-viewer")
-        Folder.os.makedirs(modelViewerDir, exist_ok=True)
+        modelViewerDir = paths.join(folder, "model-viewer")
+        os.makedirs(modelViewerDir, exist_ok=True)
         _Create_modelViewer_folder(
             modelViewerDir,
             useAnimation=useAnination,
@@ -1003,12 +1004,12 @@ def Create_html(
             useModelSelector=useModelSelector,
         )
     else:
-        assert Folder.Exists(modelViewerDir)
+        assert paths.exists(modelViewerDir)
 
-    htmlFile = Folder.Join(folder, f"{filename}.html")
+    htmlFile = paths.join(folder, f"{filename}.html")
     # get relative path to model-viewer editor from html file
-    relativModelViewerDir = Folder.os.path.relpath(
-        modelViewerDir, start=Folder.Dir(htmlFile)
+    relativModelViewerDir = os.path.relpath(
+        modelViewerDir, start=paths.dirname(htmlFile)
     )
 
     # ---------- start html with head contents ----------
@@ -1111,7 +1112,7 @@ def Create_html(
     return htmlFile, modelViewerDir
 
 
-@rank0_only
+@mpi.rank0_only
 def Open(path: str):
     """
     Opens the specified file or directory in the default web browser.
@@ -1125,8 +1126,8 @@ def Open(path: str):
     htmlFile, modelViewerDir = Create_html(path)  # type: ignore [misc]
 
     # define http root
-    httpRoot = Folder.os.path.commonpath([htmlFile, modelViewerDir])
-    Folder.os.chdir(httpRoot)
+    httpRoot = os.path.commonpath([htmlFile, modelViewerDir])
+    os.chdir(httpRoot)
 
     # Create local http server
     server = http.server.ThreadingHTTPServer(
@@ -1141,7 +1142,7 @@ def Open(path: str):
     thread.start()
 
     # open in web browser
-    relativHtmlFile = Folder.os.path.relpath(htmlFile, start=httpRoot)
+    relativHtmlFile = os.path.relpath(htmlFile, start=httpRoot)
     webbrowser.open(f"http://localhost:{port}/{relativHtmlFile}")
 
     thread.join()  # prevents the server from shutting down at the end of the script

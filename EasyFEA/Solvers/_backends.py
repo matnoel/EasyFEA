@@ -17,9 +17,9 @@ import scipy.sparse.linalg as sla
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, Callable
 
-from ..Utilities import _types
+from ..utilities import _types
 
-from ..Utilities._mpi import MPI_COMM, MPI_SIZE, Reduce_sum
+from ..utilities import mpi
 
 if TYPE_CHECKING:
     from ._system import System
@@ -39,12 +39,12 @@ def _Get_PETSc() -> ModuleType | None:
         import petsc4py
 
         # Single-process (no mpirun): avoid OpenMPI TCP BTL hangs on some setups.
-        if MPI_COMM is None:
+        if mpi.COMM is None:
             os.environ.setdefault("OMPI_MCA_btl", "self")
 
         # must precede `from petsc4py import PETSc`, which would initialize PETSc with an empty command line
         petsc4py.init(
-            [sys.argv[0], "-options_left", "no", *sys.argv[1:]], comm=MPI_COMM
+            [sys.argv[0], "-options_left", "no", *sys.argv[1:]], comm=mpi.COMM
         )
 
         from petsc4py import PETSc
@@ -110,7 +110,7 @@ class Backend(ABC):
             return
         accepted = (
             "petsc with preonly, lu and mumps or superlu_dist"
-            if MPI_SIZE > 1
+            if mpi.SIZE > 1
             else "pypardiso, scipy or petsc with preonly, lu and an external package (mumps)"
         )
         raise ValueError(
@@ -149,7 +149,7 @@ class _Direct(_Serial):
         raise NotImplementedError(f"{self.type} is not implemented.")
 
     def _Factors_saddle(self):
-        return MPI_SIZE == 1
+        return mpi.SIZE == 1
 
 
 class _Iterative(_Serial):
@@ -216,7 +216,7 @@ class _PETSc(Backend):
     def _Factors_saddle(self):
         kspType, pcType, factor = self.options
         external = (
-            factor in ("mumps", "superlu_dist") if MPI_SIZE > 1 else factor != "petsc"
+            factor in ("mumps", "superlu_dist") if mpi.SIZE > 1 else factor != "petsc"
         )
         return kspType == "preonly" and pcType == "lu" and external
 
@@ -271,7 +271,7 @@ class _PETScSolver:
         layout = (options, ids, rowIds, A.indptr, A.indices)
         relayout = self.__ksp is None or not _Same(layout, self.__layout)
         refill = relayout or not _Same((A.data,), (self.__data,))
-        relayout, refill = Reduce_sum(np.array([relayout, refill], dtype=int), comm)
+        relayout, refill = mpi.reduce_sum(np.array([relayout, refill], dtype=int), comm)
         if relayout:
             # two factorisations never held at once
             self.Free()

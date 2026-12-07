@@ -14,7 +14,7 @@ from ._line import Line
 from ._circle import CircleArc
 
 from typing import Collection
-from ..Utilities import _types
+from ..utilities import _types
 
 
 class Points(_Geom):

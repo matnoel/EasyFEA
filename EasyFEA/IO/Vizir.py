@@ -11,8 +11,8 @@ import numpy as np
 import scipy.sparse as sp
 import io
 
-from ..Utilities import Folder, _types
-from ..Utilities._mpi import rank0_only
+from ..utilities import paths, _types
+from ..utilities import mpi
 from ..FEM._group_elem import GroupElemFactory
 from ..FEM._utils import ElemType
 from . import Medit
@@ -341,12 +341,12 @@ def __Open_solution_file(
     """Opens the solution file folder/filename.sol with its header and warp vector written, and ends it on exit."""
 
     # init solution file
-    solutionFile = Folder.Join(folder, f"{filename}.sol", mkdir=True)
+    solutionFile = paths.join(folder, f"{filename}.sol", mkdir=True)
 
     if warpVector_n is not None:
         if warpVector_n.ndim == 2:
             with open(
-                Folder.Join(Folder.Dir(folder), "default.vizir"), "w", encoding="utf-8"
+                paths.join(paths.dirname(folder), "default.vizir"), "w", encoding="utf-8"
             ) as f:
                 # write WarpVec
                 f.write(f"WarpVec\n1\n{deformFactor}\n\n")
@@ -485,7 +485,7 @@ def _Write_element_solution_file(
     return f.name
 
 
-@rank0_only
+@mpi.rank0_only
 def Save_simu(
     simu: "_Simu",
     folder: str,
@@ -528,7 +528,7 @@ def Save_simu(
     # init sols files and make checks
     for result, type in zip(results, types):
         with open(
-            Folder.Join(folder, f"{result}.sols", mkdir=True), "w", encoding="utf-8"
+            paths.join(folder, f"{result}.sols", mkdir=True), "w", encoding="utf-8"
         ) as file:
             # do nothing
             pass
@@ -547,7 +547,7 @@ def Save_simu(
 
                 # init sols file
                 with open(
-                    Folder.Join(folder, f"{result}.sols"), "a", encoding="utf-8"
+                    paths.join(folder, f"{result}.sols"), "a", encoding="utf-8"
                 ) as file:
                     filename = f"{result}.{i}"
 
@@ -568,7 +568,7 @@ def Save_simu(
         # save the mesh in Medit format
         mesh_file = Medit.Save_mesh(simu.mesh, folder, "mesh")
 
-    sols_files = " ".join([f"{Folder.Join(folder, result)}.sols" for result in results])
+    sols_files = " ".join([f"{paths.join(folder, result)}.sols" for result in results])
     command = f"vizir4 -in {mesh_file} -sols {sols_files}"
 
     return command

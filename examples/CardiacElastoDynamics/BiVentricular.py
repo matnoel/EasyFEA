@@ -23,7 +23,7 @@ from enum import Enum
 import numpy as np
 
 
-from EasyFEA import Terminal, Matplotlib, Folder, PyVista, MatrixType, Simulations
+from EasyFEA import terminal, Matplotlib, paths, PyVista, MatrixType, Simulations
 
 from utils import (
     RESULTS_DIR,
@@ -43,7 +43,7 @@ class Config(str, Enum):
 
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Config
@@ -58,7 +58,7 @@ if __name__ == "__main__":
     matrixType = MatrixType.rigi
     # matrixType = MatrixType.mass
 
-    results_dir = Folder.Join(RESULTS_DIR, config.name, meshName)
+    results_dir = paths.join(RESULTS_DIR, config.name, meshName)
 
     doSimu = True
     plotGraph = False
@@ -118,7 +118,7 @@ if __name__ == "__main__":
         # ----------------------------------------------
 
         mesh, fibers_e_pg, sheets_e_pg = Get_biventricular(
-            Folder.Join(DATA_DIR, meshName),
+            paths.join(DATA_DIR, meshName),
             matrixType=matrixType,
             plotMesh=False,
             plotTags=False,
@@ -171,10 +171,10 @@ if __name__ == "__main__":
     else:
         simu = Simulations.Load_Simu(results_dir)
 
-    simu._Gather()
+    simu._gather()
 
     Niter = simu.Niter
-    if plotParticles or saveParticles and simu.isGathered:
+    if plotParticles or saveParticles and simu.isgathered:
         coords = [
             (0.025, 0.03, 0),
             (0, 0.03, 0),
@@ -211,7 +211,7 @@ if __name__ == "__main__":
         ax.figure.set_size_inches(width * 1.5, height * 2.5)
         Matplotlib.Save_fig(results_dir, "particles")
 
-    if saveParticles and simu.isGathered:
+    if saveParticles and simu.isgathered:
         # per-iteration deformed volume
         volumes = np.empty(Niter)
         for i in range(Niter):

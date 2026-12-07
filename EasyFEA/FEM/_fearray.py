@@ -8,7 +8,7 @@
 import numpy as np
 from functools import lru_cache
 from typing import Union
-from ..Utilities import _types
+from ..utilities import _types
 
 
 def _Evaluate(operand):

@@ -9,7 +9,7 @@ from typing import TypeAlias
 
 import numpy as np
 
-from ..Utilities import _types
+from ..utilities import _types
 
 from ._utils import Point
 from ._line import Line

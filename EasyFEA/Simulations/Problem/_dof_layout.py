@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING, Callable
 import numpy as np
 
 from ...FEM._function_space import _FunctionSpace
-from ...Utilities import _types
-from ...Utilities._mpi import Owned
+from ...utilities import _types
+from ...utilities import mpi
 from ._problem_type import ProblemType
 
 if TYPE_CHECKING:
@@ -75,12 +75,12 @@ class DofLayout:
         ]
         return np.concatenate(owners), rank
 
-    def Owned_mask(self) -> _types.BoolArray:
+    def _owned_mask(self) -> _types.BoolArray:
         """Whether this rank owns each dof."""
         owners, rank = self.Owners()
-        isOwned = np.zeros(self.Ndof, dtype=bool)
-        isOwned[Owned(owners, rank)] = True
-        return isOwned
+        is_owned = np.zeros(self.Ndof, dtype=bool)
+        is_owned[mpi._owned(owners, rank)] = True
+        return is_owned
 
     def GlobalIds(self) -> _types.IntArray:
         """Global id of each dof, unique over the ranks."""

@@ -11,8 +11,8 @@ from ._utils import MatrixType
 from ._group_elem import _GroupElem
 from ._fearray import FeArray, Transpose, Det
 from . import _kelvin_mandel
-from ..Utilities import _types, _params
-from ..Utilities._cache import cache_computed_values
+from ..utilities import _types, _params
+from ..utilities._cache import cache_computed_values
 
 
 class Kinematics:
@@ -638,7 +638,7 @@ class Kinematics:
         so there is no per-call ``T/||T||`` here — only the component split, with
         the entries above ``dim`` zeroed.
         """
-        _params._CheckIsVector(T)
+        _params._check_is_vector(T)
         _, nPg, dim = self._GetDims()
         if isinstance(T, FeArray) and T.ndim == 3 and T.shape[1] != nPg:
             raise ValueError(

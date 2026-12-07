@@ -3,11 +3,12 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
+import os
 import numpy as np
 
 # utilities
-from ..Utilities import Folder, Tic, _types
-from ..Utilities._mpi import MPI_SIZE, Reduce_max, Reduce_sum
+from ..utilities import paths, Tic, _types
+from ..utilities import mpi
 
 # fem
 from ..FEM import Mesh, MatrixType, FeArray, Kinematics, Operators, _GroupElem
@@ -108,9 +109,9 @@ class PhaseField(_Simu):
         assert isinstance(model, Models.PhaseField), "model must be a phase field model"
         super().__init__(mesh, model, folder, verbosity)
 
-        self.Need_Update()
+        self.need_update()
 
-        self.phaseFieldModel.material._Add_observer(self)
+        self.phaseFieldModel.material._add_observer(self)
 
         self.__resumeLoading = ""
         self.__resumeIter = ""
@@ -222,7 +223,7 @@ class PhaseField(_Simu):
 
         solver = self.phaseFieldModel.solver
         if solver == Models.PhaseField.SolverType.BoundConstrain:
-            if MPI_SIZE > 1:
+            if mpi.SIZE > 1:
                 raise NotImplementedError(
                     "BoundConstrain bounds the damage with lsq_linear, which is serial: use History or HistoryDamage under MPI."
                 )
@@ -271,7 +272,7 @@ class PhaseField(_Simu):
             ownedD = self.Get_dofs(self.D)
 
             if convOption == 0:
-                convIter = Reduce_max(
+                convIter = mpi.reduce_max(
                     np.abs(d_np1 - d_n)[ownedD].max(initial=0.0), comm
                 )
 
@@ -291,14 +292,14 @@ class PhaseField(_Simu):
                 diffU[u_np1 != 0] *= 1 / np.abs(u_np1[u_np1 != 0])
                 diffD = np.abs(d_np1 - d_n)
                 diffD[d_np1 != 0] *= 1 / np.abs(d_np1[d_np1 != 0])
-                convU = Reduce_sum(np.sum(diffU[ownedU]), comm)
-                convD = Reduce_sum(np.sum(diffD[ownedD]), comm)
+                convU = mpi.reduce_sum(np.sum(diffU[ownedU]), comm)
+                convD = mpi.reduce_sum(np.sum(diffD[ownedD]), comm)
                 convIter = np.max([convD, convU])
 
             # check convergence
             if (
                 tolConv == 1
-                or Reduce_max(float(d_np1[ownedD].max(initial=-np.inf)), comm) == 0
+                or mpi.reduce_max(float(d_np1[ownedD].max(initial=-np.inf)), comm) == 0
             ):
                 converged = True
             elif convOption == 3:
@@ -317,7 +318,7 @@ class PhaseField(_Simu):
         elif solver not in [solverTypes.History, solverTypes.BoundConstrain]:
             raise Exception("Unknown phase field solver.")
 
-        timeIter = tic.Tac("Resolution phase field", "Phase Field iteration", False)
+        timeIter = tic.tac("Resolution phase field", "Phase Field iteration", False)
 
         if converged:
             self._Commit_Internal_and_External_states()
@@ -330,7 +331,7 @@ class PhaseField(_Simu):
             Niter=Niter,
             timeIter=timeIter,
             convIter=convIter,
-            damageMax=Reduce_max(float(self.damage[ownedD].max(initial=0.0)), comm),
+            damageMax=mpi.reduce_max(float(self.damage[ownedD].max(initial=0.0)), comm),
         )
 
         return u_np1, d_np1, converged
@@ -367,7 +368,7 @@ class PhaseField(_Simu):
             groupElem, c_e_pg, matrixType=matrixType
         )
 
-        tic.Tac("Matrix", "Construction Ku_e", self._verbosity)
+        tic.tac("Matrix", "Construction Ku_e", self._verbosity)
 
         return K_e
 
@@ -457,7 +458,7 @@ class PhaseField(_Simu):
             groupElem, pfm.Get_f_e_pg(PsiP_e_pg), matrixType=matrixType
         )
 
-        tic.Tac("Matrix", "Construct Kd_e and Fd_e", self._verbosity)
+        tic.tac("Matrix", "Construct Kd_e and Fd_e", self._verbosity)
 
         return reaction_e + diffusion_e, source_e
 
@@ -496,7 +497,7 @@ class PhaseField(_Simu):
         space = self._Get_FunctionSpace(self.D)
         d_nodes = space.Get_nodeValues(self.damage, 1)[nodes]
         detected = int(d_nodes.size > 0 and np.any(d_nodes >= threshold))
-        return bool(Reduce_sum(detected, self.mesh.comm))
+        return bool(mpi.reduce_sum(detected, self.mesh.comm))
 
     def Results_Available(self) -> list[str]:
         return [
@@ -549,7 +550,7 @@ class PhaseField(_Simu):
         u = self.displacement
         dofs = self.Get_dofs(problemType=self.U)
         # reduced so every rank takes the same branch: Calc_Energy is collective
-        norm2 = Reduce_sum(u[dofs] @ u[dofs], self.mesh.comm)
+        norm2 = mpi.reduce_sum(u[dofs] @ u[dofs], self.mesh.comm)
         if norm2 == 0:
             Psi_Elas = 0
         else:
@@ -557,7 +558,7 @@ class PhaseField(_Simu):
                 # the degraded stiffness can overflow where the damage saturates
                 Psi_Elas = self.Calc_Energy("K", u, self.U, dofs)
 
-        tic.Tac("PostProcessing", "Calc Psi Elas", False)
+        tic.tac("PostProcessing", "Calc Psi Elas", False)
 
         return Psi_Elas
 
@@ -570,7 +571,7 @@ class PhaseField(_Simu):
         with np.errstate(divide="ignore", over="ignore", invalid="ignore"):
             Psi_Crack = self.Calc_Energy("K", d, self.D, self.Get_dofs(self.D))
 
-        tic.Tac("PostProcessing", "Calc Psi Crack", False)
+        tic.tac("PostProcessing", "Calc Psi Crack", False)
 
         return Psi_Crack
 
@@ -584,9 +585,9 @@ class PhaseField(_Simu):
         dofs = self.Get_dofs(problemType=self.U)
         with np.errstate(divide="ignore", over="ignore", invalid="ignore"):
             # no operator and no 1/2, so this one is a plain reduction rather than Calc_Energy
-            Psi_Ext = Reduce_sum(float(u_n[dofs] @ f_n[dofs]), self.mesh.comm)
+            Psi_Ext = mpi.reduce_sum(float(u_n[dofs] @ f_n[dofs]), self.mesh.comm)
 
-        tic.Tac("PostProcessing", "Calc Psi Ext", False)
+        tic.tac("PostProcessing", "Calc Psi Ext", False)
 
         return Psi_Ext
 
@@ -663,7 +664,7 @@ class PhaseField(_Simu):
 
         if percentage > 0:
             timeLeft = (1 / percentage - 1) * timeIter * iter
-            timeCoef, unite = Tic.Get_time_unity(timeLeft)
+            timeCoef, unite = Tic.get_time_unity(timeLeft)
             # Adds percentage and estimated time remaining
             summaryIter = (
                 summaryIter + f"{percentage * 100:3.2f}% -> {timeCoef:3.2f}{unite}  "
@@ -743,7 +744,7 @@ class PhaseField(_Simu):
         return coord
 
     @staticmethod
-    def Folder(
+    def folder(
         folder: str,
         material: str,
         split: str,
@@ -759,7 +760,7 @@ class PhaseField(_Simu):
     ) -> str:
         """Creates a phase field folder based on the specified arguments."""
 
-        Folder.os.makedirs(folder, exist_ok=True)
+        os.makedirs(folder, exist_ok=True)
 
         name = ""
 
@@ -800,6 +801,6 @@ class PhaseField(_Simu):
                 name = f"{name} nL={nL}"
 
         if test:
-            return Folder.Join(folder, "Test", name)
+            return paths.join(folder, "Test", name)
         else:
-            return Folder.Join(folder, name)
+            return paths.join(folder, name)

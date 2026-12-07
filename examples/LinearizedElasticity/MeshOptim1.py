@@ -16,9 +16,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import (
-    Terminal,
+    paths,
+    terminal,
     Matplotlib,
-    Folder,
     Models,
     ElemType,
     Mesh,
@@ -58,7 +58,7 @@ def ZZ1(simu: Simulations.Elastic) -> tuple[float, np.ndarray]:
 
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration
@@ -66,7 +66,7 @@ if __name__ == "__main__":
     dim = 2
 
     # outputs
-    folder = Folder.Results_Dir()
+    folder = paths.results_dir()
     plotProj = False
     makeMovie = True
     makeParaview = False

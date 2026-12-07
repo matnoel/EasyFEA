@@ -15,12 +15,12 @@ Optimization of a happy mesh with quality criteria.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import Terminal, Matplotlib, ElemType, Mesh, PyVista
+from EasyFEA import terminal, Matplotlib, ElemType, Mesh, PyVista
 from EasyFEA.Geoms import Circle, CircleArc, Contour
 from EasyFEA.FEM import Mesh_Optim
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration

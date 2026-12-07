@@ -38,9 +38,9 @@ from ..Geoms import Point, Domain, Line, Circle
 from ..Geoms._utils import AsPoint
 from ..Geoms import Jacobian_Matrix
 
-from ..Utilities import _types, _params
-from ..Utilities._mpi import MPI_COMM, Exchange, Build_exchange
-from ..Utilities._cache import cache_computed_values, clear_cached_computed_values
+from ..utilities import _types, _params
+from ..utilities import mpi
+from ..utilities._cache import cache_computed_values, clear_cached_computed_values
 
 
 class _GroupElem:
@@ -232,7 +232,7 @@ class _GroupElem:
         self.__globalNodes = globalNodes
         self.__nodeOwners = nodeOwners
         self.__rank = rank
-        self.__exchanges: dict[str, tuple[bool, Exchange | None]] = {}
+        self.__exchanges: dict[str, tuple[bool, mpi.Exchange | None]] = {}
         self.__Lock_shared()
 
     def __Lock_shared(self) -> None:
@@ -303,23 +303,23 @@ class _GroupElem:
         name: str,
         globalIds: _types.IntArray | None,
         owners: _types.IntArray | None,
-    ) -> Exchange | None:
+    ) -> mpi.Exchange | None:
         """The exchange of the rows of `globalIds`, built on the first call while partitioned, None otherwise. Collective on a partitioned mesh."""
         isPartitioned = self.__isPartitioned and globalIds is not None
         kept = self.__exchanges.get(name)
         if kept is None or kept[0] != isPartitioned:
             exchange = (
-                Build_exchange(globalIds, owners, MPI_COMM) if isPartitioned else None  # type: ignore [arg-type]
+                mpi._build_exchange(globalIds, owners, mpi.COMM) if isPartitioned else None  # type: ignore [arg-type]
             )
             kept = self.__exchanges[name] = (isPartitioned, exchange)
         return kept[1]
 
-    def _Get_node_exchange(self) -> Exchange | None:
-        """Exchange of the node rows (Nn,), None unless partitioned. Collective on a partitioned mesh."""
+    def _Get_node_exchange(self) -> mpi.Exchange | None:
+        """mpi.Exchange of the node rows (Nn,), None unless partitioned. Collective on a partitioned mesh."""
         return self.__Get_exchange("nodes", self.__globalNodes, self.__nodeOwners)
 
-    def _Get_element_exchange(self) -> Exchange | None:
-        """Exchange of the element rows (Ne,), None unless partitioned. Collective on a partitioned mesh."""
+    def _Get_element_exchange(self) -> mpi.Exchange | None:
+        """mpi.Exchange of the element rows (Ne,), None unless partitioned. Collective on a partitioned mesh."""
         return self.__Get_exchange(
             "elements", self.__globalElements, self.__elementOwners
         )
@@ -499,7 +499,7 @@ class _GroupElem:
         if coord is None:
             coord = self.center
         else:
-            _params._CheckIsVector(coord)
+            _params._check_is_vector(coord)
         outward = samples_e_pg.mean(axis=1) - coord  # (Ne, 3)
         sign_e = np.sign(np.einsum("ei,ei->e", normals_e_pg.mean(axis=1), outward))
         sign_e[sign_e == 0] = 1.0
@@ -1469,7 +1469,7 @@ class _GroupElem:
                 This is applicable only if needCoordinates is set to True. A node in several elements takes its ξ in the most inside one.
         """
 
-        _params._CheckIsVector(coordinates_n)
+        _params._check_is_vector(coordinates_n)
 
         # (node, element) pairs, _p = per pair
         nodes_p, elements_p, xi_p, refDistance_p = self._Get_all_containing_elements(

@@ -13,11 +13,11 @@ A bi-fixed beam undergoing bending deformation.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import Terminal, Matplotlib, Models, Mesher, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, Models, Mesher, ElemType, Simulations
 from EasyFEA.Geoms import Line, Point, Points
 
 if __name__ == "__main__":
-    Terminal.Clear()
+    terminal.clear()
 
     # ----------------------------------------------
     # Configuration
@@ -128,7 +128,7 @@ if __name__ == "__main__":
 
     uy = simu.Result("uy")
     err_uy = np.abs(uy_x(x_n) - uy).max() / np.abs(uy_x(a))
-    Terminal.MyPrint(f"\nerr uy: {err_uy * 100:.2e}%")
+    terminal.print_color(f"\nerr uy: {err_uy * 100:.2e}%")
 
     ax_uy = Matplotlib.Init_Axes()
     ax_uy.plot(x, uy_x(x), label="Analytical", c="blue")
@@ -147,7 +147,7 @@ if __name__ == "__main__":
 
     Mz = simu.Result("Mz", nodeValues=False)
     err_Mz = np.abs(Mz_x(x_e) - Mz).max() / np.abs(Mz_x(x_e)).max()
-    Terminal.MyPrint(f"\nerr Mz : {err_Mz * 100:.2e} %")
+    terminal.print_color(f"\nerr Mz : {err_Mz * 100:.2e} %")
 
     axMz = Matplotlib.Init_Axes()
     axMz.plot(x, Mz_x(x), label="Analytical", c="blue")
@@ -165,7 +165,7 @@ if __name__ == "__main__":
 
     Ty = simu.Result("Ty", nodeValues=False)
     err_Ty = np.abs(Ty_x(x_e) - Ty).max() / max(Ra, Rb)
-    Terminal.MyPrint(f"\nerr Ty : {err_Ty * 100:.2e} %")
+    terminal.print_color(f"\nerr Ty : {err_Ty * 100:.2e} %")
 
     ax_Ty = Matplotlib.Init_Axes()
     ax_Ty.step(x, Ty_x(x), label="Analytical", c="blue", where="mid")
