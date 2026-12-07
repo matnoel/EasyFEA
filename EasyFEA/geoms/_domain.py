@@ -7,7 +7,7 @@
 
 import numpy as np
 
-from ._utils import Point, AsPoint, AsCoords
+from ._utils import Point, as_point, as_coords
 from ._geom import _Geom
 from ..utilities import _types
 
@@ -15,21 +15,21 @@ from ..utilities import _types
 class Domain(_Geom):
     """Domain (2d or 3d) class.
 
-    A domain is held as its two opposite corners `pt1` and `pt2`, and every other corner is rebuilt from them component by component, so it is always the axis-aligned box those two corners span. `Translate`, `Rotate` and `Symmetry` move `pt1` and `pt2`, which means a transformation that does not keep the box axis-aligned gives the axis-aligned box spanned by the two transformed corners, not the transformed shape: rotating a 2 x 1 domain by 45 deg leaves a domain of area 1.5. Use `Points` with the four corners when a shape has to keep an arbitrary orientation.
+    A domain is held as its two opposite corners `pt1` and `pt2`, and every other corner is rebuilt from them component by component, so it is always the axis-aligned box those two corners span. `translate`, `rotate` and `symmetry` move `pt1` and `pt2`, which means a transformation that does not keep the box axis-aligned gives the axis-aligned box spanned by the two transformed corners, not the transformed shape: rotating a 2 x 1 domain by 45 deg leaves a domain of area 1.5. Use `Points` with the four corners when a shape has to keep an arbitrary orientation.
     """
 
     __NInstance = 0
 
     @staticmethod
-    def _Init_Ninstance():
+    def _init_ninstance():
         Domain.__NInstance = 0
 
     def __init__(
         self,
         pt1: Point.PointALike,
         pt2: Point.PointALike,
-        meshSize: _types.Number = 0.0,
-        isFilled: bool = False,
+        mesh_size: _types.Number = 0.0,
+        is_filled: bool = False,
     ):
         """Creates a 2d or 3d domain.
 
@@ -39,9 +39,9 @@ class Domain(_Geom):
             first point
         pt2 : Point | Coords
             second point
-        meshSize : float, optional
+        mesh_size : float, optional
             mesh size that will be used to create the mesh >= 0, by default 0.0
-        isFilled : bool, optional
+        is_filled : bool, optional
             the enclosed region is filled (solid inclusion), by default False
         """
 
@@ -49,7 +49,7 @@ class Domain(_Geom):
         name = f"Domain{Domain.__NInstance}"
         # a domain can't be open
         _Geom.__init__(
-            self, [AsPoint(pt1), AsPoint(pt2)], meshSize, name, isFilled, False
+            self, [as_point(pt1), as_point(pt2)], mesh_size, name, is_filled, False
         )
 
     # the points are exposed as views on `points`, so they cannot desync from it
@@ -63,7 +63,7 @@ class Domain(_Geom):
         """second point"""
         return self.points[1]
 
-    def Get_Contour(self):
+    def get_contour(self):
         """Creates the contour object associated with the domain: the four edges in the `pt1.z` plane, as the domain is meshed."""
         pt1, pt2 = self.pt1, self.pt2
         corners = [
@@ -77,22 +77,22 @@ class Domain(_Geom):
         from ._line import Line
 
         edges = [
-            Line(start, end, self.meshSize)
+            Line(start, end, self.mesh_size)
             for start, end in zip(corners, corners[1:] + corners[:1])
         ]
 
-        return Contour(edges, self.isFilled, self.isOpen)
+        return Contour(edges, self.is_filled, self.is_open)
 
-    def Contains(self, coord: _types.Coords, tol: float = 1e-12) -> _types.BoolArray:
+    def contains(self, coord: _types.Coords, tol: float = 1e-12) -> _types.BoolArray:
         """Returns, for each of the given points, whether it lies on one of the four edges."""
-        return self.Get_Contour().Contains(coord, tol)
+        return self.get_contour().contains(coord, tol)
 
-    def Encloses(self, coord: _types.Coords, tol: float = 1e-12) -> _types.BoolArray:
+    def encloses(self, coord: _types.Coords, tol: float = 1e-12) -> _types.BoolArray:
         """Returns, for each of the given points, whether it lies in the box, faces included.
 
-        Unlike `Contains`, this is the 3d box spanned by `pt1` and `pt2`, not the four edges in the `pt1.z` plane.
+        Unlike `contains`, this is the 3d box spanned by `pt1` and `pt2`, not the four edges in the `pt1.z` plane.
         """
-        coord = np.reshape(AsCoords(coord), (-1, 3))
+        coord = np.reshape(as_coords(coord), (-1, 3))
         pt1, pt2 = self.pt1.coord, self.pt2.coord
 
         return np.all(
@@ -101,7 +101,7 @@ class Domain(_Geom):
             axis=1,
         )
 
-    def Get_coord_for_plot(
+    def get_coord_for_plot(
         self, N: int = None
     ) -> tuple[_types.FloatArray, _types.FloatArray]:
         p1 = self.pt1.coord

@@ -13,7 +13,7 @@ Meshing a 2D bracket.
 # sphinx_gallery_thumbnail_number = 2
 
 from EasyFEA import terminal, ElemType, PyVista
-from EasyFEA.Geoms import Point, Points
+from EasyFEA.geoms import Point, Points
 
 if __name__ == "__main__":
     terminal.clear()
@@ -22,7 +22,7 @@ if __name__ == "__main__":
     h = L * 0.3
     N = 8
 
-    pt1 = Point(isOpen=True, r=-10)
+    pt1 = Point(is_open=True, r=-10)
     pt2 = Point(x=L)
     pt3 = Point(x=L, y=h)
     pt4 = Point(x=h, y=h, r=10)
@@ -35,5 +35,5 @@ if __name__ == "__main__":
 
     # "TRI3", "TRI6", "TRI10", "TRI15", "QUAD4", "QUAD8",  "QUAD9"
     elemType = ElemType.TRI10
-    mesh = contour.Mesh_2D([], elemType)
+    mesh = contour.mesh_2d([], elemType)
     PyVista.Plot_Mesh(mesh).show()

@@ -13,7 +13,7 @@ Meshing a hydraulic dam.
 # sphinx_gallery_thumbnail_number = 2
 
 from EasyFEA import terminal, ElemType, PyVista
-from EasyFEA.Geoms import Points
+from EasyFEA.geoms import Points
 
 if __name__ == "__main__":
     terminal.clear()
@@ -26,7 +26,7 @@ if __name__ == "__main__":
 
     # "TETRA4", "TETRA10", "PRISM6", "PRISM15", "PRISM18", "HEXA8", "HEXA20", "HEXA27"
     elemType = ElemType.HEXA8
-    mesh = contour.Mesh_Extrude([], [0, 0, 2 * h], [10], elemType)
+    mesh = contour.mesh_extrude([], [0, 0, 2 * h], [10], elemType)
     plotter = PyVista.Plot_Mesh(mesh)
     plotter.add_title(str(mesh))
     plotter.show()

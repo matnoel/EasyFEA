@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import terminal, Matplotlib, Models, ElemType, Simulations
-from EasyFEA.Geoms import Domain
+from EasyFEA.geoms import Domain
 
 if __name__ == "__main__":
     terminal.clear()
@@ -51,10 +51,10 @@ if __name__ == "__main__":
     domain = Domain((0, 0), (L, h), meshSize)
 
     if dim == 2:
-        mesh = domain.Mesh_2D([], ElemType.QUAD9, isOrganised=True)
+        mesh = domain.mesh_2d([], ElemType.QUAD9, is_organised=True)
     else:
-        mesh = domain.Mesh_Extrude(
-            [], [0, 0, -h], [N], ElemType.HEXA27, isOrganised=True
+        mesh = domain.mesh_extrude(
+            [], [0, 0, -h], [N], ElemType.HEXA27, is_organised=True
         )
 
     nodes_x0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)

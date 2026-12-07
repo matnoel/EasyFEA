@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import terminal, Matplotlib, Models, ElemType, Simulations
-from EasyFEA.Geoms import Points
+from EasyFEA.geoms import Points
 
 if __name__ == "__main__":
     terminal.clear()
@@ -45,10 +45,10 @@ if __name__ == "__main__":
     contour = Points([(0, 0), (h, 0), (0, h)], h / 10)
 
     if dim == 2:
-        mesh = contour.Mesh_2D([], ElemType.QUAD8)
+        mesh = contour.mesh_2d([], ElemType.QUAD8)
         print(f"err area = {np.abs(mesh.area - h**2 / 2) / mesh.area:.3e}")
     elif dim == 3:
-        mesh = contour.Mesh_Extrude([], [0, 0, -thickness], [3], ElemType.HEXA20)
+        mesh = contour.mesh_extrude([], [0, 0, -thickness], [3], ElemType.HEXA20)
         print(
             f"error volume = {np.abs(mesh.volume - h**2 / 2 * thickness) / mesh.volume:.3e}"
         )

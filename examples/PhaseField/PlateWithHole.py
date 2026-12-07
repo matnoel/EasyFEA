@@ -23,7 +23,7 @@ from EasyFEA import (
     PyVista,
     IO,
 )
-from EasyFEA.Geoms import Domain, Circle
+from EasyFEA.geoms import Domain, Circle
 
 if __name__ == "__main__":
     # ----------------------------------------------
@@ -110,7 +110,7 @@ if __name__ == "__main__":
 
         domain = Domain((0, 0), (L, h), clD)
         circle = Circle((L / 2, h / 2), diam, clD)
-        mesh = domain.Mesh_2D([circle], ElemType.TRI3, refineGeoms=[refineGeom])
+        mesh = domain.mesh_2d([circle], ElemType.TRI3, refine_geoms=[refineGeom])
 
         # Nodes
         nodes_lower = mesh.Nodes_Conditions(lambda x, y, z: y == 0)

@@ -13,7 +13,7 @@ A L shape part undergoing bending deformation.
 # sphinx_gallery_thumbnail_number = -1
 
 from EasyFEA import terminal, Models, ElemType, Simulations, PyVista
-from EasyFEA.Geoms import Point, Points
+from EasyFEA.geoms import Point, Points
 
 if __name__ == "__main__":
     terminal.clear()
@@ -48,9 +48,9 @@ if __name__ == "__main__":
     contour = Points([p1, p2, p3, p4, p5, p6, p7, p8], meshSize)
 
     if dim == 2:
-        mesh = contour.Mesh_2D([], ElemType.TRI3)
+        mesh = contour.mesh_2d([], ElemType.TRI3)
     else:
-        mesh = contour.Mesh_Extrude([], [0, 0, -thickness], [3], ElemType.PRISM6)
+        mesh = contour.mesh_extrude([], [0, 0, -thickness], [3], ElemType.PRISM6)
 
     nodes_y0 = mesh.Nodes_Conditions(lambda x, y, z: y == 0)
     nodes_Load = mesh.Nodes_Conditions(lambda x, y, z: x == 2 * L)

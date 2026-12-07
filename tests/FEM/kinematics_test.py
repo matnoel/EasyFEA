@@ -9,7 +9,7 @@ import pytest
 import numpy as np
 
 from EasyFEA.FEM import ElemType, MatrixType, Mesh, Kinematics
-from EasyFEA.Geoms import Domain, Line
+from EasyFEA.geoms import Domain, Line
 
 from _numerics import G3, H3, affine, mandel, rel_error, unmandel
 
@@ -20,11 +20,11 @@ T2 = np.array([2.0, -2.0, 1.0]) / 3
 def _mesh(dim: int) -> Mesh:
     if dim == 1:
         line = Line((0, 0), (2, 0), 0.5)
-        return line.Mesh_1D(ElemType.SEG3)
+        return line.mesh_1d(ElemType.SEG3)
     contour = Domain((0, 0), (2, 1), 0.5)
     if dim == 2:
-        return contour.Mesh_2D([], ElemType.QUAD8, isOrganised=True)
-    return contour.Mesh_Extrude([], (0, 0, 1), [2], ElemType.HEXA20, isOrganised=True)
+        return contour.mesh_2d([], ElemType.QUAD8, is_organised=True)
+    return contour.mesh_extrude([], (0, 0, 1), [2], ElemType.HEXA20, is_organised=True)
 
 
 def _pad(A: np.ndarray, dim: int, diagonal: float = 0.0) -> np.ndarray:

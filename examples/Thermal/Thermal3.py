@@ -15,7 +15,7 @@ Transient thermal simulation.
 import numpy as np
 
 from EasyFEA import terminal, paths, Models, ElemType, Simulations, PyVista
-from EasyFEA.Geoms import Domain, Point
+from EasyFEA.geoms import Domain, Point
 
 if __name__ == "__main__":
     terminal.clear()
@@ -47,14 +47,14 @@ if __name__ == "__main__":
 
     # Generate the mesh based on the specified dimension
     angle = 360 * 3 / 4
-    mesh = domain.Mesh_Revolve(
+    mesh = domain.mesh_revolve(
         [],
         (0, 0, 0),
         (0, 1, 0),
         angle,
-        [angle * np.pi / 180 * R / domain.meshSize],
-        elemType=ElemType.HEXA8,
-        isOrganised=True,
+        [angle * np.pi / 180 * R / domain.mesh_size],
+        elem_type=ElemType.HEXA8,
+        is_organised=True,
     )
 
     nodesY0 = mesh.Nodes_Conditions(lambda x, y, z: y == 0)

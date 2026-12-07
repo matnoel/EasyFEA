@@ -10,14 +10,14 @@ from abc import ABC, abstractmethod
 import numpy as np
 import copy
 
-from ._utils import Point, Rotate, Symmetry, AsCoords, Distance_To_Polyline
+from ._utils import Point, rotate, symmetry, as_coords, distance_to_polyline
 
 from ..FEM._utils import ElemType
 from typing import Iterable, TYPE_CHECKING, TypeAlias
 from ..utilities import _types, _params
 
 if TYPE_CHECKING:
-    from ..Geoms import Point, Line, Circle, CircleArc, Points, Contour, Domain
+    from ..geoms import Point, Line, Circle, CircleArc, Points, Contour, Domain
 
     GeomCompatible: TypeAlias = "_Geom | Domain | Circle | Points | Contour"
     ContourCompatible: TypeAlias = Line | CircleArc | Points
@@ -28,25 +28,25 @@ if TYPE_CHECKING:
 class _Geom(ABC):
     """Geometric class."""
 
-    meshSize: float = _params.PositiveScalarParameter()
+    mesh_size: float = _params.PositiveScalarParameter()
     """Element size used for meshing. On an organised mesh it also sets the transfinite count of the curves the geometry produced."""
 
     name: str = _params.StringParameter()
     """Name of the geometric object."""
 
-    isFilled: bool = _params.BoolParameter()
+    is_filled: bool = _params.BoolParameter()
     """True if the enclosed region is filled (solid inclusion)."""
 
-    isOpen: bool = _params.BoolParameter()
+    is_open: bool = _params.BoolParameter()
     """Indicates whether the geometry is open, typically to model cracks."""
 
     def __init__(
         self,
         points: list[Point],
-        meshSize: _types.Number,
+        mesh_size: _types.Number,
         name: str,
-        isFilled: bool,
-        isOpen: bool,
+        is_filled: bool,
+        is_open: bool,
     ):
         """Creates a geometric object.
 
@@ -54,13 +54,13 @@ class _Geom(ABC):
         ----------
         points : list[Point]
             list of points to build the geometric object
-        meshSize : _types.Number
+        mesh_size : _types.Number
             mesh size that will be used to create the mesh >= 0
         name : str
             object name
-        isFilled : bool
+        is_filled : bool
             True if the enclosed region is filled (solid inclusion).
-        isOpen : bool
+        is_open : bool
             Indicates whether the geometry is open, for instance to represent a crack.
         """
 
@@ -71,14 +71,14 @@ class _Geom(ABC):
         ), "points must be a non-empty list of points."
         self.__points: list[Point] = points
 
-        self.meshSize = meshSize
+        self.mesh_size = mesh_size
         self.name = name
-        self.isFilled = isFilled
-        self.isOpen = isOpen
+        self.is_filled = is_filled
+        self.is_open = is_open
 
     @staticmethod
     @abstractmethod
-    def _Init_Ninstance():
+    def _init_ninstance():
         """Initializes the instance number."""
         ...
 
@@ -94,7 +94,7 @@ class _Geom(ABC):
         return np.asarray([p.coord for p in self.points], dtype=float)
 
     @abstractmethod
-    def Get_coord_for_plot(
+    def get_coord_for_plot(
         self, N: int = None
     ) -> tuple[_types.FloatArray, _types.FloatArray]:
         """Returns lines and points coordinates for plotting.
@@ -111,30 +111,30 @@ class _Geom(ABC):
         """
         raise NotImplementedError
 
-    def Contains(self, coord: _types.Coords, tol: float = 1e-12) -> _types.BoolArray:
+    def contains(self, coord: _types.Coords, tol: float = 1e-12) -> _types.BoolArray:
         """Returns, for each of the given points, whether it lies on the curves this geometry produces.
 
-        For a region this means the boundary, not the interior: a point at the center of a `Circle` is not contained. The default samples the geometry through `Get_coord_for_plot`, so it is only as accurate as that polyline and `tol` has to absorb the difference; subclasses whose curves have a closed form override it and are exact.
+        For a region this means the boundary, not the interior: a point at the center of a `Circle` is not contained. The default samples the geometry through `get_coord_for_plot`, so it is only as accurate as that polyline and `tol` has to absorb the difference; subclasses whose curves have a closed form override it and are exact.
         """
 
-        lines = self.Get_coord_for_plot(N=200)[0]
+        lines = self.get_coord_for_plot(N=200)[0]
         # the sampling error is this geometry's own business, not the caller's
         extent = float(np.linalg.norm(lines.max(axis=0) - lines.min(axis=0)))
 
-        return Distance_To_Polyline(coord, lines) <= tol + 1e-4 * extent
+        return distance_to_polyline(coord, lines) <= tol + 1e-4 * extent
 
-    def Encloses(self, coord: _types.Coords, tol: float = 1e-12) -> _types.BoolArray:
+    def encloses(self, coord: _types.Coords, tol: float = 1e-12) -> _types.BoolArray:
         """Returns, for each of the given points, whether it lies in the region the geometry encloses, boundary included.
 
-        The counterpart of `Contains`: a point at the center of a `Circle` is enclosed but not contained. The default casts a ray at the outline sampled through `Get_coord_for_plot`, taken in its own plane, and so is both approximate and O(points x segments); subclasses with a closed form override it.
+        The counterpart of `contains`: a point at the center of a `Circle` is enclosed but not contained. The default casts a ray at the outline sampled through `get_coord_for_plot`, taken in its own plane, and so is both approximate and O(points x segments); subclasses with a closed form override it.
         """
 
-        outline = self.Get_coord_for_plot(N=200)[0]
+        outline = self.get_coord_for_plot(N=200)[0]
         origin = outline.mean(axis=0)
         # the outline is planar, so its smallest singular direction is the plane normal
         i, j, n = np.linalg.svd(outline - origin, full_matrices=False)[2]
 
-        vect = np.reshape(AsCoords(coord), (-1, 3)) - origin
+        vect = np.reshape(as_coords(coord), (-1, 3)) - origin
         x, y = vect @ i, vect @ j
 
         edge = outline - origin
@@ -147,14 +147,14 @@ class _Geom(ABC):
             crossing = (x2 - x1) * (y[:, None] - y1) / (y2 - y1) + x1
         inside = np.sum(straddles & (x[:, None] < crossing), axis=1) % 2 == 1
 
-        return (np.abs(vect @ n) <= tol) & (inside | self.Contains(coord, tol))
+        return (np.abs(vect @ n) <= tol) & (inside | self.contains(coord, tol))
 
     def copy(self):
         new = copy.deepcopy(self)
         new.name = new.name + "_copy"
         return new
 
-    def Translate(
+    def translate(
         self,
         dx: float = 0.0,
         dy: float = 0.0,
@@ -181,10 +181,10 @@ class _Geom(ABC):
         """
         obj = self.copy() if copy else self
         for p in obj.__points:
-            p.Translate(dx, dy, dz)
+            p.translate(dx, dy, dz)
         return obj if copy else None
 
-    def Rotate(
+    def rotate(
         self,
         theta: float,
         center: _types.Coords = (0, 0, 0),
@@ -210,14 +210,14 @@ class _Geom(ABC):
             a new rotated object if copy=True, otherwise None
         """
         obj = self.copy() if copy else self
-        oldCoord = obj.coord
-        newCoord = Rotate(oldCoord, theta, center, direction)
-        dec = newCoord - oldCoord
+        old_coord = obj.coord
+        new_coord = rotate(old_coord, theta, center, direction)
+        dec = new_coord - old_coord
         for p, point in enumerate(obj.points):
-            point.Translate(*dec[p])
+            point.translate(*dec[p])
         return obj if copy else None
 
-    def Symmetry(
+    def symmetry(
         self,
         point: _types.Coords = (0, 0, 0),
         n: _types.Coords = (1, 0, 0),
@@ -240,26 +240,26 @@ class _Geom(ABC):
             a new reflected object if copy=True, otherwise None
         """
         obj = self.copy() if copy else self
-        oldCoord = obj.coord
-        newCoord = Symmetry(oldCoord, point, n)
-        dec = newCoord - oldCoord
+        old_coord = obj.coord
+        new_coord = symmetry(old_coord, point, n)
+        dec = new_coord - old_coord
         for p, pt in enumerate(obj.points):
-            pt.Translate(*dec[p])
+            pt.translate(*dec[p])
         return obj if copy else None
 
-    def Mesh_1D(
+    def mesh_1d(
         self,
-        elemType: ElemType = ElemType.SEG2,
-        additionalPoints: list[Point] | None = None,
+        elem_type: ElemType = ElemType.SEG2,
+        additional_points: list[Point] | None = None,
         path="",
     ):
         """Creates a 1D mesh from the geometry.
 
         Parameters
         ----------
-        elemType : ElemType, optional
+        elem_type : ElemType, optional
             element type, by default "SEG2" ["SEG2", "SEG3", "SEG4", "SEG5"]
-        additionalPoints : list[Point]
+        additional_points : list[Point]
             additional points that will be added to the mesh. WARNING: points must be on the lines.
         path : str, optional
             path used to save the meshfile, by default "" does not save the mesh
@@ -274,22 +274,22 @@ class _Geom(ABC):
         mesher = Mesher()
         mesh = mesher.Mesh_1D(
             [self],
-            elemType=elemType,
-            additionalPoints=additionalPoints,
+            elemType=elem_type,
+            additionalPoints=additional_points,
             path=path,
         )
         return mesh
 
-    def Mesh_2D(
+    def mesh_2d(
         self,
         inclusions: list[GeomCompatible] | None = None,
-        elemType: ElemType = ElemType.TRI3,
+        elem_type: ElemType = ElemType.TRI3,
         cracks: list[CrackCompatible] | None = None,
-        refineGeoms: list[RefineCompatible] | None = None,
-        isOrganised=False,
-        additionalSurfaces: list[GeomCompatible] | None = None,
-        additionalLines: list[Line | CircleArc] | None = None,
-        additionalPoints: list[Point] | None = None,
+        refine_geoms: list[RefineCompatible] | None = None,
+        is_organised=False,
+        additional_surfaces: list[GeomCompatible] | None = None,
+        additional_lines: list[Line | CircleArc] | None = None,
+        additional_points: list[Point] | None = None,
         path="",
     ):
         """Creates a 2D mesh from a contour and inclusions that must form a closed plane surface.
@@ -298,19 +298,19 @@ class _Geom(ABC):
         ----------
         inclusions : list[Domain, Circle, Points, Contour], optional
             list of hollow and filled geom objects inside the domain
-        elemType : ElemType, optional
+        elem_type : ElemType, optional
             element type, by default "TRI3" ["TRI3", "TRI6", "TRI10", "TRI15", "QUAD4", "QUAD8", "QUAD9"]
         cracks : list[Line | Points | Contour | CircleArc]
             list of geom object used to create open or closed cracks
-        refineGeoms : list[Domain|Circle|str], optional
+        refine_geoms : list[Domain|Circle|str], optional
             list of geom object for mesh refinement, by default []
-        isOrganised : bool, optional
+        is_organised : bool, optional
             mesh is organized, by default False
-        additionalSurfaces : list[Domain, Circle, Points, Contour]
+        additional_surfaces : list[Domain, Circle, Points, Contour]
             additional surfaces that will be added to or removed from the surfaces created by the contour and the inclusions. (e.g Domain, Circle, Contour, Points). Tip: if the mesh is not well generated, you can also give the inclusions.
-        additionalLines : list[Line | CircleArc]
+        additional_lines : list[Line | CircleArc]
             additional lines that will be added to the surfaces created by the contour and the inclusions. (e.g Domain, Circle, Contour, Points). WARNING: lines must be within the domain.
-        additionalPoints : list[Point]
+        additional_points : list[Point]
             additional points that will be added to the surfaces created by the contour and the inclusions. WARNING: points must be within the domain.
         path : str, optional
             path used to save the meshfile, by default "" does not save the mesh
@@ -326,29 +326,29 @@ class _Geom(ABC):
         mesh = mesher.Mesh_2D(
             self,
             inclusions=inclusions,
-            elemType=elemType,
+            elemType=elem_type,
             cracks=cracks,
-            refineGeoms=refineGeoms,
-            isOrganised=isOrganised,
-            additionalSurfaces=additionalSurfaces,
-            additionalLines=additionalLines,
-            additionalPoints=additionalPoints,
+            refineGeoms=refine_geoms,
+            isOrganised=is_organised,
+            additionalSurfaces=additional_surfaces,
+            additionalLines=additional_lines,
+            additionalPoints=additional_points,
             path=path,
         )
         return mesh
 
-    def Mesh_Extrude(
+    def mesh_extrude(
         self,
         inclusions: list[GeomCompatible] | None = None,
         extrude: _types.Coords = (0, 0, 1),
         layers: list[int] | None = None,
-        elemType: ElemType = ElemType.TETRA4,
+        elem_type: ElemType = ElemType.TETRA4,
         cracks: list[CrackCompatible] | None = None,
-        refineGeoms: list[RefineCompatible] | None = None,
-        isOrganised=False,
-        additionalSurfaces: list[GeomCompatible] | None = None,
-        additionalLines: list[Line | CircleArc] | None = None,
-        additionalPoints: list[Point] | None = None,
+        refine_geoms: list[RefineCompatible] | None = None,
+        is_organised=False,
+        additional_surfaces: list[GeomCompatible] | None = None,
+        additional_lines: list[Line | CircleArc] | None = None,
+        additional_points: list[Point] | None = None,
         path="",
     ):
         """Creates a 3D mesh by extruding a surface constructed from a contour and inclusions.
@@ -361,19 +361,19 @@ class _Geom(ABC):
             extrusion vector, by default [0,0,1]
         layers : list[int], optional
             layers in the extrusion, by default []
-        elemType : ElemType, optional
+        elem_type : ElemType, optional
             element type, by default "TETRA4" ["TETRA4", "TETRA10", "HEXA8", "HEXA20", "HEXA27", "PRISM6", "PRISM15", "PRISM18"]
         cracks : list[Line | Points | Contour | CircleArc]
             list of geom object used to create open or closed cracks
-        refineGeoms : list[Domain|Circle|str], optional
+        refine_geoms : list[Domain|Circle|str], optional
             list of geom object for mesh refinement, by default []
-        isOrganised : bool, optional
+        is_organised : bool, optional
             mesh is organized, by default False
-        additionalSurfaces : list[Domain, Circle, Points, Contour]
+        additional_surfaces : list[Domain, Circle, Points, Contour]
             additional surfaces that will be added to or removed from the surfaces created by the contour and the inclusions. (e.g Domain, Circle, Contour, Points). Tip: if the mesh is not well generated, you can also give the inclusions.
-        additionalLines : list[Line | CircleArc]
+        additional_lines : list[Line | CircleArc]
             additional lines that will be added to the surfaces created by the contour and the inclusions. (e.g Domain, Circle, Contour, Points). WARNING: lines must be within the domain.
-        additionalPoints : list[Point]
+        additional_points : list[Point]
             additional points that will be added to the surfaces created by the contour and the inclusions. WARNING: points must be within the domain.
         path : str, optional
             path used to save the meshfile, by default "" does not save the mesh
@@ -391,31 +391,31 @@ class _Geom(ABC):
             inclusions=inclusions,
             extrude=extrude,
             layers=layers,
-            elemType=elemType,
+            elemType=elem_type,
             cracks=cracks,
-            refineGeoms=refineGeoms,
-            isOrganised=isOrganised,
-            additionalSurfaces=additionalSurfaces,
-            additionalLines=additionalLines,
-            additionalPoints=additionalPoints,
+            refineGeoms=refine_geoms,
+            isOrganised=is_organised,
+            additionalSurfaces=additional_surfaces,
+            additionalLines=additional_lines,
+            additionalPoints=additional_points,
             path=path,
         )
         return mesh
 
-    def Mesh_Revolve(
+    def mesh_revolve(
         self,
         inclusions: list[GeomCompatible],
         point: _types.Coords,
         direction: _types.Coords,
         angle=360,
         layers: list[int] | None = None,
-        elemType: ElemType = ElemType.TETRA4,
+        elem_type: ElemType = ElemType.TETRA4,
         cracks: list[CrackCompatible] | None = None,
-        refineGeoms: list[RefineCompatible] | None = None,
-        isOrganised=False,
-        additionalSurfaces: list[GeomCompatible] | None = None,
-        additionalLines: list[Line | CircleArc] | None = None,
-        additionalPoints: list[Point] | None = None,
+        refine_geoms: list[RefineCompatible] | None = None,
+        is_organised=False,
+        additional_surfaces: list[GeomCompatible] | None = None,
+        additional_lines: list[Line | CircleArc] | None = None,
+        additional_points: list[Point] | None = None,
         path="",
     ):
         """Creates a 3D mesh by rotating a surface along an axis.
@@ -432,19 +432,19 @@ class _Geom(ABC):
             revolution angle in [deg], by default 360
         layers : list[int], optional
             layers in extrusion, by default [30]
-        elemType : ElemType, optional
+        elem_type : ElemType, optional
             element type, by default "TETRA4" ["TETRA4", "TETRA10", "HEXA8", "HEXA20", "HEXA27", "PRISM6", "PRISM15", "PRISM18"]
         cracks : list[Line | Points | Contour | CircleArc]
             list of geom object used to create open or closed cracks
-        refineGeoms : list[Domain|Circle|str], optional
+        refine_geoms : list[Domain|Circle|str], optional
             list of geom object for mesh refinement, by default []
-        isOrganised : bool, optional
+        is_organised : bool, optional
             mesh is organized, by default False
-        additionalSurfaces : list[Domain, Circle, Points, Contour]
+        additional_surfaces : list[Domain, Circle, Points, Contour]
             additional surfaces that will be added to or removed from the surfaces created by the contour and the inclusions. (e.g Domain, Circle, Contour, Points). Tip: if the mesh is not well generated, you can also give the inclusions.
-        additionalLines : list[Line | CircleArc]
+        additional_lines : list[Line | CircleArc]
             additional lines that will be added to the surfaces created by the contour and the inclusions. (e.g Domain, Circle, Contour, Points). WARNING: lines must be within the domain.
-        additionalPoints : list[Point]
+        additional_points : list[Point]
             additional points that will be added to the surfaces created by the contour and the inclusions. WARNING: points must be within the domain.
         path : str, optional
             path used to save the meshfile, by default "" does not save the mesh
@@ -464,13 +464,13 @@ class _Geom(ABC):
             direction=direction,
             angle=angle,
             layers=layers,
-            elemType=elemType,
+            elemType=elem_type,
             cracks=cracks,
-            refineGeoms=refineGeoms,
-            isOrganised=isOrganised,
-            additionalSurfaces=additionalSurfaces,
-            additionalLines=additionalLines,
-            additionalPoints=additionalPoints,
+            refineGeoms=refine_geoms,
+            isOrganised=is_organised,
+            additionalSurfaces=additional_surfaces,
+            additionalLines=additional_lines,
+            additionalPoints=additional_points,
             path=path,
         )
         return mesh

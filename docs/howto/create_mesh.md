@@ -20,19 +20,19 @@ ______________________________________________________________________
 ## Geometry objects
 
 Mesh generation relies on manipulating the geometric objects listed below, which are
-available in the {py:class}`EasyFEA.Geoms` namespace:
+available in the {py:class}`EasyFEA.geoms` namespace:
 
 | Class                                | Description                                                     |
 | ------------------------------------ | --------------------------------------------------------------- |
-| {py:class}`~EasyFEA.Geoms.Point`     | Single point; optional fillet radius `r`                        |
-| {py:class}`~EasyFEA.Geoms.Line`      | Straight segment between two points                             |
-| {py:class}`~EasyFEA.Geoms.Circle`    | Full circle defined by center and diameter                      |
-| {py:class}`~EasyFEA.Geoms.CircleArc` | Circular arc (from radius, center, or on-circle point)          |
-| {py:class}`~EasyFEA.Geoms.Points`    | Closed polygon / spline from a list of points                   |
-| {py:class}`~EasyFEA.Geoms.Contour`   | Closed loop assembled from `Line`, `CircleArc`, and/or `Points` |
-| {py:class}`~EasyFEA.Geoms.Domain`    | Axis-aligned rectangle or box defined by two corners            |
+| {py:class}`~EasyFEA.geoms.Point`     | Single point; optional fillet radius `r`                        |
+| {py:class}`~EasyFEA.geoms.Line`      | Straight segment between two points                             |
+| {py:class}`~EasyFEA.geoms.Circle`    | Full circle defined by center and diameter                      |
+| {py:class}`~EasyFEA.geoms.CircleArc` | Circular arc (from radius, center, or on-circle point)          |
+| {py:class}`~EasyFEA.geoms.Points`    | Closed polygon / spline from a list of points                   |
+| {py:class}`~EasyFEA.geoms.Contour`   | Closed loop assembled from `Line`, `CircleArc`, and/or `Points` |
+| {py:class}`~EasyFEA.geoms.Domain`    | Axis-aligned rectangle or box defined by two corners            |
 
-`meshSize` on any geometry object sets the local target element size.
+`mesh_size` on any geometry object sets the local target element size.
 
 ______________________________________________________________________
 
@@ -44,7 +44,7 @@ For interactive 3D visualization, replace `Matplotlib.Plot_Mesh(mesh)` with
 
 ## 2D mesh
 
-{py:meth}`~EasyFEA.Geoms._Geom.Mesh_2D` meshes the surface of the geometry, with
+{py:meth}`~EasyFEA.geoms._Geom.mesh_2d` meshes the surface of the geometry, with
 optional inclusions (holes, filled regions), cracks, and local refinement.
 
 ### Simple rectangle
@@ -53,10 +53,10 @@ optional inclusions (holes, filled regions), cracks, and local refinement.
 .. jupyter-execute::
 
     from EasyFEA import Matplotlib, ElemType
-    from EasyFEA.Geoms import Domain
+    from EasyFEA.geoms import Domain
 
-    domain = Domain((0, 0), (100, 20), meshSize=5.0)
-    mesh = domain.Mesh_2D([], ElemType.TRI3)
+    domain = Domain((0, 0), (100, 20), mesh_size=5.0)
+    mesh = domain.mesh_2d([], ElemType.TRI3)
     Matplotlib.Plot_Mesh(mesh)
     Matplotlib.Plot_Tags(mesh, useColorCycler=True)
 ```
@@ -66,40 +66,40 @@ which can then {ref}`select nodes <howto-import-mesh-tags>`.
 
 ### Rectangle with a circular hole
 
-When the geometry is not used as a contour in `Mesh_*` functions `isFilled=False` (the
-default) means the geometry defines a hole or boundary only; `isFilled=True` means it
+When the geometry is not used as a contour in `Mesh_*` functions `is_filled=False` (the
+default) means the geometry defines a hole or boundary only; `is_filled=True` means it
 defines a filled region.
 
 ```{eval-rst}
 .. jupyter-execute::
 
     from EasyFEA import Matplotlib, ElemType
-    from EasyFEA.Geoms import Domain, Circle
+    from EasyFEA.geoms import Domain, Circle
 
-    domain = Domain((0, 0), (100, 50), meshSize=5.0)
-    hole   = Circle(center=(50, 25), diam=20, meshSize=1.0)
+    domain = Domain((0, 0), (100, 50), mesh_size=5.0)
+    hole   = Circle(center=(50, 25), diam=20, mesh_size=1.0)
 
-    mesh = domain.Mesh_2D([hole], ElemType.TRI6)
-    Matplotlib.Plot_Mesh(mesh, title="hole.isFilled=False by default")
+    mesh = domain.mesh_2d([hole], ElemType.TRI6)
+    Matplotlib.Plot_Mesh(mesh, title="hole.is_filled=False by default")
 
-    hole.isFilled=True
-    mesh = domain.Mesh_2D([hole], ElemType.TRI6)
-    Matplotlib.Plot_Mesh(mesh, title="hole.isFilled=True")
+    hole.is_filled=True
+    mesh = domain.mesh_2d([hole], ElemType.TRI6)
+    Matplotlib.Plot_Mesh(mesh, title="hole.is_filled=True")
 ```
 
 ### Structured quad mesh
 
-By setting `isOrganised=True`, you obtain a structured mesh that requires a structurable
-polygon consisting of four or three segments:
+By setting `is_organised=True`, you obtain a structured mesh that requires a
+structurable polygon consisting of four or three segments:
 
 ```{eval-rst}
 .. jupyter-execute::
 
     from EasyFEA import Matplotlib, ElemType
-    from EasyFEA.Geoms import Domain
+    from EasyFEA.geoms import Domain
 
-    domain = Domain((0, 0), (100, 20), meshSize=5.0)
-    mesh = domain.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+    domain = Domain((0, 0), (100, 20), mesh_size=5.0)
+    mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
     Matplotlib.Plot_Mesh(mesh)
 ```
 
@@ -107,21 +107,21 @@ ______________________________________________________________________
 
 ## 3D mesh by extrusion
 
-{py:meth}`~EasyFEA.Geoms._Geom.Mesh_Extrude` creates a 3D volume by extruding a 2D
+{py:meth}`~EasyFEA.geoms._Geom.mesh_extrude` creates a 3D volume by extruding a 2D
 surface along a direction vector.
 
 ```{eval-rst}
 .. jupyter-execute::
 
     from EasyFEA import Matplotlib, ElemType
-    from EasyFEA.Geoms import Domain
+    from EasyFEA.geoms import Domain
 
-    domain = Domain((0, 0), (100, 20), meshSize=5.0)
-    mesh = domain.Mesh_Extrude(
+    domain = Domain((0, 0), (100, 20), mesh_size=5.0)
+    mesh = domain.mesh_extrude(
         extrude=(0, 0, 10),   # extrusion direction and length
         layers=[3],            # number of layers along the extrusion
-        elemType=ElemType.HEXA8,
-        isOrganised=True,
+        elem_type=ElemType.HEXA8,
+        is_organised=True,
     )
     Matplotlib.Plot_Mesh(mesh)
 ```
@@ -130,24 +130,24 @@ ______________________________________________________________________
 
 ## 3D mesh by revolution
 
-{py:meth}`~EasyFEA.Geoms._Geom.Mesh_Revolve` sweeps a 2D cross-section around an axis to
+{py:meth}`~EasyFEA.geoms._Geom.mesh_revolve` sweeps a 2D cross-section around an axis to
 create an axisymmetric volume.
 
 ```{eval-rst}
 .. jupyter-execute::
 
     from EasyFEA import Matplotlib, ElemType
-    from EasyFEA.Geoms import Domain, Line, Point
+    from EasyFEA.geoms import Domain, Line, Point
 
-    cross_section = Domain((5, 0), (8, 8), meshSize=2.0)
+    cross_section = Domain((5, 0), (8, 8), mesh_size=2.0)
 
-    mesh = cross_section.Mesh_Revolve(
+    mesh = cross_section.mesh_revolve(
         [],
         (0, 0),
         (0, 1),
         angle=270,
         layers=[30],    # number of angular divisions
-        elemType=ElemType.PRISM6,
+        elem_type=ElemType.PRISM6,
     )
     Matplotlib.Plot_Mesh(mesh)
 ```
@@ -170,10 +170,10 @@ quadratic field on a linear mesh, "P1 on TRI6" the opposite.
 
 ```python
 from EasyFEA import ElemType, Models, Simulations
-from EasyFEA.Geoms import Domain
+from EasyFEA.geoms import Domain
 
 contour = Domain((0, 0), (1, 1), 0.1)
-mesh = contour.Mesh_2D([], ElemType.TRI3)
+mesh = contour.mesh_2d([], ElemType.TRI3)
 # u on TRI6, the geometry on TRI3
 meshP2 = mesh._With_FunctionSpace(Simulations.Elastic.U, 2)
 
@@ -204,11 +204,11 @@ prints a warning. The figures select `x <= 0.5` both ways:
 .. jupyter-execute::
 
     from EasyFEA import Matplotlib, ElemType, Simulations
-    from EasyFEA.Geoms import Domain
+    from EasyFEA.geoms import Domain
 
     U = Simulations.Elastic.U
-    domain = Domain((0, 0), (1, 1), meshSize=0.25)
-    mesh = domain.Mesh_2D([], ElemType.TRI3)._With_FunctionSpace(U, 2)
+    domain = Domain((0, 0), (1, 1), mesh_size=0.25)
+    mesh = domain.mesh_2d([], ElemType.TRI3)._With_FunctionSpace(U, 2)
     meshU = mesh._Get_FunctionSpace(U).Get_mesh()
 
     nodes = mesh.Nodes_Conditions(lambda x, y, z: x <= 0.5)
@@ -242,10 +242,10 @@ The figure selects the outer radius of a thick cylinder, mid-edge nodes included
 
     import numpy as np
     from EasyFEA import Matplotlib, ElemType, Simulations
-    from EasyFEA.Geoms import Point, Points
+    from EasyFEA.geoms import Point, Points
 
     a, b = 100.0, 200.0  # inner and outer radius
-    meshSize = (b - a) / 3
+    mesh_size = (b - a) / 3
     # r > 0 rounds the corner (b, b), r < 0 cuts an arc centred on the origin
     contour = Points(
         [
@@ -254,11 +254,11 @@ The figure selects the outer radius of a thick cylinder, mid-edge nodes included
             Point(b, b, r=b),
             (0, b),
         ],
-        meshSize,
-    ).Get_Contour()
+        mesh_size,
+    ).get_contour()
 
     U = Simulations.Elastic.U
-    mesh = contour.Mesh_2D([], ElemType.TRI3)._With_FunctionSpace(U, 2)
+    mesh = contour.mesh_2d([], ElemType.TRI3)._With_FunctionSpace(U, 2)
 
     meshU = mesh._Get_FunctionSpace(U).Get_mesh()
     nodes = mesh.Nodes_Conditions(

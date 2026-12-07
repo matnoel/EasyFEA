@@ -40,8 +40,8 @@ if TYPE_CHECKING:
 
 # others
 if TYPE_CHECKING:
-    from ..Geoms import Line, Domain, Circle
-from ..Geoms import Point, Rotate, Symmetry, Normalize, Angle_Between
+    from ..geoms import Line, Domain, Circle
+from ..geoms import Point, rotate, symmetry, normalize, angle_between
 
 
 class AmbiguousGroupError(Exception):
@@ -122,7 +122,9 @@ class Mesh(Observable):
         text = f"elemType: {'+'.join(list_elemType)}"
 
         list_Ne = [str(groupElem.Ne) for groupElem in list_groupElem]
-        onRank = "" if not self.isPartitioned else f" (rank {mpi.RANK}, ghosts included)"
+        onRank = (
+            "" if not self.isPartitioned else f" (rank {mpi.RANK}, ghosts included)"
+        )
         text += f"\nNe{onRank}: {'+'.join(list_Ne)}"
         text += f"\nNn: {self.Nn}"
         return text
@@ -386,7 +388,7 @@ class Mesh(Observable):
             unit vector defining the rotation axis, by default (0,0,1) (z-axis)
         """
         oldCoord = self.coord
-        newCoord = Rotate(oldCoord, theta, center, direction)
+        newCoord = rotate(oldCoord, theta, center, direction)
         self.coord = newCoord
 
     def Symmetry(
@@ -404,7 +406,7 @@ class Mesh(Observable):
             normal vector to the reflection plane, by default (1,0,0) (yz-plane)
         """
         oldCoord = self.coord
-        newCoord = Symmetry(oldCoord, point, n)
+        newCoord = symmetry(oldCoord, point, n)
         self.coord = newCoord
 
     @property
@@ -722,7 +724,7 @@ class Mesh(Observable):
             )
 
             # normalize vector
-            normal_n = Normalize(normal_n)
+            normal_n = normalize(normal_n)
 
             # append the values on each direction and add nodes
             list_normal.append(normal_n)
@@ -1154,7 +1156,7 @@ class Mesh(Observable):
 
             line = next_corner - corner  # constructs line between 2 corners
             lineLength = np.linalg.norm(line)  # length of the line
-            vect = Normalize(line)  # normalized vector between the edge corners
+            vect = normalize(line)  # normalized vector between the edge corners
             vect_i = (
                 coordo - corner
             )  # vector coordinates from the first corner of the edge
@@ -1258,7 +1260,7 @@ class Mesh(Observable):
                 p1_e = coordinates[connect[:, next]]
                 p2_e = coordinates[connect[:, prev]]
 
-                angle_e = Angle_Between(p1_e - p0_e, p2_e - p0_e)
+                angle_e = angle_between(p1_e - p0_e, p2_e - p0_e)
 
                 angle_e_s[:, c] = np.abs(angle_e)
 

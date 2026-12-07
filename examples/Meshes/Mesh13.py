@@ -13,7 +13,7 @@ Mesh a heterogeneous RVE with cracks.
 # sphinx_gallery_thumbnail_number = 2
 
 from EasyFEA import terminal, ElemType, PyVista
-from EasyFEA.Geoms import Point, Line, Domain, Circle
+from EasyFEA.geoms import Point, Line, Domain, Circle
 
 if __name__ == "__main__":
     terminal.clear()
@@ -83,7 +83,7 @@ if __name__ == "__main__":
 
         center = Point(*pt)
 
-        return Circle(center, diam, meshSize / 2, isFilled=isFilled)
+        return Circle(center, diam, meshSize / 2, is_filled=isFilled)
 
     # ----------------------------------------------
     # Mesh
@@ -114,7 +114,7 @@ if __name__ == "__main__":
     PyVista.Plot_Geoms([contour, *inclusions, *cracks, circle6]).show()
 
     # mesh
-    mesh = contour.Mesh_2D(inclusions, elemType, cracks, additionalSurfaces=[circle6])
+    mesh = contour.mesh_2d(inclusions, elemType, cracks, additional_surfaces=[circle6])
 
     # ----------------------------------------------
     # Display

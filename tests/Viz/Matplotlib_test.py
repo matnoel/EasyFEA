@@ -15,10 +15,10 @@ from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 from PIL import Image
 
 from EasyFEA import ElemType, Matplotlib, Mesher, Models, Simulations, Tic
-from EasyFEA.Geoms import Circle, CircleArc, Domain, Line, Point
+from EasyFEA.geoms import Circle, CircleArc, Domain, Line, Point
 from _owned import owned_nodes
 
-from Geoms._shapes import rounded_corners
+from geoms._shapes import rounded_corners
 from Simulations._simus import (
     LOADS,
     PRESSURE,
@@ -204,7 +204,7 @@ def test_Plot_colors_each_segment_of_a_1D_mesh(subtests, mesh_of):
 
 def test_Plot_marks_the_nodes_of_a_1D_mesh_lying_in_3D():
     line = Line((0, 0), (1, 1, 1), 0.25)
-    mesh = line.Mesh_1D(ElemType.SEG2)
+    mesh = line.mesh_1d(ElemType.SEG2)
 
     ax = Matplotlib.Plot(mesh, plotMesh=True)
 
@@ -329,7 +329,7 @@ def test_Plot_Mesh_titles_the_figure_with_the_mesh(bar_simu):
 
 def test_Plot_Mesh_marks_the_nodes_of_a_1D_mesh():
     line = Line((0, 0), (1, 0), 0.25)
-    mesh = line.Mesh_1D(ElemType.SEG2)
+    mesh = line.mesh_1d(ElemType.SEG2)
 
     ax = Matplotlib.Plot_Mesh(mesh)
 
@@ -514,7 +514,7 @@ def _arrow_ends(ax) -> list[np.ndarray]:
 def test_Plot_BoundaryConditions_draws_the_nodes_a_space_adds():
     U = Simulations.Elastic.U
     domain = Domain((0, 0), (1, 1), 1.0)
-    mesh = domain.Mesh_2D([], ElemType.QUAD4, isOrganised=True)._With_FunctionSpace(
+    mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)._With_FunctionSpace(
         U, 2
     )
     simu = Simulations.Elastic(mesh, Models.Elastic.Isotropic(2))
@@ -612,7 +612,7 @@ def test_Plot_BoundaryConditions_marks_a_beam_connection_with_a_dot(frame_simu):
 def test_Plot_BoundaryConditions_draws_the_z_load_of_a_3D_beam_in_a_plane():
     # planar geometry, 3D axes
     domain = Domain((-0.1, -0.1), (0.1, 0.1))
-    section = domain.Mesh_2D([], ElemType.TRI3)
+    section = domain.mesh_2d([], ElemType.TRI3)
     beam = Models.Beam.Isotropic(3, Line((0, 0), (0, L), L), section, 210e3, 0.3)
     list_beam = [beam]
     mesh = Mesher().Mesh_Beams(list_beam)
@@ -635,13 +635,13 @@ def test_Plot_Geoms_draws_on_the_given_axes(subtests):
     circle = Circle((0, 0), 5, n=(1, 1, 1))
     arc = CircleArc((3, 1, 3), (-3, 1, 3), center=(0, 1))
     corners = rounded_corners()
-    contour = corners.Get_Contour()
+    contour = corners.get_contour()
     for geom in (line, domain, circle, arc, corners, contour):
         with subtests.test(geom=type(geom).__name__):
             ax = Matplotlib.Plot_Geoms(geom)
             nLines = len(ax.lines)
 
-            moved = geom.Translate(10, copy=True)
+            moved = geom.translate(10, copy=True)
             assert Matplotlib.Plot_Geoms(moved, ax=ax) is ax
             assert len(ax.lines) > nLines
 

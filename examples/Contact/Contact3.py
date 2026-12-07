@@ -11,7 +11,7 @@ Frictionless contact between a thin elastic arch strip and a rigid blocki.
 """
 
 from EasyFEA import terminal, paths, Models, ElemType, PyVista
-from EasyFEA.Geoms import Point, Domain, Points
+from EasyFEA.geoms import Point, Domain, Points
 
 from _utils import RigidContact
 
@@ -54,24 +54,24 @@ if __name__ == "__main__":
 
     lower = Points([p1, p2, p3, p4, p5, p6])
     upper = lower.copy()
-    upper.Translate(dy=t)
+    upper.translate(dy=t)
     contour = Points(list(lower.points) + list(upper.points[::-1]), mS)
 
     if dim == 2:
-        mesh = contour.Mesh_2D([], ElemType.TRI3)
+        mesh = contour.mesh_2d([], ElemType.TRI3)
     else:
         nz = max(1, round(thickness / mS))
-        mesh = contour.Mesh_Extrude([], [0, 0, thickness], [nz], ElemType.TETRA4)
+        mesh = contour.mesh_extrude([], [0, 0, thickness], [nz], ElemType.TETRA4)
 
     # block
     # -----
     domain = Domain((-L / 2 - 2 * e, -5 * t), (L / 2 + 2 * e, 0))
 
     if dim == 2:
-        block = domain.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+        block = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
     else:
-        block = domain.Mesh_Extrude(
-            [], [0, 0, thickness * 2], [1], ElemType.HEXA8, isOrganised=True
+        block = domain.mesh_extrude(
+            [], [0, 0, thickness * 2], [1], ElemType.HEXA8, is_organised=True
         )
         block.Translate(dz=-block.center[2] / 2)
 

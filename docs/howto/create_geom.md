@@ -2,10 +2,10 @@
 
 # Create a geometric object
 
-A **geometric object** (accessible in the {py:mod}`EasyFEA.Geoms` namespace) describes
+A **geometric object** (accessible in the {py:mod}`EasyFEA.geoms` namespace) describes
 the shape of the domain before its discretization using the meshing methods
-{py:meth}`~EasyFEA.Geoms._Geom.Mesh_2D`, {py:meth}`~EasyFEA.Geoms._Geom.Mesh_Extrude`,
-and {py:meth}`~EasyFEA.Geoms._Geom.Mesh_Revolve`.
+{py:meth}`~EasyFEA.geoms._Geom.mesh_2d`, {py:meth}`~EasyFEA.geoms._Geom.mesh_extrude`,
+and {py:meth}`~EasyFEA.geoms._Geom.mesh_revolve`.
 
 ```{seealso}
 - {ref}`howto-mesh`
@@ -22,7 +22,7 @@ ______________________________________________________________________
 .. jupyter-execute::
 
     from EasyFEA import Matplotlib
-    from EasyFEA.Geoms import Line
+    from EasyFEA.geoms import Line
 
     line = Line((0, 0), (1, 1))
     Matplotlib.Plot_Geoms(line)
@@ -38,7 +38,7 @@ quadrilateral at an angle.
 .. jupyter-execute::
 
     from EasyFEA import Matplotlib
-    from EasyFEA.Geoms import Domain
+    from EasyFEA.geoms import Domain
 
     domain = Domain((0, 0), (2, 1))
     Matplotlib.Plot_Geoms(domain)
@@ -48,7 +48,7 @@ quadrilateral at an angle.
 .. jupyter-execute::
 
     from EasyFEA import Matplotlib
-    from EasyFEA.Geoms import Domain
+    from EasyFEA.geoms import Domain
 
     box = Domain((0, 0, 0), (2, 1, 0.5))
     Matplotlib.Plot_Geoms(box)
@@ -60,14 +60,14 @@ quadrilateral at an angle.
 .. jupyter-execute::
 
     from EasyFEA import Matplotlib
-    from EasyFEA.Geoms import Circle
+    from EasyFEA.geoms import Circle
 
     circle = Circle(center=(0, 0), diam=1.0)
     Matplotlib.Plot_Geoms(circle)
 ```
 
-`isFilled=False` (default) defines the circle as a boundary (hole or outer contour).
-`isFilled=True` defines it as a filled inclusion.
+`is_filled=False` (default) defines the circle as a boundary (hole or outer contour).
+`is_filled=True` defines it as a filled inclusion.
 
 A circle can also be oriented in 3D by specifying a normal vector `n`:
 
@@ -75,7 +75,7 @@ A circle can also be oriented in 3D by specifying a normal vector `n`:
 .. jupyter-execute::
 
     from EasyFEA import Matplotlib
-    from EasyFEA.Geoms import Circle
+    from EasyFEA.geoms import Circle
 
     circle = Circle((0, 0), diam=1.0, n=(0.5, 0.5, 0.5))
     Matplotlib.Plot_Geoms(circle)
@@ -89,7 +89,7 @@ Three construction modes are available:
 .. jupyter-execute::
 
     from EasyFEA import Matplotlib
-    from EasyFEA.Geoms import CircleArc
+    from EasyFEA.geoms import CircleArc
 
     # from two end points and a center
     arc = CircleArc((1, 0), (0, 1), center=(0, 0))
@@ -100,7 +100,7 @@ Three construction modes are available:
 .. jupyter-execute::
 
     from EasyFEA import Matplotlib
-    from EasyFEA.Geoms import CircleArc
+    from EasyFEA.geoms import CircleArc
 
     # from two end points and a radius
     arc = CircleArc((1, 0), (0, 1), R=1)
@@ -111,7 +111,7 @@ Three construction modes are available:
 .. jupyter-execute::
 
     from EasyFEA import Matplotlib
-    from EasyFEA.Geoms import CircleArc
+    from EasyFEA.geoms import CircleArc
 
     # from two end points and a point on the arc
     arc = CircleArc((1, 0), (0, 1), P=(0.8, 0.8))
@@ -128,9 +128,9 @@ ______________________________________________________________________
 .. jupyter-execute::
 
     from EasyFEA import Matplotlib
-    from EasyFEA.Geoms import Points
+    from EasyFEA.geoms import Points
 
-    contour = Points([(0, 0), (1, 0), (1, 1), (0, 1)]).Get_Contour()
+    contour = Points([(0, 0), (1, 0), (1, 1), (0, 1)]).get_contour()
     Matplotlib.Plot_Geoms(contour)
 ```
 
@@ -143,9 +143,9 @@ outward; negative `r` rounds it inward:
 .. jupyter-execute::
 
     from EasyFEA import Matplotlib
-    from EasyFEA.Geoms import Point, Points
+    from EasyFEA.geoms import Point, Points
 
-    contour = Points([Point(0, 0, r=0.2), (1, 0), (1, 1), (0, 1)]).Get_Contour()
+    contour = Points([Point(0, 0, r=0.2), (1, 0), (1, 1), (0, 1)]).get_contour()
     Matplotlib.Plot_Geoms(contour)
 ```
 
@@ -153,9 +153,9 @@ outward; negative `r` rounds it inward:
 .. jupyter-execute::
 
     from EasyFEA import Matplotlib
-    from EasyFEA.Geoms import Point, Points
+    from EasyFEA.geoms import Point, Points
 
-    contour = Points([Point(0, 0, r=-0.2), (1, 0), (1, 1), (0, 1)]).Get_Contour()
+    contour = Points([Point(0, 0, r=-0.2), (1, 0), (1, 1), (0, 1)]).get_contour()
     Matplotlib.Plot_Geoms(contour)
 ```
 
@@ -167,7 +167,7 @@ Assemble a closed loop from any mix of `Line`, `CircleArc`, and `Points`:
 .. jupyter-execute::
 
     from EasyFEA import Matplotlib
-    from EasyFEA.Geoms import Line, CircleArc, Points, Contour
+    from EasyFEA.geoms import Line, CircleArc, Points, Contour
 
     line       = Line((0, 0), (1, 0))
     points     = Points([(1, 0), (1.5, 0.5), (1, 1)])
@@ -182,21 +182,21 @@ ______________________________________________________________________
 
 ## Geometric transformations
 
-All geometry objects support {py:meth}`~EasyFEA.Geoms._Geom.copy`,
-{py:meth}`~EasyFEA.Geoms._Geom.Translate`, {py:meth}`~EasyFEA.Geoms._Geom.Rotate`, and
-{py:meth}`~EasyFEA.Geoms._Geom.Symmetry`. These operations modify the object **in
+All geometry objects support {py:meth}`~EasyFEA.geoms._Geom.copy`,
+{py:meth}`~EasyFEA.geoms._Geom.translate`, {py:meth}`~EasyFEA.geoms._Geom.rotate`, and
+{py:meth}`~EasyFEA.geoms._Geom.symmetry`. These operations modify the object **in
 place**; use `copy=True` to preserve the original.
 
 ```{eval-rst}
 .. jupyter-execute::
 
     from EasyFEA import Matplotlib
-    from EasyFEA.Geoms import Points
+    from EasyFEA.geoms import Points
 
-    contour1 = Points([(0, 0), (1, 0), (1, 1), (0, 1)]).Get_Contour()
-    contour2 = contour1.Translate(dx=2, copy=True)
-    contour3 = contour2.Rotate(90, center=(0, 0), direction=(0, 0, 1), copy=True)
-    contour4 = contour3.Symmetry(point=(0, 0), n=(0, 1, 0), copy=True)
+    contour1 = Points([(0, 0), (1, 0), (1, 1), (0, 1)]).get_contour()
+    contour2 = contour1.translate(dx=2, copy=True)
+    contour3 = contour2.rotate(90, center=(0, 0), direction=(0, 0, 1), copy=True)
+    contour4 = contour3.symmetry(point=(0, 0), n=(0, 1, 0), copy=True)
 
     ax = Matplotlib.Plot_Geoms(
         contour1,

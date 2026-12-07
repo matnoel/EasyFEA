@@ -41,7 +41,7 @@ import numpy as np
 from scipy.optimize import brentq
 
 from EasyFEA import paths, ElemType, Models, Simulations, PyVista, Matplotlib
-from EasyFEA.Geoms import CircleArc, Contour, Line, Circle
+from EasyFEA.geoms import CircleArc, Contour, Line, Circle
 
 # ----------------------------------------------
 # Configuration
@@ -93,12 +93,12 @@ meshSize = (b - a) / 16  # 16 elements through the wall
 contour = Contour(
     [
         Line(p1, p2, meshSize),
-        CircleArc(p2, p3, center=origin, meshSize=meshSize),
+        CircleArc(p2, p3, center=origin, mesh_size=meshSize),
         Line(p3, p4, meshSize),
-        CircleArc(p4, p1, center=origin, meshSize=meshSize),
+        CircleArc(p4, p1, center=origin, mesh_size=meshSize),
     ]
 )
-mesh = contour.Mesh_2D([], ElemType.TRI6)
+mesh = contour.mesh_2d([], ElemType.TRI6)
 
 nodesX0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
 nodesY0 = mesh.Nodes_Conditions(lambda x, y, z: y == 0)

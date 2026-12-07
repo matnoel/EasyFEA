@@ -18,7 +18,7 @@ import numpy as np
 
 from EasyFEA import terminal, Matplotlib, paths, PyVista, ElemType, Models, Simulations
 from EasyFEA.FEM import FeArray, Field, BiLinearForm, Sym_Grad, Trace
-from EasyFEA.Geoms import Domain
+from EasyFEA.geoms import Domain
 
 if __name__ == "__main__":
     terminal.clear()
@@ -51,10 +51,10 @@ if __name__ == "__main__":
     assert H / meshSize % 2 == 0
 
     if dim == 2:
-        mesh = contour.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+        mesh = contour.mesh_2d([], ElemType.QUAD4, is_organised=True)
     else:
-        mesh = contour.Mesh_Extrude(
-            [], [0, 0, H], [H / meshSize], ElemType.HEXA8, isOrganised=True
+        mesh = contour.mesh_extrude(
+            [], [0, 0, H], [H / meshSize], ElemType.HEXA8, is_organised=True
         )
 
     nodesX0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)

@@ -14,7 +14,7 @@ import numpy as np
 import gmsh
 
 from EasyFEA import terminal, Mesher, ElemType, PyVista
-from EasyFEA.Geoms import Point, Circle, Points
+from EasyFEA.geoms import Point, Circle, Points
 
 if __name__ == "__main__":
     terminal.clear()
@@ -34,7 +34,7 @@ if __name__ == "__main__":
     circle_ext = Circle(center, R * 2, meshSize)
     circle_int = Circle(center, r * 2, meshSize)
 
-    useFillet = not circle_int.isFilled
+    useFillet = not circle_int.is_filled
     addCylinder = True
     addBox = True
     addRevolve = True

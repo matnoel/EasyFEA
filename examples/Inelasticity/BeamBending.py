@@ -35,7 +35,7 @@ import numpy as np
 from scipy.integrate import simpson
 
 from EasyFEA import paths, Matplotlib, ElemType, Models, PyVista, Simulations
-from EasyFEA.Geoms import Domain, Line
+from EasyFEA.geoms import Domain, Line
 
 # ----------------------------------------------
 # Configuration
@@ -62,13 +62,13 @@ def Exact(ratio):
 # Mesh
 # ----------------------------------------------
 domain = Domain((0, -h / 2), (L, h / 2), h / 8)
-mesh = domain.Mesh_2D(
+mesh = domain.mesh_2d(
     [],
     ElemType.QUAD9,
-    additionalLines=[Line((0, 0), (L, 0))],
-    isOrganised=True,
+    additional_lines=[Line((0, 0), (L, 0))],
+    is_organised=True,
 )
-# mesh = domain.Mesh_2D([], ElemType.QUAD8, isOrganised=True)
+# mesh = domain.mesh_2d([], ElemType.QUAD8, is_organised=True)
 
 nodesX0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
 nodesXL = mesh.Nodes_Conditions(lambda x, y, z: x == L)

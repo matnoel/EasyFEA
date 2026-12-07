@@ -7,7 +7,7 @@ import pytest
 
 from EasyFEA import ElemType, Mesh, Mesher
 from EasyFEA.FEM import FeArray
-from EasyFEA.Geoms import Points
+from EasyFEA.geoms import Points
 from EasyFEA.Simulations import ProblemType
 from EasyFEA.Simulations._state import SimuState
 

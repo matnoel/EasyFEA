@@ -26,7 +26,7 @@ from EasyFEA import (
     PyVista,
     IO,
 )
-from EasyFEA.Geoms import Point, Points
+from EasyFEA.geoms import Point, Points
 from EasyFEA.FEM import Calc_projector, Mesh_Optim
 
 from MeshOptim1 import ZZ1
@@ -92,14 +92,14 @@ if __name__ == "__main__":
     )
     inclusions = []
 
-    PyVista.Plot_Geoms(points.Get_Contour()).show()
+    PyVista.Plot_Geoms(points.get_contour()).show()
 
     def DoMesh(refineGeom=None) -> Mesh:
         """Function used to generate the mesh."""
         if dim == 2:
-            return points.Mesh_2D(inclusions, elemType, [], [refineGeom])
+            return points.mesh_2d(inclusions, elemType, [], [refineGeom])
         else:
-            return points.Mesh_Extrude(
+            return points.mesh_extrude(
                 inclusions, [0, 0, b], [], elemType, [], [refineGeom]
             )
 

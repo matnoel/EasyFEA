@@ -19,7 +19,7 @@ tangent, and the material decides what that means.
 import numpy as np
 
 from EasyFEA import paths, ElemType, Models, Simulations, PyVista
-from EasyFEA.Geoms import Point, Points
+from EasyFEA.geoms import Point, Points
 
 # ----------------------------------------------
 # Configuration
@@ -46,9 +46,9 @@ contour = Points(
         (L / 2, h / 2),
         (0, h / 2),
     ],
-    meshSize=h / 15,
+    mesh_size=h / 15,
 )
-mesh = contour.Mesh_2D([], ElemType.TRI6)
+mesh = contour.mesh_2d([], ElemType.TRI6)
 
 nodesX0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
 nodesY0 = mesh.Nodes_Conditions(lambda x, y, z: y == 0)

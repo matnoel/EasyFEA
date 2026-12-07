@@ -62,11 +62,11 @@ out of the material, and ends there otherwise. A zero value is a marker:
 .. jupyter-execute::
 
     from EasyFEA import Matplotlib, ElemType, Models, Simulations
-    from EasyFEA.Geoms import Circle, Domain, Point
+    from EasyFEA.geoms import Circle, Domain, Point
 
     L, H = 2.0, 1.0
-    domain = Domain((0, 0), (L, H), meshSize=0.25)
-    mesh = domain.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+    domain = Domain((0, 0), (L, H), mesh_size=0.25)
+    mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
     material = Models.Elastic.Isotropic(2)
     simu = Simulations.Elastic(mesh, material)
 
@@ -170,8 +170,8 @@ On a hole in the plate, where a negative magnitude pushes into the material:
 ```{eval-rst}
 .. jupyter-execute::
 
-    hole = Circle(Point(L / 2, H / 2), H / 2, meshSize=0.1)
-    meshHole = domain.Mesh_2D([hole], ElemType.TRI3)
+    hole = Circle(Point(L / 2, H / 2), H / 2, mesh_size=0.1)
+    meshHole = domain.mesh_2d([hole], ElemType.TRI3)
     simuHole = Simulations.Elastic(meshHole, material)
     nodesHole = meshHole.Nodes_Circle(hole)
     simuHole.add_pressureLoad(nodesHole, magnitude=-1e6)
@@ -224,11 +224,11 @@ mid-edge nodes of the end sides, whose two vertices are selected (see
 .. jupyter-execute::
 
     from EasyFEA import Matplotlib, ElemType, Models, Simulations
-    from EasyFEA.Geoms import Domain
+    from EasyFEA.geoms import Domain
 
     U = Simulations.Elastic.U
-    domain = Domain((0, 0), (3, 1), meshSize=1.0)
-    mesh = domain.Mesh_2D([], ElemType.TRI3)._With_FunctionSpace(U, 2)
+    domain = Domain((0, 0), (3, 1), mesh_size=1.0)
+    mesh = domain.mesh_2d([], ElemType.TRI3)._With_FunctionSpace(U, 2)
     material = Models.Elastic.Isotropic(2)
 
     simu = Simulations.Elastic(mesh, material)
@@ -272,9 +272,9 @@ others, and the lines are always drawn. In 3D everything is see-through.
 ```{eval-rst}
 .. jupyter-execute::
 
-    circle = Circle(Point(L / 2, H / 2), 0.3, meshSize=0.1, isFilled=True)
-    domain = Domain((0, 0), (L, H), meshSize=0.1)
-    mesh = domain.Mesh_2D([circle], ElemType.TRI3)
+    circle = Circle(Point(L / 2, H / 2), 0.3, mesh_size=0.1, is_filled=True)
+    domain = Domain((0, 0), (L, H), mesh_size=0.1)
+    mesh = domain.mesh_2d([circle], ElemType.TRI3)
 
     Matplotlib.Plot_Tags(mesh, title="by default")
     Matplotlib.Plot_Tags(mesh, useColorCycler=True, title="useColorCycler=True")

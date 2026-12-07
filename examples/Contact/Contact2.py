@@ -11,7 +11,7 @@ Frictionless contact between a deformable block and a rigid indenter.
 """
 
 from EasyFEA import terminal, paths, Models, ElemType, PyVista
-from EasyFEA.Geoms import Point, Domain, Points
+from EasyFEA.geoms import Point, Domain, Points
 
 from _utils import RigidContact
 
@@ -44,19 +44,19 @@ if __name__ == "__main__":
         meshSize,
     )
     if dim == 2:
-        mesh = body.Mesh_2D(
+        mesh = body.mesh_2d(
             [],
             ElemType.QUAD4,
-            isOrganised=True,
+            is_organised=True,
         )
     else:
         nz = max(1, round(thickness / meshSize))
-        mesh = body.Mesh_Extrude(
+        mesh = body.mesh_extrude(
             [],
             [0, 0, thickness],
             [nz],
             ElemType.HEXA8,
-            isOrganised=True,
+            is_organised=True,
         )
     nodes_y0 = mesh.Nodes_Conditions(lambda x, y, z: y == 0)
 
@@ -73,9 +73,9 @@ if __name__ == "__main__":
         ]
     )
     if dim == 2:
-        indenter = contour.Mesh_2D([], ElemType.TRI3)
+        indenter = contour.mesh_2d([], ElemType.TRI3)
     else:
-        indenter = contour.Mesh_Extrude([], [0, 0, thickness], [nz], ElemType.TETRA4)
+        indenter = contour.mesh_extrude([], [0, 0, thickness], [nz], ElemType.TETRA4)
     # lower (contact) surface of the punch: below the end of the fillets
     nodes_contact = indenter.Nodes_Conditions(lambda x, y, z: y <= R + r + 1e-6)
 

@@ -6,29 +6,29 @@
 import pytest
 import numpy as np
 
-from EasyFEA.Geoms import Line, CircleArc, Points, Circle, Contour
+from EasyFEA.geoms import Line, CircleArc, Points, Circle, Contour
 
 GAP_IN_THE_MIDDLE = [Line((0, 0), (1, 0)), Line((1, 1), (0, 1)), Line((0, 1), (0, 0))]
 NOT_CLOSED = [Line((0, 0), (1, 0)), Line((1, 0), (1, 1)), Line((1, 1), (0, 1))]
 
 
 def test_Contour_shares_the_points_between_consecutive_geoms():
-    bottom = Line((0, 0), (5, 0), meshSize=1)
-    arc = CircleArc(bottom.pt2, (-5, 0), P=(0, 5), meshSize=2)
-    back = Line(arc.pt2, bottom.pt1, meshSize=3)
-    contour = Contour([bottom, arc, back], isFilled=True)
+    bottom = Line((0, 0), (5, 0), mesh_size=1)
+    arc = CircleArc(bottom.pt2, (-5, 0), P=(0, 5), mesh_size=2)
+    back = Line(arc.pt2, bottom.pt1, mesh_size=3)
+    contour = Contour([bottom, arc, back], is_filled=True)
 
     assert len(contour.points) == 5  # bottom: 2, arc: center + midpoint + end
-    assert contour.isFilled
+    assert contour.is_filled
 
 
-def test_Contour_meshSize_is_the_mean_of_its_geoms():
-    bottom = Line((0, 0), (5, 0), meshSize=1)
-    arc = CircleArc(bottom.pt2, (-5, 0), P=(0, 5), meshSize=2)
-    back = Line(arc.pt2, bottom.pt1, meshSize=3)
+def test_Contour_mesh_size_is_the_mean_of_its_geoms():
+    bottom = Line((0, 0), (5, 0), mesh_size=1)
+    arc = CircleArc(bottom.pt2, (-5, 0), P=(0, 5), mesh_size=2)
+    back = Line(arc.pt2, bottom.pt1, mesh_size=3)
     contour = Contour([bottom, arc, back])
 
-    assert contour.meshSize == pytest.approx(2)
+    assert contour.mesh_size == pytest.approx(2)
 
 
 def test_Contour_mixes_lines_arcs_and_points():

@@ -23,7 +23,7 @@ from EasyFEA import (
     Simulations,
     IO,
 )
-from EasyFEA.Geoms import Domain, Point
+from EasyFEA.geoms import Domain, Point
 
 from MeshOptim1 import ZZ1
 
@@ -97,15 +97,15 @@ if __name__ == "__main__":
 
             # Generate the mesh using Gmsh
             if dim == 2:
-                mesh = domain.Mesh_2D([], elemType, isOrganised=isOrganised)
+                mesh = domain.mesh_2d([], elemType, is_organised=isOrganised)
                 volume = mesh.area * material.thickness
             else:
-                mesh = domain.Mesh_Extrude(
+                mesh = domain.mesh_extrude(
                     [],
-                    elemType=elemType,
+                    elem_type=elemType,
                     extrude=[0, 0, b],
                     layers=[4],
-                    isOrganised=isOrganised,
+                    is_organised=isOrganised,
                 )
                 volume = mesh.volume
             # Ensure that the volume matches the expected value (L * h * b)

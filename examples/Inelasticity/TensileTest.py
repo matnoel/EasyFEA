@@ -24,7 +24,7 @@ tension. The exact uniaxial comparison is in :ref:`StressStrain`.
 import numpy as np
 
 from EasyFEA import paths, ElemType, Models, PyVista, Simulations
-from EasyFEA.Geoms import Point, Line, CircleArc, Contour, Domain
+from EasyFEA.geoms import Point, Line, CircleArc, Contour, Domain
 
 # ----------------------------------------------
 # Configuration
@@ -48,22 +48,22 @@ p3, p4 = p2 + [0, H], p1 + [0, H]
 meshSize = L / 2
 contour = Contour(
     [
-        Line(p1, p2, meshSize=meshSize),
-        CircleArc(p2, p3, P=(e / 2, H / 2), meshSize=meshSize),
-        Line(p3, p4, meshSize=meshSize),
-        CircleArc(p4, p1, P=(-e / 2, H / 2), meshSize=meshSize),
+        Line(p1, p2, mesh_size=meshSize),
+        CircleArc(p2, p3, P=(e / 2, H / 2), mesh_size=meshSize),
+        Line(p3, p4, mesh_size=meshSize),
+        CircleArc(p4, p1, P=(-e / 2, H / 2), mesh_size=meshSize),
     ]
 )
-grip1 = Domain(p1 - [0, L], p2, isFilled=True, meshSize=meshSize)
-grip2 = grip1.Translate(dy=H + L, copy=True)
+grip1 = Domain(p1 - [0, L], p2, is_filled=True, mesh_size=meshSize)
+grip2 = grip1.translate(dy=H + L, copy=True)
 
-mesh = contour.Mesh_Extrude(
+mesh = contour.mesh_extrude(
     [],
     [0, 0, e],
     [3],
-    isOrganised=True,
-    elemType=ElemType.HEXA27,
-    additionalSurfaces=[grip1, grip2],
+    is_organised=True,
+    elem_type=ElemType.HEXA27,
+    additional_surfaces=[grip1, grip2],
 )
 
 y = mesh.coord[:, 1]

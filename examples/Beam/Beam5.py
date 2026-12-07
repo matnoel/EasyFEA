@@ -21,7 +21,7 @@ from EasyFEA import (
     ElemType,
     Simulations,
 )
-from EasyFEA.Geoms import Domain, Line
+from EasyFEA.geoms import Domain, Line
 
 if __name__ == "__main__":
     terminal.clear()

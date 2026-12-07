@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from ..FEM._boundary_conditions import BoundaryCondition
     from ..FEM._group_elem import _GroupElem
     from ..FEM._mesh import Mesh
-    from ..Geoms._geom import _Geom
+    from ..geoms._geom import _Geom
     from ..Simulations._simu import _Simu
     from ..utilities import _types
 

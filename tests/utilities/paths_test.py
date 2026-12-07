@@ -115,6 +115,4 @@ def test_Rank_Dir_is_the_path_in_serial():
 
 @pytest.mark.mpi
 def test_Rank_Dir_adds_the_rank_folder():
-    assert paths.rank_dir("/some/path") == os.path.join(
-        "/some/path", f"Rank{mpi.RANK}"
-    )
+    assert paths.rank_dir("/some/path") == os.path.join("/some/path", f"Rank{mpi.RANK}")

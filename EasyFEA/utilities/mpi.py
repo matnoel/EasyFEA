@@ -138,6 +138,7 @@ def gather(value, comm) -> list | None:
 
     return comm.gather(value, root=0)
 
+
 def scatter(values, comm):
     """Scatter `values` from rank 0 to every rank of `comm`; identity when `comm` is None."""
     if comm is None:
@@ -157,7 +158,6 @@ def barrier(comm) -> None:
     if comm is None:
         return
     comm.barrier()
-
 
 
 # _owned and ghost rows
@@ -192,7 +192,9 @@ def sum_owned(values, owners: np.ndarray | None, rank: int, comm):
     return reduce_sum(np.asarray(values)[_owned(owners, rank)].sum(axis=0), comm)
 
 
-def _build_exchange(global_ids: np.ndarray, owners: np.ndarray, comm) -> Exchange | None:
+def _build_exchange(
+    global_ids: np.ndarray, owners: np.ndarray, comm
+) -> Exchange | None:
     """The exchange of the rows of global ids `global_ids` and owners `owners` (-1 for none, never a ghost), None when `comm` is None. Collective on `comm`."""
     if comm is None:
         return None
@@ -251,7 +253,8 @@ def _scatter_forward(values: np.ndarray, exchange: Exchange | None) -> None:
         return counts.tolist(), (np.cumsum(counts) - counts).tolist()
 
     exchange.graph.Neighbor_alltoallv(
-        [send, counts_sizes(exchange.send_counts)], [recv, counts_sizes(exchange.recv_counts)]
+        [send, counts_sizes(exchange.send_counts)],
+        [recv, counts_sizes(exchange.recv_counts)],
     )
     rows[exchange.recv] = recv
 

@@ -10,7 +10,7 @@ import pytest
 
 from EasyFEA import ElemType, Mesh, Models, Simulations, SolverType
 from EasyFEA.FEM import BiLinearForm, FeArray, Field, LinearForm, Sym_Grad, Trace
-from EasyFEA.Geoms import Domain
+from EasyFEA.geoms import Domain
 
 from _builders import quads_beside_tris
 from _numerics import rel_error
@@ -123,7 +123,7 @@ def _elastic_forms(mesh: Mesh, rho: float = 0.0, damping: float = 0.0):
 
 def _cantilever_mesh(elemType: ElemType) -> Mesh:
     domain = Domain((0, 0), (L, H), H / 3)
-    return domain.Mesh_2D([], elemType, isOrganised=True)
+    return domain.mesh_2d([], elemType, is_organised=True)
 
 
 def _bend(simu: Simulations._Simu, mesh: Mesh) -> None:

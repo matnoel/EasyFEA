@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import terminal, paths, Mesher, ElemType, PyVista
-from EasyFEA.Geoms import Point, Points, Contour, CircleArc, Line
+from EasyFEA.geoms import Point, Points, Contour, CircleArc, Line
 
 import scipy.io
 
@@ -160,16 +160,16 @@ if __name__ == "__main__":
         C1 = Point(y=P2.y)
         C2 = Point(y=y1)
 
-        L1_l = CircleArc(P1, P2, C1, meshSize=mS)
+        L1_l = CircleArc(P1, P2, C1, mesh_size=mS)
         L2_l = Line(P2, P5, mS)
-        L3_l = CircleArc(P5, P6, C2, meshSize=mS)
+        L3_l = CircleArc(P5, P6, C2, mesh_size=mS)
         L4_l = Line(P6, P1, mS)
 
         contour_l = Contour([L1_l, L2_l, L3_l, L4_l])
 
-        L1_r = CircleArc(P2, P3, C1, meshSize=mS)
+        L1_r = CircleArc(P2, P3, C1, mesh_size=mS)
         L2_r = Line(P3, P4, mS)
-        L3_r = CircleArc(P4, P5, C2, meshSize=mS)
+        L3_r = CircleArc(P4, P5, C2, mesh_size=mS)
         L4_r = Line(P5, P2, mS)
 
         contour_r = Contour([L1_r, L2_r, L3_r, L4_r])
@@ -191,9 +191,9 @@ if __name__ == "__main__":
         C1 = Point(0, y0, 0)
         C2 = Point(0, y1, 0)
 
-        L1 = CircleArc(P1, P2, C1, meshSize=mS)
+        L1 = CircleArc(P1, P2, C1, mesh_size=mS)
         L2 = Points([Point(*co) for co in coord], mS)
-        L3 = CircleArc(P3, P4, C2, meshSize=mS)
+        L3 = CircleArc(P3, P4, C2, mesh_size=mS)
         L4 = Line(P4, P1, mS)
 
         contour = Contour([L1, L2, L3, L4])
@@ -209,9 +209,9 @@ if __name__ == "__main__":
         for vol in vols:
             contour1, contour2, nLayers, numElems = vol
             contour1 = contour1.copy()
-            contour1.Rotate(rot, direction=(0, 1, 0))
+            contour1.rotate(rot, direction=(0, 1, 0))
             contour2 = contour2.copy()
-            contour2.Rotate(rot, direction=(0, 1, 0))
+            contour2.rotate(rot, direction=(0, 1, 0))
             ents = mesher._Link_Contours(
                 contour1, contour2, elemType, nLayers, numElems
             )

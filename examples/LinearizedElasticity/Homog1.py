@@ -19,7 +19,7 @@ from matplotlib.collections import LineCollection
 import numpy as np
 
 from EasyFEA import terminal, Matplotlib, Models, ElemType, Simulations
-from EasyFEA.Geoms import Points, Circle
+from EasyFEA.geoms import Points, Circle
 from EasyFEA.FEM import LagrangeCondition, FeArray, MatrixType
 
 
@@ -151,9 +151,9 @@ if __name__ == "__main__":
     # inclusion
     f = 0.4
     r = 1 * np.sqrt(f / np.pi)
-    inclusion = Circle((0, 0), 2 * r, meshSize, isFilled=True)
+    inclusion = Circle((0, 0), 2 * r, meshSize, is_filled=True)
 
-    mesh = contour.Mesh_2D([inclusion], ElemType.TRI6)
+    mesh = contour.mesh_2d([inclusion], ElemType.TRI6)
 
     Matplotlib.Plot_Mesh(mesh, title="RVE")
 

@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 from EasyFEA.FEM import ElemType, Mesh, Mesher
-from EasyFEA.Geoms import Circle, CircleArc, Contour, Domain, Line, Point, Points
+from EasyFEA.geoms import Circle, CircleArc, Contour, Domain, Line, Point, Points
 
 from _numerics import rel_error
 from _owned import owned_elements, owned_nodes
@@ -45,7 +45,7 @@ def nodes_at(mesh: Mesh, xyz) -> np.ndarray:
 
 
 def square(size: float = 1.0, meshSize: float = 0.0) -> Contour:
-    return Points([(0, 0), (size, 0), (size, size), (0, size)], meshSize).Get_Contour()
+    return Points([(0, 0), (size, 0), (size, size), (0, size)], meshSize).get_contour()
 
 
 # --------------------------------------------------------------------------------------
@@ -110,7 +110,7 @@ LOOPS = {
     "Domain": (lambda: Domain((0, 0), (2, 1)), 2.0),
     "Circle": (lambda: Circle((0, 0), 2), np.pi),
     "Points": (lambda: Points([(0, 0), (1, 0), (0, 1)]), 0.5),
-    "Contour": (lambda: Points([(0, 0), (1, 0), (0, 1)]).Get_Contour(), 0.5),
+    "Contour": (lambda: Points([(0, 0), (1, 0), (0, 1)]).get_contour(), 0.5),
 }
 
 
@@ -161,7 +161,7 @@ def test_Mesher__Create_Lines_geo_arcs_stay_on_the_circle(subtests):
     for name, coef, angle in [("minor", 1, np.pi / 2), ("major", -1, 3 * np.pi / 2)]:
         with subtests.test(arc=name):
             _reset_gmsh()
-            arc = CircleArc((1, 0), (0, 1), (0, 0), meshSize=0.1, coef=coef)
+            arc = CircleArc((1, 0), (0, 1), (0, 0), mesh_size=0.1, coef=coef)
             mesher = Mesher()
             mesher._Init_gmsh("geo")
             p1 = mesher._factory.addPoint(1, 0, 0, 0.1)
@@ -186,7 +186,7 @@ def test_Mesher__Create_Lines_rejects_a_surface():
 def test_Mesher__Create_Contour_reports_its_open_edges_and_points():
     contour = Contour(
         [
-            Line(Point(0, 0, isOpen=True), (1, 0), isOpen=True),
+            Line(Point(0, 0, is_open=True), (1, 0), is_open=True),
             Line((1, 0), (0, 1)),
             Line((0, 1), (0, 0)),
         ]
@@ -234,7 +234,7 @@ def test_Mesher__Surfaces_holes_or_fills_the_inclusions(subtests):
         with subtests.test(isFilled=isFilled):
             _reset_gmsh()
             mesher = Mesher()
-            inclusion = Circle((1, 1), 1, isFilled=isFilled)
+            inclusion = Circle((1, 1), 1, is_filled=isFilled)
             domain = Domain((0, 0), (2, 2))
 
             surfaces, lines, points = mesher._Surfaces(domain, [inclusion])
@@ -268,7 +268,7 @@ def test_Mesher__Additional_Surfaces_cuts_or_splits_the_entities(subtests):
             _reset_gmsh()
             mesher = Mesher()
             mesher._Surfaces(Domain((0, 0), (2, 2)))
-            inner = Domain((0.5, 0.5), (1, 1), isFilled=isFilled)
+            inner = Domain((0.5, 0.5), (1, 1), is_filled=isFilled)
 
             mesher._Additional_Surfaces(2, [inner])
 
@@ -483,7 +483,7 @@ FACE_CENTERS = [
 )
 def test_Mesher__Linking_Surfaces_closes_a_unit_cube(listPoints):
     bottom, top = square(meshSize=1 / 2), square(meshSize=1 / 2)
-    top.Translate(dz=1)
+    top.translate(dz=1)
     mesher = Mesher()
     loop1, lines1, points1 = mesher._Loop_From_Geom(bottom)
     loop2, lines2, points2 = mesher._Loop_From_Geom(top)
@@ -505,7 +505,7 @@ def test_Mesher__Link_Contours_fills_a_unit_cube(subtests):
         with subtests.test(elemType=str(elemType)):
             _reset_gmsh()
             bottom, top = square(meshSize=1 / 2), square(meshSize=1 / 2)
-            top.Translate(dz=1)
+            top.translate(dz=1)
             mesher = Mesher()
 
             entities = mesher._Link_Contours(bottom, top, elemType, nLayers=2)
@@ -518,9 +518,9 @@ def test_Mesher__Link_Contours_fills_a_unit_cube(subtests):
 
 
 def test_Mesher__Link_Contours_warns_off_organising_a_triangle(capsys):
-    bottom = Points([(0, 0), (1, 0), (0, 1)], 1 / 2).Get_Contour()
+    bottom = Points([(0, 0), (1, 0), (0, 1)], 1 / 2).get_contour()
     top = bottom.copy()
-    top.Translate(dz=1)
+    top.translate(dz=1)
     mesher = Mesher()
 
     mesher._Link_Contours(bottom, top, ElemType.TETRA4)
@@ -554,7 +554,7 @@ def test_Mesher_Mesh_Import_mesh_names_the_entities_and_scales(tmp_path):
 def test_Mesher_Mesh_Import_mesh_keeps_its_physical_groups(tmp_path):
     path = str(tmp_path / "square.msh")
     contour = Domain((0, 0), (1, 2), 1 / 2)
-    contour.Mesh_2D(path=path)
+    contour.mesh_2d(path=path)
 
     mesh = Mesher().Mesh_Import_mesh(path, setPhysicalGroupsFromEntities=False)
 
@@ -600,17 +600,17 @@ def test_Mesher__Cracks_SetPhysicalGroups_rejects_a_surface():
 
 CRACKS_2D = {
     "Line": lambda isOpen: Line(
-        Point(0, 0.5, isOpen=True), (0.5, 0.5), 0.1, isOpen=isOpen
+        Point(0, 0.5, is_open=True), (0.5, 0.5), 0.1, is_open=isOpen
     ),
     "Points": lambda isOpen: Points(
-        [Point(0, 0.5, isOpen=True), (0.3, 0.5), (0.5, 0.6)], 0.1, isOpen=isOpen
+        [Point(0, 0.5, is_open=True), (0.3, 0.5), (0.5, 0.6)], 0.1, is_open=isOpen
     ),
     "CircleArc": lambda isOpen: CircleArc(
-        Point(0, 0.5, isOpen=True),
+        Point(0, 0.5, is_open=True),
         (0.5, 0.5),
         P=(0.25, 0.6),
-        meshSize=0.1,
-        isOpen=isOpen,
+        mesh_size=0.1,
+        is_open=isOpen,
     ),
 }
 
@@ -633,16 +633,16 @@ def test_Mesher__Cracks_SetPhysicalGroups_opens_a_crack_surface():
     contour = Domain((0, 0), (1, 1), 0.25)
     crack = Contour(
         [
-            Line(Point(0, 0.5, 0, isOpen=True), Point(0.5, 0.5, 0)),
+            Line(Point(0, 0.5, 0, is_open=True), Point(0.5, 0.5, 0)),
             Line(Point(0.5, 0.5, 0), Point(0.5, 0.5, 1)),
-            Line(Point(0.5, 0.5, 1), Point(0, 0.5, 1, isOpen=True)),
+            Line(Point(0.5, 0.5, 1), Point(0, 0.5, 1, is_open=True)),
             Line(
-                Point(0, 0.5, 1, isOpen=True),
-                Point(0, 0.5, 0, isOpen=True),
-                isOpen=True,
+                Point(0, 0.5, 1, is_open=True),
+                Point(0, 0.5, 0, is_open=True),
+                is_open=True,
             ),
         ],
-        isOpen=True,
+        is_open=True,
     )
 
     mesh = Mesher().Mesh_Extrude(contour, [], (0, 0, 1), [4], cracks=[crack])
@@ -656,8 +656,8 @@ def test_Mesher_Mesh_1D_meshes_each_curve(subtests):
     for elemType in ElemType.Get_1D():
         with subtests.test(elemType=str(elemType)):
             _reset_gmsh()
-            contour = Points([(0, 0), (1, 0), (1, 1)], 0.25).Get_Contour()
-            arc = CircleArc((2, 0), (3, 0), P=(2.5, 0.5), meshSize=0.1)
+            contour = Points([(0, 0), (1, 0), (1, 1)], 0.25).get_contour()
+            arc = CircleArc((2, 0), (3, 0), P=(2.5, 0.5), mesh_size=0.1)
 
             mesh = Mesher().Mesh_1D([contour, arc], elemType, [Point(0.4, 0)])
 
@@ -730,7 +730,7 @@ def test_Mesher_Mesh_Extrude_keeps_the_volume(subtests):
         with subtests.test(elemType=str(elemType)):
             _reset_gmsh()
             contour = Domain((0, 0), (2, 1), 1 / 2)
-            inclusion = Domain((0.25, 0.25), (0.75, 0.75), isFilled=True)
+            inclusion = Domain((0.25, 0.25), (0.75, 0.75), is_filled=True)
             refine = Circle((1.5, 0.5), 0.5, 1 / 4)
 
             mesh = Mesher().Mesh_Extrude(

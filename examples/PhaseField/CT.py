@@ -23,7 +23,7 @@ from EasyFEA import (
     PyVista,
     IO,
 )
-from EasyFEA.Geoms import Point, Points, Circle, Line, Contour, Domain
+from EasyFEA.geoms import Point, Points, Circle, Line, Contour, Domain
 
 if __name__ == "__main__":
     terminal.clear()
@@ -85,7 +85,7 @@ if __name__ == "__main__":
     pt8 = Point(0, -e / 2)
     points = Points([pt1, pt2, pt3, pt4, pt5, pt6, pt7, pt8], clD)
 
-    contour = points.Get_Contour()
+    contour = points.get_contour()
 
     circle1 = Circle(Point(t2, -L / 2 + t2), diam, clD)
     circle2 = Circle(Point(t2, L / 2 - t2), diam, clD)
@@ -109,14 +109,14 @@ if __name__ == "__main__":
 
     if dim == 2:
         crack = Line(
-            Point(t + r, 0, isOpen=True), Point(t + r + 6, 0), clC, isOpen=True
+            Point(t + r, 0, is_open=True), Point(t + r + 6, 0), clC, is_open=True
         )
 
-        mesh = contour.Mesh_2D(
+        mesh = contour.mesh_2d(
             [circle1, circle2],
             ElemType.TRI3,
             cracks=[crack],
-            refineGeoms=[refineGeom],
+            refine_geoms=[refineGeom],
         )
     else:
         elemType = ElemType.PRISM6
@@ -129,20 +129,20 @@ if __name__ == "__main__":
         line2 = Line(pc2, pc3, clC, False)
         line3 = Line(pc3, pc4, clC, True)
         line4 = Line(pc4, pc1, clC, True)
-        crack = Contour([line1, line2, line3, line4], isOpen=True)
+        crack = Contour([line1, line2, line3, line4], is_open=True)
         cracks = [crack]
 
         if plotGeom:
             Matplotlib.Plot_Geoms(crack, ax=ax)
 
-        mesh = contour.Mesh_Extrude(
+        mesh = contour.mesh_extrude(
             [circle1, circle2],
             [0, 0, thickness],
             [4],
             elemType,
             cracks=cracks,
-            additionalLines=[line1],
-            refineGeoms=[refineGeom],
+            additional_lines=[line1],
+            refine_geoms=[refineGeom],
         )
 
     # PyVista.Plot_Mesh(mesh).show()

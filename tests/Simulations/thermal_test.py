@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from EasyFEA import ElemType, Mesh, Models, Simulations, SolverType
-from EasyFEA.Geoms import Domain
+from EasyFEA.geoms import Domain
 
 from _numerics import rel_error
 from . import _reference
@@ -21,7 +21,7 @@ L, H = 2.0, 1.0
 
 def _slab_mesh() -> Mesh:
     domain = Domain((0, 0), (L, H), 0.25)
-    return domain.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+    return domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
 
 
 def _held_slab(k: float = 1.0, thickness: float = 1.0) -> Simulations.Thermal:
@@ -113,7 +113,7 @@ def test_Thermal_thermalModel_is_the_given_model():
     domain = Domain((0, 0), (1, 1))
     model = Models.Thermal(1, 1)
 
-    simu = Simulations.Thermal(domain.Mesh_2D(), model)
+    simu = Simulations.Thermal(domain.mesh_2d(), model)
 
     assert simu.thermalModel is model
 
@@ -135,7 +135,7 @@ def test_Thermal_thermalModel_change_flags_reassembly(
 def test_Thermal_every_solver_gives_the_slab_temperature(subtests):
     """Direct solvers to round-off, iterative ones to their default tolerance. On 2 QUAD4."""
     domain = Domain((0, 0), (L, H), H)
-    mesh = domain.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+    mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
     nodesX0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
     nodesXL = mesh.Nodes_Conditions(lambda x, y, z: x == L)
     expected = _reference.slab_temperature(mesh.coord[:, 0], L, T0, TL)

@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import terminal, Matplotlib, ElemType, Mesh, PyVista
-from EasyFEA.Geoms import Circle, CircleArc, Contour
+from EasyFEA.geoms import Circle, CircleArc, Contour
 from EasyFEA.FEM import Mesh_Optim
 
 if __name__ == "__main__":
@@ -57,17 +57,17 @@ if __name__ == "__main__":
 
     # happy smile
     s = (D * 0.6) / 2
-    s1 = CircleArc((-s, 0), (s, 0), (0, 0), coef=-1, meshSize=mS)
-    s2 = CircleArc((s, 0), (s - e, 0), (s - e / 2, 0), coef=-1, meshSize=mS)
-    s3 = CircleArc((s - e, 0), (-s + e, 0), (0, 0), meshSize=mS)
-    s4 = CircleArc((-s + e, 0), (-s, 0), (-s + e / 2, 0), coef=-1, meshSize=mS)
+    s1 = CircleArc((-s, 0), (s, 0), (0, 0), coef=-1, mesh_size=mS)
+    s2 = CircleArc((s, 0), (s - e, 0), (s - e / 2, 0), coef=-1, mesh_size=mS)
+    s3 = CircleArc((s - e, 0), (-s + e, 0), (0, 0), mesh_size=mS)
+    s4 = CircleArc((-s + e, 0), (-s, 0), (-s + e / 2, 0), coef=-1, mesh_size=mS)
     happy = Contour([s1, s2, s3, s4])
 
     inclusions = [eye1, eye2, happy]
 
     def DoMesh(refineGeom=None) -> Mesh:
         """Function used for mesh generation"""
-        return circle.Mesh_2D(inclusions, elemType, [], [refineGeom])
+        return circle.mesh_2d(inclusions, elemType, [], [refineGeom])
 
     # Construct the initial mesh
     mesh = DoMesh()

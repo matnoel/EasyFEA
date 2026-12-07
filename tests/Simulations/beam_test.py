@@ -10,7 +10,7 @@ import pytest
 
 from EasyFEA import ElemType, Mesh, Mesher, Models, Simulations
 from EasyFEA.FEM import FeArray, MatrixType
-from EasyFEA.Geoms import Domain, Line, Point
+from EasyFEA.geoms import Domain, Line, Point
 from EasyFEA.Models.Beam.Formulations import EulerBernoulli, Timoshenko
 
 from _numerics import rel_error
@@ -35,7 +35,7 @@ KGA = _kGA(E, B * H)
 
 def _section(b: float = B, h: float = H, elemType: ElemType = ElemType.TRI3) -> Mesh:
     domain = Domain((-b / 2, -h / 2), (b / 2, h / 2))
-    return domain.Mesh_2D([], elemType)
+    return domain.mesh_2d([], elemType)
 
 
 def _beam(

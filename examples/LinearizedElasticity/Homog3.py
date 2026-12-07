@@ -15,7 +15,7 @@ Conduct full-field homogenization.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, Models, Geoms, ElemType, Simulations
+from EasyFEA import terminal, Matplotlib, Models, geoms, ElemType, Simulations
 from EasyFEA.FEM import FeArray, MatrixType
 
 from Homog1 import Compute_ukl, Plot_Paired_Nodes
@@ -54,12 +54,12 @@ if __name__ == "__main__":
     elemType = ElemType.TRI6
     meshSize = h / 10
 
-    pt1 = Geoms.Point()
-    pt2 = Geoms.Point(L, 0)
-    pt3 = Geoms.Point(L, h)
-    pt4 = Geoms.Point(0, h)
+    pt1 = geoms.Point()
+    pt2 = geoms.Point(L, 0)
+    pt3 = geoms.Point(L, h)
+    pt4 = geoms.Point(0, h)
 
-    domain = Geoms.Domain(pt1, pt2, meshSize)
+    domain = geoms.Domain(pt1, pt2, meshSize)
 
     inclusions = []
     for i in range(nL):
@@ -67,35 +67,35 @@ if __name__ == "__main__":
         for j in range(nH):
             y = cH + cH * (2 * j)
 
-            ptd1 = Geoms.Point(x - cL / 2, y - cH / 2)
-            ptd2 = Geoms.Point(x + cL / 2, y + cH / 2)
+            ptd1 = geoms.Point(x - cL / 2, y - cH / 2)
+            ptd2 = geoms.Point(x + cL / 2, y + cH / 2)
 
-            inclusion = Geoms.Domain(ptd1, ptd2, meshSize, isFilled)
+            inclusion = geoms.Domain(ptd1, ptd2, meshSize, isFilled)
 
             inclusions.append(inclusion)
 
-    inclusion = Geoms.Domain(ptd1, ptd2, meshSize)
+    inclusion = geoms.Domain(ptd1, ptd2, meshSize)
 
-    points = Geoms.Points([pt1, pt2, pt3, pt4], meshSize)
+    points = geoms.Points([pt1, pt2, pt3, pt4], meshSize)
 
     # mesh with inclusions
-    mesh_inclusions = points.Mesh_2D(inclusions, elemType)
+    mesh_inclusions = points.mesh_2d(inclusions, elemType)
 
     # mesh without inclusions
-    mesh = points.Mesh_2D([], elemType)
+    mesh = points.mesh_2d([], elemType)
 
-    ptI1 = Geoms.Point(-cL, -cH)
-    ptI2 = Geoms.Point(cL, -cH)
-    ptI3 = Geoms.Point(cL, cH)
-    ptI4 = Geoms.Point(-cL, cH)
+    ptI1 = geoms.Point(-cL, -cH)
+    ptI2 = geoms.Point(cL, -cH)
+    ptI3 = geoms.Point(cL, cH)
+    ptI4 = geoms.Point(-cL, cH)
 
-    pointsI = Geoms.Points([ptI1, ptI2, ptI3, ptI4], meshSize / 4)
+    pointsI = geoms.Points([ptI1, ptI2, ptI3, ptI4], meshSize / 4)
 
-    mesh_RVE = pointsI.Mesh_2D(
+    mesh_RVE = pointsI.mesh_2d(
         [
-            Geoms.Domain(
-                Geoms.Point(-cL / 2, -cH / 2),
-                Geoms.Point(cL / 2, cH / 2),
+            geoms.Domain(
+                geoms.Point(-cL / 2, -cH / 2),
+                geoms.Point(cL / 2, cH / 2),
                 meshSize / 4,
                 isFilled,
             )
@@ -177,7 +177,7 @@ if __name__ == "__main__":
         # Matplotlib.Plot(simu, "Eyy")
 
         print(
-            f"{title}: dy = {np.max(simu.Result('uy')[simu.mesh.Nodes_Point(Geoms.Point(L, 0))]):.3f}"
+            f"{title}: dy = {np.max(simu.Result('uy')[simu.mesh.Nodes_Point(geoms.Point(L, 0))]):.3f}"
         )
 
     Simulation(simu_inclusions, "inclusions")

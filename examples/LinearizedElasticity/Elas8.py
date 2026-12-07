@@ -15,7 +15,7 @@ A cantilever cylinder undergoing torsion, loaded either by a surface traction.
 import numpy as np
 
 from EasyFEA import terminal, ElemType, Models, Simulations, PyVista
-from EasyFEA.Geoms import Circle
+from EasyFEA.geoms import Circle
 
 if __name__ == "__main__":
     terminal.clear()
@@ -28,9 +28,9 @@ if __name__ == "__main__":
     D = 30
 
     circle = Circle((0, 0), D, n=(1, 0, 0))
-    circle.meshSize = circle.length / 20
+    circle.mesh_size = circle.length / 20
 
-    mesh = circle.Mesh_Extrude([], [L, 0, 0], [L // circle.meshSize], ElemType.PRISM6)
+    mesh = circle.mesh_extrude([], [L, 0, 0], [L // circle.mesh_size], ElemType.PRISM6)
 
     PyVista.Plot_Mesh(mesh).show()
 

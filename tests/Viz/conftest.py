@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from EasyFEA import ElemType, Mesher, Models, Simulations
-from EasyFEA.Geoms import Domain, Line
+from EasyFEA.geoms import Domain, Line
 
 from Simulations._simus import pulled_bar
 
@@ -57,7 +57,7 @@ def frame_simu() -> Simulations.Beam:
     """2D frame: clamped at the origin, hinged at (L, 0), a moment at (L, L)."""
     origin, corner, tip = (0, 0), (L, 0), (L, L)
     domain = Domain((-0.1, -0.1), (0.1, 0.1))
-    section = domain.Mesh_2D([], ElemType.TRI3)
+    section = domain.mesh_2d([], ElemType.TRI3)
     line1 = Line(origin, corner, L / 4)
     line2 = Line(corner, tip, L / 4)
     list_beam = [

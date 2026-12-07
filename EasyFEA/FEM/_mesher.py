@@ -27,7 +27,7 @@ from ..utilities import terminal, paths, Tic, _types
 from ..utilities import mpi
 
 # geom
-from ..Geoms import (
+from ..geoms import (
     _Geom,
     Points,
     CircleArc,
@@ -36,8 +36,8 @@ from ..Geoms import (
     Circle,
     Domain,
     Contour,
-    AsCoords,
-    Normalize,
+    as_coords,
+    normalize,
 )  # type: ignore
 
 # fem
@@ -210,7 +210,7 @@ class Mesher:
 
     @_Loop_From_Geom.register(Points)
     def __Loop_From_Points(self, points: Points):
-        return self._Create_Contour(points.Get_Contour())[:3]
+        return self._Create_Contour(points.get_contour())[:3]
 
     @_Loop_From_Geom.register(Contour)
     def __Loop_From_Contour(self, contour: Contour):
@@ -244,7 +244,7 @@ class Mesher:
         if isinstance(p2, Point):
             p2 = factory.addPoint(*p2.coord)
 
-        p3 = factory.addPoint(*circleArc.pt3.coord, meshSize=circleArc.meshSize)
+        p3 = factory.addPoint(*circleArc.pt3.coord, meshSize=circleArc.mesh_size)
 
         if factory == gmsh.model.occ:
             lines = [factory.addCircleArc(p1, p3, p2, center=False)]
@@ -253,7 +253,7 @@ class Mesher:
 
         # geo arcs take the shorter way round, so the arc is split at its midpoint pt3;
         # the center they reference cannot be removed and stays a lone node
-        pC = factory.addPoint(*circleArc.center.coord, meshSize=circleArc.meshSize)
+        pC = factory.addPoint(*circleArc.center.coord, meshSize=circleArc.mesh_size)
         return [factory.addCircleArc(p1, pC, p3), factory.addCircleArc(p3, pC, p2)]
 
     @_Create_Lines.register(Points)
@@ -267,7 +267,7 @@ class Mesher:
 
         # get points to construct the spline
         splinePoints = [
-            factory.addPoint(*p.coord, meshSize=points.meshSize)
+            factory.addPoint(*p.coord, meshSize=points.mesh_size)
             for p in points.points[1:-1]
         ]
         splinePoints.insert(0, p1)
@@ -298,18 +298,18 @@ class Mesher:
 
         for i, geom in enumerate(contour.geoms):
             if i == 0:
-                p1 = factory.addPoint(*geom.pt1.coord, meshSize=geom.meshSize)
+                p1 = factory.addPoint(*geom.pt1.coord, meshSize=geom.mesh_size)
                 firstPoint = p1  # type: ignore
-                if geom.pt1.isOpen:
+                if geom.pt1.is_open:
                     openPoints.append(p1)
-                p2 = factory.addPoint(*geom.pt2.coord, meshSize=geom.meshSize)
-                if geom.pt2.isOpen:
+                p2 = factory.addPoint(*geom.pt2.coord, meshSize=geom.mesh_size)
+                if geom.pt2.is_open:
                     openPoints.append(p2)
                 points.extend([p1, p2])
             elif i > 0 and i + 1 < nGeom:
                 p1 = p2  # type: ignore
-                p2 = factory.addPoint(*geom.pt2.coord, meshSize=geom.meshSize)
-                if geom.pt2.isOpen:
+                p2 = factory.addPoint(*geom.pt2.coord, meshSize=geom.mesh_size)
+                if geom.pt2.is_open:
                     openPoints.append(p2)
                 points.append(p2)
             else:
@@ -319,7 +319,7 @@ class Mesher:
             new_lines = self._Create_Lines(geom, p1, p2)
 
             lines.extend(new_lines)
-            if geom.isOpen:
+            if geom.is_open:
                 openLines.extend(new_lines)
 
         loop = factory.addCurveLoop(lines)
@@ -336,11 +336,11 @@ class Mesher:
         center = circle.center
 
         # Circle points
-        p0 = factory.addPoint(*center.coord, meshSize=circle.meshSize)  # center
-        p1 = factory.addPoint(*circle.pt1.coord, meshSize=circle.meshSize)
-        p2 = factory.addPoint(*circle.pt2.coord, meshSize=circle.meshSize)
-        p3 = factory.addPoint(*circle.pt3.coord, meshSize=circle.meshSize)
-        p4 = factory.addPoint(*circle.pt4.coord, meshSize=circle.meshSize)
+        p0 = factory.addPoint(*center.coord, meshSize=circle.mesh_size)  # center
+        p1 = factory.addPoint(*circle.pt1.coord, meshSize=circle.mesh_size)
+        p2 = factory.addPoint(*circle.pt2.coord, meshSize=circle.mesh_size)
+        p3 = factory.addPoint(*circle.pt3.coord, meshSize=circle.mesh_size)
+        p4 = factory.addPoint(*circle.pt4.coord, meshSize=circle.mesh_size)
         points = [p1, p2, p3, p4]
 
         # Circle arcs
@@ -365,7 +365,7 @@ class Mesher:
         """
         pt1 = domain.pt1
         pt2 = domain.pt2
-        mS = domain.meshSize
+        mS = domain.mesh_size
 
         factory = self._factory
 
@@ -515,11 +515,11 @@ class Mesher:
         list_surface: list[_Geom] = []
         for surface in surfaces:
             assert isinstance(surface, _Geom)
-            if surface.isFilled:
+            if surface.is_filled:
                 # first create a hollow surface with cut
                 # then add the surface
                 newSurf = surface.copy()
-                newSurf.isFilled = False
+                newSurf.is_filled = False
                 list_surface.append(newSurf)
             list_surface.append(surface)
 
@@ -528,7 +528,7 @@ class Mesher:
             newSurfaces, _, _ = self._Surfaces(surface, [])
             newEntities = [(2, surf) for surf in newSurfaces]
 
-            if not surface.isFilled:
+            if not surface.is_filled:
                 factory.cut(oldEntities, newEntities)
             else:
                 factory.fragment(oldEntities, newEntities, False, True)
@@ -573,8 +573,8 @@ class Mesher:
             for line in groups:
                 # a curve takes its own geom's size; endpoints are shared between edges
                 geom = dict_curve_geom.get(line)
-                if geom is not None and geom.meshSize > 0:
-                    size = geom.meshSize
+                if geom is not None and geom.mesh_size > 0:
+                    size = geom.mesh_size
                 else:
                     points = gmsh.model.getBoundary([(1, line)])  # entities
                     sizes = np.append(gmsh.model.mesh.getSizes(points), meshSize)
@@ -625,12 +625,12 @@ class Mesher:
         probes = np.asarray([self.__Curve_Midpoint(tag) for tag in curves])
         bbox = np.asarray(gmsh.model.getBoundingBox(-1, -1))
         # only absorbs the round-trip through gmsh; a geom that cannot answer exactly
-        # widens it itself, see `_Geom.Contains`
+        # widens it itself, see `_Geom.contains`
         tol = 1e-9 * float(np.linalg.norm(bbox[3:] - bbox[:3]))
 
         dict_geom: dict[int, _Geom] = {}
         for geom, owner in references:  # on an overlap the first geom given wins
-            for c in np.flatnonzero(geom.Contains(probes, tol)):
+            for c in np.flatnonzero(geom.contains(probes, tol)):
                 dict_geom.setdefault(curves[c], owner)
 
         return dict_geom
@@ -653,14 +653,14 @@ class Mesher:
         # contour are synthesized rather than given by the caller, so they carry a copy of
         # the geom's own size and must not outrank it — the caller gets its object back.
         if not isEdge and isinstance(geom, (Domain, Circle, Points)):
-            return [(edge, owner) for edge in geom.Get_Contour().geoms]
+            return [(edge, owner) for edge in geom.get_contour().geoms]
 
         if isinstance(geom, Contour):
             return [
                 reference
                 for edge in geom.geoms
                 for reference in self.__References(
-                    edge, edge if edge.meshSize > 0 else owner, True
+                    edge, edge if edge.mesh_size > 0 else owner, True
                 )
             ]
 
@@ -757,7 +757,7 @@ class Mesher:
         """Creates a gmsh spline from points.\n
         returns spline, points"""
 
-        meshSize = points.meshSize
+        meshSize = points.mesh_size
         gmshPoints = [
             self._factory.addPoint(*p.coord, meshSize=meshSize) for p in points.points
         ]
@@ -903,8 +903,8 @@ class Mesher:
 
         entities = [(2, s) for s in surfaces]
 
-        p0 = AsCoords(point)
-        a0 = Normalize(AsCoords(direction))
+        p0 = as_coords(point)
+        a0 = normalize(as_coords(direction))
 
         # Create new entites
         revol = factory.revolve(entities, *p0, *a0, angle, layers, recombine=recombine)  # type: ignore
@@ -1057,7 +1057,9 @@ class Mesher:
         # organize the mesh generation
         if useTransfinite:
             if len(numElems) == 0:
-                numElems = [int(geom.length / geom.meshSize) for geom in contour1.geoms]
+                numElems = [
+                    int(geom.length / geom.mesh_size) for geom in contour1.geoms
+                ]
                 assert len(numElems) == len(lines1)
         # Here, the following function will synchronize the created entities
         self._Surfaces_Organize([surf1, surf2], elemType, canBeOrganised, numElems)
@@ -1271,9 +1273,9 @@ class Mesher:
 
         # Create points
         pt1 = crack.pt1
-        p1 = factory.addPoint(pt1.x, pt1.y, pt1.z, crack.meshSize)
+        p1 = factory.addPoint(pt1.x, pt1.y, pt1.z, crack.mesh_size)
         pt2 = crack.pt2
-        p2 = factory.addPoint(pt2.x, pt2.y, pt2.z, crack.meshSize)
+        p2 = factory.addPoint(pt2.x, pt2.y, pt2.z, crack.mesh_size)
         points = [p1, p2]
 
         # Create lines
@@ -1284,12 +1286,12 @@ class Mesher:
         openLines = None
         openPoints = None
 
-        if crack.isOpen:
+        if crack.is_open:
             cracks_1d = lines
             openPoints = []
-            if pt1.isOpen:
+            if pt1.is_open:
                 openPoints.append(p1)
-            if pt2.isOpen:
+            if pt2.is_open:
                 openPoints.append(p2)
 
         return None, lines, points, None, cracks_1d, openLines, openPoints
@@ -1299,7 +1301,7 @@ class Mesher:
         # 1D CRACK
         # create lines and points
         loop, lines, points, openLns, openPts = self._Create_Contour(
-            crack.Get_Contour()
+            crack.get_contour()
         )
 
         # remove the last line
@@ -1310,7 +1312,7 @@ class Mesher:
         openLines = None
         openPoints = None
 
-        if crack.isOpen:
+        if crack.is_open:
             cracks_1d = lines
             openLines = openLns
             openPoints = openPts
@@ -1323,10 +1325,10 @@ class Mesher:
         factory = self._factory
 
         # create points
-        pC = factory.addPoint(*crack.center.coord, meshSize=crack.meshSize)
-        p1 = factory.addPoint(*crack.pt1.coord, meshSize=crack.meshSize)
-        p2 = factory.addPoint(*crack.pt2.coord, meshSize=crack.meshSize)
-        p3 = factory.addPoint(*crack.pt3.coord, meshSize=crack.meshSize)
+        pC = factory.addPoint(*crack.center.coord, meshSize=crack.mesh_size)
+        p1 = factory.addPoint(*crack.pt1.coord, meshSize=crack.mesh_size)
+        p2 = factory.addPoint(*crack.pt2.coord, meshSize=crack.mesh_size)
+        p3 = factory.addPoint(*crack.pt3.coord, meshSize=crack.mesh_size)
         points = [p1, p2, p3]
 
         # create lines
@@ -1338,14 +1340,14 @@ class Mesher:
         openLines = None
         openPoints = None
 
-        if crack.isOpen:
+        if crack.is_open:
             cracks_1d = lines
             openPoints = []
-            if crack.pt1.isOpen:
+            if crack.pt1.is_open:
                 openPoints.append(p1)
-            if crack.pt2.isOpen:
+            if crack.pt2.is_open:
                 openPoints.append(p2)
-            if crack.pt3.isOpen:
+            if crack.pt3.is_open:
                 openPoints.append(p3)
 
         factory.remove([(0, pC)], False)
@@ -1369,7 +1371,7 @@ class Mesher:
         openLines = None
         openPoints = None
 
-        if crack.isOpen:
+        if crack.is_open:
             cracks_2d = surfaces
             openLines = openLns
             openPoints = openPts
@@ -1514,11 +1516,11 @@ class Mesher:
         factory = self._factory
 
         for geom in geoms:
-            p1 = factory.addPoint(*geom.pt1.coord, meshSize=geom.meshSize)
-            p2 = factory.addPoint(*geom.pt2.coord, meshSize=geom.meshSize)
+            p1 = factory.addPoint(*geom.pt1.coord, meshSize=geom.mesh_size)
+            p2 = factory.addPoint(*geom.pt2.coord, meshSize=geom.mesh_size)
             self._Create_Lines(geom, p1, p2)
 
-        meshSizes = [geom.meshSize for geom in geoms if geom.meshSize > 0]
+        meshSizes = [geom.mesh_size for geom in geoms if geom.mesh_size > 0]
         self._Additional_Points(1, additionalPoints, min(meshSizes, default=0.0))
 
         # lines must be tagged like the surfaces and volumes of the other mesh
@@ -1592,7 +1594,7 @@ class Mesher:
         for objetGeom in inclusions:
             loop = self._Loop_From_Geom(objetGeom)[0]  # type: ignore
 
-            if not objetGeom.isFilled:
+            if not objetGeom.is_filled:
                 hollowLoops.append(loop)
             else:
                 filledLoops.append(loop)
@@ -1667,7 +1669,7 @@ class Mesher:
         self._Surfaces(contour, inclusions)
         self._Additional_Surfaces(2, additionalSurfaces)
         self._Additional_Lines(2, additionalLines)
-        self._Additional_Points(2, additionalPoints, contour.meshSize)
+        self._Additional_Points(2, additionalPoints, contour.mesh_size)
 
         # Recover 2D entities
         entities_2D = factory.getEntities(2)  # type: ignore
@@ -1677,9 +1679,9 @@ class Mesher:
             cracks, entities_2D
         )
 
-        self._Organise_Surfaces(elemType, isOrganised, contour.meshSize)
+        self._Organise_Surfaces(elemType, isOrganised, contour.mesh_size)
 
-        self._Mesh_Refine(refineGeoms, contour.meshSize)
+        self._Mesh_Refine(refineGeoms, contour.mesh_size)
 
         self._Set_PhysicalGroups()
 
@@ -1767,9 +1769,9 @@ class Mesher:
         self._Surfaces(contour, inclusions)
         self._Additional_Surfaces(2, additionalSurfaces)
         self._Additional_Lines(2, additionalLines)
-        self._Additional_Points(2, additionalPoints, contour.meshSize)
+        self._Additional_Points(2, additionalPoints, contour.mesh_size)
 
-        self._Organise_Surfaces(elemType, isOrganised, contour.meshSize)
+        self._Organise_Surfaces(elemType, isOrganised, contour.mesh_size)
 
         # get created surfaces
         surfaces = [entity[1] for entity in factory.getEntities(2)]  # type: ignore
@@ -1786,7 +1788,7 @@ class Mesher:
             self._Cracks_SetPhysicalGroups(cracks, entities_3D)
         )
 
-        self._Mesh_Refine(refineGeoms, contour.meshSize, extrude=extrude)
+        self._Mesh_Refine(refineGeoms, contour.mesh_size, extrude=extrude)
 
         self._Set_PhysicalGroups()
 
@@ -1886,9 +1888,9 @@ class Mesher:
         self._Surfaces(contour, inclusions)
         self._Additional_Surfaces(2, additionalSurfaces)
         self._Additional_Lines(2, additionalLines)
-        self._Additional_Points(2, additionalPoints, contour.meshSize)
+        self._Additional_Points(2, additionalPoints, contour.mesh_size)
 
-        self._Organise_Surfaces(elemType, isOrganised, contour.meshSize)
+        self._Organise_Surfaces(elemType, isOrganised, contour.mesh_size)
 
         # get created surfaces
         surfaces = [entity[1] for entity in factory.getEntities(2)]  # type: ignore
@@ -1910,7 +1912,7 @@ class Mesher:
             self._Cracks_SetPhysicalGroups(cracks, entities_3D)  # type: ignore
         )
 
-        self._Mesh_Refine(refineGeoms, contour.meshSize)
+        self._Mesh_Refine(refineGeoms, contour.mesh_size)
 
         self._Set_PhysicalGroups()
 
@@ -2019,7 +2021,7 @@ class Mesher:
                 coord = np.array([point.coord for point in geom.points])
 
                 field = gmsh.model.mesh.field.add("Box")
-                gmsh.model.mesh.field.setNumber(field, "VIn", geom.meshSize)
+                gmsh.model.mesh.field.setNumber(field, "VIn", geom.mesh_size)
                 gmsh.model.mesh.field.setNumber(field, "VOut", meshSize)
                 gmsh.model.mesh.field.setNumber(field, "XMin", coord[:, 0].min())
                 gmsh.model.mesh.field.setNumber(field, "XMax", coord[:, 0].max())
@@ -2031,7 +2033,7 @@ class Mesher:
             elif isinstance(geom, Circle):
                 pC = geom.center
                 field = gmsh.model.mesh.field.add("Cylinder")
-                gmsh.model.mesh.field.setNumber(field, "VIn", geom.meshSize)
+                gmsh.model.mesh.field.setNumber(field, "VIn", geom.mesh_size)
                 gmsh.model.mesh.field.setNumber(field, "VOut", meshSize)
                 gmsh.model.mesh.field.setNumber(field, "Radius", geom.diam / 2)
                 gmsh.model.mesh.field.setNumber(field, "XCenter", pC.x)

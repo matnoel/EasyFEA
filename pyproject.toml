@@ -153,7 +153,7 @@ ignore = [
 # imports must follow module-level setup (BUILDING_GALLERY, requires_* decorators)
 "__init__.py" = ["F401", "E402"]
 "USD.py" = ["E402"]
-"Geoms.py" = ["F401"]
+"geoms.py" = ["F401"]
 "Models.py" = ["F401"]
 "Simulations.py" = ["F401"]
 
@@ -173,10 +173,10 @@ layers = [
     "Solvers",
     "Models",
     "FEM",
-    "Geoms",
+    "geoms",
     "utilities",
 ]
 ignore_imports = [
-    "EasyFEA.Geoms._geom -> EasyFEA.FEM._mesher",
-    "EasyFEA.Geoms._geom -> EasyFEA.FEM._utils",
+    "EasyFEA.geoms._geom -> EasyFEA.FEM._mesher",
+    "EasyFEA.geoms._geom -> EasyFEA.FEM._utils",
 ]

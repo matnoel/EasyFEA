@@ -11,7 +11,7 @@ import pytest
 from EasyFEA import ElemType, Mesh, Models, Simulations
 from EasyFEA.FEM import MatrixType
 from EasyFEA.Solvers import Newton
-from EasyFEA.Geoms import Domain
+from EasyFEA.geoms import Domain
 from EasyFEA.Models.Elastic import Isotropic
 from EasyFEA.Models.InElastic import (
     _Behavior,
@@ -66,20 +66,20 @@ class Linear(_Behavior):
 def mesh2D():
     """4 QUAD4 in a row."""
     domain = Domain((0, 0), (L, H), L / 4)
-    return domain.Mesh_2D([], ElemType.QUAD4)
+    return domain.mesh_2d([], ElemType.QUAD4)
 
 
 @pytest.fixture(scope="module")
 def meshFine():
     domain = Domain((0, 0), (L, H), L / 8)
-    return domain.Mesh_2D([], ElemType.QUAD4)
+    return domain.mesh_2d([], ElemType.QUAD4)
 
 
 @pytest.fixture(scope="module")
 def mesh3D():
     """4 HEXA8 in a row."""
     domain = Domain((0, 0), (L, H), L / 4)
-    return domain.Mesh_Extrude([], [0, 0, H], [1], ElemType.HEXA8)
+    return domain.mesh_extrude([], [0, 0, H], [1], ElemType.HEXA8)
 
 
 def _isotropic2D(planeStress: bool = False) -> Isotropic:
@@ -136,7 +136,7 @@ def test_InElastic_linear_behavior_matches_Elastic_in_2D(subtests, mesh2D: Mesh)
 def test_InElastic_heterogeneous_linear_behavior_matches_Elastic():
     """One group, so that E can be given per element."""
     domain = Domain((0, 0), (L, H), L / 4)
-    mesh = domain.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+    mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
     group = mesh.groupElem
     E_e = np.where(group.coord[group.connect].mean(1)[:, 0] < L / 2, E / 3, E)
     elastic = Isotropic(2, E=E_e, v=nu, thickness=H)
@@ -366,7 +366,7 @@ def test_InElastic_internal_variables_are_reset_by_a_mesh_change(
     for name, (size, elemType) in NEW_MESHES.items():
         with subtests.test(newMesh=name):
             domain = Domain((0, 0), (L, H), size)
-            newMesh = domain.Mesh_2D([], elemType)
+            newMesh = domain.mesh_2d([], elemType)
             fresh = Simulations.InElastic(newMesh, _plastic(elastic))
             _pull(fresh, newMesh)
             simu = Simulations.InElastic(mesh2D, _plastic(elastic))
@@ -637,7 +637,7 @@ def test_InElastic__Calc_Sigma_is_per_group_and_uniaxial(subtests):
 
 def _one_element(elemType: ElemType) -> Mesh:
     domain = Domain((0, 0), (1, 1), 1.0)
-    return domain.Mesh_2D([], elemType, isOrganised=True)
+    return domain.mesh_2d([], elemType, is_organised=True)
 
 
 def _past_yield(mesh: Mesh) -> Simulations.InElastic:

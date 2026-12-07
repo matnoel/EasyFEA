@@ -375,7 +375,9 @@ class Problem(_Problem):
             isField[dofs] = True
             # rows complete only where owned under MPI
             A_rc = A[:, isField][owned & free & ~isField]
-            constant = mpi.reduce_sum(np.sum((A_rc @ np.ones(A_rc.shape[1])) ** 2), comm)
+            constant = mpi.reduce_sum(
+                np.sum((A_rc @ np.ones(A_rc.shape[1])) ** 2), comm
+            )
             scale = mpi.reduce_sum(A_rc.multiply(A_rc).sum(), comm)
             if constant <= (1e-10) ** 2 * scale:
                 space = simu._Get_FunctionSpace(problemType)
@@ -406,7 +408,7 @@ class Problem(_Problem):
         for problemType, weights in dict_weights.items():
             values = x[slices[problemType]]
             owned = simu.Get_dofs(problemType)
-            mean = mpi.reduce_sum(weights[owned] @ values[owned], comm) / mpi.reduce_sum(
-                weights[owned].sum(), comm
-            )
+            mean = mpi.reduce_sum(
+                weights[owned] @ values[owned], comm
+            ) / mpi.reduce_sum(weights[owned].sum(), comm)
             values -= mean

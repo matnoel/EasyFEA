@@ -278,10 +278,10 @@ differ:
 
 ```python
 from EasyFEA import Mesher, Models, Simulations
-from EasyFEA.Geoms import Domain, Line
+from EasyFEA.geoms import Domain, Line
 
 contour = Domain((0, 0), (13, 13))
-section = contour.Mesh_2D()
+section = contour.mesh_2d()
 line = Line((0, 0), (120, 0), 12)
 
 beam = Models.Beam.Isotropic(
@@ -382,11 +382,11 @@ element group. Both shapes plot as element values with `nodeValues=False`.
 
     import numpy as np
     from EasyFEA import ElemType, Matplotlib, Models
-    from EasyFEA.Geoms import Circle, Domain
+    from EasyFEA.geoms import Circle, Domain
 
     domain = Domain((0, 0), (1, 1), 1 / 20)
-    inclusion = Circle((0.5, 0.5), 0.4, 1 / 20, isFilled=True)
-    mesh = domain.Mesh_2D([inclusion], ElemType.TRI6)  # tags S0 (matrix), S1 (inclusion)
+    inclusion = Circle((0.5, 0.5), 0.4, 1 / 20, is_filled=True)
+    mesh = domain.mesh_2d([inclusion], ElemType.TRI6)  # tags S0 (matrix), S1 (inclusion)
 
     E = np.full(mesh.Ne, 1.0)
     E[mesh.Elements_Tags(["S1"])] = 50.0
@@ -436,12 +436,12 @@ triangles (`(Ne,)` values here; `(Ne, nPg)` values work the same):
 
     from EasyFEA import Simulations
     from EasyFEA.FEM import Operators, _GroupElem
-    from EasyFEA.Geoms import Points
+    from EasyFEA.geoms import Points
     from EasyFEA.Simulations import Term
 
     h = 180
     contour = Points([(0, 0), (h, 0), (0, h)], h / 10)
-    mesh = contour.Mesh_2D([], ElemType.QUAD8)  # QUAD8 + TRI6
+    mesh = contour.mesh_2d([], ElemType.QUAD8)  # QUAD8 + TRI6
 
     materials: dict[_GroupElem, Models.Elastic.Isotropic] = {}
     for groupElem in mesh.Get_list_groupElem():

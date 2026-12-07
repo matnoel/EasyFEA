@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from EasyFEA.FEM import ElemType, Kinematics, MatrixType, Mesh, Mesher
-from EasyFEA.Geoms import Circle, Domain, Line
+from EasyFEA.geoms import Circle, Domain, Line
 from EasyFEA.Models.Beam import Isotropic
 from EasyFEA.Models.Beam._beam import _BeamStructure
 from EasyFEA.Models.Beam.Formulations import EulerBernoulli, Timoshenko
@@ -22,7 +22,7 @@ E, v = 210.0, 0.3
 def _rectangle(x0: float = 0.0):
     """B along x, H along y, offset by `x0` to check the centering."""
     rectangle = Domain((x0, 0), (x0 + B, H), B / 4)
-    return rectangle.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+    return rectangle.mesh_2d([], ElemType.QUAD4, is_organised=True)
 
 
 def _beam(dim: int = 3, line: Line | None = None, section=None, **kwargs) -> Isotropic:
@@ -119,7 +119,7 @@ def test_Beam_section_is_centered_on_its_centroid():
 
 def test_Beam_section_must_lie_in_the_xy_plane():
     rectangle = Domain((0, 0), (B, H), B / 2)
-    section = rectangle.Mesh_Extrude([], [0, 0, B], [1], ElemType.HEXA8)
+    section = rectangle.mesh_extrude([], [0, 0, B], [1], ElemType.HEXA8)
     with pytest.raises(AssertionError, match="plane"):
         _beam(section=section)
 
@@ -223,13 +223,13 @@ def test_BeamStructure_Get_frame_e_has_the_beam_axes_as_columns():
 
 
 def _circle():
-    circle = Circle((0, 0), 0.2, 0.02, isFilled=True)
-    return circle.Mesh_2D([], ElemType.TRI6)
+    circle = Circle((0, 0), 0.2, 0.02, is_filled=True)
+    return circle.mesh_2d([], ElemType.TRI6)
 
 
 def test_Beam_ky_kz_of_a_rectangle_are_5_6(subtests):
     rectangle = Domain((0, 0), (B, H), B / 10)
-    section = rectangle.Mesh_2D([], ElemType.QUAD8, isOrganised=True)
+    section = rectangle.mesh_2d([], ElemType.QUAD8, is_organised=True)
     beam = _beam(section=section)
     for name in ("ky", "kz"):
         with subtests.test(factor=name):
@@ -258,8 +258,8 @@ def test_Beam_ky_kz_of_a_section_of_two_element_types_are_5_6(subtests):
     left = Domain((0, 0), (B / 2, H), B / 10)
     right = Domain((B / 2, 0), (B, H), B / 10)
     halves = [
-        left.Mesh_2D([], ElemType.TRI6, isOrganised=True),
-        right.Mesh_2D([], ElemType.QUAD8, isOrganised=True),
+        left.mesh_2d([], ElemType.TRI6, is_organised=True),
+        right.mesh_2d([], ElemType.QUAD8, is_organised=True),
     ]
     beam = _beam(section=Mesh.Merge(halves))
     for name in ("ky", "kz"):
@@ -314,7 +314,7 @@ def test_Isotropic_rejects_heterogeneous_moduli(subtests):
 def _two_beams(dim: int) -> list[Isotropic]:
     """Two beams in a row along x, the second twice as wide."""
     wideRectangle = Domain((0, 0), (2 * B, H), B / 4)
-    wide = wideRectangle.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+    wide = wideRectangle.mesh_2d([], ElemType.QUAD4, is_organised=True)
     firstLine = Line((0, 0), (L, 0), L / 4)
     secondLine = Line((L, 0), (2 * L, 0), L / 4)
     return [_beam(dim, line=firstLine), _beam(dim, line=secondLine, section=wide)]

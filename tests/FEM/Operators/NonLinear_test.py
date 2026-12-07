@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 from EasyFEA.FEM import ElemType, MatrixType, FeArray, Kinematics, Operators
-from EasyFEA.Geoms import Circle
+from EasyFEA.geoms import Circle
 
 # the operators integrate a hyperelastic law, and laws live in Models (rule 7 exception)
 from EasyFEA.Models.HyperElastic import NeoHookean
@@ -285,7 +285,7 @@ def test_FollowingPressure_with_P2_u_on_TRI3_tangent_matches_finite_differences(
 
 def test_FollowingPressure_on_a_curved_TRI6_tangent_matches_finite_differences():
     circle = Circle((0, 0), 2.0, 0.6)
-    mesh = circle.Mesh_Extrude([], (0, 0, 0.5), [2], ElemType.TETRA10)
+    mesh = circle.mesh_extrude([], (0, 0, 0.5), [2], ElemType.TETRA10)
     groupElem = mesh.Get_list_groupElem(2)[0]
     u = np.random.default_rng(4).standard_normal(mesh.Nn * 3) * 0.02
 

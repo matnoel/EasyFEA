@@ -23,7 +23,7 @@ from EasyFEA import (
     PyVista,
     IO,
 )
-from EasyFEA.Geoms import Point, Points, Domain, Circle
+from EasyFEA.geoms import Point, Points, Domain, Circle
 
 if __name__ == "__main__":
     terminal.clear()
@@ -113,10 +113,10 @@ if __name__ == "__main__":
     circle = Circle(p5, 100)
 
     if dim == 2:
-        mesh = contour.Mesh_2D([], ElemType.TRI3, refineGeoms=[refineDomain])
+        mesh = contour.mesh_2d([], ElemType.TRI3, refine_geoms=[refineDomain])
     else:
-        mesh = contour.Mesh_Extrude(
-            [], [0, 0, -ep], [3], ElemType.HEXA8, refineGeoms=[refineDomain]
+        mesh = contour.mesh_extrude(
+            [], [0, 0, -ep], [3], ElemType.HEXA8, refine_geoms=[refineDomain]
         )
 
     # Matplotlib.Plot_Mesh(mesh)

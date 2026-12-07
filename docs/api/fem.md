@@ -7,7 +7,7 @@ finite element meshes, which are crucial for numerical simulations using the
 [Finite Element Method](https://en.wikipedia.org/wiki/Finite_element_method) (FEM).
 
 In the simulation workflow, `FEM` is the **second step**: geometry objects from
-{py:mod}`~EasyFEA.Geoms` are passed to {py:class}`~EasyFEA.FEM.Mesher` to produce the
+{py:mod}`~EasyFEA.geoms` are passed to {py:class}`~EasyFEA.FEM.Mesher` to produce the
 {py:class}`~EasyFEA.FEM.Mesh`.
 
 ```{seealso}
@@ -44,7 +44,7 @@ ______________________________________________________________________
 ## Creating or importing a Mesh
 
 To construct a {py:class}`~EasyFEA.FEM.Mesh` using the {py:class}`~EasyFEA.FEM.Mesher`,
-you must first create {py:class}`~EasyFEA.Geoms._Geom` objects (see {ref}`geoms` for
+you must first create {py:class}`~EasyFEA.geoms._Geom` objects (see {ref}`geoms` for
 some examples). The {py:class}`~EasyFEA.FEM.Mesher` class serves as an interface to
 [Gmsh](https://gmsh.info/), a powerful meshing tool, and includes the following primary
 functions for mesh generation:

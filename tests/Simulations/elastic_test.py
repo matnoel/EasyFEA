@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from EasyFEA import ElemType, Mesh, Models, Simulations, TimeSchemes
-from EasyFEA.Geoms import Circle
+from EasyFEA.geoms import Circle
 
 from _numerics import mandel, rel_error
 from . import _reference
@@ -308,7 +308,7 @@ G = np.array([[1e-3, 2e-3, 0.0], [0.0, -1e-3, 3e-3], [1e-3, 0.0, 2e-3]])
 def _cylinder(elemType: ElemType) -> Mesh:
     """Unit radius, height 0.5: curved sides on a quadratic geometry."""
     circle = Circle((0, 0), 2.0, 0.6)
-    return circle.Mesh_Extrude([], (0, 0, 0.5), [2], elemType)
+    return circle.mesh_extrude([], (0, 0, 0.5), [2], elemType)
 
 
 def _stretched(mesh: Mesh) -> Simulations.Elastic:

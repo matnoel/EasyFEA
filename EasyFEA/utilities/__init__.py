@@ -10,4 +10,3 @@ from ._tic import Tic
 from . import _types
 from . import terminal
 from . import paths
-

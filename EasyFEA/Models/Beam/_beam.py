@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 # geom
-from ...Geoms import Line, AsCoords, Normalize
+from ...geoms import Line, as_coords, normalize
 
 # fem
 from ...FEM import FeArray
@@ -150,7 +150,7 @@ class _Beam(_IModel):
     @property
     def xAxis(self) -> _types.FloatArray:
         """perpendicular cross-beam axis (fiber)"""
-        return self.__line.unitVector
+        return self.__line.unit_vector
 
     @property
     def yAxis(self) -> _types.FloatArray:
@@ -161,21 +161,21 @@ class _Beam(_IModel):
     def yAxis(self, value: _types.Coords):
         # set y axis
         xAxis = self.xAxis
-        yAxis = Normalize(AsCoords(value))
+        yAxis = normalize(as_coords(value))
 
         # check that the yaxis is not colinear to the fiber axis
         crossProd = np.cross(xAxis, yAxis)
         if np.linalg.norm(crossProd) <= 1e-12:
             # create a new y-axis
-            yAxis = Normalize(np.cross([0, 0, 1], xAxis))
+            yAxis = normalize(np.cross([0, 0, 1], xAxis))
             print(
                 f"The beam's vertical axis has been selected incorrectly (collinear with the beam x-axis).\nAxis {np.array_str(yAxis, precision=3)} has been assigned for {self.name}."
             )
         else:
             # get the horizontal direction of the beam
-            zAxis = Normalize(np.cross(xAxis, yAxis))
+            zAxis = normalize(np.cross(xAxis, yAxis))
             # make sure that x,y,z are orthogonal
-            yAxis = Normalize(np.cross(zAxis, xAxis))
+            yAxis = normalize(np.cross(zAxis, xAxis))
 
         self.need_update()
 

@@ -10,7 +10,7 @@ import functools
 import numpy as np
 
 from EasyFEA.FEM import ElemType, Operators
-from EasyFEA.Geoms import Domain
+from EasyFEA.geoms import Domain
 
 from _numerics import G3, affine, isotropic_stiffness, mandel, quadratic_form, rel_error
 from .._reference import MEASURES, MeshOf
@@ -144,7 +144,7 @@ def test_LinearizedElasticity_restricted_to_elements(mesh_of: MeshOf, subtests):
 def test_MassAlongNormal_weighs_only_the_normal_component():
     """A flat face in the xy plane: u = e_z carries the area, u = e_x nothing."""
     contour = Domain((0, 0), (2, 1), 0.5)
-    mesh = contour.Mesh_2D([], ElemType.TRI3, isOrganised=True)
+    mesh = contour.mesh_2d([], ElemType.TRI3, is_organised=True)
     groupElem = mesh.groupElem
     ez = np.tile([0.0, 0, 1], mesh.Nn)
     ex = np.tile([1.0, 0, 0], mesh.Nn)

@@ -27,7 +27,7 @@ from EasyFEA import (
     TimeSchemes,
 )
 from EasyFEA.FEM import Field, LagrangeCondition, Load_Mesh
-from EasyFEA.Geoms import Domain, Line
+from EasyFEA.geoms import Domain, Line
 from EasyFEA.Simulations import Integrate_terms
 from EasyFEA.Simulations.Problem import Problem
 from EasyFEA.Solvers import Backend, Newton
@@ -64,17 +64,17 @@ UD = 1e-3
 def _bar() -> Mesh:
     """4 QUAD4 in a row."""
     domain = Domain((0, 0), (L, H), H)
-    return domain.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+    return domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
 
 
 def _box() -> Mesh:
     domain = Domain((0, 0), (L, H), H)
-    return domain.Mesh_Extrude(
+    return domain.mesh_extrude(
         [],
         [0, 0, B],
         [1],
         ElemType.HEXA8,
-        isOrganised=True,
+        is_organised=True,
     )
 
 
@@ -154,7 +154,7 @@ def _beam(
 ) -> Simulations.Beam:
     line = Line((0, 0), (10, 0), 1)
     domain = Domain((-0.5, -0.5), (0.5, 0.5))
-    section = domain.Mesh_2D()
+    section = domain.mesh_2d()
     beam = Models.Beam.Isotropic(
         dim,
         line,
@@ -1195,7 +1195,7 @@ def test_Simu__Solver_Get_A_b_subtracts_an_internal_force_Assembly_leaves_out(
     monkeypatch,
 ):
     domain = Domain((0, 0), (1, 1))
-    mesh = domain.Mesh_2D()
+    mesh = domain.mesh_2d()
     simu = Simulations.Thermal(mesh, Models.Thermal(1, 1))
 
     def Ones(groupElem):
@@ -1263,7 +1263,7 @@ def test_Simu_Assembly_rejects_a_field_given_twice():
 
 def test_Simu__Solver_Get_A_b_takes_the_matrices_of_a_term_declaring_no_R_at_the_newton_iterate():
     domain = Domain((0, 0), (1, 1))
-    mesh = domain.Mesh_2D()
+    mesh = domain.mesh_2d()
     simu = Simulations.WeakForms(mesh, laplacian(mesh), isNonLinear=True)
     u = np.arange(mesh.Nn, dtype=float)
 
@@ -1276,7 +1276,7 @@ def test_Simu__Solver_Get_A_b_takes_the_matrices_of_a_term_declaring_no_R_at_the
 
 def test_Simu__Solver_Get_A_b_reads_the_newton_iterate_on_the_field_space():
     domain = Domain((0, 0), (1, 1))
-    mesh = domain.Mesh_2D([], ElemType.TRI6)
+    mesh = domain.mesh_2d([], ElemType.TRI6)
     meshP1 = mesh._With_FunctionSpace(Simulations.WeakForms.problemType, 1)
     simu = Simulations.WeakForms(meshP1, laplacian(meshP1), isNonLinear=True)
     # the vertices only: fewer DOFs than nodes
@@ -1322,11 +1322,11 @@ import sys
 import numpy as np
 from mpi4py import MPI
 from EasyFEA import ElemType, Models, Simulations, SolverType
-from EasyFEA.Geoms import Domain
+from EasyFEA.geoms import Domain
 
 rank = MPI.COMM_WORLD.Get_rank()
 domain = Domain((0, 0), (4, 1), 1)
-mesh = domain.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
 simu = Simulations.Thermal(mesh, Models.Thermal(1, 1))
 simu.solver = SolverType.petsc
 nodesCold = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
@@ -2270,9 +2270,9 @@ def _depth(simu: Simulations._Simu) -> float:
 def _box_simu(elemType: ElemType) -> Simulations.Elastic:
     domain = Domain((0, 0), (L, H), H)
     if elemType in ElemType.Get_2D():
-        mesh = domain.Mesh_2D([], elemType)
+        mesh = domain.mesh_2d([], elemType)
     else:
-        mesh = domain.Mesh_Extrude([], [0, 0, B], [2], elemType)
+        mesh = domain.mesh_extrude([], [0, 0, B], [2], elemType)
     material = Models.Elastic.Isotropic(mesh.dim, E, v, thickness=THICKNESS)
     simu = Simulations.Elastic(mesh, material)
     simu.solver = SolverType.scipy
@@ -2512,19 +2512,19 @@ def test_Simu_Results_Get_Bc_Summary_is_empty_by_default():
 
 def _bar_quad4() -> Simulations.Elastic:
     domain = Domain((0, 0), (L, H), H / 2)
-    mesh = domain.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+    mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
     return _elastic_bar(mesh=mesh)
 
 
 def _hexa27() -> Simulations.Elastic:
     """One HEXA27: 27 nodes, one element, so that every node size is an element one."""
     domain = Domain((0, 0), (1, 1), 1)
-    mesh = domain.Mesh_Extrude(
+    mesh = domain.mesh_extrude(
         [],
         [0, 0, 1],
         [1],
         ElemType.HEXA27,
-        isOrganised=True,
+        is_organised=True,
     )
     return Simulations.Elastic(mesh, Models.Elastic.Isotropic(3, E, v))
 
@@ -2633,7 +2633,7 @@ def test_Simu_add_pressureLoad_on_a_selection_of_the_space_is_on_the_geometry():
 
 def test_Simu_add_dirichlet_skips_the_nodes_another_field_s_space_adds():
     domain = Domain((0, 0), (1, 1), 0.5)
-    mesh = domain.Mesh_2D([], ElemType.TRI3)
+    mesh = domain.mesh_2d([], ElemType.TRI3)
     nodesGeometry = mesh.Nodes_Tags("L0")
     mesh = mesh._With_FunctionSpace(ELASTIC, 2)
     nodes = mesh.Nodes_Tags("L0", problemType=ELASTIC)

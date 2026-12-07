@@ -11,7 +11,7 @@ from typing import Callable
 import pytest
 
 from EasyFEA import ElemType, Mesh
-from EasyFEA.Geoms import Domain, Points, Line
+from EasyFEA.geoms import Domain, Points, Line
 from EasyFEA.utilities import mpi
 
 # no figure window: matplotlib and pyvista read these on first use
@@ -72,7 +72,7 @@ def _make_mesh_2D(
 ) -> Mesh:
     meshSize = meshSize or H / 3
     contour = Points([(0, 0), (L, 0), (L, H), (0, H)], meshSize)
-    return contour.Mesh_2D([], elemType, isOrganised=isOrganised)
+    return contour.mesh_2d([], elemType, is_organised=isOrganised)
 
 
 def _make_mesh_3D(
@@ -83,12 +83,12 @@ def _make_mesh_3D(
     isOrganised: bool = False,
 ) -> Mesh:
     contour = Points([(0, 0), (L, 0), (L, H), (0, H)], H / 3)
-    return contour.Mesh_Extrude(
+    return contour.mesh_extrude(
         [],
         [0, 0, -B],
         [3],
         elemType,
-        isOrganised=isOrganised,
+        is_organised=isOrganised,
     )
 
 
@@ -105,7 +105,7 @@ def _unit_square(
     x0: float = 0.0,
 ) -> Mesh:
     contour = Points([(x0, 0), (x0 + 1, 0), (x0 + 1, 1), (x0, 1)], meshSize)
-    return contour.Mesh_2D([], elemType, isOrganised=isOrganised)
+    return contour.mesh_2d([], elemType, is_organised=isOrganised)
 
 
 @pytest.fixture(scope="session")
@@ -116,12 +116,12 @@ def unit_square() -> MakeMesh2D:
 
 def _unit_box(elemType: ElemType, z0: float = 0.0) -> Mesh:
     contour = Domain((0, 0, z0), (1, 1, z0), 0.5)
-    return contour.Mesh_Extrude(
+    return contour.mesh_extrude(
         [],
         (0, 0, 1),
         [2],
         elemType,
-        isOrganised=True,
+        is_organised=True,
     )
 
 
@@ -141,7 +141,7 @@ def elemType_mesh_of(elemType: ElemType) -> Mesh:
     """Organised unit line, L×H rectangle or L×H×L box of `elemType`."""
     if elemType in ElemType.Get_1D():
         line = Line((0, 0), (1, 0), H / 3)
-        return line.Mesh_1D(elemType)
+        return line.mesh_1d(elemType)
     if elemType in ElemType.Get_2D():
         return _make_mesh_2D(elemType=elemType, isOrganised=True)
     return _make_mesh_3D(elemType=elemType, B=L, isOrganised=True)

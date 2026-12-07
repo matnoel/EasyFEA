@@ -24,7 +24,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from EasyFEA import terminal, paths, Models, ElemType, Mesh, PyVista
-from EasyFEA.Geoms import Domain, Points, Circle
+from EasyFEA.geoms import Domain, Points, Circle
 from EasyFEA.FEM import MatrixType, FeArray
 
 from _utils import RigidContact
@@ -44,7 +44,7 @@ def parabola_indenter() -> Mesh:
             *[(W, W**2 / (2 * Rc) + 2), (0, 2)],
         ]
     )
-    mesh = geom.Mesh_2D([], ElemType.TRI3)
+    mesh = geom.mesh_2d([], ElemType.TRI3)
     nodes = mesh.Nodes_Conditions(lambda x, y, z: y <= x**2 / (2 * Rc) + 1e-9)
     mesh.Set_Tag(nodes, "contact")
     return mesh
@@ -59,7 +59,7 @@ def wedge_indenter() -> Mesh:
             (0, 2),
         ]
     )
-    mesh = geom.Mesh_2D([], ElemType.TRI3)
+    mesh = geom.mesh_2d([], ElemType.TRI3)
     nodes = mesh.Nodes_Conditions(lambda x, y, z: y <= x * np.tan(theta) + 1e-9)
     mesh.Set_Tag(nodes, "contact")
     return mesh
@@ -155,7 +155,7 @@ if __name__ == "__main__":
         )
     ]
 
-    mesh = body.Mesh_2D([], ElemType.TRI3, refineGeoms=refineGeoms)
+    mesh = body.mesh_2d([], ElemType.TRI3, refine_geoms=refineGeoms)
     nodes_bottom = mesh.Nodes_Conditions(lambda x, y, z: y == -D)
     nodes_sym = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
     nodes_top = mesh.Nodes_Conditions(lambda x, y, z: y == 0)

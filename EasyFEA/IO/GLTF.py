@@ -955,9 +955,7 @@ def Create_html(
 
     # ---------- get glb files ----------
     extensions = (".glb", "gltf")
-    list_glbFile = [
-        file for file in os.listdir(folder) if file.endswith(extensions)
-    ]
+    list_glbFile = [file for file in os.listdir(folder) if file.endswith(extensions)]
     list_glbFile.sort()
     if len(list_glbFile) == 0:
         raise FileExistsError(
@@ -987,9 +985,7 @@ def Create_html(
     )
 
     # ---------- get colorbars ----------
-    list_colorbar = [
-        file for file in os.listdir(folder) if file.startswith("colorbar")
-    ]
+    list_colorbar = [file for file in os.listdir(folder) if file.startswith("colorbar")]
     list_colorbar.sort()
     useColorbar = allowColorbar and len(list_colorbar) == NglbFile
 

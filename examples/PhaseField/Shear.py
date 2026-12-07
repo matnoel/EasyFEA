@@ -25,7 +25,7 @@ from EasyFEA import (
     PyVista,
     IO,
 )
-from EasyFEA.Geoms import Point, Points, Domain, Line, Contour
+from EasyFEA.geoms import Point, Points, Domain, Line, Contour
 
 if __name__ == "__main__":
     terminal.clear()
@@ -111,32 +111,32 @@ if __name__ == "__main__":
         contour = Points([pt1, pt2, pt3, pt4], clD)
 
         if dim == 2:
-            ptC1 = Point(0, L / 2, isOpen=openCrack)
+            ptC1 = Point(0, L / 2, is_open=openCrack)
             ptC2 = Point(L / 2, L / 2)
-            cracks = [Line(ptC1, ptC2, clC, isOpen=openCrack)]
+            cracks = [Line(ptC1, ptC2, clC, is_open=openCrack)]
         elif dim == 3:
             meshSize = clD if optimMesh else clC
-            ptC1 = Point(0, L / 2, 0, isOpen=openCrack)
+            ptC1 = Point(0, L / 2, 0, is_open=openCrack)
             ptC2 = Point(L / 2, L / 2, 0)
             ptC3 = Point(L / 2, L / 2, thickness)
-            ptC4 = Point(0, L / 2, thickness, isOpen=openCrack)
+            ptC4 = Point(0, L / 2, thickness, is_open=openCrack)
             l1 = Line(ptC1, ptC2, meshSize, openCrack)
             l2 = Line(ptC2, ptC3, meshSize, False)
             l3 = Line(ptC3, ptC4, meshSize, openCrack)
             l4 = Line(ptC4, ptC1, meshSize, openCrack)
-            cracks = [Contour([l1, l2, l3, l4], isOpen=openCrack)]
+            cracks = [Contour([l1, l2, l3, l4], is_open=openCrack)]
 
         if dim == 2:
-            mesh = contour.Mesh_2D([], ElemType.TRI3, cracks, [refineDomain])
+            mesh = contour.mesh_2d([], ElemType.TRI3, cracks, [refineDomain])
         elif dim == 3:
-            mesh = contour.Mesh_Extrude(
+            mesh = contour.mesh_extrude(
                 [],
                 [0, 0, thickness],
                 [4],
                 ElemType.PRISM6,
                 cracks,
                 [refineDomain],
-                additionalLines=[l1],
+                additional_lines=[l1],
             )
 
         # Nodes

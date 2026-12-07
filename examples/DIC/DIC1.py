@@ -24,7 +24,7 @@ import numpy as np
 
 from EasyFEA import Matplotlib, paths, Models
 from EasyFEA.Simulations import Elastic, DIC
-from EasyFEA.Geoms import Circle, Domain
+from EasyFEA.geoms import Circle, Domain
 
 
 def Plot(simu: Elastic, result: str, img=None, title="", plotMesh=True):
@@ -74,7 +74,7 @@ if __name__ == "__main__":
     circle = Circle((xC, yC), 2 * radius, meshSize)
     Matplotlib.Plot_Geoms(circle, ax=ax)
 
-    mesh = contour.Mesh_2D([circle])
+    mesh = contour.mesh_2d([circle])
 
     Matplotlib.Plot_Mesh(mesh, alpha=0, edgecolor="black", ax=ax)
     ax.legend()

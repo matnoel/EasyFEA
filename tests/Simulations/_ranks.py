@@ -16,7 +16,7 @@ import numpy as np
 
 from EasyFEA import ElemType, Mesh, Models, Simulations
 from EasyFEA.FEM import BiLinearForm, Field, LinearForm
-from EasyFEA.Geoms import Domain, Line
+from EasyFEA.geoms import Domain, Line
 from EasyFEA.Models.InElastic import Plasticity
 from EasyFEA.Models.InElastic.IsotropicHardening import Linear as LinearHardening
 from EasyFEA.Models.InElastic.Yield import VonMises
@@ -30,8 +30,8 @@ def _cracked_plate(elemType: ElemType):
     """Plate with an off-centre edge crack, so that no symmetry hides a partition."""
     # a handful of elements, 8 of TRI3
     domain = Domain((0, 0), (2, 1), 1.5)
-    crack = Line((0.7, 0), (0.7, 0.5), 1.5, isOpen=True)
-    return domain.Mesh_2D([], elemType, cracks=[crack])
+    crack = Line((0.7, 0), (0.7, 0.5), 1.5, is_open=True)
+    return domain.mesh_2d([], elemType, cracks=[crack])
 
 
 def order_mesh(order: int) -> Mesh:

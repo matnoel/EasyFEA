@@ -24,7 +24,7 @@ from EasyFEA import (
     Simulations,
     PyVista,
 )
-from EasyFEA.Geoms import Domain, Circle, Line
+from EasyFEA.geoms import Domain, Circle, Line
 
 if __name__ == "__main__":
     terminal.clear()
@@ -63,9 +63,9 @@ if __name__ == "__main__":
 
     # Define the domain and create the mesh
     domain = Domain((-a / 2, -a / 2), (a / 2, a / 2), meshSize)
-    circle = Circle((0, 0), diam, meshSize, isFilled=True)
+    circle = Circle((0, 0), diam, meshSize, is_filled=True)
     line = Line((0, 0), (diam / 4, 0))
-    mesh = domain.Mesh_2D([circle], ElemType.TRI6, cracks=[line])
+    mesh = domain.mesh_2d([circle], ElemType.TRI6, cracks=[line])
 
     # Plot the model if specified
     if plotModel:

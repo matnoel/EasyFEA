@@ -13,7 +13,7 @@ Transient thermal simulation.
 # sphinx_gallery_thumbnail_number = -1
 
 from EasyFEA import terminal, paths, Models, ElemType, Simulations, PyVista
-from EasyFEA.Geoms import Circle, Domain, Point
+from EasyFEA.geoms import Circle, Domain, Point
 
 if __name__ == "__main__":
     terminal.clear()
@@ -40,12 +40,12 @@ if __name__ == "__main__":
     # Mesh
     # ----------------------------------------------
     domain = Domain(Point(), Point(a, a), a / 4)
-    circle = Circle(Point(a / 2, a / 2), diam=a / 3, meshSize=a / 4)
+    circle = Circle(Point(a / 2, a / 2), diam=a / 3, mesh_size=a / 4)
 
     if dim == 2:
-        mesh = domain.Mesh_2D([circle], ElemType.TRI6)
+        mesh = domain.mesh_2d([circle], ElemType.TRI6)
     else:
-        mesh = domain.Mesh_Extrude([circle], [0, 0, -a], [4], ElemType.PRISM18)
+        mesh = domain.mesh_extrude([circle], [0, 0, -a], [4], ElemType.PRISM18)
 
     nodesX0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
     nodesXa = mesh.Nodes_Conditions(lambda x, y, z: x == a)

@@ -9,7 +9,7 @@ import numpy as np
 
 from EasyFEA import ElemType, Mesh, Models, Simulations
 from EasyFEA.FEM import BiLinearForm, Field
-from EasyFEA.Geoms import Domain
+from EasyFEA.geoms import Domain
 
 from _builders import element_mesh
 from _numerics import nearest_rows, node_dofs
@@ -84,7 +84,7 @@ def coupled_phasefield(
 
     if mesh is None:
         domain = Domain((0, 0), (1, 1), 0.5)
-        mesh = domain.Mesh_2D([], ElemType.TRI3)
+        mesh = domain.mesh_2d([], ElemType.TRI3)
     return Coupled(mesh, he_at1_model())
 
 

@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import terminal, Models, Mesh, ElemType, Simulations, PyVista
-from EasyFEA.Geoms import Points, Circle
+from EasyFEA.geoms import Points, Circle
 from EasyFEA.FEM import LagrangeCondition, FeArray, MatrixType
 
 
@@ -217,11 +217,11 @@ if __name__ == "__main__":
     # inclusion
     f = 0.4
     r = 1 * np.sqrt(f / np.pi)
-    inclusion = Circle((0, 0), 2 * r, meshSize, isFilled=True)
+    inclusion = Circle((0, 0), 2 * r, meshSize, is_filled=True)
     # contour.Plot_Geoms([contour, inclusion])
 
     elemType = ElemType.PRISM18
-    mesh = contour.Mesh_Extrude([inclusion], [0, 0, 1], [1 / meshSize], elemType)
+    mesh = contour.mesh_extrude([inclusion], [0, 0, 1], [1 / meshSize], elemType)
     mesh.Translate(*-mesh.center)  # center mesh on 0,0,0
 
     plotter = PyVista.Plot_Mesh(mesh)
@@ -246,7 +246,7 @@ if __name__ == "__main__":
     # Material and Simulation
     # ----------------------------------------------
     elements_inclusion = (
-        np.array([]) if not inclusion.isFilled else mesh.Elements_Tags(["V1"])
+        np.array([]) if not inclusion.is_filled else mesh.Elements_Tags(["V1"])
     )
     elements_matrix = mesh.Elements_Tags(["V0"])
 

@@ -15,7 +15,7 @@ Mesh of a 3D cracked part.
 import matplotlib.pyplot as plt
 
 from EasyFEA import terminal, ElemType, Models, Simulations, PyVista
-from EasyFEA.Geoms import Point, Line, Points, Domain, Contour
+from EasyFEA.geoms import Point, Line, Points, Domain, Contour
 
 if __name__ == "__main__":
     terminal.clear()
@@ -29,27 +29,27 @@ if __name__ == "__main__":
     # CRACK
     # ----------------------------------------------
 
-    line1 = Line(Point(L / 4, L / 2), Point(3 * L / 4, L / 2), isOpen=openCrack)
+    line1 = Line(Point(L / 4, L / 2), Point(3 * L / 4, L / 2), is_open=openCrack)
     line2 = Line(line1.pt2, line1.pt2 + [0, 0.25, L])
-    line3 = Line(line2.pt2, line1.pt1 + [0, 0.25, L], isOpen=openCrack)
+    line3 = Line(line2.pt2, line1.pt1 + [0, 0.25, L], is_open=openCrack)
     line4 = Line(line3.pt2, line1.pt1)
     crack1 = Points(
         [
             Point(L / 2, L / 5, L),
             Point(2 * L / 3, L / 5, L),
-            Point(L, L / 2, L, isOpen=True),
+            Point(L, L / 2, L, is_open=True),
         ],
-        isOpen=True,
+        is_open=True,
     )
 
-    cracks = [Contour([line1, line2, line3, line4], isOpen=openCrack), crack1]
+    cracks = [Contour([line1, line2, line3, line4], is_open=openCrack), crack1]
 
     PyVista.Plot_Geoms([contour, *cracks]).show()
 
     # WARNING:
     # only works with TETRA4 and TETRA10
     # only works with nLayers = []
-    mesh = contour.Mesh_Extrude([], [0, 0, L], [], ElemType.TETRA4, cracks)
+    mesh = contour.mesh_extrude([], [0, 0, L], [], ElemType.TETRA4, cracks)
 
     PyVista.Plot_Tags(mesh).show()
 

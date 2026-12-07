@@ -19,7 +19,7 @@ take N as well, since a block forces equal counts on opposite sides.
 import numpy as np
 
 from EasyFEA import terminal, ElemType, PyVista
-from EasyFEA.Geoms import Circle, Domain, Line
+from EasyFEA.geoms import Circle, Domain, Line
 
 if __name__ == "__main__":
     dim = 2
@@ -57,13 +57,13 @@ if __name__ == "__main__":
         (L / 2, 0),
         (L, 0),
     ]
-    arcs = circle.Get_Contour().geoms
+    arcs = circle.get_contour().geoms
     radials = [
         Line(pt, corner)
         for pt, corner in zip([p for arc in arcs for p in (arc.pt1, arc.pt3)], corners)
     ]
     for radial in radials:
-        radial.meshSize = radial.length / N  # N divisions, whatever the length
+        radial.mesh_size = radial.length / N  # N divisions, whatever the length
 
     PyVista.Plot_Geoms([domain, circle, *radials]).show()
 
@@ -71,17 +71,17 @@ if __name__ == "__main__":
     # Mesh
     # ----------------------------------------------
     if dim == 2:
-        mesh = domain.Mesh_2D(
-            [circle], elemType, isOrganised=True, additionalLines=radials
+        mesh = domain.mesh_2d(
+            [circle], elemType, is_organised=True, additional_lines=radials
         )
     else:
-        mesh = domain.Mesh_Extrude(
+        mesh = domain.mesh_extrude(
             [circle],
             extrude=(0, 0, e),
             layers=[3],
-            elemType=elemType,
-            isOrganised=True,
-            additionalLines=radials,
+            elem_type=elemType,
+            is_organised=True,
+            additional_lines=radials,
         )
 
     PyVista.Plot_Mesh(mesh).show()

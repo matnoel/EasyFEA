@@ -26,7 +26,7 @@ from EasyFEA import (
     PyVista,
     IO,
 )
-from EasyFEA.Geoms import Point, Points
+from EasyFEA.geoms import Point, Points
 from EasyFEA.FEM import Calc_projector, Mesh_Optim
 
 from MeshOptim1 import ZZ1
@@ -89,37 +89,37 @@ if __name__ == "__main__":
     p2 = Point(L / 2 - openingWidth / 2 + 2 * r, e2, r=r)
     p3 = Point(L / 2 - openingWidth / 2 + 2 * r, e2 + r)
     p4 = p3.copy()
-    p4.Symmetry((L / 2, (h1 - e1) / 2), (1, 0))
+    p4.symmetry((L / 2, (h1 - e1) / 2), (1, 0))
     p5 = p2.copy()
-    p5.Symmetry((L / 2, (h1 - e1) / 2), (1, 0))
+    p5.symmetry((L / 2, (h1 - e1) / 2), (1, 0))
     p6 = p1.copy()
-    p6.Symmetry((L / 2, (h1 - e1) / 2), (1, 0))
+    p6.symmetry((L / 2, (h1 - e1) / 2), (1, 0))
     p7 = p6.copy()
-    p7.Symmetry((L / 2, (h1 - e1) / 2), (0, 1))
+    p7.symmetry((L / 2, (h1 - e1) / 2), (0, 1))
     p8 = p5.copy()
-    p8.Symmetry((L / 2, (h1 - e1) / 2), (0, 1))
+    p8.symmetry((L / 2, (h1 - e1) / 2), (0, 1))
     p9 = p4.copy()
-    p9.Symmetry((L / 2, (h1 - e1) / 2), (0, 1))
+    p9.symmetry((L / 2, (h1 - e1) / 2), (0, 1))
     p10 = p3.copy()
-    p10.Symmetry((L / 2, (h1 - e1) / 2), (0, 1))
+    p10.symmetry((L / 2, (h1 - e1) / 2), (0, 1))
     p11 = p2.copy()
-    p11.Symmetry((L / 2, (h1 - e1) / 2), (0, 1))
+    p11.symmetry((L / 2, (h1 - e1) / 2), (0, 1))
     p12 = p1.copy()
-    p12.Symmetry((L / 2, (h1 - e1) / 2), (0, 1))
+    p12.symmetry((L / 2, (h1 - e1) / 2), (0, 1))
 
     inclusion = Points(
-        [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12], meshSize, isFilled=False
+        [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12], meshSize, is_filled=False
     )
     inclusions = [inclusion]
 
-    PyVista.Plot_Geoms([points.Get_Contour(), inclusion.Get_Contour()]).show()
+    PyVista.Plot_Geoms([points.get_contour(), inclusion.get_contour()]).show()
 
     def DoMesh(refineGeom=None) -> Mesh:
         """Function used to generate the mesh."""
         if dim == 2:
-            return points.Mesh_2D(inclusions, elemType, [], [refineGeom])
+            return points.mesh_2d(inclusions, elemType, [], [refineGeom])
         else:
-            return points.Mesh_Extrude(
+            return points.mesh_extrude(
                 inclusions, [0, 0, b], [], elemType, [], [refineGeom]
             )
 

@@ -14,27 +14,27 @@ from ._points import Points
 
 from ._utils import (
     Point,
-    AsPoint,
-    AsCoords,
-    Normalize,
-    Distance_To_Polyline,
-    Translate,
-    Rotate,
-    Symmetry,
-    Circle_Triangle,
-    Circle_Coords,
-    Points_Intersect_Circles,
-    Angle_Between,
-    Jacobian_Matrix,
-    Fillet,
+    as_point,
+    as_coords,
+    normalize,
+    distance_to_polyline,
+    translate,
+    rotate,
+    symmetry,
+    circle_triangle,
+    circle_coords,
+    points_intersect_circles,
+    angle_between,
+    jacobian_matrix,
+    fillet,
 )
 
 
-def _Init_Geoms_NInstance():
+def _init_geoms_n_instance():
     """Initalizes the number of instance for each geom classes."""
-    Domain._Init_Ninstance()
-    Circle._Init_Ninstance()
-    CircleArc._Init_Ninstance()
-    Contour._Init_Ninstance()
-    Line._Init_Ninstance()
-    Points._Init_Ninstance()
+    Domain._init_ninstance()
+    Circle._init_ninstance()
+    CircleArc._init_ninstance()
+    Contour._init_ninstance()
+    Line._init_ninstance()
+    Points._init_ninstance()

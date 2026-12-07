@@ -2,8 +2,8 @@
 
 # Geoms
 
-The {py:mod}`EasyFEA.Geoms` module provides essential tools for creating and managing
-{py:class}`~EasyFEA.Geoms._geom._Geom` objects. These geometric objects are used to
+The {py:mod}`EasyFEA.geoms` module provides essential tools for creating and managing
+{py:class}`~EasyFEA.geoms._geom._Geom` objects. These geometric objects are used to
 construct {py:class}`~EasyFEA.FEM.Mesh` using the {py:class}`~EasyFEA.FEM.Mesher`.
 
 In the simulation workflow, `Geoms` is the **first step**: you describe the domain shape
@@ -17,23 +17,23 @@ With this module, you can construct:
 
 ```{eval-rst}
 .. autosummary::
-    ~EasyFEA.Geoms.Point
-    ~EasyFEA.Geoms.Points
-    ~EasyFEA.Geoms.Domain
-    ~EasyFEA.Geoms.Line
-    ~EasyFEA.Geoms.Circle
-    ~EasyFEA.Geoms.CircleArc
-    ~EasyFEA.Geoms.Contour
+    ~EasyFEA.geoms.Point
+    ~EasyFEA.geoms.Points
+    ~EasyFEA.geoms.Domain
+    ~EasyFEA.geoms.Line
+    ~EasyFEA.geoms.Circle
+    ~EasyFEA.geoms.CircleArc
+    ~EasyFEA.geoms.Contour
 ```
 
 Once the geometric objects are created, you can manipulate them using
-{py:meth}`~EasyFEA.Geoms._Geom.copy`, {py:meth}`~EasyFEA.Geoms.Translate`,
-{py:meth}`~EasyFEA.Geoms.Rotate`, or {py:meth}`~EasyFEA.Geoms.Symmetry` (see the
+{py:meth}`~EasyFEA.geoms._Geom.copy`, {py:meth}`~EasyFEA.geoms.translate`,
+{py:meth}`~EasyFEA.geoms.rotate`, or {py:meth}`~EasyFEA.geoms.symmetry` (see the
 {ref}`examples <manipulate-example-section>` for details).
 
 ## Geoms API
 
 ```{eval-rst}
-.. automodule:: EasyFEA.Geoms
+.. automodule:: EasyFEA.geoms
     :imported-members:
 ```

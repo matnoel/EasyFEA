@@ -9,7 +9,7 @@ import numpy as np
 
 from EasyFEA import ElemType
 from EasyFEA.FEM import Kinematics
-from EasyFEA.Geoms import Domain
+from EasyFEA.geoms import Domain
 from EasyFEA.Models.InElastic import (
     ONE,
     MaterialPoint,
@@ -83,14 +83,14 @@ def affine_kinematics(
     """`Ne` QUAD4 / HEXA8 unit elements in a row, displaced by the affine `u = scale·gradU[:dim, :dim]·x`."""
     domain = Domain((0, 0), (Ne, 1), 1.0)
     if dim == 2:
-        mesh = domain.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+        mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
     else:
-        mesh = domain.Mesh_Extrude(
+        mesh = domain.mesh_extrude(
             [],
             [0, 0, 1],
             [1],
             ElemType.HEXA8,
-            isOrganised=True,
+            is_organised=True,
         )
     G = np.zeros((3, 3))
     G[:dim, :dim] = scale * np.asarray(gradU)[:dim, :dim]

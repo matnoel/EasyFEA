@@ -14,7 +14,7 @@ from scipy import sparse
 
 from EasyFEA import ElemType, Mesh, Models, Simulations
 from EasyFEA.FEM import Operators
-from EasyFEA.Geoms import Circle, Domain
+from EasyFEA.geoms import Circle, Domain
 from EasyFEA.Simulations import Integrate_terms, ProblemType, Term, UnknownValues
 
 from .._fields import bar_mesh
@@ -51,7 +51,7 @@ def Two_arrays(groupElem):
 
 def Simu() -> Simulations.Thermal:
     domain = Domain((0, 0), (1, 1))
-    mesh = domain.Mesh_2D()
+    mesh = domain.mesh_2d()
     return Simulations.Thermal(mesh, Models.Thermal(1, 1))
 
 
@@ -72,8 +72,8 @@ def Array(list_contribution: list, slot: str, block=None) -> np.ndarray:
 def _inclusion_mesh() -> Mesh:
     """Rectangle tagged S0 around a filled circle tagged S1."""
     domain = Domain((0, 0), (2, 1), 0.25)
-    circle = Circle((1, 0.5), 0.4, 0.1, isFilled=True)
-    return domain.Mesh_2D([circle], ElemType.TRI3)
+    circle = Circle((1, 0.5), 0.4, 0.1, is_filled=True)
+    return domain.mesh_2d([circle], ElemType.TRI3)
 
 
 # ----------------------------------------------
@@ -476,7 +476,7 @@ def test_Integrate_terms_keeps_the_cached_array_of_a_constant_term():
 
 def test_Integrate_terms_hands_operators_the_group_of_the_field_space():
     domain = Domain((0, 0), (1, 1))
-    mesh = domain.Mesh_2D([], ElemType.TRI3)
+    mesh = domain.mesh_2d([], ElemType.TRI3)
     meshP2 = mesh._With_FunctionSpace(Simulations.Thermal.problemType, 2)
     simu = Simulations.Thermal(meshP2, Models.Thermal(1, 1))
     groupElem = meshP2.groupElem
@@ -556,7 +556,7 @@ def test_Integrate_terms_rejects_a_swapped_block():
 
 def test_Integrate_terms_hands_a_spanning_term_one_group_per_field():
     domain = Domain((0, 0), (1, 1), 0.5)
-    mesh = domain.Mesh_2D([], ElemType.TRI3)
+    mesh = domain.mesh_2d([], ElemType.TRI3)
     meshP2 = mesh._With_FunctionSpace(D, 2)
     simu = coupled_phasefield(mesh=meshP2)
     seen = {}
@@ -593,7 +593,7 @@ class Heated(Simulations.Thermal):
 
     def __init__(self):
         domain = Domain((0, 0), (1, 1))
-        mesh = domain.Mesh_2D()
+        mesh = domain.mesh_2d()
         super().__init__(mesh, Models.Thermal(1, 1))
         self.source = 1.0
 

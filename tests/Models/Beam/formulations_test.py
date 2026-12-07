@@ -13,7 +13,7 @@ import numpy as np
 from EasyFEA import Models
 from EasyFEA.FEM import ElemType, FeArray, MatrixType, Mesher
 from EasyFEA.FEM._structural import Get_frame_e
-from EasyFEA.Geoms import Domain, Line
+from EasyFEA.geoms import Domain, Line
 import pytest
 
 from EasyFEA.Models.Beam.Formulations import BeamFormulation, EulerBernoulli, Timoshenko
@@ -35,7 +35,7 @@ class Beam:
         angle: float = 0.0,
     ):
         contour = Domain((-0.05, -0.1), (0.05, 0.1))
-        section = contour.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+        section = contour.mesh_2d([], ElemType.QUAD4, is_organised=True)
         axis = np.array([np.cos(np.radians(angle)), np.sin(np.radians(angle))])
         line = Line((0, 0), tuple(L * axis), L / 4)
         self.beam = Models.Beam.Isotropic(
@@ -286,7 +286,7 @@ def _fields(dim: int) -> list[tuple[str, int | None, dict]]:
 def _two_elements(elemType: ElemType):
     """(groupElem, x): two elements along x, of lengths 1 and 2.5, so that a hard-coded length shows."""
     contour = Domain((-0.05, -0.1), (0.05, 0.1))
-    section = contour.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+    section = contour.mesh_2d([], ElemType.QUAD4, is_organised=True)
     lines = [Line((0, 0), (1, 0), 1.0), Line((1, 0), (3.5, 0), 2.5)]
     list_beam = [Models.Beam.Isotropic(1, line, section, E, v) for line in lines]
     mesh = Mesher().Mesh_Beams(list_beam, elemType=elemType)

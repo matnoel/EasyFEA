@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import terminal, Matplotlib, Models, Mesher, ElemType, Simulations
-from EasyFEA.Geoms import Line, Point, Points
+from EasyFEA.geoms import Line, Point, Points
 
 if __name__ == "__main__":
     terminal.clear()
@@ -43,7 +43,7 @@ if __name__ == "__main__":
 
     def DoSym(p: Point, n: np.ndarray) -> Point:
         pc = p.copy()
-        pc.Symmetry(n=n)
+        pc.symmetry(n=n)
         return pc
 
     p1 = Point(-b / 2, -h / 2)

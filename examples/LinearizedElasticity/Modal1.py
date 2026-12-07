@@ -17,7 +17,7 @@ import numpy as np
 from scipy.sparse import linalg
 
 from EasyFEA import terminal, Matplotlib, Models, ElemType, Simulations, PyVista
-from EasyFEA.Geoms import Domain
+from EasyFEA.geoms import Domain
 
 if __name__ == "__main__":
     terminal.clear()
@@ -39,10 +39,10 @@ if __name__ == "__main__":
     thickness = 1 / 10
 
     if dim == 2:
-        mesh = contour.Mesh_2D([], ElemType.QUAD9, isOrganised=True)
+        mesh = contour.mesh_2d([], ElemType.QUAD9, is_organised=True)
     else:
-        mesh = contour.Mesh_Extrude(
-            [], [0, 0, -thickness], [2], ElemType.HEXA27, isOrganised=True
+        mesh = contour.mesh_extrude(
+            [], [0, 0, -thickness], [2], ElemType.HEXA27, is_organised=True
         )
     nodesY0 = mesh.Nodes_Conditions(lambda x, y, z: y == 0)
     nodesSupY0 = mesh.Nodes_Conditions(lambda x, y, z: y > 0)

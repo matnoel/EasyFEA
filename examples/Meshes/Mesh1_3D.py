@@ -13,7 +13,7 @@ Meshing a 3D domain.
 # sphinx_gallery_thumbnail_number = 2
 
 from EasyFEA import terminal, ElemType, PyVista
-from EasyFEA.Geoms import Point, Domain
+from EasyFEA.geoms import Point, Domain
 
 if __name__ == "__main__":
     terminal.clear()
@@ -23,5 +23,5 @@ if __name__ == "__main__":
 
     # "TETRA4", "TETRA10", "HEXA8", "HEXA20", "HEXA27", "PRISM6", "PRISM15", "PRISM18"
     elemType = ElemType.HEXA8
-    mesh = contour.Mesh_Extrude([], [0, 0, 0.5], [3], elemType)
+    mesh = contour.mesh_extrude([], [0, 0, 0.5], [3], elemType)
     PyVista.Plot_Mesh(mesh).show()

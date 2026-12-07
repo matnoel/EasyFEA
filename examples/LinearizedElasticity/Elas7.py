@@ -21,7 +21,7 @@ This example comes from:
 import numpy as np
 
 from EasyFEA import terminal, paths, Models, ElemType, Simulations, PyVista, IO
-from EasyFEA.Geoms import Points, Point, Circle
+from EasyFEA.geoms import Points, Point, Circle
 
 if __name__ == "__main__":
     terminal.clear()
@@ -88,9 +88,9 @@ if __name__ == "__main__":
 
     # get the mesh
     if dim == 2:
-        mesh = contour.Mesh_2D(inclusions, ElemType.TRI3)
+        mesh = contour.mesh_2d(inclusions, ElemType.TRI3)
     else:
-        mesh = contour.Mesh_Extrude(inclusions, [0, 0, thickness], [4], ElemType.PRISM6)
+        mesh = contour.mesh_extrude(inclusions, [0, 0, thickness], [4], ElemType.PRISM6)
 
     # get loading nodes
     nodesLoad = mesh.Nodes_Cylinder(circle1)

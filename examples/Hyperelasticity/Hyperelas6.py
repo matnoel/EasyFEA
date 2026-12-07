@@ -13,7 +13,7 @@ Cook's membrane: a perfectly incompressible tapered panel, clamped on the left a
 # sphinx_gallery_thumbnail_number = -1
 
 from EasyFEA import terminal, ElemType, Models, Simulations, PyVista
-from EasyFEA.Geoms import Points
+from EasyFEA.geoms import Points
 
 if __name__ == "__main__":
     terminal.clear()
@@ -46,11 +46,11 @@ if __name__ == "__main__":
             (L, H2),
             (0, H1),
         ],
-        meshSize=meshSize,
+        mesh_size=meshSize,
     )
 
     # u on the QUAD9 nodes, p on their QUAD4 vertices
-    mesh = contour.Mesh_2D([], ElemType.QUAD9, isOrganised=True)
+    mesh = contour.mesh_2d([], ElemType.QUAD9, is_organised=True)
 
     nodesLeft = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
     nodesRight = mesh.Nodes_Conditions(lambda x, y, z: x == L)

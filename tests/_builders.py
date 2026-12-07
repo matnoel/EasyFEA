@@ -6,38 +6,38 @@
 """Meshes several test packages build."""
 
 from EasyFEA import ElemType, Mesh
-from EasyFEA.Geoms import Domain
+from EasyFEA.geoms import Domain
 
 
 def element_mesh(dim: int, elemType: ElemType, layers: int = 1) -> Mesh:
     """Organised unit square or cube in `layers`² or `layers`³ cells, few elements to keep finite differences cheap."""
     contour = Domain((0, 0), (1, 1), 1 / layers)
     if dim == 2:
-        return contour.Mesh_2D([], elemType, isOrganised=True)
-    return contour.Mesh_Extrude(
+        return contour.mesh_2d([], elemType, is_organised=True)
+    return contour.mesh_extrude(
         [],
         [0, 0, 1],
         [layers],
         elemType,
-        isOrganised=True,
+        is_organised=True,
     )
 
 
 def grid_mesh(elemType: ElemType = ElemType.QUAD4) -> Mesh:
     """4 × 3 rectangle of unit cells."""
     contour = Domain((0, 0), (4, 3), 1.0)
-    return contour.Mesh_2D([], elemType, isOrganised=True)
+    return contour.mesh_2d([], elemType, is_organised=True)
 
 
 def slab_mesh() -> Mesh:
     """4 × 3 × 2 box of unit HEXA8 cells."""
     contour = Domain((0, 0), (4, 3), 1.0)
-    return contour.Mesh_Extrude(
+    return contour.mesh_extrude(
         [],
         (0, 0, 2),
         [2],
         ElemType.HEXA8,
-        isOrganised=True,
+        is_organised=True,
     )
 
 
@@ -45,6 +45,6 @@ def quads_beside_tris(quad: ElemType, tri: ElemType) -> Mesh:
     """Organised quads on [0, 1]², unorganised triangles on [1, 2] × [0, 1], one group each."""
     left = Domain((0, 0), (1, 1), 0.25)
     right = Domain((1, 0), (2, 1), 0.25)
-    quads = left.Mesh_2D([], quad, isOrganised=True)
-    tris = right.Mesh_2D([], tri)
+    quads = left.mesh_2d([], quad, is_organised=True)
+    tris = right.mesh_2d([], tri)
     return Mesh.Merge([quads, tris])

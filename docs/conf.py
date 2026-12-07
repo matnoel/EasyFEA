@@ -19,7 +19,7 @@ matplotlib.use("Agg")
 
 import pyvista  # noqa: E402
 import EasyFEA  # noqa: E402
-from EasyFEA.Geoms import _Init_Geoms_NInstance  # noqa: E402
+from EasyFEA.geoms import _init_geoms_n_instance  # noqa: E402
 from pyvista.plotting.utilities.sphinx_gallery import DynamicScraper  # noqa: E402
 import trame_pyvista  # noqa: E402, F401  # raises on a trame-vtk/VTK mismatch, which the gallery would otherwise hide by going static
 
@@ -194,7 +194,7 @@ class ResetEasyFEA:
     Adapted from PyVista (doc/source/conf.py)."""
 
     def __call__(self, gallery_conf, fname):
-        _Init_Geoms_NInstance()
+        _init_geoms_n_instance()
         EasyFEA.Tic.clear()
 
     def __repr__(self):

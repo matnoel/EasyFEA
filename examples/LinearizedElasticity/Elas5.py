@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import terminal, Matplotlib, Models, ElemType, Simulations
-from EasyFEA.Geoms import Point, Line, Circle, CircleArc, Contour
+from EasyFEA.geoms import Point, Line, Circle, CircleArc, Contour
 
 if __name__ == "__main__":
     terminal.clear()
@@ -49,9 +49,9 @@ if __name__ == "__main__":
         p4 = Point(0, r)
 
         line1 = Line(p1, p2, meshSize)
-        line2 = CircleArc(p2, p3, center, meshSize=meshSize)
+        line2 = CircleArc(p2, p3, center, mesh_size=meshSize)
         line3 = Line(p3, p4, meshSize)
-        line4 = CircleArc(p4, p1, center, meshSize=meshSize)
+        line4 = CircleArc(p4, p1, center, mesh_size=meshSize)
 
         contour = Contour([line1, line2, line3, line4])
         inclusions = []
@@ -68,19 +68,19 @@ if __name__ == "__main__":
     pc2 = Point((p + crackLen / 2) * np.cos(alpha), (p + crackLen / 2) * np.sin(alpha))
 
     if dim == 2:
-        crack = Line(pc1, pc2, meshSize / 6, isOpen=openCrack)
-        mesh = contour.Mesh_2D(inclusions, elemType=ElemType.TRI6, cracks=[crack])
+        crack = Line(pc1, pc2, meshSize / 6, is_open=openCrack)
+        mesh = contour.mesh_2d(inclusions, elem_type=ElemType.TRI6, cracks=[crack])
     else:
         pc3 = pc2.copy()
-        pc3.Translate(*extrude)
+        pc3.translate(*extrude)
         pc4 = pc1.copy()
-        pc4.Translate(*extrude)
-        l1 = Line(pc1, pc2, meshSize / 6, isOpen=openCrack)
+        pc4.translate(*extrude)
+        l1 = Line(pc1, pc2, meshSize / 6, is_open=openCrack)
         l2 = Line(pc2, pc3, meshSize / 6)
-        l3 = Line(pc3, pc4, meshSize / 6, isOpen=openCrack)
+        l3 = Line(pc3, pc4, meshSize / 6, is_open=openCrack)
         l4 = Line(pc4, pc1, meshSize / 6)
-        crack = Contour([l1, l2, l3, l4], isOpen=openCrack)
-        mesh = contour.Mesh_Extrude(
+        crack = Contour([l1, l2, l3, l4], is_open=openCrack)
+        mesh = contour.mesh_extrude(
             inclusions, extrude, [], ElemType.TETRA4, cracks=[crack]
         )
 

@@ -14,7 +14,7 @@ package:
 .. jupyter-execute::
 
     from EasyFEA import Matplotlib, ElemType, Models, Simulations
-    from EasyFEA.Geoms import Domain
+    from EasyFEA.geoms import Domain
 ```
 
 ______________________________________________________________________
@@ -27,7 +27,7 @@ The most commonly used modules in EasyFEA are:
     ~EasyFEA.FEM.ElemType
     ~EasyFEA.Models
     ~EasyFEA.Simulations
-    ~EasyFEA.Geoms
+    ~EasyFEA.geoms
 ```
 
 Let's now create a 2D {py:class}`~EasyFEA.FEM._mesh.Mesh` using a simple rectangular
@@ -43,7 +43,7 @@ domain:
     h = 13
 
     domain = Domain((0, 0), (L, h), h / 3)
-    mesh = domain.Mesh_2D([], ElemType.QUAD9, isOrganised=True)
+    mesh = domain.mesh_2d([], ElemType.QUAD9, is_organised=True)
     Matplotlib.Plot_Mesh(mesh)
 ```
 

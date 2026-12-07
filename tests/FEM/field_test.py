@@ -9,7 +9,7 @@ import pytest
 import numpy as np
 
 from EasyFEA.FEM import ElemType, MatrixType, Mesh, FeArray, Field, Sym_Grad, Trace
-from EasyFEA.Geoms import Domain
+from EasyFEA.geoms import Domain
 
 from _numerics import affine, rel_error
 
@@ -21,7 +21,7 @@ G = np.array([[0.1, 0.2], [-0.3, 0.4]])
 def mesh() -> Mesh:
     """2 × 1 TRI6 rectangle."""
     contour = Domain((0, 0), (2, 1), 0.5)
-    return contour.Mesh_2D([], ElemType.TRI6, isOrganised=True)
+    return contour.mesh_2d([], ElemType.TRI6, is_organised=True)
 
 
 def _shape_function(field: Field) -> np.ndarray:

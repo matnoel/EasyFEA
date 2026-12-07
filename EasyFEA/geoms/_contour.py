@@ -27,14 +27,14 @@ class Contour(_Geom):
     __NInstance = 0
 
     @staticmethod
-    def _Init_Ninstance():
+    def _init_ninstance():
         Contour.__NInstance = 0
 
     def __init__(
         self,
         geoms: list[ContourCompatible],
-        isFilled: bool = False,
-        isOpen: bool = False,
+        is_filled: bool = False,
+        is_open: bool = False,
     ):
         """Creates a contour from a list of line CircleArc and points.
 
@@ -42,13 +42,13 @@ class Contour(_Geom):
         ----------
         geoms : list[Line | CircleArc | Points]
             list of objects used to build the contour
-        isFilled : bool, optional
+        is_filled : bool, optional
             the enclosed region is filled (solid inclusion), by default False
-        isOpen : bool, optional
+        is_open : bool, optional
             contour can be opened, by default False
         """
 
-        # Check that the points form a closed loop
+        # check that the points form a closed loop
         points: list[Point] = []
 
         tol = 1e-12
@@ -83,14 +83,14 @@ class Contour(_Geom):
 
         Contour.__NInstance += 1
         name = f"Contour{Contour.__NInstance}"
-        meshSize = np.mean([geom.meshSize for geom in geoms]).astype(float)
-        _Geom.__init__(self, points, meshSize, name, isFilled, isOpen)
+        mesh_size = np.mean([geom.mesh_size for geom in geoms]).astype(float)
+        _Geom.__init__(self, points, mesh_size, name, is_filled, is_open)
 
-    def Contains(self, coord: _types.Coords, tol: float = 1e-12) -> _types.BoolArray:
+    def contains(self, coord: _types.Coords, tol: float = 1e-12) -> _types.BoolArray:
         """Returns, for each of the given points, whether it lies on one of the edges."""
-        return np.logical_or.reduce([geom.Contains(coord, tol) for geom in self.geoms])
+        return np.logical_or.reduce([geom.contains(coord, tol) for geom in self.geoms])
 
-    def Get_coord_for_plot(
+    def get_coord_for_plot(
         self, N: int = None
     ) -> tuple[_types.FloatArray, _types.FloatArray]:
         list_line: list[_types.FloatArray] = []
@@ -99,7 +99,7 @@ class Contour(_Geom):
         kwargs = {} if N is None else {"N": N}
 
         for geom in self.geoms:
-            line, point = geom.Get_coord_for_plot(**kwargs)
+            line, point = geom.get_coord_for_plot(**kwargs)
             list_line.extend(line.ravel())
             list_point.extend(point.ravel())
 

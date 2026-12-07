@@ -17,7 +17,7 @@ import numpy as np
 
 from EasyFEA import terminal, Matplotlib, ElemType, Models, Simulations
 from EasyFEA.FEM import Field, BiLinearForm, LinearForm
-from EasyFEA.Geoms import Domain
+from EasyFEA.geoms import Domain
 
 if __name__ == "__main__":
     terminal.clear()
@@ -28,7 +28,7 @@ if __name__ == "__main__":
 
     contour = Domain((0, 0), (1, 1), 1 / 8)
 
-    mesh = contour.Mesh_2D([], ElemType.TRI15, isOrganised=True)
+    mesh = contour.mesh_2d([], ElemType.TRI15, is_organised=True)
 
     nodes = mesh.Nodes_Tags(["L0", "L1", "L2", "L3"])
 

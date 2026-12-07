@@ -9,14 +9,14 @@ import numpy as np
 
 from ._utils import (
     Point,
-    AsCoords,
-    AsPoint,
-    Normalize,
-    Jacobian_Matrix,
-    Angle_Between,
-    Circle_Triangle,
-    Circle_Coords,
-    Polar_Coords,
+    as_coords,
+    as_point,
+    normalize,
+    jacobian_matrix,
+    angle_between,
+    circle_triangle,
+    circle_coords,
+    polar_coords,
 )
 from ._geom import _Geom
 from ..utilities import _params, _types
@@ -28,16 +28,16 @@ class Circle(_Geom):
     __NInstance = 0
 
     @staticmethod
-    def _Init_Ninstance():
+    def _init_ninstance():
         Circle.__NInstance = 0
 
     def __init__(
         self,
         center: Point.PointALike,
         diam: float,
-        meshSize: float = 0.0,
-        isFilled: bool = False,
-        isOpen: bool = False,
+        mesh_size: float = 0.0,
+        is_filled: bool = False,
+        is_open: bool = False,
         n: _types.Coords = (0, 0, 1),
     ):
         """Creates a circle according to its center, diameter and the normal vector.
@@ -48,11 +48,11 @@ class Circle(_Geom):
             center of circle
         diam : float
             diameter
-        meshSize : float, optional
+        mesh_size : float, optional
             mesh size that will be used to create the mesh >= 0, by default 0.0
-        isFilled : bool, optional
+        is_filled : bool, optional
             the enclosed region is filled (solid inclusion), by default False
-        isOpen : bool, optional
+        is_open : bool, optional
             circle can be opened (openCrack), by default False
         n : Coords, optional
             normal direction to the circle, by default (0,0,1)
@@ -60,7 +60,7 @@ class Circle(_Geom):
 
         _params._check_is_positive(diam)
 
-        center = AsPoint(center)
+        center = as_point(center)
 
         r = diam / 2
 
@@ -76,26 +76,26 @@ class Circle(_Geom):
                 center + [-r, 0, 0],
                 center + [0, -r, 0],
             ],
-            meshSize,
+            mesh_size,
             name,
-            isFilled,
-            isOpen,
+            is_filled,
+            is_open,
         )
 
         # rotate if necessary
-        zAxis = np.array([0, 0, 1])
-        n = Normalize(AsCoords(n))
-        rotAxis = np.cross(n, zAxis)
-        # theta = AngleBetween_a_b(zAxis, n)
+        z_axis = np.array([0, 0, 1])
+        n = normalize(as_coords(n))
+        rot_axis = np.cross(n, z_axis)
+        # theta = AngleBetween_a_b(z_axis, n)
 
         # then we rotate along i
-        if np.linalg.norm(rotAxis) == 0:
-            # n and zAxis are collinear
-            i = Normalize((self.pt1 - center).coord)  # i = p1 - center
+        if np.linalg.norm(rot_axis) == 0:
+            # n and z_axis are collinear
+            i = normalize((self.pt1 - center).coord)  # i = p1 - center
         else:
-            i = rotAxis
+            i = rot_axis
 
-        mat = Jacobian_Matrix(i, n)
+        mat = jacobian_matrix(i, n)
 
         coord = np.einsum("ij,nj->ni", mat, self.coord - center.coord) + center.coord
 
@@ -132,41 +132,41 @@ class Circle(_Geom):
     def diam(self) -> float:
         """circle's diameter"""
         p1 = self.pt1.coord
-        pC = self.center.coord
-        return np.linalg.norm(p1 - pC).astype(float) * 2
+        p_c = self.center.coord
+        return np.linalg.norm(p1 - p_c).astype(float) * 2
 
     @property
     def n(self) -> _types.Coords:
         """axis normal to the circle"""
-        i = Normalize((self.pt1 - self.center).coord)
-        j = Normalize((self.pt2 - self.center).coord)
-        n: _types.Coords = Normalize(np.cross(i, j))
+        i = normalize((self.pt1 - self.center).coord)
+        j = normalize((self.pt2 - self.center).coord)
+        n: _types.Coords = normalize(np.cross(i, j))
         return n
 
-    def Contains(self, coord: _types.Coords, tol: float = 1e-12) -> _types.BoolArray:
+    def contains(self, coord: _types.Coords, tol: float = 1e-12) -> _types.BoolArray:
         """Returns, for each of the given points, whether it lies on the circumference."""
         i = (self.pt1 - self.center).coord
-        r, _, outOfPlane = Polar_Coords(coord, self.center.coord, i, self.n)
+        r, _, out_of_plane = polar_coords(coord, self.center.coord, i, self.n)
 
-        return (np.abs(r - self.diam / 2) <= tol) & (outOfPlane <= tol)
+        return (np.abs(r - self.diam / 2) <= tol) & (out_of_plane <= tol)
 
-    def Encloses(self, coord: _types.Coords, tol: float = 1e-12) -> _types.BoolArray:
+    def encloses(self, coord: _types.Coords, tol: float = 1e-12) -> _types.BoolArray:
         """Returns, for each of the given points, whether it lies in the disk, circumference included.
 
         The disk lies in the circle's own plane. Use `Mesh.Nodes_Cylinder` to select through a thickness.
         """
         i = (self.pt1 - self.center).coord
-        r, _, outOfPlane = Polar_Coords(coord, self.center.coord, i, self.n)
+        r, _, out_of_plane = polar_coords(coord, self.center.coord, i, self.n)
 
-        return (r <= self.diam / 2 + tol) & (outOfPlane <= tol)
+        return (r <= self.diam / 2 + tol) & (out_of_plane <= tol)
 
-    def Get_coord_for_plot(
+    def get_coord_for_plot(
         self, N: int = 40
     ) -> tuple[_types.FloatArray, _types.FloatArray]:
 
         angle = np.linspace(0, np.pi * 2, N)
 
-        pC = self.center
+        p_c = self.center
         R = self.diam / 2
 
         points = self.coord
@@ -178,10 +178,10 @@ class Circle(_Geom):
         # construct jacobian matrix
         i = (self.pt1 - self.center).coord
         n = self.n
-        mat = Jacobian_Matrix(i, n)
+        mat = jacobian_matrix(i, n)
 
         # change base
-        lines = np.einsum("ij,nj->ni", mat, lines) + pC.coord
+        lines = np.einsum("ij,nj->ni", mat, lines) + p_c.coord
 
         return lines, points[1:]
 
@@ -190,32 +190,32 @@ class Circle(_Geom):
         """circle perimeter"""
         return np.pi * self.diam
 
-    def Get_Contour(self):
+    def get_contour(self):
         """Creates the contour object associated with the circle"""
 
         center = self.center
-        meshSize = self.meshSize
-        isFilled = self.isFilled
-        isOpen = self.isOpen
+        mesh_size = self.mesh_size
+        is_filled = self.is_filled
+        is_open = self.is_open
 
         # creates circle arcs associated with the circle
-        circleArc1 = CircleArc(
-            self.pt1, self.pt2, center=center, meshSize=meshSize, isOpen=isOpen
+        circle_arc1 = CircleArc(
+            self.pt1, self.pt2, center=center, mesh_size=mesh_size, is_open=is_open
         )
-        circleArc2 = CircleArc(
-            self.pt2, self.pt3, center=center, meshSize=meshSize, isOpen=isOpen
+        circle_arc2 = CircleArc(
+            self.pt2, self.pt3, center=center, mesh_size=mesh_size, is_open=is_open
         )
-        circleArc3 = CircleArc(
-            self.pt3, self.pt4, center=center, meshSize=meshSize, isOpen=isOpen
+        circle_arc3 = CircleArc(
+            self.pt3, self.pt4, center=center, mesh_size=mesh_size, is_open=is_open
         )
-        circleArc4 = CircleArc(
-            self.pt4, self.pt1, center=center, meshSize=meshSize, isOpen=isOpen
+        circle_arc4 = CircleArc(
+            self.pt4, self.pt1, center=center, mesh_size=mesh_size, is_open=is_open
         )
 
         from ._contour import Contour
 
         return Contour(
-            [circleArc1, circleArc2, circleArc3, circleArc4], isFilled, isOpen
+            [circle_arc1, circle_arc2, circle_arc3, circle_arc4], is_filled, is_open
         )
 
 
@@ -225,7 +225,7 @@ class CircleArc(_Geom):
     __NInstance = 0
 
     @staticmethod
-    def _Init_Ninstance():
+    def _init_ninstance():
         CircleArc.__NInstance = 0
 
     def __init__(
@@ -235,9 +235,9 @@ class CircleArc(_Geom):
         center: Point.PointALike | None = None,
         R: _types.Number | None = None,
         P: _types.Coords | None = None,
-        meshSize: _types.Number = 0.0,
+        mesh_size: _types.Number = 0.0,
         n: _types.Coords = (0, 0, 1),
-        isOpen: bool = False,
+        is_open: bool = False,
         coef: int = 1,
     ):
         """Creates a circular arc using several methods:\n
@@ -259,32 +259,32 @@ class CircleArc(_Geom):
             center of circular arc, by default None
         P: _types.Coords, optional
             a point belonging to the circle, by default None
-        meshSize : _types.Number, optional
+        mesh_size : _types.Number, optional
             size to be used for mesh construction, by default 0.0
         n: Coords, optional
             normal vector to the arc circle, by default (0,0,1)
-        isOpen : bool, optional
+        is_open : bool, optional
             arc can be opened, by default False
         coef: int, optional
             Change direction, by default 1 or -1. Ignored with P: the arc goes through P
         """
 
-        pt1 = AsPoint(pt1)
-        pt2 = AsPoint(pt2)
+        pt1 = as_point(pt1)
+        pt2 = as_point(pt2)
 
         # check that pt1 and pt2 dont share the same coordinates
-        assert not pt1.Check(pt2), "pt1 and pt2 are on the same coordinates"
+        assert not pt1.check(pt2), "pt1 and pt2 are on the same coordinates"
 
         if center is not None:
-            center = AsPoint(center)
-            assert not pt1.Check(center), "pt1 and center are on the same coordinates"
+            center = as_point(center)
+            assert not pt1.check(center), "pt1 and center are on the same coordinates"
 
         elif P is not None:
-            center = Point(*Circle_Triangle(pt1, pt2, P))
+            center = Point(*circle_triangle(pt1, pt2, P))
 
         elif R is not None:
             coord = np.array([pt1.coord, pt2.coord])
-            center = Point(*Circle_Coords(coord, R, n))
+            center = Point(*circle_coords(coord, R, n))
         else:
             raise Exception("must give P, center or R")
 
@@ -302,14 +302,14 @@ class CircleArc(_Geom):
         # construction of the passage matrix
         k = np.array([0, 0, 1])
         if np.linalg.norm(np.cross(i1, i2)) <= 1e-12:
-            vect = Normalize(i2 - i1)
+            vect = normalize(i2 - i1)
             if P is not None:
                 # a half arc lies in the plane holding P
-                k = Normalize(np.cross(vect, AsCoords(P) - center.coord))
+                k = normalize(np.cross(vect, as_coords(P) - center.coord))
             i = np.cross(k, vect)
         else:
-            i = Normalize((i1 + i2) / 2)
-            k = Normalize(np.cross(i1, i2))
+            i = normalize((i1 + i2) / 2)
+            k = normalize(np.cross(i1, i2))
         j = np.cross(k, i)
 
         mat = np.array([i, j, k]).T
@@ -318,9 +318,9 @@ class CircleArc(_Geom):
         _params._check_is_in_intervalcc(coef, -1, 1)
         if P is not None:
             # P lies on the minor arc iff it is within half the span of its midpoint
-            halfSpan = Angle_Between(i1, i2) / 2
-            toP = AsCoords(P) - center.coord
-            coef = 1 if toP @ mat[:, 0] >= r1 * (np.cos(halfSpan) - 1e-12) else -1
+            half_span = angle_between(i1, i2) / 2
+            to_p = as_coords(P) - center.coord
+            coef = 1 if to_p @ mat[:, 0] >= r1 * (np.cos(half_span) - 1e-12) else -1
         pt3 = center.coord + mat @ [coef * r1, 0, 0]
 
         self.coef = coef
@@ -330,10 +330,10 @@ class CircleArc(_Geom):
         _Geom.__init__(
             self,
             [pt1, center, Point(*pt3), pt2],
-            meshSize,
+            mesh_size,
             name,
             False,
-            isOpen,
+            is_open,
         )
 
     # the points are exposed as views on `points`, so they cannot desync from it
@@ -360,12 +360,12 @@ class CircleArc(_Geom):
     @property
     def n(self) -> _types.Coords:
         """axis normal to the circle arc"""
-        i = Normalize((self.pt1 - self.center).coord)
+        i = normalize((self.pt1 - self.center).coord)
         if np.any(np.isclose(self.angle, [0, np.pi])):
-            j = Normalize((self.pt3 - self.center).coord)
+            j = normalize((self.pt3 - self.center).coord)
         else:
-            j = Normalize((self.pt2 - self.center).coord)
-        n = Normalize(np.cross(i, j))
+            j = normalize((self.pt2 - self.center).coord)
+        n = normalize(np.cross(i, j))
         return n
 
     @property
@@ -373,7 +373,7 @@ class CircleArc(_Geom):
         """circular arc angle [rad]"""
         i = (self.pt1 - self.center).coord
         j = (self.pt2 - self.center).coord
-        return Angle_Between(i, j)
+        return angle_between(i, j)
 
     @property
     def r(self):
@@ -385,27 +385,27 @@ class CircleArc(_Geom):
         """circular arc length"""
         return np.abs(self.angle * self.r)
 
-    def Contains(self, coord: _types.Coords, tol: float = 1e-12) -> _types.BoolArray:
+    def contains(self, coord: _types.Coords, tol: float = 1e-12) -> _types.BoolArray:
         """Returns, for each of the given points, whether it lies on the arc."""
         i = (self.pt1 - self.center).coord
-        r, theta, outOfPlane = Polar_Coords(coord, self.center.coord, i, self.n)
+        r, theta, out_of_plane = polar_coords(coord, self.center.coord, i, self.n)
 
         span = np.abs(self.angle)  # the arc is drawn from pt1 over [0, span]
         angular = tol / self.r
-        onSpan = (theta <= span + angular) | (theta >= 2 * np.pi - angular)
+        on_span = (theta <= span + angular) | (theta >= 2 * np.pi - angular)
 
-        return (np.abs(r - self.r) <= tol) & (outOfPlane <= tol) & onSpan
+        return (np.abs(r - self.r) <= tol) & (out_of_plane <= tol) & on_span
 
-    def Encloses(self, coord: _types.Coords, tol: float = 1e-12) -> _types.BoolArray:
-        """Returns `Contains`: an arc encloses no region."""
-        return self.Contains(coord, tol)
+    def encloses(self, coord: _types.Coords, tol: float = 1e-12) -> _types.BoolArray:
+        """Returns `contains`: an arc encloses no region."""
+        return self.contains(coord, tol)
 
-    def Get_coord_for_plot(
+    def get_coord_for_plot(
         self, N: int = 11
     ) -> tuple[_types.FloatArray, _types.FloatArray]:
         points = self.coord
 
-        pC = self.center
+        p_c = self.center
         r = self.r
 
         # plot arc circle in 2D space
@@ -418,9 +418,9 @@ class CircleArc(_Geom):
         i = (self.pt1 - self.center).coord
         n = self.n
 
-        mat = Jacobian_Matrix(i, n)
+        mat = jacobian_matrix(i, n)
 
         # transform coordinates
-        lines = np.einsum("ij,nj->ni", mat, lines) + pC.coord
+        lines = np.einsum("ij,nj->ni", mat, lines) + p_c.coord
 
         return lines, points[[0, -1]]

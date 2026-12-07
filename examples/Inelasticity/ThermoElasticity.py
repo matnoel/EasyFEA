@@ -24,7 +24,7 @@ first alone, then with the self-weight.
 from typing import NamedTuple
 
 from EasyFEA import ElemType, Models, PyVista, Simulations
-from EasyFEA.Geoms import Point, Line, Contour
+from EasyFEA.geoms import Point, Line, Contour
 from EasyFEA.Models.InElastic import _Behavior, ONE
 from EasyFEA.utilities import _params
 
@@ -50,7 +50,7 @@ contour = Contour(
         Line(p3, p0, H / 5),
     ]
 )
-mesh = contour.Mesh_2D([], ElemType.QUAD9, isOrganised=True)
+mesh = contour.mesh_2d([], ElemType.QUAD9, is_organised=True)
 
 nodesSides = mesh.Nodes_Conditions(lambda x, y, z: (x == 0) | (x == L))
 nodesCold = mesh.Nodes_Conditions(lambda x, y, z: (x == 0) | (x == L) | (y == 0))

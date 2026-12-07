@@ -5,7 +5,7 @@
 
 from EasyFEA import ElemType, Mesh
 from EasyFEA.FEM import GroupElemFactory
-from EasyFEA.Geoms import Domain
+from EasyFEA.geoms import Domain
 
 L = 2
 H = 1
@@ -15,8 +15,8 @@ def far_meshes() -> tuple[Mesh, Mesh]:
     """A 10-wide cube at the origin and a 1-wide one at 20."""
     big = Domain((0, 0), (10, 10), 2.0)
     small = Domain((20, 20), (21, 21), 1.0)
-    meshBig = big.Mesh_Extrude([], [0, 0, 10], [2], ElemType.TETRA4)
-    meshSmall = small.Mesh_Extrude([], [0, 0, 1], [1], ElemType.TETRA4)
+    meshBig = big.mesh_extrude([], [0, 0, 10], [2], ElemType.TETRA4)
+    meshSmall = small.mesh_extrude([], [0, 0, 1], [1], ElemType.TETRA4)
     return meshBig, meshSmall
 
 

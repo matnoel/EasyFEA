@@ -19,7 +19,7 @@ from EasyFEA.FEM import (
     Calc_projector,
     Mesh_Optim,
 )
-from EasyFEA.Geoms import Points, Circle, Domain, Line, Rotate
+from EasyFEA.geoms import Points, Circle, Domain, Line, rotate
 from EasyFEA.utilities import _IObserver, Observable
 from EasyFEA.utilities import mpi
 from _owned import owned_elements, owned_nodes, held_nodes
@@ -163,7 +163,7 @@ def test_Mesh_Rotate_turns_the_center_and_keeps_the_measures(
 
                 moved.Rotate(37, pivot, axis)
 
-                expected = Rotate(mesh.center, 37, pivot, axis)[0]
+                expected = rotate(mesh.center, 37, pivot, axis)[0]
                 assert rel_error(moved.center, expected) < 1e-12
                 _same_measures(mesh, moved)
 
@@ -322,8 +322,8 @@ def test_Mesh_Nodes_Line_selects_the_nodes_on_the_segments(grid: Mesh):
 
 
 def test_Mesh_Nodes_Domain_selects_the_nodes_in_the_box():
-    contour = Domain((0, 0), (4, 3), meshSize=1.0)
-    mesh = contour.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+    contour = Domain((0, 0), (4, 3), mesh_size=1.0)
+    mesh = contour.mesh_2d([], ElemType.QUAD4, is_organised=True)
     corner = Domain((0, 0), (1, 1))
     nodes = mesh.Nodes_Domain(corner)
 
@@ -546,7 +546,7 @@ def test_Load_Mesh_rejects_a_missing_file(tmp_path):
 
 def test_Calc_projector_carries_affine_fields_exactly(subtests):
     finer = Domain((0, 0), (4, 3), 0.4)
-    new = finer.Mesh_2D([], ElemType.TRI3)
+    new = finer.mesh_2d([], ElemType.TRI3)
     a = np.array([1.0, -2.0, 0])
     for elemType in [ElemType.TRI3, ElemType.QUAD4, ElemType.TRI6]:
         with subtests.test(elemType=str(elemType)):
@@ -579,7 +579,7 @@ def test_Calc_projector_carries_affine_fields_through_distorted_elements(grid: M
 def _long_box(elemType: ElemType, meshSize: float) -> Mesh:
     """120 × 13 × 13: gmsh leaves prisms in its HEXA8 extrusion."""
     domain = Domain((0, 0), (120.0, 13.0), meshSize)
-    return domain.Mesh_Extrude([], [0, 0, 13.0], [3], elemType)
+    return domain.mesh_extrude([], [0, 0, 13.0], [3], elemType)
 
 
 def _affine_3D(coord: np.ndarray) -> np.ndarray:
@@ -623,9 +623,9 @@ def test_Calc_projector_extrapolates_nodes_outside_the_old_mesh_on_request():
 def test_Calc_projector_raises_when_extrapolation_finds_no_xi():
     """Around a coarse curved QUAD9 disk, Newton finds no ξ for some outside nodes."""
     oldDisk = Circle((0, 0), 2.0, 2.0)
-    old = oldDisk.Mesh_2D([], ElemType.QUAD9)
+    old = oldDisk.mesh_2d([], ElemType.QUAD9)
     newDisk = Circle((0, 0), 2.2, 0.5)
-    new = newDisk.Mesh_2D([], ElemType.TRI3)
+    new = newDisk.mesh_2d([], ElemType.TRI3)
 
     with pytest.raises(ValueError, match="Newton did not converge"):
         Calc_projector(old, new)
@@ -633,7 +633,7 @@ def test_Calc_projector_raises_when_extrapolation_finds_no_xi():
 
 def _DoMesh(refine: str | None) -> Mesh:
     contour = Domain((0, 0), (1, 1), 0.3)
-    return contour.Mesh_2D([], ElemType.TRI3, refineGeoms=[refine] if refine else [])
+    return contour.mesh_2d([], ElemType.TRI3, refine_geoms=[refine] if refine else [])
 
 
 def _Quality(quality: float):
@@ -693,12 +693,12 @@ def test_Mesh_Merge_adjacent_3d_volume_and_nodes(subtests):
     for elemType in ElemType.Get_3D():
         with subtests.test(elemType=str(elemType)):
             leftContour = Points([(0, 0), (1, 0), (1, 1), (0, 1)], h)
-            left = leftContour.Mesh_Extrude(
-                [], [0, 0, 1], [2], elemType, isOrganised=True
+            left = leftContour.mesh_extrude(
+                [], [0, 0, 1], [2], elemType, is_organised=True
             )
             rightContour = Points([(1, 0), (2, 0), (2, 1), (1, 1)], h)
-            right = rightContour.Mesh_Extrude(
-                [], [0, 0, 1], [2], elemType, isOrganised=True
+            right = rightContour.mesh_extrude(
+                [], [0, 0, 1], [2], elemType, is_organised=True
             )
 
             merged = Mesh.Merge([left, right])
@@ -1063,7 +1063,7 @@ def test_Mesh__Get_FunctionSpace_rule_samples_the_geometry_where_the_field_integ
 def test_Mesh__Get_FunctionSpace_Get_dof_nodes_skips_the_nodes_without_a_DOF(subtests):
     """P1 on a QUAD9 numbers its vertices first, so no row table holds the mid nodes."""
     contour = Domain((0, 0), (1, 1), 1.0)
-    mesh = contour.Mesh_2D([], ElemType.QUAD9, isOrganised=True)
+    mesh = contour.mesh_2d([], ElemType.QUAD9, is_organised=True)
     meshP1 = mesh._With_FunctionSpace(ELASTIC, 1)
     space = meshP1._Get_FunctionSpace(ELASTIC)
     vertices = mesh.groupElem.connect[:, : mesh.groupElem.Nvertex].ravel()
@@ -1095,7 +1095,7 @@ def test_Mesh_simulations_on_one_mesh_share_its_space(unit_box):
 
 def _space_square(elemType: ElemType, order: int) -> Mesh:
     domain = Domain((0, 0), (1, 1), 0.25)
-    return domain.Mesh_2D([], elemType)._With_FunctionSpace(ELASTIC, order)
+    return domain.mesh_2d([], elemType)._With_FunctionSpace(ELASTIC, order)
 
 
 def _space_ring() -> tuple[Mesh, Circle, Circle]:
@@ -1103,7 +1103,7 @@ def _space_ring() -> tuple[Mesh, Circle, Circle]:
     outer = Circle((0, 0), 2.0, 0.25)
     inner = Circle((0, 0), 1.5, 0.25)
     return (
-        outer.Mesh_2D([inner], ElemType.TRI3)._With_FunctionSpace(ELASTIC, 2),
+        outer.mesh_2d([inner], ElemType.TRI3)._With_FunctionSpace(ELASTIC, 2),
         outer,
         inner,
     )
@@ -1111,7 +1111,7 @@ def _space_ring() -> tuple[Mesh, Circle, Circle]:
 
 def _space_cylinder() -> tuple[Mesh, Circle]:
     base = Circle((0, 0), 1.0, 0.2)
-    mesh = base.Mesh_Extrude([], (0, 0, 1), [4], ElemType.TETRA4)
+    mesh = base.mesh_extrude([], (0, 0, 1), [4], ElemType.TETRA4)
     return mesh._With_FunctionSpace(ELASTIC, 2), base
 
 
@@ -1176,7 +1176,7 @@ def test_Mesh_Nodes_Conditions_Circle_and_Cylinder_problemType_close_a_curved_bo
 
 def test_Mesh_Nodes_Conditions_problemType_takes_a_side_a_call_spans_two_faces_over():
     domain = Domain((0, 0), (3, 1), 1.0)
-    mesh = domain.Mesh_2D([], ElemType.TRI3)._With_FunctionSpace(ELASTIC, 2)
+    mesh = domain.mesh_2d([], ElemType.TRI3)._With_FunctionSpace(ELASTIC, 2)
     coord = mesh._Get_FunctionSpace(ELASTIC).coord
     onBoth = mesh.Nodes_Conditions(
         lambda x, y, z: (y == 0) | (y == 1), problemType=ELASTIC
@@ -1193,7 +1193,7 @@ def test_Mesh_Nodes_Conditions_problemType_does_not_close_a_space_adding_no_node
     subtests,
 ):
     domain = Domain((0, 0), (3, 1), 1.0)
-    iso = domain.Mesh_2D([], ElemType.TRI6)
+    iso = domain.mesh_2d([], ElemType.TRI6)
     for name, mesh in (
         ("iso", iso),
         ("P1 on TRI6", iso._With_FunctionSpace(ELASTIC, 1)),
@@ -1283,7 +1283,7 @@ def _assert_all_ranks_hold(
 def test_Mesh_Nodes_Tags_problemType_under_mpi_holds_the_nodes_of_this_rank():
     """A rank can hold a mid node through a cell without the tagged face it sits on."""
     domain = Domain((0, 0), (1, 1), 0.25)
-    mesh = domain.Mesh_Extrude([], (0, 0, 1), [4], ElemType.TETRA4)
+    mesh = domain.mesh_extrude([], (0, 0, 1), [4], ElemType.TETRA4)
     mesh = mesh._With_FunctionSpace(ELASTIC, 2)
     space = mesh._Get_FunctionSpace(ELASTIC)
     local = space.coord[held_nodes(space)]
@@ -1317,7 +1317,7 @@ def test_Mesh_Nodes_Conditions_problemType_under_mpi_closes_the_nodes_of_this_ra
 
 def _square() -> Mesh:
     domain = Domain((0, 0), (1, 1), 0.1)
-    return domain.Mesh_2D([], ElemType.TRI3)
+    return domain.mesh_2d([], ElemType.TRI3)
 
 
 def _all_ranks(array: np.ndarray, mesh: Mesh) -> np.ndarray:

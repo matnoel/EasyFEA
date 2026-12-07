@@ -20,7 +20,7 @@ from EasyFEA.FEM import (
     GroupElemFactory,
     _GroupElem,
 )
-from EasyFEA.Geoms import Line, Domain, Circle, Points
+from EasyFEA.geoms import Line, Domain, Circle, Points
 from _owned import owned_elements
 
 from _builders import element_mesh
@@ -479,7 +479,7 @@ def test_GroupElem_Get_normals_e_pg_enclose_the_area(subtests):
                     elemType=str(elemType), isOrganised=isOrganised, contour=name
                 ):
                     contour = make_contour()
-                    mesh = contour.Mesh_2D([], elemType, isOrganised=isOrganised)
+                    mesh = contour.mesh_2d([], elemType, is_organised=isOrganised)
                     mesh.Rotate(30, direction=(0, 0, 1))
                     mesh.Translate(-1, 2)
 
@@ -494,8 +494,8 @@ def test_GroupElem_Get_normals_e_pg_enclose_the_volume(subtests):
                     elemType=str(elemType), extrude=extrude, contour=name
                 ):
                     contour = make_contour()
-                    mesh = contour.Mesh_Extrude(
-                        [], extrude, [3], elemType, isOrganised=True
+                    mesh = contour.mesh_extrude(
+                        [], extrude, [3], elemType, is_organised=True
                     )
                     mesh.Rotate(45, direction=(1, 0, 0))
                     mesh.Rotate(45, direction=(0, 1, 0))
@@ -528,7 +528,7 @@ def test_GroupElem__Get_gap_and_normal_measures_along_the_outward_normal(subtest
     for elemType in ElemType.Get_1D():
         with subtests.test(elemType=str(elemType)):
             circle = Circle((1, 2), 2, 0.4)
-            mesh = circle.Mesh_2D(
+            mesh = circle.mesh_2d(
                 [], ElemType.TRI3 if elemType == ElemType.SEG2 else ElemType.TRI6
             )
             surface = mesh.Get_list_groupElem(1)[0]
@@ -550,7 +550,7 @@ def test_GroupElem__Get_gap_and_normal_measures_along_the_outward_normal(subtest
 
 def test_GroupElem__Get_gap_and_normal_on_a_patch():
     domain = Domain((0, 0), (2, 1), 0.5)
-    mesh = domain.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+    mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
     surface = mesh.Get_list_groupElem(1)[0]
     bottom = surface.Get_Elements_Tag("L0")
     x_e_pg = FeArray.asfearray(np.array([[[0.6, -0.3, 0.0]]]))
@@ -971,7 +971,7 @@ def test_GroupElem_Get_weightedJacobian_e_pg_of_a_circle_converges_at_order_four
     errors = []
     for meshSize in [0.4, 0.2]:
         circle = Circle((0, 0), 2, meshSize)
-        mesh = circle.Mesh_2D([], ElemType.TRI6)
+        mesh = circle.mesh_2d([], ElemType.TRI6)
         boundary = mesh.Get_list_groupElem(1)[0]
         wJ_e_pg = boundary.Get_weightedJacobian_e_pg(MatrixType.mass)
         errors.append(abs(wJ_e_pg.sum() - 2 * np.pi))
@@ -1551,7 +1551,7 @@ def test_GroupElem_Get_Mapping_finds_each_gauss_point_in_its_element(
 def test_GroupElem_Get_Mapping_on_given_elements_of_a_distorted_mesh():
     """Distorted elements take the iterative inverse mapping."""
     contour = Domain((0, 0), (2, 2), 1.0)
-    mesh = contour.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+    mesh = contour.mesh_2d([], ElemType.QUAD4, is_organised=True)
     coord = mesh.coord
     coord[(coord[:, 0] == 1) & (coord[:, 1] == 1), :2] = [1.3, 0.8]
     mesh.coord = coord
@@ -1744,7 +1744,7 @@ def test_GroupElemFactory__Get_2d_element_types_are_the_faces_of_the_mesh(subtes
     for elemType in ElemType.Get_3D():
         with subtests.test(elemType=str(elemType)):
             contour = Domain((0, 0), (1, 1), 1.0)
-            mesh = contour.Mesh_Extrude([], (0, 0, 1), [1], elemType, isOrganised=True)
+            mesh = contour.mesh_extrude([], (0, 0, 1), [1], elemType, is_organised=True)
 
             types = GroupElemFactory._Get_2d_element_types(elemType)
 

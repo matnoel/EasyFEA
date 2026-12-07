@@ -262,9 +262,7 @@ def Save_simu(
             )
 
         # the mesh is written with the first view only
-        gmsh.option.setNumber(
-            "PostProcessing.SaveMesh", int(not os.path.exists(path))
-        )
+        gmsh.option.setNumber("PostProcessing.SaveMesh", int(not os.path.exists(path)))
         gmsh.view.write(view, path, True)
 
         return view

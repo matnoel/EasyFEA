@@ -41,7 +41,7 @@ if TYPE_CHECKING:
     from ..Simulations._simu import _Simu
     from ..FEM._mesh import Mesh
     from ..FEM._group_elem import _GroupElem
-    from ..Geoms._geom import _Geom
+    from ..geoms._geom import _Geom
 
 from ..utilities._requires import create_requires_decorator
 
@@ -1284,20 +1284,20 @@ def Plot_Geoms(
     Examples
     --------
     >>> from EasyFEA import Matplotlib
-    >>> from EasyFEA.Geoms import Domain, Circle
+    >>> from EasyFEA.geoms import Domain, Circle
     >>> domain = Domain((0, 0), (1, 1))
     >>> circle = Circle((0.5, 0.5), 0.2)
     >>> ax = Matplotlib.Plot_Geoms(domain, circle)
     """
 
-    from ..Geoms import Point
+    from ..geoms import Point
 
     drawn: list[_types.FloatArray] = []
     for geom in _Flatten_geoms(geoms):
         if isinstance(geom, Point):
             continue
 
-        lines, points = geom.Get_coord_for_plot()
+        lines, points = geom.get_coord_for_plot()
 
         if ax is None:
             ax = Init_Axes(2 if np.abs(lines[:, 2].max()) == 0 else 3)

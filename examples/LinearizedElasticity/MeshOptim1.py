@@ -27,7 +27,7 @@ from EasyFEA import (
     IO,
     MatrixType,
 )
-from EasyFEA.Geoms import Point, Points
+from EasyFEA.geoms import Point, Points
 from EasyFEA.FEM import Calc_projector, Kinematics, Mesh_Optim
 
 
@@ -97,7 +97,7 @@ if __name__ == "__main__":
         elemType = ElemType.TETRA4
     N = 2
 
-    pt1 = Point(isOpen=True, r=-10)
+    pt1 = Point(is_open=True, r=-10)
     pt2 = Point(x=L)
     pt3 = Point(x=L, y=h)
     pt4 = Point(x=h, y=h, r=10)
@@ -107,14 +107,14 @@ if __name__ == "__main__":
 
     points = Points([pt1, pt2, pt3, pt4, pt5, pt6], h / N)
 
-    PyVista.Plot_Geoms(points.Get_Contour()).show()
+    PyVista.Plot_Geoms(points.get_contour()).show()
 
     def DoMesh(refineGeom=None) -> Mesh:
         """Function used to generate the mesh."""
         if dim == 2:
-            return points.Mesh_2D([], elemType, [], [refineGeom])
+            return points.mesh_2d([], elemType, [], [refineGeom])
         else:
-            return points.Mesh_Extrude([], [0, 0, b], [], elemType, [], [refineGeom])
+            return points.mesh_extrude([], [0, 0, b], [], elemType, [], [refineGeom])
 
     # Construct the initial mesh
     mesh = DoMesh()

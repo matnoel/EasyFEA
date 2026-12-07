@@ -13,7 +13,7 @@ Refined 3D mesh in zones.
 # sphinx_gallery_thumbnail_number = 2
 
 from EasyFEA import terminal, ElemType, PyVista
-from EasyFEA.Geoms import Circle, Domain
+from EasyFEA.geoms import Circle, Domain
 
 if __name__ == "__main__":
     terminal.clear()
@@ -32,7 +32,7 @@ if __name__ == "__main__":
 
     PyVista.Plot_Geoms([contour, circle, *refineGeoms]).show()
 
-    mesh = contour.Mesh_Extrude(
-        inclusions, [0, 0, -L], [5], ElemType.PRISM15, refineGeoms=refineGeoms
+    mesh = contour.mesh_extrude(
+        inclusions, [0, 0, -L], [5], ElemType.PRISM15, refine_geoms=refineGeoms
     )
     PyVista.Plot_Mesh(mesh).show()

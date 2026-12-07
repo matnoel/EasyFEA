@@ -18,7 +18,7 @@ from EasyFEA.FEM import (
     Operators,
     _GroupElem,
 )
-from EasyFEA.Geoms import Domain, Points
+from EasyFEA.geoms import Domain, Points
 
 from _builders import element_mesh
 from _numerics import rel_error, nearest_rows, node_dofs, scatter
@@ -247,8 +247,8 @@ def _beside(quad: ElemType, tri: ElemType) -> Mesh:
     """Quads on [0, 1]², triangles on [1, 2] × [0, 1], one group each."""
     left = Domain((0, 0), (1, 1), 0.5)
     right = Domain((1, 0), (2, 1), 0.5)
-    quads = left.Mesh_2D([], quad, isOrganised=True)
-    tris = right.Mesh_2D([], tri, isOrganised=True)
+    quads = left.mesh_2d([], quad, is_organised=True)
+    tris = right.mesh_2d([], tri, is_organised=True)
     return Mesh.Merge([quads, tris])
 
 
@@ -256,19 +256,19 @@ def _hexa_beside_prism(hexa: ElemType, prism: ElemType) -> Mesh:
     """Unit cube: hexahedra for x < 0.5, prisms beyond, sharing quad faces."""
     left = Domain((0, 0), (0.5, 1), 0.5)
     right = Domain((0.5, 0), (1, 1), 0.5)
-    hexas = left.Mesh_Extrude(
+    hexas = left.mesh_extrude(
         [],
         [0, 0, 1],
         [2],
         hexa,
-        isOrganised=True,
+        is_organised=True,
     )
-    prisms = right.Mesh_Extrude(
+    prisms = right.mesh_extrude(
         [],
         [0, 0, 1],
         [2],
         prism,
-        isOrganised=True,
+        is_organised=True,
     )
     return Mesh.Merge([hexas, prisms])
 
@@ -277,19 +277,19 @@ def _tets_under_prisms(tetra: ElemType, prism: ElemType) -> Mesh:
     """Unit cube: tetrahedra for z < 0.5, prisms above, sharing triangular faces."""
     below = Domain((0, 0, 0), (1, 1, 0), 0.5)
     above = Domain((0, 0, 0.5), (1, 1, 0.5), 0.5)
-    tets = below.Mesh_Extrude(
+    tets = below.mesh_extrude(
         [],
         (0, 0, 0.5),
         [1],
         tetra,
-        isOrganised=True,
+        is_organised=True,
     )
-    prisms = above.Mesh_Extrude(
+    prisms = above.mesh_extrude(
         [],
         (0, 0, 0.5),
         [1],
         prism,
-        isOrganised=True,
+        is_organised=True,
     )
     return Mesh.Merge([tets, prisms])
 
@@ -469,7 +469,7 @@ def test_IncompressibleHyperElastic_P2_on_TETRA4_is_the_straight_TETRA10_under_l
     def prism(elemType: ElemType) -> Mesh:
         """One triangular prism, 3 tetrahedra."""
         contour = Points([(0, 0), (1, 0), (0, 1)], 2)
-        return contour.Mesh_Extrude([], [0, 0, 1], [1], elemType)
+        return contour.mesh_extrude([], [0, 0, 1], [1], elemType)
 
     def solved(mesh: Mesh, load) -> Simulations.IncompressibleHyperElastic:
         simu = incompressible(mesh)

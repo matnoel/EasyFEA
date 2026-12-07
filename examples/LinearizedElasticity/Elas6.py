@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import terminal, Matplotlib, Models, Mesher, ElemType, Simulations, PyVista
-from EasyFEA.Geoms import Point, Points, Line
+from EasyFEA.geoms import Point, Points, Line
 
 if __name__ == "__main__":
     terminal.clear()
@@ -45,7 +45,7 @@ if __name__ == "__main__":
 
     def DoSym(p: Point, n: np.ndarray) -> Point:
         pc = p.copy()
-        pc.Symmetry(n=n)
+        pc.symmetry(n=n)
         return pc
 
     p1 = Point(-hx / 2, -hy / 2)
@@ -61,16 +61,16 @@ if __name__ == "__main__":
     p11 = DoSym(p4, (1, 0))
     p12 = DoSym(p3, (1, 0))
     section = Points([p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12], e / 1)
-    meshSection = section.Mesh_2D()
+    meshSection = section.mesh_2d()
 
-    Matplotlib.Plot_Geoms(section.Get_Contour())
+    Matplotlib.Plot_Geoms(section.get_contour())
 
-    section.Rotate(-90, direction=(0, 1))
+    section.rotate(-90, direction=(0, 1))
 
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    mesh1 = section.Mesh_Extrude([], [L / 2, 0, 0], [50], elemType)
+    mesh1 = section.mesh_extrude([], [L / 2, 0, 0], [50], elemType)
     mesh2 = mesh1.copy()
     mesh2.Translate(-L / 2)
     mesh = mesh1.Merge([mesh1, mesh2])

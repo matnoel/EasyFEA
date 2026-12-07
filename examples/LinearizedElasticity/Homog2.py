@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from EasyFEA import terminal, Matplotlib, Models, ElemType, Simulations
-from EasyFEA.Geoms import Point, Points, Line
+from EasyFEA.geoms import Point, Points, Line
 from EasyFEA.FEM import FeArray, MatrixType
 
 from Homog1 import Compute_ukl, Plot_Paired_Nodes
@@ -188,7 +188,7 @@ if __name__ == "__main__":
     else:
         raise Exception("Unknown geom")
 
-    mesh = contour.Mesh_2D(inclusions, elemType)
+    mesh = contour.mesh_2d(inclusions, elemType)
 
     Matplotlib.Plot_Mesh(mesh, title="RVE")
     # Matplotlib.Plot_Tags(mesh)

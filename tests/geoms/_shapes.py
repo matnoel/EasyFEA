@@ -5,7 +5,7 @@
 
 """Geometries shared by these tests and by Viz, which draws them."""
 
-from EasyFEA.Geoms import Point, Points
+from EasyFEA.geoms import Point, Points
 
 
 def rounded_corners() -> Points:

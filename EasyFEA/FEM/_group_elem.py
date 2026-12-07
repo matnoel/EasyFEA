@@ -34,9 +34,9 @@ from ._reference_element import _ReferenceElement
 from ._utils import ElemType, MatrixType
 
 # # others
-from ..Geoms import Point, Domain, Line, Circle
-from ..Geoms._utils import AsPoint
-from ..Geoms import Jacobian_Matrix
+from ..geoms import Point, Domain, Line, Circle
+from ..geoms._utils import as_point
+from ..geoms import jacobian_matrix
 
 from ..utilities import _types, _params
 from ..utilities import mpi
@@ -309,7 +309,9 @@ class _GroupElem:
         kept = self.__exchanges.get(name)
         if kept is None or kept[0] != isPartitioned:
             exchange = (
-                mpi._build_exchange(globalIds, owners, mpi.COMM) if isPartitioned else None  # type: ignore [arg-type]
+                mpi._build_exchange(globalIds, owners, mpi.COMM)  # type: ignore [arg-type]
+                if isPartitioned
+                else None
             )
             kept = self.__exchanges[name] = (isPartitioned, exchange)
         return kept[1]
@@ -1222,7 +1224,7 @@ class _GroupElem:
     def Get_Nodes_Point(self, point: Point.PointALike) -> _types.IntArray:
         """Returns nodes on the point."""
 
-        point = AsPoint(point)
+        point = as_point(point)
 
         xn, yn, zn = self.coord.T
 
@@ -1242,7 +1244,7 @@ class _GroupElem:
 
         assert isinstance(line, Line)
 
-        idx = np.where(line.Contains(self.coord, 1e-12))[0]
+        idx = np.where(line.contains(self.coord, 1e-12))[0]
         return self.__nodes[idx].copy()
 
     def Get_Nodes_Domain(self, domain: "Domain") -> _types.IntArray:
@@ -1250,7 +1252,7 @@ class _GroupElem:
 
         assert isinstance(domain, Domain)
 
-        idx = np.where(domain.Encloses(self.coord, 1e-12))[0]
+        idx = np.where(domain.encloses(self.coord, 1e-12))[0]
         return self.__nodes[idx].copy()
 
     def Get_Nodes_Circle(self, circle: "Circle", onlyOnEdge=False) -> _types.IntArray:
@@ -1261,7 +1263,7 @@ class _GroupElem:
 
         assert isinstance(circle, Circle)
 
-        test = circle.Contains if onlyOnEdge else circle.Encloses
+        test = circle.contains if onlyOnEdge else circle.encloses
 
         idx = np.where(test(self.coord, 1e-12))[0]
         return self.__nodes[idx].copy()
@@ -1279,12 +1281,12 @@ class _GroupElem:
         if np.linalg.norm(rotAxis) <= 1e-12:
             # n == direction
             i = (circle.pt1 - circle.center).coord
-            J = Jacobian_Matrix(i, direction)
+            J = jacobian_matrix(i, direction)
         else:
             # n != direction
             # (rotAxis, j, direction)
             R = circle.diam / 2
-            J = Jacobian_Matrix(rotAxis, direction)
+            J = jacobian_matrix(rotAxis, direction)
             coordN = np.einsum(
                 "ij,nj->ni", np.linalg.inv(J), circle.coord - circle.center.coord
             )

@@ -25,7 +25,7 @@ import numpy as np
 from EasyFEA import terminal, Models, ElemType, MatrixType
 from EasyFEA.Models._autodiff import Enable_x64
 from EasyFEA.FEM import Kinematics, FeArray
-from EasyFEA.Geoms import Domain, Point
+from EasyFEA.geoms import Domain, Point
 
 try:
     import jax.numpy as jnp
@@ -120,7 +120,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # A kinematics to evaluate them on
     # ----------------------------------------------
-    mesh = Domain(Point(0, 0, 0), Point(1, 1, 0), meshSize=0.5).Mesh_Extrude(
+    mesh = Domain(Point(0, 0, 0), Point(1, 1, 0), mesh_size=0.5).mesh_extrude(
         [], [0, 0, 1], [2], ElemType.HEXA8
     )
     u = np.random.default_rng(0).normal(0.0, 0.02, mesh.Nn * 3)

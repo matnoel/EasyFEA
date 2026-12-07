@@ -13,7 +13,7 @@ A perfectly incompressible beam clamped at one end and sheared by an imposed dis
 # sphinx_gallery_thumbnail_number = -1
 
 from EasyFEA import terminal, ElemType, Models, Simulations, PyVista
-from EasyFEA.Geoms import Domain
+from EasyFEA.geoms import Domain
 
 if __name__ == "__main__":
     terminal.clear()
@@ -41,12 +41,12 @@ if __name__ == "__main__":
     contour = Domain((0, 0), (L, h), meshSize)
 
     # u on the HEXA27 nodes, p on their HEXA8 vertices
-    mesh = contour.Mesh_Extrude(
+    mesh = contour.mesh_extrude(
         [],
         [0, 0, h],
         [h / meshSize],
         ElemType.HEXA27,
-        isOrganised=True,
+        is_organised=True,
     )
 
     nodesLeft = mesh.Nodes_Conditions(lambda x, y, z: x == 0)

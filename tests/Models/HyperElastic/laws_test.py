@@ -14,7 +14,7 @@ import pytest
 from EasyFEA import ElemType, MatrixType
 from EasyFEA.FEM import FeArray, Kinematics
 from EasyFEA.FEM._kelvin_mandel import INDEX, Expand_vector, Reduce_vector
-from EasyFEA.Geoms import Domain, Line
+from EasyFEA.geoms import Domain, Line
 from EasyFEA.Models.HyperElastic import (
     AutoDiff,
     CiarletGeymonat,
@@ -47,18 +47,18 @@ def _kinematics(dim: int, seed: int = 0) -> Kinematics:
     """Six one-point elements under a random displacement: one (Ne, nPg) in every dimension, so jax compiles each potential once."""
     if dim == 1:
         line = Line((0, 0), (1, 0), 1 / 6)
-        mesh = line.Mesh_1D(ElemType.SEG2)
+        mesh = line.mesh_1d(ElemType.SEG2)
     elif dim == 2:
         strip = Domain((0, 0), (3, 1), 1)
-        mesh = strip.Mesh_2D([], ElemType.TRI3, isOrganised=True)
+        mesh = strip.mesh_2d([], ElemType.TRI3, is_organised=True)
     else:
         cube = Domain((0, 0), (1, 1), 1)
-        mesh = cube.Mesh_Extrude(
+        mesh = cube.mesh_extrude(
             [],
             [0, 0, 1],
             [1],
             ElemType.TETRA4,
-            isOrganised=True,
+            is_organised=True,
         )
     u = np.random.default_rng(seed).normal(0.0, 0.02, mesh.Nn * dim)
     return Kinematics(mesh.groupElem, u, MatrixType.rigi)

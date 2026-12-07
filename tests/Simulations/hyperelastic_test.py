@@ -8,7 +8,7 @@ import pytest
 
 from EasyFEA import ElemType, Mesh, Models, Simulations, TimeSchemes
 from EasyFEA.FEM import FeArray, Kinematics, MatrixType, Operators
-from EasyFEA.Geoms import Domain
+from EasyFEA.geoms import Domain
 from EasyFEA.Simulations import Integrate_terms
 
 from _builders import element_mesh
@@ -37,7 +37,7 @@ STRAIN = 1e-4
 def _clamped_block(material=None) -> Simulations.HyperElastic:
     """4 QUAD4 in a row, clamped at x=0."""
     domain = Domain((0, 0), (20.0, 5.0), 5.0)
-    mesh = domain.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+    mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
     nodesClamped = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
     if material is None:
         material = Models.HyperElastic.NeoHookean(2, K=5.0e4)
@@ -78,8 +78,8 @@ def test_HyperElastic_autodiff_law_assembles_like_the_shipped_one():
         J1, J2, J = I1 * I3 ** (-1 / 3), I2 * I3 ** (-2 / 3), jnp.sqrt(I3)
         return K1 * (J1 - 3) + K2 * (J2 - 3) + K * (J - 1 - jnp.log(J))
 
-    domain = Domain((0, 0), (1, 1), meshSize=0.5)
-    mesh = domain.Mesh_Extrude([], [0, 0, 1], [2], ElemType.HEXA8)
+    domain = Domain((0, 0), (1, 1), mesh_size=0.5)
+    mesh = domain.mesh_extrude([], [0, 0, 1], [2], ElemType.HEXA8)
     u = 0.05 * np.sin(mesh.coord).ravel()
 
     def assembled(material) -> tuple[np.ndarray, np.ndarray]:
@@ -122,7 +122,7 @@ def test_HyperElastic_material_eta_enters_the_residual_once():
     eta = 100.0
     rng = np.random.default_rng(4)
     domain = Domain((0, 0), (60.0, 10.0), 10.0)
-    mesh = domain.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+    mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
     material = Models.HyperElastic.NeoHookean(2, K=5.0e4)
     material.eta = eta
     simu = Simulations.HyperElastic(mesh, material)
@@ -310,7 +310,7 @@ def test_HyperElastic_P2_on_TETRA4_is_the_straight_TETRA10():
 
 def test_HyperElastic_K_per_element_reaches_the_assembly(subtests):
     domain = Domain((0, 0), (2, 1), 1)
-    mesh = domain.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+    mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
     u = 0.1 * mesh.coord[:, :2].ravel() ** 2
 
     def tangent(K: float | np.ndarray) -> np.ndarray:

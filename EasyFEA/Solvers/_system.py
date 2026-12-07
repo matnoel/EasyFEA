@@ -70,7 +70,9 @@ class System:
         self.__known = known
         self.rows = np.flatnonzero(owned & ~known)
         ids = np.full(known.size, -1, dtype=np.int64)
-        ids[self.rows] = mpi.exscan_sum(self.rows.size, comm) + np.arange(self.rows.size)
+        ids[self.rows] = mpi.exscan_sum(self.rows.size, comm) + np.arange(
+            self.rows.size
+        )
         self._scatter_forward(ids, comm)
         self.ids = ids
         self.rowIds = np.where(owned, ids, -1)
@@ -83,7 +85,9 @@ class System:
 
     def Norm(self, values: _types.FloatArray, comm) -> float:
         """2-norm of the owned rows of a vector of the problem, the same on every rank. Collective on `comm`."""
-        return float(np.sqrt(mpi.sum_owned(values**2, self.__owners, self.__rank, comm)))
+        return float(
+            np.sqrt(mpi.sum_owned(values**2, self.__owners, self.__rank, comm))
+        )
 
     def Free(self) -> None:
         """Destroys the kept PETSc solver. Collective."""

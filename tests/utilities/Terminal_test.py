@@ -29,7 +29,9 @@ def test_MyPrint_prefixes_the_style(subtests):
     for style, code in [("bold", BOLD), ("italic", ITALIC), ("under_line", UNDERLINE)]:
         with subtests.test(style=style):
             kwargs: dict[str, Any] = {style: True}
-            assert terminal.print_color("hello", **kwargs) == code + CYAN + "hello" + RESET
+            assert (
+                terminal.print_color("hello", **kwargs) == code + CYAN + "hello" + RESET
+            )
 
 
 def test_MyPrint_reports_an_unknown_color_in_red():

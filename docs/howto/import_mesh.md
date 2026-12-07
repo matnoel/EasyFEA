@@ -30,7 +30,7 @@ Use {py:meth}`~EasyFEA.FEM.Mesher.Mesh_Import_mesh` to load an existing Gmsh mes
 ```python
 from EasyFEA import Matplotlib, ElemType
 from EasyFEA.FEM import Mesher
-from EasyFEA.Geoms import Domain
+from EasyFEA.geoms import Domain
 
 mesher = Mesher()
 mesh = mesher.Mesh_Import_mesh("path/to/mesh.msh")
@@ -72,7 +72,7 @@ Only triangular (`TRI*`) or tetrahedral (`TETRA*`) elements are supported for CA
 import. Use `refineGeoms` to locally refine the mesh around specific geometric regions:
 
 ```python
-refine = Domain((0, 0, 0), (10, 10, 10), meshSize=1.0)
+refine = Domain((0, 0, 0), (10, 10, 10), mesh_size=1.0)
 mesh = mesher.Mesh_Import_part("part.stp", dim=3, meshSize=5.0, refineGeoms=[refine])
 ```
 

@@ -33,7 +33,7 @@ from ._utils import (
     _View_box,
     _Movie_fps,
 )
-from .. import Geoms
+from .. import geoms
 
 # fem
 from ..FEM import GroupElemFactory
@@ -1012,7 +1012,7 @@ def Plot_Tags(
 
 @requires_pyvista
 def Plot_Geoms(
-    *geoms: Geoms._Geom | list[Geoms._Geom],
+    *geoms: geoms._Geom | list[geoms._Geom],
     color: str | None = None,
     linewidth: float | None = 2,
     alpha: float = 1.0,
@@ -1417,12 +1417,12 @@ def _pvGeom(geom) -> pv.DataSet | list[pv.DataSet]:
 
 
 @_pvGeom.register
-def _(line: Geoms.Line):
+def _(line: geoms.Line):
     return pv.Line(line.pt1.coord, line.pt2.coord)  # type: ignore [arg-type]
 
 
 @_pvGeom.register
-def _(circleArc: Geoms.CircleArc):
+def _(circleArc: geoms.CircleArc):
     return pv.CircularArc(
         pointa=circleArc.pt1.coord,  # type: ignore [arg-type]
         pointb=circleArc.pt2.coord,  # type: ignore [arg-type]
@@ -1432,12 +1432,12 @@ def _(circleArc: Geoms.CircleArc):
 
 
 @_pvGeom.register
-def _(geom: Geoms.Point):
+def _(geom: geoms.Point):
     return pv.PolyData(geom.coord)
 
 
 @_pvGeom.register
-def _(geom: Geoms.Domain):
+def _(geom: geoms.Domain):
     xMin, xMax = geom.pt1.x, geom.pt2.x
     yMin, yMax = geom.pt1.y, geom.pt2.y
     zMin, zMax = geom.pt1.z, geom.pt2.z
@@ -1445,10 +1445,10 @@ def _(geom: Geoms.Domain):
 
 
 @_pvGeom.register
-def _(geom: Geoms.Circle):
+def _(geom: geoms.Circle):
     arc1 = pv.CircularArc(
-        pointa=geom.pt1.coord,
-        pointb=geom.pt3.coord,
+        pointa=geom.pt1.coord,  # type: ignore [arg-type]
+        pointb=geom.pt3.coord,  # type: ignore [arg-type]
         center=geom.center.coord,  # type: ignore [arg-type]
     )
     arc2 = pv.CircularArc(
@@ -1461,8 +1461,8 @@ def _(geom: Geoms.Circle):
 
 
 @_pvGeom.register
-def _(geom: Geoms.Points):
-    geoms = geom.Get_Contour().geoms[:-1]
+def _(geom: geoms.Points):
+    geoms = geom.get_contour().geoms[:-1]
     dataSets: list[pv.DataSet] = []
     for geom in geoms:
         newData = _pvGeom(geom)
@@ -1474,7 +1474,7 @@ def _(geom: Geoms.Points):
 
 
 @_pvGeom.register
-def _(geom: Geoms.Contour):
+def _(geom: geoms.Contour):
     geoms = geom.geoms
     dataSets: list[pv.DataSet] = []
     for geom in geoms:

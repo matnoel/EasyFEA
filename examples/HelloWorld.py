@@ -15,7 +15,7 @@ A cantilever beam undergoing bending deformation.
 import matplotlib.pyplot as plt
 
 from EasyFEA import Matplotlib, ElemType, Models, Simulations
-from EasyFEA.Geoms import Domain
+from EasyFEA.geoms import Domain
 
 # ----------------------------------------------
 # Mesh
@@ -24,7 +24,7 @@ L = 120  # mm
 h = 13
 
 domain = Domain((0, 0), (L, h), h / 3)
-mesh = domain.Mesh_2D([], ElemType.QUAD9, isOrganised=True)
+mesh = domain.mesh_2d([], ElemType.QUAD9, is_organised=True)
 
 # ----------------------------------------------
 # Simulation

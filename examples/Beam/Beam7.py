@@ -23,7 +23,7 @@ from EasyFEA import (
     PyVista,
     IO,
 )
-from EasyFEA.Geoms import Circle, Line
+from EasyFEA.geoms import Circle, Line
 
 if __name__ == "__main__":
     terminal.clear()

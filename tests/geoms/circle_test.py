@@ -6,7 +6,7 @@
 import pytest
 import numpy as np
 
-from EasyFEA.Geoms import Circle, CircleArc
+from EasyFEA.geoms import Circle, CircleArc
 
 S = np.sqrt(2) / 2
 
@@ -24,41 +24,41 @@ def test_Circle_lies_in_the_plane_normal_to_n():
 
 def test_Circle_center_is_the_given_point_and_moves_with_the_circle():
     circle = Circle((1, 2, 3), 2)
-    assert circle.center.Check((1, 2, 3))
+    assert circle.center.check((1, 2, 3))
 
-    circle.Translate(1)
-    assert circle.center.Check((2, 2, 3))
+    circle.translate(1)
+    assert circle.center.check((2, 2, 3))
 
 
 def test_Circle_pt1_is_at_r_along_the_local_x_axis():
-    assert Circle((1, 2, 3), 2).pt1.Check((2, 2, 3))
+    assert Circle((1, 2, 3), 2).pt1.check((2, 2, 3))
 
 
 def test_Circle_pt2_is_at_r_along_the_local_y_axis():
-    assert Circle((1, 2, 3), 2).pt2.Check((1, 3, 3))
+    assert Circle((1, 2, 3), 2).pt2.check((1, 3, 3))
 
 
 def test_Circle_pt3_is_at_minus_r_along_the_local_x_axis():
-    assert Circle((1, 2, 3), 2).pt3.Check((0, 2, 3))
+    assert Circle((1, 2, 3), 2).pt3.check((0, 2, 3))
 
 
 def test_Circle_pt4_is_at_minus_r_along_the_local_y_axis():
-    assert Circle((1, 2, 3), 2).pt4.Check((1, 1, 3))
+    assert Circle((1, 2, 3), 2).pt4.check((1, 1, 3))
 
 
 def test_Circle_pt2_follows_a_rotation():
     circle = Circle((1, 2, 3), 1)
-    circle.Rotate(-90, (1, 2, 3), (1, 0, 0))
+    circle.rotate(-90, (1, 2, 3), (1, 0, 0))
 
-    assert circle.pt1.Check((1.5, 2, 3))
-    assert circle.pt2.Check((1, 2, 2.5))
+    assert circle.pt1.check((1.5, 2, 3))
+    assert circle.pt2.check((1, 2, 2.5))
 
 
 def test_Circle_diam_is_kept_by_a_rotation():
     circle = Circle((0, 0), 3, n=(1, 1, 1))
     assert circle.diam == pytest.approx(3)
 
-    circle.Rotate(30, direction=(0, 1, 0))
+    circle.rotate(30, direction=(0, 1, 0))
     assert circle.diam == pytest.approx(3)
 
 
@@ -69,7 +69,7 @@ def test_Circle_n_is_the_given_normal(n):
 
 def test_Circle_n_follows_a_rotation():
     circle = Circle((0, 0), 1)
-    circle.Rotate(-90, direction=(1, 0, 0))
+    circle.rotate(-90, direction=(1, 0, 0))
 
     assert np.allclose(circle.n, (0, 1, 0))
 
@@ -78,14 +78,14 @@ def test_Circle_length_is_the_perimeter():
     assert Circle((0, 0), 2).length == pytest.approx(2 * np.pi)
 
 
-def test_Circle_Get_Contour_is_four_quarter_arcs():
-    circle = Circle((1, 1), 2, meshSize=0.1, isFilled=True)
-    contour = circle.Get_Contour()
+def test_Circle_get_contour_is_four_quarter_arcs():
+    circle = Circle((1, 1), 2, mesh_size=0.1, is_filled=True)
+    contour = circle.get_contour()
 
     assert [type(geom) for geom in contour.geoms] == [CircleArc] * 4
     assert contour.length == pytest.approx(circle.length)
-    assert contour.isFilled
-    assert contour.meshSize == pytest.approx(0.1)
+    assert contour.is_filled
+    assert contour.mesh_size == pytest.approx(0.1)
 
 
 def test_CircleArc_center_R_and_P_build_the_same_arc():
@@ -93,8 +93,8 @@ def test_CircleArc_center_R_and_P_build_the_same_arc():
     byRadius = CircleArc((3, 1), (-3, 1), R=3)
     byPoint = CircleArc((3, 1), (-3, 1), P=(0, 4))
 
-    assert byCenter.center.Check(byRadius.center)
-    assert byCenter.center.Check(byPoint.center)
+    assert byCenter.center.check(byRadius.center)
+    assert byCenter.center.check(byPoint.center)
 
 
 @pytest.mark.parametrize(
@@ -121,7 +121,7 @@ def test_CircleArc_center_R_and_P_build_the_same_arc():
     ],
 )
 def test_CircleArc_goes_through_P(pt1, pt2, P, expected):
-    assert CircleArc(pt1, pt2, P=P).pt3.Check(expected)
+    assert CircleArc(pt1, pt2, P=P).pt3.check(expected)
 
 
 def test_CircleArc_needs_P_center_or_R():
@@ -140,15 +140,15 @@ def test_CircleArc_rejects_a_degenerate_arc(pt2, center):
 
 
 def test_CircleArc_pt1_is_the_start():
-    assert CircleArc((1, 0), (0, 1), center=(0, 0)).pt1.Check((1, 0))
+    assert CircleArc((1, 0), (0, 1), center=(0, 0)).pt1.check((1, 0))
 
 
 def test_CircleArc_pt2_is_the_end():
-    assert CircleArc((1, 0), (0, 1), center=(0, 0)).pt2.Check((0, 1))
+    assert CircleArc((1, 0), (0, 1), center=(0, 0)).pt2.check((0, 1))
 
 
 def test_CircleArc_center_is_the_given_center():
-    assert CircleArc((2, 1), (1, 2), center=(1, 1)).center.Check((1, 1))
+    assert CircleArc((2, 1), (1, 2), center=(1, 1)).center.check((1, 1))
 
 
 @pytest.mark.parametrize(
@@ -157,13 +157,13 @@ def test_CircleArc_center_is_the_given_center():
 def test_CircleArc_pt3_is_on_the_bisector(coef: int, expected):
     arc = CircleArc((1, 0), (0, 1), center=(0, 0), coef=coef)
 
-    assert arc.pt3.Check(expected)
+    assert arc.pt3.check(expected)
 
 
 def test_CircleArc_pt3_of_a_half_arc_is_on_the_circle():
     arc = CircleArc((1, 0), (-1, 0), center=(0, 0))
 
-    assert arc.pt3.Check((0, -1))
+    assert arc.pt3.check((0, -1))
 
 
 @pytest.mark.parametrize(

@@ -13,7 +13,7 @@ A cantilever beam undergoing bending deformation in dynamic.
 # sphinx_gallery_thumbnail_number = -2
 
 from EasyFEA import terminal, paths, ElemType, Models, Simulations, PyVista
-from EasyFEA.Geoms import Domain
+from EasyFEA.geoms import Domain
 
 if __name__ == "__main__":
     terminal.clear()
@@ -42,8 +42,8 @@ if __name__ == "__main__":
 
     contour = Domain((0, 0), (L, h), meshSize)
 
-    mesh = contour.Mesh_Extrude(
-        [], [0, 0, h], [h / meshSize], ElemType.HEXA8, isOrganised=True
+    mesh = contour.mesh_extrude(
+        [], [0, 0, h], [h / meshSize], ElemType.HEXA8, is_organised=True
     )
     nodesX0 = mesh.Nodes_Conditions(lambda x, y, z: x == 0)
     nodesXL = mesh.Nodes_Conditions(lambda x, y, z: x == L)

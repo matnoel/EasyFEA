@@ -10,7 +10,7 @@ from PIL import Image
 
 from EasyFEA import ElemType, Mesh, Models, PyVista, Simulations
 from EasyFEA.FEM import GroupElemFactory
-from EasyFEA.Geoms import Circle, CircleArc, Domain, Line, Point, Points
+from EasyFEA.geoms import Circle, CircleArc, Domain, Line, Point, Points
 
 from ._simus import L, H, element_tags, far_meshes, untagged
 
@@ -489,7 +489,7 @@ def test_Plot_Geoms_color_and_label_apply_to_every_geom():
 
 def test_Plot_Geoms_draws_a_point_and_a_contour():
     point = Point(1, 1)
-    contour = Points([(0, 0), (1, 0), (0, 1)]).Get_Contour()
+    contour = Points([(0, 0), (1, 0), (0, 1)]).get_contour()
 
     plotter = PyVista.Plot_Geoms(point, contour)
 
@@ -652,7 +652,7 @@ def test_pvMesh_clipAxis_keeps_the_half_behind_the_center(bar_simu):
 # ----------------------------------------------
 def test_pvEdges_outlines_each_element_through_its_mid_side_nodes():
     domain = Domain((0, 0), (2, 1), 1)
-    mesh = domain.Mesh_2D([], ElemType.QUAD9, isOrganised=True)
+    mesh = domain.mesh_2d([], ElemType.QUAD9, is_organised=True)
 
     edges = PyVista._pvEdges(mesh, mesh.coord)
 
@@ -666,7 +666,7 @@ def test_pvEdges_outlines_each_element_through_its_mid_side_nodes():
 
 def test_pvEdges_keeps_the_boundary_faces_of_a_volume(subtests):
     domain = Domain((0, 0), (2, 1), 1)
-    hexas = domain.Mesh_Extrude([], (0, 0, 1), [1], ElemType.HEXA8, isOrganised=True)
+    hexas = domain.mesh_extrude([], (0, 0, 1), [1], ElemType.HEXA8, is_organised=True)
     for name, mesh, nFaces in (
         ("HEXA8", hexas, 2 * 6 - 2),
         ("PRISM6+TETRA4, padded differently", _tetra_on_prism(), 5 + 4 - 2),
@@ -691,7 +691,7 @@ def test_pvGeom_turns_each_geom_into_pyvista_data(subtests):
     domain = Domain((0, 0), (1, 1, 1))
     circle = Circle((0, 0), 1)
     corners = Points([(0, 0), (1, 0), (0, 1)])
-    contour = corners.Get_Contour()
+    contour = corners.get_contour()
     cases = [
         (line, 1),
         (arc, 1),

@@ -21,7 +21,7 @@ class Point:
     r: float = _params.ScalarParameter()
     """radius used for fillet"""
 
-    isOpen: bool = _params.BoolParameter()
+    is_open: bool = _params.BoolParameter()
     """point is open"""
 
     def __init__(
@@ -29,7 +29,7 @@ class Point:
         x: _types.Number = 0.0,
         y: _types.Number = 0.0,
         z: _types.Number = 0.0,
-        isOpen: bool = False,
+        is_open: bool = False,
         r: _types.Number = 0.0,
     ):
         """Creates a point.
@@ -42,14 +42,14 @@ class Point:
             y coordinate, default 0.0
         z : float, optional
             z coordinate, default 0.0
-        isOpen : bool, optional
+        is_open : bool, optional
             point can open (openCrack), default False
         r : float, optional
             radius used for fillet
         """
         self.r = r
         self.coord = np.asarray([x, y, z], dtype=float)
-        self.isOpen = isOpen
+        self.is_open = is_open
 
     @property
     def x(self) -> float:
@@ -88,22 +88,22 @@ class Point:
 
     @coord.setter
     def coord(self, value: _types.Coords) -> None:
-        coord = AsCoords(value)
+        coord = as_coords(value)
         self.__coord = coord
 
-    def Check(self, coord: "Point | _types.Coords") -> bool:
+    def check(self, coord: "Point | _types.Coords") -> bool:
         """Checks if coordinates are identical"""
-        coord = AsCoords(coord)
+        coord = as_coords(coord)
         n = np.linalg.norm(self.coord).astype(float)
         n = 1.0 if n == 0.0 else n
         diff = np.linalg.norm(self.coord - coord) / n
         return diff.astype(float) <= 1e-12
 
-    def Translate(self, dx: float = 0.0, dy: float = 0.0, dz: float = 0.0) -> None:
+    def translate(self, dx: float = 0.0, dy: float = 0.0, dz: float = 0.0) -> None:
         """Translates the point."""
-        self.__coord = Translate(self.__coord, dx, dy, dz).ravel()
+        self.__coord = translate(self.__coord, dx, dy, dz).ravel()
 
-    def Rotate(
+    def rotate(
         self,
         theta: float,
         center: _types.Coords = (0, 0, 0),
@@ -120,9 +120,9 @@ class Point:
         direction : _types.Coords, optional
             rotation direction, by default (0,0,1)
         """
-        self.__coord = Rotate(self.__coord, theta, center, direction).ravel()
+        self.__coord = rotate(self.__coord, theta, center, direction).ravel()
 
-    def Symmetry(
+    def symmetry(
         self, point: _types.Coords = (0, 0, 0), n: _types.Coords = (1, 0, 0)
     ) -> None:
         """Symmetrizes the point coordinates with a plane.
@@ -134,71 +134,71 @@ class Point:
         n : _types.Coords, optional
             normal to the plane, by default (1,0,0)
         """
-        self.__coord = Symmetry(self.__coord, point, n).ravel()
+        self.__coord = symmetry(self.__coord, point, n).ravel()
 
     def __radd__(self, value: "_types.Coords | _types.Number | Point"):
         return self.__add__(value)
 
     def __add__(self, value: "_types.Coords | _types.Number | Point"):
-        coord = AsCoords(value)
-        newCoord: _types.AnyArray = self.coord + coord
-        return Point(*newCoord)
+        coord = as_coords(value)
+        new_coord: _types.AnyArray = self.coord + coord
+        return Point(*new_coord)
 
     def __rsub__(self, value: "_types.Coords | _types.Number | Point"):
         return self.__add__(value)
 
     def __sub__(self, value: "_types.Coords | _types.Number | Point"):
-        coord = AsCoords(value)
-        newCoord: _types.AnyArray = self.coord - coord
-        return Point(*newCoord)
+        coord = as_coords(value)
+        new_coord: _types.AnyArray = self.coord - coord
+        return Point(*new_coord)
 
     def __rmul__(self, value: "_types.Coords | _types.Number | Point"):
         return self.__mul__(value)
 
     def __mul__(self, value: "_types.Coords | _types.Number | Point"):
-        coord = AsCoords(value)
-        newCoord: _types.AnyArray = self.coord * coord
-        return Point(*newCoord)
+        coord = as_coords(value)
+        new_coord: _types.AnyArray = self.coord * coord
+        return Point(*new_coord)
 
     def __rtruediv__(self, value: "_types.Coords | _types.Number | Point"):
         return self.__truediv__(value)
 
     def __truediv__(self, value: "_types.Coords | _types.Number | Point"):
-        coord = AsCoords(value)
-        newCoord: _types.AnyArray = self.coord / coord
-        return Point(*newCoord)
+        coord = as_coords(value)
+        new_coord: _types.AnyArray = self.coord / coord
+        return Point(*new_coord)
 
     def __rfloordiv__(self, value: "_types.Coords | _types.Number | Point"):
         return self.__floordiv__(value)
 
     def __floordiv__(self, value: "_types.Coords | _types.Number | Point"):
-        coord = AsCoords(value)
-        newCoord: _types.AnyArray = self.coord // coord
-        return Point(*newCoord)
+        coord = as_coords(value)
+        new_coord: _types.AnyArray = self.coord // coord
+        return Point(*new_coord)
 
     def copy(self):
         return copy.deepcopy(self)
 
 
 @singledispatch
-def AsPoint(coords: Point.PointALike) -> Point:
+def as_point(coords: Point.PointALike) -> Point:
     """Returns coords as a point."""
     raise NotImplementedError("coords must be a Point or an Iterable")
 
 
-@AsPoint.register
+@as_point.register
 def _(coords: Point):
     return coords
 
 
-@AsPoint.register
+@as_point.register
 def _(coords: Collection):
     assert len(coords) <= 3
-    return Point(*AsCoords(coords))
+    return Point(*as_coords(coords))
 
 
 @singledispatch
-def AsCoords(
+def as_coords(
     value: _types.Coords | _types.Number | Point,
 ) -> _types.FloatArray:
     """Returns value as a 3D vector"""
@@ -207,12 +207,12 @@ def AsCoords(
     )
 
 
-@AsCoords.register
+@as_coords.register
 def _(value: Point):
     return value.coord
 
 
-@AsCoords.register
+@as_coords.register
 def _(value: Collection):
     val = np.asarray(value, dtype=float)
     if val.ndim >= 2:
@@ -226,13 +226,13 @@ def _(value: Collection):
     return coords
 
 
-@AsCoords.register(float)
-@AsCoords.register(int)
+@as_coords.register(float)
+@as_coords.register(int)
 def _(value):
     return np.asarray([value] * 3, dtype=float)
 
 
-def Normalize(array: _types.Coords) -> _types.FloatArray:
+def normalize(array: _types.Coords) -> _types.FloatArray:
     """Must be a vector or matrix."""
     array = np.asarray(array)
     if array.ndim == 1:
@@ -247,29 +247,29 @@ def Normalize(array: _types.Coords) -> _types.FloatArray:
         raise Exception("The array is the wrong size")
 
 
-def Polar_Coords(
+def polar_coords(
     coord: _types.Coords, center: _types.Coords, i: _types.Coords, n: _types.Coords
 ) -> tuple[_types.FloatArray, _types.FloatArray, _types.FloatArray]:
     """Returns each point's radius, angle from `i` and distance out of the (i, n x i) plane.
 
     Angles are measured the way an arc is drawn, i.e. positively around `n` from `i`, and wrapped to [0, 2 pi[.
     """
-    i = Normalize(AsCoords(i))
-    n = Normalize(AsCoords(n))
-    j = Normalize(np.cross(n, i))
+    i = normalize(as_coords(i))
+    n = normalize(as_coords(n))
+    j = normalize(np.cross(n, i))
 
-    vect = np.reshape(AsCoords(coord), (-1, 3)) - np.reshape(AsCoords(center), 3)
+    vect = np.reshape(as_coords(coord), (-1, 3)) - np.reshape(as_coords(center), 3)
 
     x, y, z = vect @ i, vect @ j, vect @ n
 
     return np.hypot(x, y), np.arctan2(y, x) % (2 * np.pi), np.abs(z)
 
 
-def Distance_To_Polyline(
+def distance_to_polyline(
     coord: _types.Coords, polyline: _types.AnyArray
 ) -> _types.FloatArray:
     """Returns the distance from each point to the polyline joining `polyline`'s consecutive points."""
-    coord = np.reshape(AsCoords(coord), (-1, 3))
+    coord = np.reshape(as_coords(coord), (-1, 3))
     polyline = np.reshape(np.asarray(polyline, dtype=float), (-1, 3))
 
     if polyline.shape[0] == 1:
@@ -289,26 +289,26 @@ def Distance_To_Polyline(
     return np.min(np.linalg.norm(gaps, axis=2), axis=1)
 
 
-def Translate(
+def translate(
     coord: _types.AnyArray, dx: float = 0.0, dy: float = 0.0, dz: float = 0.0
 ) -> _types.FloatArray:
     """Translates the coordinates."""
 
-    oldCoord = np.reshape(coord, (-1, 3))
+    old_coord = np.reshape(coord, (-1, 3))
 
-    dec = AsCoords([dx, dy, dz])
+    dec = as_coords([dx, dy, dz])
 
-    newCoord = oldCoord + dec
+    new_coord = old_coord + dec
 
-    return newCoord
+    return new_coord
 
 
-def _Rotation_matrix(vect: _types.AnyArray, theta: float) -> _types.FloatArray:
+def _rotation_matrix(vect: _types.AnyArray, theta: float) -> _types.FloatArray:
     """Gets the rotation matrix for turning along an axis with theta angle (rad).\n
     p(x,y) = mat • p(i,j)\n
     https://en.wikipedia.org/wiki/Rotation_matrix#Axis_and_angle"""
 
-    x, y, z = Normalize(vect)
+    x, y, z = normalize(vect)
 
     c = np.cos(theta)
     s = np.sin(theta)
@@ -324,7 +324,7 @@ def _Rotation_matrix(vect: _types.AnyArray, theta: float) -> _types.FloatArray:
     return mat
 
 
-def Rotate(
+def rotate(
     coord: _types.AnyArray,
     theta: float,
     center: _types.Coords = (0, 0, 0),
@@ -349,24 +349,24 @@ def Rotate(
         rotated coordinates
     """
 
-    center = AsCoords(center)
-    direction = AsCoords(direction)
+    center = as_coords(center)
+    direction = as_coords(direction)
 
     theta *= np.pi / 180
 
     # rotation matrix
-    rotMat = _Rotation_matrix(direction, theta)
+    rot_mat = _rotation_matrix(direction, theta)
 
-    oldCoord = np.reshape(coord, (-1, 3))
+    old_coord = np.reshape(coord, (-1, 3))
 
-    newCoord: _types.AnyArray = (
-        np.einsum("ij,nj->ni", rotMat, oldCoord - center, optimize="optimal") + center
+    new_coord: _types.AnyArray = (
+        np.einsum("ij,nj->ni", rot_mat, old_coord - center, optimize="optimal") + center
     )
 
-    return newCoord
+    return new_coord
 
 
-def Symmetry(coord: _types.AnyArray, point=(0, 0, 0), n=(1, 0, 0)) -> _types.FloatArray:
+def symmetry(coord: _types.AnyArray, point=(0, 0, 0), n=(1, 0, 0)) -> _types.FloatArray:
     """Symmetrizes coordinates with a plane.
 
     Parameters
@@ -384,31 +384,31 @@ def Symmetry(coord: _types.AnyArray, point=(0, 0, 0), n=(1, 0, 0)) -> _types.Flo
         the new coordinates
     """
 
-    point = AsCoords(point)
-    n = Normalize(AsCoords(n))
+    point = as_coords(point)
+    n = normalize(as_coords(n))
 
-    oldCoord = np.reshape(coord, (-1, 3))
+    old_coord = np.reshape(coord, (-1, 3))
 
-    d = (oldCoord - point) @ n
+    d = (old_coord - point) @ n
 
-    newCoord = oldCoord - np.einsum("n,i->ni", 2 * d, n, optimize="optimal")
+    new_coord = old_coord - np.einsum("n,i->ni", 2 * d, n, optimize="optimal")
 
-    return newCoord
+    return new_coord
 
 
 # circles
 
 
-def Circle_Triangle(p1, p2, p3) -> _types.FloatArray:
+def circle_triangle(p1, p2, p3) -> _types.FloatArray:
     """Returns triangle's center for the circumcicular arc formed by 3 points.\n
     returns center
     """
 
     # https://math.stackexchange.com/questions/1076177/3d-coordinates-of-circle-center-given-three-point-on-the-circle
 
-    p1 = AsCoords(p1)
-    p2 = AsCoords(p2)
-    p3 = AsCoords(p3)
+    p1 = as_coords(p1)
+    p2 = as_coords(p2)
+    p3 = as_coords(p3)
 
     v1 = p2 - p1
     v2 = p3 - p1
@@ -426,7 +426,7 @@ def Circle_Triangle(p1, p2, p3) -> _types.FloatArray:
     return center
 
 
-def Circle_Coords(
+def circle_coords(
     coord: _types.AnyArray, R: float, n: _types.Coords
 ) -> _types.FloatArray:
     """Returns the center of the radius `R` circle through the two points, seeing them counterclockwise around `n` over the shorter arc."""
@@ -438,23 +438,23 @@ def Circle_Coords(
     assert coord.shape[0] == 2, "must give 2 points"
 
     p1, p2 = coord
-    halfChord = np.linalg.norm(p2 - p1) / 2
+    half_chord = np.linalg.norm(p2 - p1) / 2
 
-    assert halfChord <= R * (1 + 1e-12), "R must be at least half the chord"
+    assert half_chord <= R * (1 + 1e-12), "R must be at least half the chord"
 
-    toCenter = np.cross(AsCoords(n), p2 - p1)
+    to_center = np.cross(as_coords(n), p2 - p1)
 
-    assert np.linalg.norm(toCenter) > 0, "n must not be parallel to the chord"
+    assert np.linalg.norm(to_center) > 0, "n must not be parallel to the chord"
 
-    toCenter = Normalize(toCenter)
+    to_center = normalize(to_center)
     center: _types.FloatArray = (p1 + p2) / 2 + np.sqrt(
-        max(R**2 - halfChord**2, 0)
-    ) * toCenter
+        max(R**2 - half_chord**2, 0)
+    ) * to_center
 
     return center
 
 
-def Points_Intersect_Circles(circle1, circle2) -> _types.AnyArray:
+def points_intersect_circles(circle1, circle2) -> _types.AnyArray:
     """Computes the coordinates at the intersection of the two circles (i,3).\n
     This only works if they're on the same plane.
 
@@ -496,7 +496,7 @@ def Points_Intersect_Circles(circle1, circle2) -> _types.AnyArray:
     if d == r1 + r2:
         return p3.reshape(1, 3)
     else:
-        i = Normalize(p2 - p1)
+        i = normalize(p2 - p1)
         k = np.array([0, 0, 1])
         j = np.cross(k, i)
 
@@ -511,20 +511,20 @@ def Points_Intersect_Circles(circle1, circle2) -> _types.AnyArray:
 # others
 
 
-def Angle_Between(a: _types.AnyArray, b: _types.AnyArray) -> float:
+def angle_between(a: _types.AnyArray, b: _types.AnyArray) -> float:
     """Computes the angle between vectors a and b (rad).
     https://math.stackexchange.com/questions/878785/how-to-find-an-angle-in-range0-360-between-2-vectors
     """
 
-    a = AsCoords(a)
-    b = AsCoords(b)
+    a = as_coords(a)
+    b = as_coords(b)
 
     ida = "ni" if len(a.shape) == 2 else "i"
     idb = "ni" if len(b.shape) == 2 else "i"
     id = "n" if (len(a.shape) == 2 or len(b.shape) == 2) else ""
 
     proj = np.einsum(
-        f"{ida},{idb}->{id}", Normalize(a), Normalize(b), optimize="optimal"
+        f"{ida},{idb}->{id}", normalize(a), normalize(b), optimize="optimal"
     )
 
     # clipped: round-off can push a colinear projection past 1
@@ -533,7 +533,7 @@ def Angle_Between(a: _types.AnyArray, b: _types.AnyArray) -> float:
     return angle
 
 
-def Jacobian_Matrix(i: _types.Coords, k: _types.Coords) -> _types.FloatArray:
+def jacobian_matrix(i: _types.Coords, k: _types.Coords) -> _types.FloatArray:
     """Computes the Jacobian matrix to transform local coordinates (i,j,k) to global (x,y,z) coordinates.\n
     p(x,y,z) = J • p(i,j,k) and p(i,j,k) = inv(J) • p(x,y,z)\n\n
 
@@ -549,11 +549,11 @@ def Jacobian_Matrix(i: _types.Coords, k: _types.Coords) -> _types.FloatArray:
         k vector
     """
 
-    i = Normalize(i)
-    k = Normalize(k)
+    i = normalize(i)
+    k = normalize(k)
 
     j = np.cross(k, i)
-    j = Normalize(j)
+    j = normalize(j)
 
     F = np.zeros((3, 3))
 
@@ -564,22 +564,22 @@ def Jacobian_Matrix(i: _types.Coords, k: _types.Coords) -> _types.FloatArray:
     return F
 
 
-def Fillet(
-    P0: _types.AnyArray, P1: _types.AnyArray, P2: _types.AnyArray, r: float
+def fillet(
+    p0: _types.AnyArray, p1: _types.AnyArray, p2: _types.AnyArray, r: float
 ) -> tuple[_types.FloatArray, _types.FloatArray, _types.FloatArray]:
-    """Computes fillet in a corner P0.\n
+    """Computes fillet in a corner p0.\n
     returns A, B, C
 
     Parameters
     ----------
-    P0 : _types.AnyArray
+    p0 : _types.AnyArray
         coordinates of point with radius
-    P1 : _types.AnyArray
-        coordinates before P0 coordinates
-    P2 : _types.AnyArray
-        coordinates after P0 coordinates
+    p1 : _types.AnyArray
+        coordinates before p0 coordinates
+    p2 : _types.AnyArray
+        coordinates after p0 coordinates
     r : float
-        radius (or fillet) at point P0
+        radius (or fillet) at point p0
 
     Returns
     -------
@@ -588,34 +588,34 @@ def Fillet(
     """
 
     # vectors
-    i = P1 - P0
-    j = P2 - P0
+    i = p1 - p0
+    j = p2 - p0
 
     n = np.cross(i, j)  # normal vector to the plane formed by i, j
 
     if r > 0:
         # angle from i to k
-        betha = Angle_Between(i, j) / 2
+        betha = angle_between(i, j) / 2
 
         d = np.abs(r) / np.tan(
             betha
-        )  # distance between P0 and A on i and distance between P0 and B on j
+        )  # distance between p0 and A on i and distance between p0 and B on j
 
         d *= np.sign(betha)
 
-        A = Jacobian_Matrix(i, n) @ np.array([d, 0, 0]) + P0
-        B = Jacobian_Matrix(j, n) @ np.array([d, 0, 0]) + P0
-        C = Jacobian_Matrix(i, n) @ np.array([d, r, 0]) + P0
+        A = jacobian_matrix(i, n) @ np.array([d, 0, 0]) + p0
+        B = jacobian_matrix(j, n) @ np.array([d, 0, 0]) + p0
+        C = jacobian_matrix(i, n) @ np.array([d, r, 0]) + p0
     else:
         d = np.abs(r)
-        A = Jacobian_Matrix(i, n) @ np.array([d, 0, 0]) + P0
-        B = Jacobian_Matrix(j, n) @ np.array([d, 0, 0]) + P0
-        C = P0
+        A = jacobian_matrix(i, n) @ np.array([d, 0, 0]) + p0
+        B = jacobian_matrix(j, n) @ np.array([d, 0, 0]) + p0
+        C = p0
 
     return A, B, C
 
 
-def _Get_Triangle_Area(A: _types.AnyArray, B: _types.AnyArray, C: _types.AnyArray):
+def _get_triangle_area(A: _types.AnyArray, B: _types.AnyArray, C: _types.AnyArray):
     """Computes triangle area with A, B, C coordinates
 
     Parameters
@@ -632,16 +632,16 @@ def _Get_Triangle_Area(A: _types.AnyArray, B: _types.AnyArray, C: _types.AnyArra
     float
         triangle area
     """
-    A = AsCoords(A)
-    B = AsCoords(B)
-    C = AsCoords(C)
+    A = as_coords(A)
+    B = as_coords(B)
+    C = as_coords(C)
     assert A.ndim == 1 and A.size <= 3
     assert B.ndim == 1 and B.size <= 3
     assert C.ndim == 1 and C.size <= 3
     return np.linalg.norm(np.cross(B - A, C - A)) / 2
 
 
-def _Get_Tetrahedron_Volume(
+def _get_tetrahedron_volume(
     A: _types.AnyArray,
     B: _types.AnyArray,
     C: _types.AnyArray,
@@ -672,7 +672,7 @@ def _Get_Tetrahedron_Volume(
     return np.abs(np.dot(np.cross(B - A, C - A), D - A)) / 6
 
 
-def _Get_BaryCentric_Coordinates_In_Segment(
+def _get_bary_centric_coordinates_in_segment(
     vertices: _types.AnyArray, coords: _types.AnyArray
 ) -> _types.FloatArray:
     """Computes barycentrice coordinates within a segment
@@ -707,7 +707,7 @@ def _Get_BaryCentric_Coordinates_In_Segment(
     return barycentric_coords
 
 
-def _Get_BaryCentric_Coordinates_In_Triangle(
+def _get_bary_centric_coordinates_in_triangle(
     vertices: _types.AnyArray, coords: _types.AnyArray
 ) -> _types.FloatArray:
     """Computes barycentrice coordinates within a triangle
@@ -729,21 +729,21 @@ def _Get_BaryCentric_Coordinates_In_Triangle(
 
     A, B, C = vertices
 
-    area = _Get_Triangle_Area(A, B, C)
+    area = _get_triangle_area(A, B, C)
 
     barycentric_coords = np.zeros((coords.shape[0], 3), dtype=float)
 
     for i, P in enumerate(coords):
-        a = _Get_Triangle_Area(P, B, C) / area
-        b = _Get_Triangle_Area(P, A, C) / area
-        c = _Get_Triangle_Area(P, A, B) / area
+        a = _get_triangle_area(P, B, C) / area
+        b = _get_triangle_area(P, A, C) / area
+        c = _get_triangle_area(P, A, B) / area
 
         barycentric_coords[i] = [a, b, c]
 
     return barycentric_coords
 
 
-def _Get_BaryCentric_Coordinates_In_Tetrahedron(
+def _get_bary_centric_coordinates_in_tetrahedron(
     vertices: _types.AnyArray, coords: _types.AnyArray
 ) -> _types.FloatArray:
     """Computes barycentrice coordinates within a tetrahedron
@@ -765,15 +765,15 @@ def _Get_BaryCentric_Coordinates_In_Tetrahedron(
 
     A, B, C, D = vertices
 
-    volume = _Get_Tetrahedron_Volume(A, B, C, D)
+    volume = _get_tetrahedron_volume(A, B, C, D)
 
     barycentric_coords = np.zeros((coords.shape[0], 4), dtype=float)
 
     for i, P in enumerate(coords):
-        a = _Get_Tetrahedron_Volume(P, B, C, D) / volume
-        b = _Get_Tetrahedron_Volume(P, A, C, D) / volume
-        c = _Get_Tetrahedron_Volume(P, A, B, D) / volume
-        d = _Get_Tetrahedron_Volume(P, A, B, C) / volume
+        a = _get_tetrahedron_volume(P, B, C, D) / volume
+        b = _get_tetrahedron_volume(P, A, C, D) / volume
+        c = _get_tetrahedron_volume(P, A, B, D) / volume
+        d = _get_tetrahedron_volume(P, A, B, C) / volume
 
         barycentric_coords[i] = [a, b, c, d]
 

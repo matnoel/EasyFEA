@@ -22,7 +22,7 @@ from EasyFEA import (
     PyVista,
     IO,
 )
-from EasyFEA.Geoms import Domain, Line
+from EasyFEA.geoms import Domain, Line
 
 if __name__ == "__main__":
     terminal.clear()
@@ -65,7 +65,7 @@ if __name__ == "__main__":
     # Create a section object for the beam mesh
     domain1 = Domain((0, 0), (b, h), h / 10)
     domain2 = Domain((e, e), (b - e, h - e), h / 10)
-    section = domain1.Mesh_2D([domain2])
+    section = domain1.mesh_2d([domain2])
 
     p1 = (0, 0)
     p2 = (L, 0)

@@ -15,7 +15,7 @@ Meshing a 3D part in revolution.
 import numpy as np
 
 from EasyFEA import terminal, ElemType, PyVista
-from EasyFEA.Geoms import Point, Points, Circle, Line
+from EasyFEA.geoms import Point, Points, Circle, Line
 
 if __name__ == "__main__":
     terminal.clear()
@@ -51,7 +51,7 @@ if __name__ == "__main__":
 
     layers = [perimeter // meshSize]
 
-    mesh = contour.Mesh_Revolve(
+    mesh = contour.mesh_revolve(
         inclusions,
         axis.pt1,
         axis.pt2 - axis.pt1,

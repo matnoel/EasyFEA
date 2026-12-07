@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 # others
-from ...Geoms import AsCoords
+from ...geoms import as_coords
 from .._utils import _IModel, _Format_parameter, Heterogeneous_Array
 from ...FEM import _kelvin_mandel
 from ...utilities import _params, _types
@@ -372,8 +372,8 @@ class TransverselyIsotropic(_Elastic):
             thickness,
             planeStress,
         )
-        self.axis_l = AsCoords(axis_l)
-        self.axis_t = AsCoords(axis_t)
+        self.axis_l = as_coords(axis_l)
+        self.axis_t = as_coords(axis_t)
 
         self.El = El
         self.Et = Et
@@ -552,8 +552,8 @@ class Orthotropic(_Elastic):
             thickness,
             planeStress,
         )
-        self.axis_1 = AsCoords(axis_1)
-        self.axis_2 = AsCoords(axis_2)
+        self.axis_1 = as_coords(axis_1)
+        self.axis_2 = as_coords(axis_2)
 
         self.E1 = E1
         self.E2 = E2

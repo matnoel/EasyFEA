@@ -22,7 +22,7 @@ from EasyFEA import (
     PyVista,
     IO,
 )
-from EasyFEA.Geoms import Domain
+from EasyFEA.geoms import Domain
 
 if __name__ == "__main__":
     terminal.clear()
@@ -60,13 +60,15 @@ if __name__ == "__main__":
 
     if dim == 2:
         domain = Domain((0, -h / 2), (L, h / 2), meshSize)
-        mesh = domain.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+        mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
 
         area = mesh.area - L * h
 
     elif dim == 3:
-        domain = Domain((0, -h / 2, -b / 2), (L, h / 2, -b / 2), meshSize=meshSize)
-        mesh = domain.Mesh_Extrude([], [0, 0, b], [3], ElemType.HEXA8, isOrganised=True)
+        domain = Domain((0, -h / 2, -b / 2), (L, h / 2, -b / 2), mesh_size=meshSize)
+        mesh = domain.mesh_extrude(
+            [], [0, 0, b], [3], ElemType.HEXA8, is_organised=True
+        )
 
         volume = mesh.volume - L * b * h
         area = mesh.area - (L * h * 4 + 2 * b * h)

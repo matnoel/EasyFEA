@@ -13,7 +13,7 @@ Refined 2D mesh in zones.
 # sphinx_gallery_thumbnail_number = 2
 
 from EasyFEA import terminal, ElemType, PyVista
-from EasyFEA.Geoms import Circle, Domain
+from EasyFEA.geoms import Circle, Domain
 
 if __name__ == "__main__":
     terminal.clear()
@@ -32,5 +32,5 @@ if __name__ == "__main__":
 
     PyVista.Plot_Geoms([contour, circle, *refineGeoms]).show()
 
-    mesh = contour.Mesh_2D(inclusions, ElemType.QUAD4, refineGeoms=refineGeoms)
+    mesh = contour.mesh_2d(inclusions, ElemType.QUAD4, refine_geoms=refineGeoms)
     PyVista.Plot_Mesh(mesh).show()

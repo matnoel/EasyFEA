@@ -18,10 +18,10 @@ from ..FEM._utils import ElemType
 from . import Medit
 from ._utils import _Check_gathered, _Sampled_iterations
 
-from ..Geoms._utils import (
-    _Get_BaryCentric_Coordinates_In_Triangle,
-    _Get_BaryCentric_Coordinates_In_Tetrahedron,
-    _Get_BaryCentric_Coordinates_In_Segment,
+from ..geoms._utils import (
+    _get_bary_centric_coordinates_in_triangle,
+    _get_bary_centric_coordinates_in_tetrahedron,
+    _get_bary_centric_coordinates_in_segment,
 )
 
 if TYPE_CHECKING:
@@ -83,15 +83,15 @@ def _Get_BaryCentric_Coordinates(groupElem: "_GroupElem") -> _types.FloatArray:
     vertices_coords = local_coords[: groupElem.Nvertex]
 
     if elemType.startswith("SEG"):
-        coordinates = _Get_BaryCentric_Coordinates_In_Segment(
+        coordinates = _get_bary_centric_coordinates_in_segment(
             vertices_coords, local_coords
         )
     elif elemType.startswith("TETRA"):
-        coordinates = _Get_BaryCentric_Coordinates_In_Tetrahedron(
+        coordinates = _get_bary_centric_coordinates_in_tetrahedron(
             vertices_coords, local_coords
         )
     elif elemType.startswith("TRI"):
-        coordinates = _Get_BaryCentric_Coordinates_In_Triangle(
+        coordinates = _get_bary_centric_coordinates_in_triangle(
             vertices_coords, local_coords
         )
     else:
@@ -122,7 +122,7 @@ def __Get_NodesPositions(groupElem: "_GroupElem") -> _types.FloatArray:
     elif elemType.startswith("PRISM"):
         local_coords2d = local_coords.copy()
         local_coords2d[:, 2] = 0
-        nodes_positions = _Get_BaryCentric_Coordinates_In_Triangle(
+        nodes_positions = _get_bary_centric_coordinates_in_triangle(
             local_coords2d[:3], local_coords2d
         )
         # get z coords withn 0 and 1
@@ -346,7 +346,9 @@ def __Open_solution_file(
     if warpVector_n is not None:
         if warpVector_n.ndim == 2:
             with open(
-                paths.join(paths.dirname(folder), "default.vizir"), "w", encoding="utf-8"
+                paths.join(paths.dirname(folder), "default.vizir"),
+                "w",
+                encoding="utf-8",
             ) as f:
                 # write WarpVec
                 f.write(f"WarpVec\n1\n{deformFactor}\n\n")

@@ -170,10 +170,10 @@ first (see {ref}`howto-function-spaces`):
 
 ```python
 from EasyFEA import ElemType, Models, Simulations
-from EasyFEA.Geoms import Domain
+from EasyFEA.geoms import Domain
 
 contour = Domain((0, 0), (1, 1), 0.1)
-mesh = contour.Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+mesh = contour.mesh_2d([], ElemType.QUAD4, is_organised=True)
 meshQ2 = mesh._With_FunctionSpace(Simulations.IncompressibleHyperElastic.U, 2)
 
 # here K is a shear coefficient, not a bulk modulus: the pressure enforces J = 1
