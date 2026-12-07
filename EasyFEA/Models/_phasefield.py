@@ -210,10 +210,10 @@ class PhaseField(_IModel):
         Do NOT modify the returned array in-place.
         """
         if dim == 2:
-            I = np.array([1.0, 1.0, 0.0]).reshape((3, 1))
+            Id = np.array([1.0, 1.0, 0.0]).reshape((3, 1))
         else:
-            I = np.array([1.0, 1.0, 1.0, 0.0, 0.0, 0.0]).reshape((6, 1))
-        return I @ I.T
+            Id = np.array([1.0, 1.0, 1.0, 0.0, 0.0, 0.0]).reshape((6, 1))
+        return Id @ Id.T
 
     @property
     def isHeterogeneous(self) -> bool:

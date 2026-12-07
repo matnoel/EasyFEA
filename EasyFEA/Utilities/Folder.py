@@ -72,10 +72,10 @@ def __Get_pythonScript():
                 f_locals = frame[0].f_locals
                 try:
                     pythonScript = f_locals["script_vars"]["src_file"]
-                except KeyError:
+                except KeyError as err:
                     raise Exception(
                         "sphinx_gallery may change over time; look out for `execute_script` or `execute_code_block` functions."
-                    )
+                    ) from err
         # make sure that the file is detected
         assert pythonScript is not None, (
             "`execute_code_block` function was not detected"

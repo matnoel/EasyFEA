@@ -276,7 +276,7 @@ class Beam(_Simu):
         self.add_connection(nodes, self.Get_unknowns(), f"Connection {description}")
 
     def add_connection_hinged(
-        self, nodes: _types.IntArray, unknowns=[""], description="Hinged"
+        self, nodes: _types.IntArray, unknowns=None, description="Hinged"
     ):
         """Adds a hinged connection.
 
@@ -290,6 +290,8 @@ class Beam(_Simu):
             description, by default "Hinged"
         """
 
+        if unknowns is None:
+            unknowns = [""]
         beamModel = self._structure
 
         if beamModel.dim == 1:

@@ -16,8 +16,8 @@ from EasyFEA import Terminal
 
 try:
     import sympy
-except ModuleNotFoundError:
-    raise Exception("sympy must be installed!")
+except ModuleNotFoundError as err:
+    raise Exception("sympy must be installed!") from err
 
 
 def Compute(W, params: list, details=True):

@@ -355,8 +355,6 @@ def Save_mesh(
                         ),
                         timecode,
                     )
-            else:
-                mesh = mesh
 
             # update coordinates
             coords = mesh.coord.astype(np.float32).copy()
@@ -395,8 +393,6 @@ def Save_mesh(
                 defaultColors = np.full((mesh.Nn, 3), 0.5, dtype=np.float32)
                 if plotMesh:
                     lines = _get_lines(mesh)
-            else:
-                mesh = mesh
 
             # coordinates
             coords = mesh.coord.astype(np.float32)

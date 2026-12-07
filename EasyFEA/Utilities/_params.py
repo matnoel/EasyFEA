@@ -300,7 +300,9 @@ class VectorParameter(_Parameter):
 
 
 class InstanceParameter(_Parameter):
-    def __init__(self, check_functions: list[Callable | partialmethod] = []):
+    def __init__(self, check_functions: list[Callable | partialmethod] | None = None):
+        if check_functions is None:
+            check_functions = []
         error = "check_functions must be a list of function."
         assert isinstance(check_functions, Iterable), error
         for function in check_functions:

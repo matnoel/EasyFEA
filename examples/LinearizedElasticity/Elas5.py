@@ -61,11 +61,11 @@ if __name__ == "__main__":
 
     extrude = [0, 0, -thickness]
 
-    l = e / 4
+    crackLen = e / 4
     p = r + e / 2
     alpha = np.pi / 3
-    pc1 = Point((p - l / 2) * np.cos(alpha), (p - l / 2) * np.sin(alpha))
-    pc2 = Point((p + l / 2) * np.cos(alpha), (p + l / 2) * np.sin(alpha))
+    pc1 = Point((p - crackLen / 2) * np.cos(alpha), (p - crackLen / 2) * np.sin(alpha))
+    pc2 = Point((p + crackLen / 2) * np.cos(alpha), (p + crackLen / 2) * np.sin(alpha))
 
     if dim == 2:
         crack = Line(pc1, pc2, meshSize / 6, isOpen=openCrack)

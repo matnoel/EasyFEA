@@ -29,8 +29,8 @@ from EasyFEA.Geoms import Domain, Point
 
 try:
     import jax.numpy as jnp
-except ModuleNotFoundError:
-    raise Exception("jax must be installed!")
+except ModuleNotFoundError as err:
+    raise Exception("jax must be installed!") from err
 
 Enable_x64()
 

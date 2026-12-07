@@ -290,7 +290,7 @@ def get_dict_formats(
     function: str, format: str, letters: str = string.ascii_letters
 ) -> dict[str, str]:
     # {letter}{format}: \function{letter}
-    return {f"{l}{format}": get_function(function, l) for l in letters}
+    return {f"{letter}{format}": get_function(function, letter) for letter in letters}
 
 
 mathjax3_config = {

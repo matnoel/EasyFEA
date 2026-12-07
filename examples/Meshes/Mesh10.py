@@ -35,7 +35,7 @@ if __name__ == "__main__":
     saveToMatlab = False
 
     # mesh
-    N = 4  # elements in the blade lenght l
+    N = 4  # elements in the blade length L
     elemType = ElemType.PRISM6
     mesher = Mesher(False, True, True)
     factory = mesher._factory
@@ -44,7 +44,7 @@ if __name__ == "__main__":
     # Geom
     # ----------------------------------------------
 
-    l = 2
+    L = 2
     t = 0.3
     H1 = 5
     c1 = 1
@@ -63,16 +63,18 @@ if __name__ == "__main__":
     rot3 = (H1 + H2 + H3) * coefRot - rot2
     assert t < R
 
-    mS = l / N
+    mS = L / N
 
     vols: list[tuple[Contour, Contour]] = []
 
-    def bladeSection(l: float, t: float, center: np.ndarray, angle=0.0, R: float = 0.0):
+    def bladeSection(
+        length: float, t: float, center: np.ndarray, angle=0.0, R: float = 0.0
+    ):
         """Create a blade section
 
         Parameters
         ----------
-        l : float
+        length : float
             blade length
         t : float
             blade thickness
@@ -91,10 +93,12 @@ if __name__ == "__main__":
 
         # crete points coordinates
         n = 11
-        y = np.linspace(0, l, n)
+        y = np.linspace(0, length, n)
         y = np.append(y, y[::-1])
 
-        mat = np.array([[0, 0, 1], [(l / 2) ** 2, l / 2, 1], [l**2, l, 1]])
+        mat = np.array(
+            [[0, 0, 1], [(length / 2) ** 2, length / 2, 1], [length**2, length, 1]]
+        )
         a, b, c = tuple(np.linalg.inv(mat) @ [0, -t / 2, 0])
         x: np.ndarray = a * y**2 + b * y + c
 
@@ -105,7 +109,7 @@ if __name__ == "__main__":
         coord = np.array([x, y, z]).T
 
         # first center the surface on (0,0,0) to do the rotation
-        coord = coord - np.array([0, l / 2, 0])
+        coord = coord - np.array([0, length / 2, 0])
 
         # rotate along z axis
         rot = angle * np.pi / 180
@@ -220,18 +224,18 @@ if __name__ == "__main__":
     # Mesh
     # ----------------------------------------------
 
-    bladeInf, coordInf = bladeSection(l, t, (0, 0, R), rot0, R)  # blade in z = R
+    bladeInf, coordInf = bladeSection(L, t, (0, 0, R), rot0, R)  # blade in z = R
     bladeSup, coordSup = bladeSection(
-        l, t, (0, 0, R + e), rot0, R + e
+        L, t, (0, 0, R + e), rot0, R + e
     )  # blade in z = R+e
 
     coordInfL, coordInfR = np.reshape(coordInf, (2, -1, 3))
     coordSupL, coordSupR = np.reshape(coordSup, (2, -1, 3))
 
-    blade1, __ = bladeSection(l * c1, t, (0, -(c1 * l - l) / 2, R + e + H1), rot1)
-    blade2, __ = bladeSection(l * c2, t, (0, -(c2 * l - l) / 2, R + e + H1 + H2), rot2)
+    blade1, __ = bladeSection(L * c1, t, (0, -(c1 * L - L) / 2, R + e + H1), rot1)
+    blade2, __ = bladeSection(L * c2, t, (0, -(c2 * L - L) / 2, R + e + H1 + H2), rot2)
     blade3, __ = bladeSection(
-        l * c3, t, (0, -(c3 * l - l) / 2, R + e + H1 + H2 + H3), rot3
+        L * c3, t, (0, -(c3 * L - L) / 2, R + e + H1 + H2 + H3), rot3
     )
 
     elems = [N / 2] * 4  # number of elements for each lines for blades
@@ -243,18 +247,18 @@ if __name__ == "__main__":
     vols.append((blade2, blade3, H3 / mS, elems))
 
     if addCylinder:
-        elems = [N, l / 2 / mS] * 2
+        elems = [N, L / 2 / mS] * 2
 
-        # cylinder y=-l
-        cylinInf1_l, cylinInf1_r = Cylinder(R, angleRev, coordInfL, -l)
-        cylinSup1_l, cylinSup1_r = Cylinder(R + e, angleRev, coordSupL, -l)
+        # cylinder y=-L
+        cylinInf1_l, cylinInf1_r = Cylinder(R, angleRev, coordInfL, -L)
+        cylinSup1_l, cylinSup1_r = Cylinder(R + e, angleRev, coordSupL, -L)
 
         vols.append((cylinInf1_l, cylinSup1_l, e / mS, elems))
         vols.append((cylinInf1_r, cylinSup1_r, e / mS, elems))
 
-        # cylinder y=l
-        cylinInf2_l, cylinInf2_r = Cylinder(R, angleRev, coordInfR, l)
-        cylinSup2_l, cylinSup2_r = Cylinder(R + e, angleRev, coordSupR, l)
+        # cylinder y=L
+        cylinInf2_l, cylinInf2_r = Cylinder(R, angleRev, coordInfR, L)
+        cylinSup2_l, cylinSup2_r = Cylinder(R + e, angleRev, coordSupR, L)
         vols.append((cylinInf2_l, cylinSup2_l, e / mS, elems))
         vols.append((cylinInf2_r, cylinSup2_r, e / mS, elems))
 

@@ -154,8 +154,8 @@ def _Save_mesh(
     mesh: "Mesh",
     folder: str,
     N: int,
-    nodeFields: dict[str, list[_types.AnyArray]] = {},
-    elementFields: dict[str, list[_types.AnyArray]] = {},
+    nodeFields: dict[str, list[_types.AnyArray]] | None = None,
+    elementFields: dict[str, list[_types.AnyArray]] | None = None,
 ):
     """Generates the paraview (.pvd and .vtu/.pvtu files) with a mesh.
 
@@ -172,6 +172,10 @@ def _Save_mesh(
     elementFields: dict[str, list[_types.AnyArray]], optional
         Additional elementFields, by default {}
     """
+    if elementFields is None:
+        elementFields = {}
+    if nodeFields is None:
+        nodeFields = {}
     print("\n")
 
     folder = Folder.Join(folder, "Paraview")

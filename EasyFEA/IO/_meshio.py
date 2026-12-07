@@ -152,7 +152,9 @@ def _Get_field_data(
 
 @requires_meshio
 def _EasyFEA_to_Meshio(
-    mesh: Mesh, dict_tags_converter: dict[Any, int] = {}, cellType: str = "tags"
+    mesh: Mesh,
+    dict_tags_converter: dict[Any, int] | None = None,
+    cellType: str = "tags",
 ) -> meshio.Mesh:
     """Converts EasyFEA mesh to meshio format.
 
@@ -173,6 +175,8 @@ def _EasyFEA_to_Meshio(
 
     import meshio
 
+    if dict_tags_converter is None:
+        dict_tags_converter = {}
     assert isinstance(mesh, Mesh), "mesh must be a EasyFEA mesh!"
 
     cells_dict: dict[str, _types.IntArray] = {}
@@ -226,10 +230,10 @@ def _EasyFEA_to_Meshio(
             point_sets=point_sets,
         )
 
-    except KeyError:
+    except KeyError as err:
         raise KeyError(
             f"To support {mesh.elemType} elements, you need to install meshio using the following meshio fork (https://github.com/matnoel/meshio/tree/medit_higher_order_elements)."
-        )
+        ) from err
 
     return meshioMesh
 
@@ -373,7 +377,7 @@ def _Set_Point_Sets(mesh: Mesh, meshioMesh: meshio.Mesh) -> None:
 def _Set_Tags(
     mesh: Mesh,
     dict_tags: dict[str, _types.IntArray],
-    field_data: dict[str, _types.IntArray] = {},
+    field_data: dict[str, _types.IntArray] | None = None,
 ):
     """Set tags for nodes and elements in the EasyFEA mesh.
 
@@ -388,6 +392,8 @@ def _Set_Tags(
         used as they are; the rest fall back to the {P,L,S,V}{reference} Mesher builds.
     """
 
+    if field_data is None:
+        field_data = {}
     assert isinstance(mesh, Mesh), "mesh must be a EasyFEA mesh!"
     assert isinstance(dict_tags, dict), "dict_tags must be a dictionnary!"
 

@@ -397,7 +397,7 @@ class Mesher:
     def _Surfaces(
         self,
         contour: GeomCompatible,
-        inclusions: list[GeomCompatible] = [],
+        inclusions: list[GeomCompatible] | None = None,
     ) -> tuple[list[int], list[int], list[int]]:
         """Creates gmsh surfaces (pure geometry — no transfinite settings).\n
         They must be plane surfaces otherwise you must use 'factory.addSurfaceFilling' function.\n
@@ -412,6 +412,8 @@ class Mesher:
             CAUTION: all inclusions must be contained within the contour and must not intersect.
         """
 
+        if inclusions is None:
+            inclusions = []
         assert isinstance(contour, _Geom), "The contour must be a geometric object."
         assert isinstance(inclusions, Iterable), (
             "inclusions must be a list of geometric objects."
@@ -445,7 +447,7 @@ class Mesher:
         surfaces: list[int],
         elemType: ElemType,
         isOrganised: bool = False,
-        numElems: _types.Numbers = [],
+        numElems: _types.Numbers | None = None,
     ) -> None:
         """Organizes surfaces.
 
@@ -461,6 +463,8 @@ class Mesher:
             number of elements per line, by default []
         """
 
+        if numElems is None:
+            numElems = []
         self._Synchronize()  # mandatory
 
         setRecombine = elemType.startswith(("QUAD", "HEXA"))
@@ -809,7 +813,7 @@ class Mesher:
         surfaces: list[int],
         extrude: _types.Coords = (0, 0, 1),
         elemType: ElemType = ElemType.TETRA4,
-        layers: list[int] = [],
+        layers: list[int] | None = None,
     ) -> list[tuple[int, int]]:
         """Extrudes gmsh surfaces and returns extruded entities.
 
@@ -825,6 +829,8 @@ class Mesher:
             layers in the extrusion, by default []
         """
 
+        if layers is None:
+            layers = []
         factory = self._factory
 
         extruEntities = []
@@ -854,7 +860,7 @@ class Mesher:
         direction: _types.Coords,
         angle: float = 360.0,
         elemType: ElemType = ElemType.TETRA4,
-        layers: list[int] = [30],
+        layers: list[int] | None = None,
     ) -> list[tuple[int, int]]:
         """Revolves gmsh surfaces and returns revolved entities.
 
@@ -874,6 +880,8 @@ class Mesher:
             layers in the rotation, by default [30]
         """
 
+        if layers is None:
+            layers = [30]
         factory = self._factory
 
         angle = angle * np.pi / 180
@@ -924,13 +932,15 @@ class Mesher:
         linkingLines: list[int],
         elemType: ElemType,
         nLayers: int = 0,
-        listPoints: list[list[Point]] = [],
+        listPoints: list[list[Point]] | None = None,
     ):
         """Creates linking surfaces based on lines and linkingLines.\n
         return linkingSurfaces.
         """
 
         # check that the given entities are linkable
+        if listPoints is None:
+            listPoints = []
         assert len(lines1) == len(lines2), "Must provide same number of lines."
         nP, nL = len(points1), len(lines1)
         assert nP == nL, "Must provide the same number of points as lines."
@@ -994,7 +1004,7 @@ class Mesher:
         contour2: Contour,
         elemType: ElemType,
         nLayers: int = 0,
-        numElems: list[int] = [],
+        numElems: list[int] | None = None,
     ) -> list[tuple[int, int]]:
         """Links 2 contours and create a volume.\n
         Contours must be connectable, i.e. they must have the same number of points and lines.
@@ -1018,6 +1028,8 @@ class Mesher:
             created entities
         """
 
+        if numElems is None:
+            numElems = []
         tic = Tic()
 
         self._geoms.extend([contour1, contour2])
@@ -1080,9 +1092,17 @@ class Mesher:
 
     @staticmethod
     def Get_Entities(
-        points=[], lines=[], surfaces=[], volumes=[]
+        points=None, lines=None, surfaces=None, volumes=None
     ) -> list[tuple[int, int]]:
         """Get entities from from points, lines, surfaces and volumes tags"""
+        if points is None:
+            points = []
+        if lines is None:
+            lines = []
+        if surfaces is None:
+            surfaces = []
+        if volumes is None:
+            volumes = []
         entities = []
         entities.extend([(0, point) for point in points])
         entities.extend([(1, line) for line in lines])
@@ -1147,7 +1167,7 @@ class Mesher:
         dim: int,
         meshSize=0.0,
         elemType: ElemType | None = None,
-        refineGeoms=[None],
+        refineGeoms=None,
         path="",
     ) -> Mesh:
         """Creates the mesh from .stp or .igs files.\n
@@ -1175,6 +1195,8 @@ class Mesher:
 
         # Allow other meshes -> this seems impossible - you have to create the mesh using gmsh to control the type of element.
 
+        if refineGeoms is None:
+            refineGeoms = [None]
         __doesNotWork = [
             ElemType.HEXA8.name,
             ElemType.HEXA20.name,
@@ -1447,7 +1469,7 @@ class Mesher:
         self,
         lines: ContourCompatible | Contour | list,
         elemType: ElemType = ElemType.SEG2,
-        additionalPoints: list[Point] = [],
+        additionalPoints: list[Point] | None = None,
         path: str = "",
     ) -> Mesh:
         """Creates a 1D mesh from lines.
@@ -1469,6 +1491,8 @@ class Mesher:
             Created mesh
         """
 
+        if additionalPoints is None:
+            additionalPoints = []
         if isinstance(lines, _Geom):
             lines = [lines]
         assert isinstance(lines, Iterable), "lines must be a list of geometric objects."
@@ -1511,7 +1535,7 @@ class Mesher:
         self,
         beams: list["_Beam"],  # type: ignore
         elemType=ElemType.SEG3,
-        additionalPoints: list[Point] = [],
+        additionalPoints: list[Point] | None = None,
         path: str = "",
     ) -> Mesh:
         """Creates a beam mesh.
@@ -1533,6 +1557,8 @@ class Mesher:
             Created mesh
         """
 
+        if additionalPoints is None:
+            additionalPoints = []
         assert isinstance(beams, Collection), "beams must be a list of beams."
 
         mesh = self.Mesh_1D(
@@ -1577,14 +1603,14 @@ class Mesher:
     def Mesh_2D(
         self,
         contour: GeomCompatible,
-        inclusions: list[GeomCompatible] = [],
+        inclusions: list[GeomCompatible] | None = None,
         elemType: ElemType = ElemType.TRI3,
-        cracks: list[CrackCompatible] = [],
-        refineGeoms: list[RefineCompatible] = [],
+        cracks: list[CrackCompatible] | None = None,
+        refineGeoms: list[RefineCompatible] | None = None,
         isOrganised=False,
-        additionalSurfaces: list[GeomCompatible] = [],
-        additionalLines: list[Line | CircleArc] = [],
-        additionalPoints: list[Point] = [],
+        additionalSurfaces: list[GeomCompatible] | None = None,
+        additionalLines: list[Line | CircleArc] | None = None,
+        additionalPoints: list[Point] | None = None,
         path="",
     ) -> Mesh:
         """Creates a 2D mesh from a contour and inclusions that must form a closed plane surface.
@@ -1619,6 +1645,18 @@ class Mesher:
         """
 
         # this function only work for occ factory (# .fragment() & .getEntities())
+        if inclusions is None:
+            inclusions = []
+        if cracks is None:
+            cracks = []
+        if refineGeoms is None:
+            refineGeoms = []
+        if additionalSurfaces is None:
+            additionalSurfaces = []
+        if additionalLines is None:
+            additionalLines = []
+        if additionalPoints is None:
+            additionalPoints = []
         self._Init_gmsh("occ")
         self.__CheckType(2, elemType)
 
@@ -1657,16 +1695,16 @@ class Mesher:
     def Mesh_Extrude(
         self,
         contour: GeomCompatible,
-        inclusions: list[GeomCompatible] = [],
+        inclusions: list[GeomCompatible] | None = None,
         extrude: _types.Coords = (0, 0, 1),
-        layers: list[int] = [],
+        layers: list[int] | None = None,
         elemType: ElemType = ElemType.TETRA4,
-        cracks: list[CrackCompatible] = [],
-        refineGeoms: list[RefineCompatible] = [],
+        cracks: list[CrackCompatible] | None = None,
+        refineGeoms: list[RefineCompatible] | None = None,
         isOrganised=False,
-        additionalSurfaces: list[GeomCompatible] = [],
-        additionalLines: list[Line | CircleArc] = [],
-        additionalPoints: list[Point] = [],
+        additionalSurfaces: list[GeomCompatible] | None = None,
+        additionalLines: list[Line | CircleArc] | None = None,
+        additionalPoints: list[Point] | None = None,
         path="",
     ) -> Mesh:
         """Creates a 3D mesh by extruding a surface constructed from a contour and inclusions.
@@ -1705,6 +1743,20 @@ class Mesher:
         """
 
         # this function only work for occ factory (# .fragment() & .getEntities())
+        if inclusions is None:
+            inclusions = []
+        if layers is None:
+            layers = []
+        if cracks is None:
+            cracks = []
+        if refineGeoms is None:
+            refineGeoms = []
+        if additionalSurfaces is None:
+            additionalSurfaces = []
+        if additionalLines is None:
+            additionalLines = []
+        if additionalPoints is None:
+            additionalPoints = []
         self._Init_gmsh()
         self.__CheckType(3, elemType)
 
@@ -1760,14 +1812,14 @@ class Mesher:
         point: _types.Coords,
         direction: _types.Coords,
         angle=360,
-        layers: list[int] = [30],
+        layers: list[int] | None = None,
         elemType: ElemType = ElemType.TETRA4,
-        cracks: list[CrackCompatible] = [],
-        refineGeoms: list[RefineCompatible] = [],
+        cracks: list[CrackCompatible] | None = None,
+        refineGeoms: list[RefineCompatible] | None = None,
         isOrganised=False,
-        additionalSurfaces: list[GeomCompatible] = [],
-        additionalLines: list[Line | CircleArc] = [],
-        additionalPoints: list[Point] = [],
+        additionalSurfaces: list[GeomCompatible] | None = None,
+        additionalLines: list[Line | CircleArc] | None = None,
+        additionalPoints: list[Point] | None = None,
         path="",
     ) -> Mesh:
         """Creates a 3D mesh by rotating a surface along an axis.
@@ -1810,6 +1862,20 @@ class Mesher:
         """
 
         # this function only work for occ factory (# .fragment() & .getEntities())
+        if inclusions is None:
+            inclusions = []
+        if layers is None:
+            layers = [30]
+        if cracks is None:
+            cracks = []
+        if refineGeoms is None:
+            refineGeoms = []
+        if additionalSurfaces is None:
+            additionalSurfaces = []
+        if additionalLines is None:
+            additionalLines = []
+        if additionalPoints is None:
+            additionalPoints = []
         self._Init_gmsh()
         self.__CheckType(3, elemType)
 
@@ -1918,7 +1984,7 @@ class Mesher:
         self,
         refineGeoms: list[RefineCompatible],
         meshSize: float,
-        extrude=[0, 0, 1],
+        extrude=None,
     ) -> None:
         """Sets a background mesh
 
@@ -1935,6 +2001,8 @@ class Mesher:
         # See t10.py in the gmsh tutorials
         # https://gitlab.onelab.info/gmsh/gmsh/blob/master/tutorials/python/t10.py
 
+        if extrude is None:
+            extrude = [0, 0, 1]
         assert isinstance(refineGeoms, Iterable), (
             "refineGeoms must be a list of geometric objects."
         )

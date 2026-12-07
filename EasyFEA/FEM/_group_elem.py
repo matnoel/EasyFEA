@@ -1267,10 +1267,12 @@ class _GroupElem:
         return self.__nodes[idx].copy()
 
     def Get_Nodes_Cylinder(
-        self, circle: "Circle", direction=[0, 0, 1], onlyOnEdge=False
+        self, circle: "Circle", direction=None, onlyOnEdge=False
     ) -> _types.IntArray:
         """Returns nodes in the cylinder."""
 
+        if direction is None:
+            direction = [0, 0, 1]
         assert isinstance(circle, Circle)
 
         rotAxis = np.cross(np.asarray(circle.n), direction)
@@ -1758,8 +1760,8 @@ class GroupElemFactory:
 
         try:
             GroupElem = GroupElemFactory.GROUP_CLASS_MAP[elemType]
-        except KeyError:
-            raise NotImplementedError(f"Beam not implemented for {elemType}")
+        except KeyError as err:
+            raise NotImplementedError(f"Beam not implemented for {elemType}") from err
 
         return GroupElem(gmshId, connect, coordinates)
 

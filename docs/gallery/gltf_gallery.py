@@ -29,8 +29,10 @@ class Item:
         title: str,
         variables: list[str],
         function: Callable,
-        kwargs: dict = {},
+        kwargs: dict | None = None,
     ):
+        if kwargs is None:
+            kwargs = {}
         self._script = script
         self._title = title
         self._variables = variables

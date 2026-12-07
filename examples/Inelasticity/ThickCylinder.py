@@ -185,7 +185,7 @@ ax.plot(u_bore, steps / p_lim, "o-", ms=3, lw=1, label="FE")
 # the same pressures against the displacement Lamé predicts: the FE curve leaves it at p_e
 ax.plot(Elastic_u(steps), steps / p_lim, "k--", lw=1, label="Lamé (elastic)")
 ax.axhline(1.0, c="r", ls="--", lw=1)
-ax.text(u_bore[0], 1.0, "$p_{lim} = Y \, \\ln(b/a)$", c="r", va="bottom")
+ax.text(u_bore[0], 1.0, "$p_{lim} = Y \\, \\ln(b/a)$", c="r", va="bottom")
 ax.axhline(p_e / p_lim, c="k", ls=":", lw=0.8)
 ax.text(u_bore[0], p_e / p_lim, "$p_e$", va="bottom")
 ax.set_xlabel("radial displacement at the bore [mm]")

@@ -1425,16 +1425,17 @@ class Mesh(Observable):
     ) -> str:
         """Saves the mesh as 'folder/filename.pickle'; a partitioned mesh unless `gather`, the rank's partition as 'folder/Rank{r}/filename.pickle'."""
 
+        mesh = self
         if gather:
-            self = self._Gather()
-            if self is None:
+            mesh = mesh._Gather()
+            if mesh is None:
                 return
-        elif self.isPartitioned:
-            rank = next(iter(self.__dict_groupElem.values())).rank
+        elif mesh.isPartitioned:
+            rank = next(iter(mesh.__dict_groupElem.values())).rank
             folder = Folder.Join(folder, f"Rank{rank}")
 
         path_mesh = Folder.Join(folder, f"{filename}.pickle", mkdir=True)
-        self._Dump(path_mesh)
+        mesh._Dump(path_mesh)
 
         if MPI_RANK == 0:
             path = folder.replace(Folder.EASYFEA_DIR, "")

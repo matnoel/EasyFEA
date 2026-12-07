@@ -52,7 +52,7 @@ if __name__ == "__main__":
     h2 = (h1 - e1) * 0.95
     e2 = (h1 - e1 - h2) / 2
     r = h2 / 4
-    l = L / 2
+    openingWidth = L / 2
     b = h1
 
     # load
@@ -85,9 +85,9 @@ if __name__ == "__main__":
 
     points = Points([pt1, pt2, pt3, pt4, pt5, pt6, pt7, pt8], meshSize)
 
-    p1 = Point(L / 2 - l / 2, e2, r=r)
-    p2 = Point(L / 2 - l / 2 + 2 * r, e2, r=r)
-    p3 = Point(L / 2 - l / 2 + 2 * r, e2 + r)
+    p1 = Point(L / 2 - openingWidth / 2, e2, r=r)
+    p2 = Point(L / 2 - openingWidth / 2 + 2 * r, e2, r=r)
+    p3 = Point(L / 2 - openingWidth / 2 + 2 * r, e2 + r)
     p4 = p3.copy()
     p4.Symmetry((L / 2, (h1 - e1) / 2), (1, 0))
     p5 = p2.copy()

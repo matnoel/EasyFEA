@@ -15,8 +15,8 @@ from scipy.spatial import KDTree
 
 try:
     import h5py
-except ModuleNotFoundError:
-    raise Exception("h5py must be installed!")
+except ModuleNotFoundError as err:
+    raise Exception("h5py must be installed!") from err
 import meshio
 
 from EasyFEA import (

@@ -393,14 +393,14 @@ class _Mapping:
         hessian_pg = np.zeros((ddN_pg.shape[0], dim, dim, ddN_pg.shape[2]))
         dN = groupElem._dN()
         h = 0.5
-        for l in range(dim):
+        for d in range(dim):
             dN_s = [
-                groupElem._Eval_Functions(dN, xi_pg + s * h * np.eye(dim)[l])
+                groupElem._Eval_Functions(dN, xi_pg + s * h * np.eye(dim)[d])
                 for s in (-2, -1, 1, 2)
             ]
-            ddN_l = (dN_s[0] - 8 * dN_s[1] + 8 * dN_s[2] - dN_s[3]) / (12 * h)
-            hessian_pg[:, :, l] = ddN_l
-            hessian_pg[:, l, l] = ddN_pg[:, l]
+            ddN_d = (dN_s[0] - 8 * dN_s[1] + 8 * dN_s[2] - dN_s[3]) / (12 * h)
+            hessian_pg[:, :, d] = ddN_d
+            hessian_pg[:, d, d] = ddN_pg[:, d]
 
         return hessian_pg
 

@@ -27,7 +27,7 @@ if __name__ == "__main__":
     dim = 2
     L = 120  # mm
     h = 13
-    I = h**4 / 12  # mm4
+    Iz = h**4 / 12  # mm4
 
     # model
     E = 210000  # MPa (Young's modulus)
@@ -39,7 +39,7 @@ if __name__ == "__main__":
 
     # expected results
     W_an = 2 * load**2 * L / E / h**2 * (L**2 / h**2 + (1 + v) * 3 / 5)  # mJ
-    uy_an = load * L**3 / (3 * E * I)
+    uy_an = load * L**3 / (3 * E * Iz)
 
     # ----------------------------------------------
     # Mesh

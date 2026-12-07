@@ -14,8 +14,8 @@ from EasyFEA import Terminal
 
 try:
     import sympy
-except ModuleNotFoundError:
-    raise Exception("sympy must be installed!")
+except ModuleNotFoundError as err:
+    raise Exception("sympy must be installed!") from err
 
 
 def __Project_Mandel(A, orderA: int = 4):
@@ -45,10 +45,10 @@ def __Project_Mandel(A, orderA: int = 4):
         for i in range(3):
             for j in range(3):
                 for k in range(3):
-                    for l in range(3):
-                        A_IJ[e[i, j], e[k, l]] = (
-                            sympy.sqrt((2 - kron(i, j)) * (2 - kron(k, l)))
-                            * A[i, j, k, l]
+                    for n in range(3):
+                        A_IJ[e[i, j], e[k, n]] = (
+                            sympy.sqrt((2 - kron(i, j)) * (2 - kron(k, n)))
+                            * A[i, j, k, n]
                         )
 
         res = A_IJ
@@ -80,11 +80,11 @@ def __MyDiff(func, list_func: list, order: int | None = None):
         for i in range(diff.shape[0]):
             for j in range(diff.shape[1]):
                 for k in range(diff.shape[2]):
-                    for l in range(diff.shape[3]):
-                        if e[i, j] > 2 and e[k, l] > 2:
-                            diff[i, j, k, l] /= 4
-                        elif e[i, j] > 2 or e[k, l] > 2:
-                            diff[i, j, k, l] /= 2
+                    for n in range(diff.shape[3]):
+                        if e[i, j] > 2 and e[k, n] > 2:
+                            diff[i, j, k, n] /= 4
+                        elif e[i, j] > 2 or e[k, n] > 2:
+                            diff[i, j, k, n] /= 2
 
     if order is not None:
         diff = __Project_Mandel(diff, order)

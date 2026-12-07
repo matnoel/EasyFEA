@@ -250,7 +250,7 @@ class _Geom(ABC):
     def Mesh_1D(
         self,
         elemType: ElemType = ElemType.SEG2,
-        additionalPoints: list[Point] = [],
+        additionalPoints: list[Point] | None = None,
         path="",
     ):
         """Creates a 1D mesh from the geometry.
@@ -282,14 +282,14 @@ class _Geom(ABC):
 
     def Mesh_2D(
         self,
-        inclusions: list[GeomCompatible] = [],
+        inclusions: list[GeomCompatible] | None = None,
         elemType: ElemType = ElemType.TRI3,
-        cracks: list[CrackCompatible] = [],
-        refineGeoms: list[RefineCompatible] = [],
+        cracks: list[CrackCompatible] | None = None,
+        refineGeoms: list[RefineCompatible] | None = None,
         isOrganised=False,
-        additionalSurfaces: list[GeomCompatible] = [],
-        additionalLines: list[Line | CircleArc] = [],
-        additionalPoints: list[Point] = [],
+        additionalSurfaces: list[GeomCompatible] | None = None,
+        additionalLines: list[Line | CircleArc] | None = None,
+        additionalPoints: list[Point] | None = None,
         path="",
     ):
         """Creates a 2D mesh from a contour and inclusions that must form a closed plane surface.
@@ -339,16 +339,16 @@ class _Geom(ABC):
 
     def Mesh_Extrude(
         self,
-        inclusions: list[GeomCompatible] = [],
+        inclusions: list[GeomCompatible] | None = None,
         extrude: _types.Coords = (0, 0, 1),
-        layers: list[int] = [],
+        layers: list[int] | None = None,
         elemType: ElemType = ElemType.TETRA4,
-        cracks: list[CrackCompatible] = [],
-        refineGeoms: list[RefineCompatible] = [],
+        cracks: list[CrackCompatible] | None = None,
+        refineGeoms: list[RefineCompatible] | None = None,
         isOrganised=False,
-        additionalSurfaces: list[GeomCompatible] = [],
-        additionalLines: list[Line | CircleArc] = [],
-        additionalPoints: list[Point] = [],
+        additionalSurfaces: list[GeomCompatible] | None = None,
+        additionalLines: list[Line | CircleArc] | None = None,
+        additionalPoints: list[Point] | None = None,
         path="",
     ):
         """Creates a 3D mesh by extruding a surface constructed from a contour and inclusions.
@@ -408,14 +408,14 @@ class _Geom(ABC):
         point: _types.Coords,
         direction: _types.Coords,
         angle=360,
-        layers: list[int] = [30],
+        layers: list[int] | None = None,
         elemType: ElemType = ElemType.TETRA4,
-        cracks: list[CrackCompatible] = [],
-        refineGeoms: list[RefineCompatible] = [],
+        cracks: list[CrackCompatible] | None = None,
+        refineGeoms: list[RefineCompatible] | None = None,
         isOrganised=False,
-        additionalSurfaces: list[GeomCompatible] = [],
-        additionalLines: list[Line | CircleArc] = [],
-        additionalPoints: list[Point] = [],
+        additionalSurfaces: list[GeomCompatible] | None = None,
+        additionalLines: list[Line | CircleArc] | None = None,
+        additionalPoints: list[Point] | None = None,
         path="",
     ):
         """Creates a 3D mesh by rotating a surface along an axis.

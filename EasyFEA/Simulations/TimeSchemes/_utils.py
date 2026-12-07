@@ -60,6 +60,8 @@ class _TimeScheme(ABC):
     def __eq__(self, other: object) -> bool:
         return type(self) is type(other) and vars(self) == vars(other)
 
+    __hash__ = None
+
 
 class Elliptic(_TimeScheme):
     r""":math:`\Krm \, \urm = \Frm`, no time."""

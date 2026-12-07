@@ -308,16 +308,13 @@ class PhaseField(_Simu):
 
         solverTypes = Models.PhaseField.SolverType
 
-        if solver in [solverTypes.History, solverTypes.BoundConstrain]:
-            d_np1 = d_np1
-
-        elif solver == solverTypes.HistoryDamage:
+        if solver == solverTypes.HistoryDamage:
             oldAndNewDamage = np.zeros((d_np1.shape[0], 2))
             oldAndNewDamage[:, 0] = old_damage
             oldAndNewDamage[:, 1] = d_np1
             d_np1 = np.max(oldAndNewDamage, 1)
 
-        else:
+        elif solver not in [solverTypes.History, solverTypes.BoundConstrain]:
             raise Exception("Unknown phase field solver.")
 
         timeIter = tic.Tac("Resolution phase field", "Phase Field iteration", False)
