@@ -5,6 +5,7 @@
 
 """Backends solving `A x = b`: scipy, pypardiso and PETSc."""
 
+import os
 import sys
 import warnings
 from enum import Enum
@@ -36,6 +37,10 @@ def _Get_PETSc() -> ModuleType | None:
     """Returns the initialized `petsc4py.PETSc` module, or None if petsc4py is unusable."""
     try:
         import petsc4py
+
+        # Single-process (no mpirun): avoid OpenMPI TCP BTL hangs on some setups.
+        if MPI_COMM is None:
+            os.environ.setdefault("OMPI_MCA_btl", "self")
 
         # must precede `from petsc4py import PETSc`, which would initialize PETSc with an empty command line
         petsc4py.init(
