@@ -35,7 +35,7 @@ def Operator_without_elements(groupElem):
 
 
 def One_array(groupElem):
-    """A matrix, as a single-slot operator returns it (Ndpn = 1, as in Thermal)."""
+    """A matrix, as a single-slot operator returns it (dpn = 1, as in Thermal)."""
     return np.zeros(
         (
             groupElem.num_elements,

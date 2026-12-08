@@ -61,13 +61,13 @@ def test_plot_colors_the_elements_by_the_result(bar_simu):
 
 
 def test_plot_averages_the_Gauss_points_of_an_element_array(bar_simu):
-    Ne = bar_simu.mesh.num_elements
-    values = np.arange(Ne)[:, None] + np.array([-1.0, 0.0, 0.0, 1.0])
+    ne = bar_simu.mesh.num_elements
+    values = np.arange(ne)[:, None] + np.array([-1.0, 0.0, 0.0, 1.0])
 
     plotter = viz.pyvista.plot(bar_simu, values, at_nodes=False)
 
     (grid,) = _meshes(plotter)
-    assert np.allclose(grid.cell_data["array"], np.arange(Ne))
+    assert np.allclose(grid.cell_data["array"], np.arange(ne))
 
 
 def test_plot_spreads_a_per_group_value_over_its_elements(bar_simu):

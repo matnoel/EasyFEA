@@ -59,12 +59,12 @@ def _field_per_group_elem(
 
 
 def __result_e_q(field_e_q: FeArray.FeArrayALike, result: str) -> _types.FloatArray:
-    """(Ne, Nq, …) ``result`` of a (Ne, Nq, 6) Kelvin–Mandel strain or stress field: a component, ``vm``, or the whole field."""
+    """(ne, nq, …) ``result`` of a (ne, nq, 6) Kelvin–Mandel strain or stress field: a component, ``vm``, or the whole field."""
     assert (
         isinstance(field_e_q, FeArray)
         and field_e_q._ndim == 1
         and field_e_q.shape[-1] == 6
-    ), "must be a (Ne, Nq, 6) FeArray"
+    ), "must be a (ne, nq, 6) FeArray"
     values = _kelvin_mandel.components(np.asarray(field_e_q))
     if result in values:
         return values[result]

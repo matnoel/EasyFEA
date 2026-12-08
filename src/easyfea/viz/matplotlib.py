@@ -74,7 +74,7 @@ def __get_vertices(
     in_dim: int,
     dim_elem: int,
 ) -> _types.FloatArray:
-    """Returns the (Ne, Npts, dim) vertex array used to build a matplotlib collection.\n
+    """Returns the (ne, num_points, dim) vertex array used to build a matplotlib collection.\n
     Shared by `plot` and `plot_mesh`. Branches exactly as the historical code to avoid display regressions.
     """
 
@@ -97,14 +97,14 @@ def __get_vertices(
     else:
         # one or several element groups of dimension dim_elem; build the polygons (or segments) following get_list_group_elem(dim_elem) order so they match the element ordering of any per-element field. When the groups mix element types (e.g. QUAD4 + TRI3) the polygons have different vertex counts, so a ragged list is returned instead of an ndarray.
         list_verts: list[_types.FloatArray] = []
-        Npts: int | None = None
+        num_points: int | None = None
         homogeneous = True
         for group_elem in mesh.get_list_group_elem(dim_elem):
             idx = group_elem.segments[0] if dim_elem == 1 else group_elem.surfaces[0]
             verts = coord[group_elem.connect[:, idx], :2]  # (Ne_g, nPts_g, 2)
-            if Npts is None:
-                Npts = verts.shape[1]
-            elif verts.shape[1] != Npts:
+            if num_points is None:
+                num_points = verts.shape[1]
+            elif verts.shape[1] != num_points:
                 homogeneous = False
             list_verts.append(verts)
         if homogeneous:
@@ -255,7 +255,7 @@ def plot(
     obj : _Simu | Mesh | _GroupElem
         object to plot
     result : str | _types.FloatArray | dict, optional
-        Result used to color the object. Must be included in simu.Get_Results(), be a numpy array of size (Nn,), (Ne,) or (Ne, nPg), or a per-group parameter ``{_GroupElem: scalar | (Ne_g,) | (Ne_g, nPg)}`` (Gauss points averaged). When None, the object is drawn with ``color``, by default None
+        Result used to color the object. Must be included in simu.Get_Results(), be a numpy array of size (nn,), (ne,) or (ne, nq), or a per-group parameter ``{_GroupElem: scalar | (Ne_g,) | (Ne_g, nq)}`` (Gauss points averaged). When None, the object is drawn with ``color``, by default None
     deform_factor : float, optional
         factor used to display the deformed solution (0 means no deformations), default 0.0
     coef : float, optional
@@ -1148,11 +1148,11 @@ def plot_boundary_conditions(
     for bc in boundary_conditions:
         dofs_values = bc.dofs_values
         unknowns = bc.unknowns
-        Ndir = len(unknowns)
+        num_directions = len(unknowns)
         # every node, those a non-isoparametric space adds included
         nodes = np.asarray(list(set(bc.nodes)), dtype=int)
         bc_coord = _get_space_coord(simu, bc.problem_type, coord, deform_factor)
-        Nall = simu._get_function_space(bc.problem_type).num_nodes
+        num_all_nodes = simu._get_function_space(bc.problem_type).num_nodes
         description = bc.description
 
         marker = "."
@@ -1160,7 +1160,7 @@ def plot_boundary_conditions(
             marker = "o"
         else:
             # get values for each direction
-            sum = np.sum(dofs_values.reshape(-1, Ndir), axis=0)
+            sum = np.sum(dofs_values.reshape(-1, num_directions), axis=0)
             values = np.round(sum, 2)
             # values will be use to choose the marker
             if len(unknowns) == 1:
@@ -1189,7 +1189,7 @@ def plot_boundary_conditions(
         unknowns_str = str(unknowns).replace("'", "")
         label = f"{description} {unknowns_str}"
 
-        is_on_every_node = len(nodes) == Nall
+        is_on_every_node = len(nodes) == num_all_nodes
         if is_on_every_node:
             points = bc_coord[:, :plot_dim].mean(0, keepdims=True)
         else:
@@ -1395,11 +1395,11 @@ def plot_tags(
     _, mesh, coord, in_dim = _init_obj(obj, deform_factor)
 
     # check if there is available tags in the mesh
-    list_Ntags = [
+    list_num_tags = [
         np.max([len(group_elem.node_tags), len(group_elem.element_tags)])
         for group_elem in mesh.dict_group_elem.values()
     ]
-    if np.max(list_Ntags) == 0:
+    if np.max(list_num_tags) == 0:
         terminal.print_error(
             "There is no tags available in the mesh, so don't forget to use the '_set_physical_groups()' function before meshing your geometry with in the gmsh interface."
         )
@@ -1574,12 +1574,12 @@ def plot_energy(
     tic = Tic()
 
     # recover simulation results
-    Niter = simu.num_iterations
+    num_iterations = simu.num_iterations
     if len(load) > 0:
-        ecart = np.abs(Niter - len(load))
+        ecart = np.abs(num_iterations - len(load))
         if ecart != 0:
-            Niter -= ecart
-    iterations = _sampled_iterations(Niter, num_samples)
+            num_iterations -= ecart
+    iterations = _sampled_iterations(num_iterations, num_samples)
 
     list_dict_energy: list[dict[str, float]] = []
     times = []
@@ -1692,9 +1692,11 @@ def plot_iter_summary(simu, folder="", iter_min=None, iter_max=None) -> None:
     )
     iterations = np.asarray(iterations)[selection_index]
 
-    Ngraphs = len(list_label_values)
+    num_graphs = len(list_label_values)
 
-    axs: list[Axes] = plt.subplots(nrows=Ngraphs, sharex=True, squeeze=False)[1][:, 0]
+    axs: list[Axes] = plt.subplots(nrows=num_graphs, sharex=True, squeeze=False)[1][
+        :, 0
+    ]
 
     for ax, label_values in zip(axs, list_label_values):
         ax.grid()
@@ -1779,10 +1781,10 @@ def _plot_bar(
     ax.grid(axis="x", lw=1.2)
 
     time_max = np.max(times)
-    Ncategory = len(categories)
+    num_categories = len(categories)
 
     for i, (category, time, rep) in enumerate(zip(categories, times, reps)):
-        y_pos = Ncategory - 1 - i
+        y_pos = num_categories - 1 - i
         ax.barh(y_pos, time, align="center", label=category)
 
         space = " "
@@ -1870,8 +1872,8 @@ def movie_simu(
 
     _check_gathered(simu, "movie_simu")
 
-    Niter = simu.num_iterations
-    iterations = _sampled_iterations(Niter, num_samples)
+    num_iterations = simu.num_iterations
+    iterations = _sampled_iterations(num_iterations, num_samples)
 
     ax = init_axes(in_dim)
     fig = ax.figure
@@ -1890,7 +1892,7 @@ def movie_simu(
             ax=ax,
             **kwargs,
         )
-        ax.set_title(f"{result} {iterations[i]:d}/{Niter - 1:d}")
+        ax.set_title(f"{result} {iterations[i]:d}/{num_iterations - 1:d}")
 
     with simu._iter_visit():
         movie_func(

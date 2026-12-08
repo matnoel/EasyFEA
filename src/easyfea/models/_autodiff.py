@@ -3,7 +3,7 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-"""jax plumbing for constitutive kernels: float64, the ``(Ne, Nq)`` lift, the Kelvin boundary.
+"""jax plumbing for constitutive kernels: float64, the ``(ne, nq)`` lift, the Kelvin boundary.
 
 Optional (``pip install easyfea[jax]``). Importing this module imports jax, so import it inside a function on the eager path.
 """
@@ -42,7 +42,7 @@ def kelvin_to_tensor(vec):
 
 @requires_jax
 def vmap_e_q(kernel: Callable, in_axes: int | tuple = 0) -> Callable:
-    """Lifts a one-point kernel to ``(Ne, Nq, ...)`` fields; arguments and outputs may be pytrees, each output array returned as a :class:`.FeArray`.
+    """Lifts a one-point kernel to ``(ne, nq, ...)`` fields; arguments and outputs may be pytrees, each output array returned as a :class:`.FeArray`.
 
     Parameters
     ----------

@@ -356,7 +356,7 @@ defined with `@BiLinearForm` / `@LinearForm` decorators:
 ```python
 from easyfea.fem import Field, BiLinearForm
 
-field = Field(mesh.group_elem, Ndpn=1)
+field = Field(mesh.group_elem, num_dofs_per_node=1)
 
 @BiLinearForm
 def a(u: Field, v: Field):

@@ -2246,14 +2246,14 @@ class Mesher:
     ) -> tuple[_types.FloatArray, _types.IntArray]:
         """Returns coord and changes.\n
 
-        - coord is a (Nn, 3) array storing the coordinates of Nn nodes in 3D space.
+        - coord is a (nn, 3) array storing the coordinates of nn nodes in 3D space.
         - changes is a mapping array used to correct discontinuities in node numbering, such that correctedNodes = changes[nodes]
         """
 
         nodes, coord, _ = gmsh.model.mesh.getNodes()  # type: ignore
 
         nodes = np.array(nodes, dtype=int) - 1  # node numbers
-        Nn = nodes.shape[0]  # Number of nodes
+        nn = nodes.shape[0]  # Number of nodes
 
         # Old method was boggling
         # The bugs have been fixed because I didn't properly organize the nodes when I created them
@@ -2269,7 +2269,7 @@ class Mesher:
 
         # Here we will detect the jump between 6 and 8.
         # diff = [0 0 0 0 0 0 0 1]
-        diff = sorted_nodes - np.arange(Nn)
+        diff = sorted_nodes - np.arange(nn)
 
         # Array that stores the changes
         # For example below -> Changes = [0 1 2 3 4 5 6 0 7]
@@ -2297,17 +2297,17 @@ class Mesher:
         # get element numbers and connection matrix
         element_tags, node_tags = gmsh.model.mesh.getElementsByType(gmsh_id, tag=tag)  # type: ignore
         element_tags = element_tags.astype(int) - 1
-        node_tags -= 1  # connection matrix in shape (Ne * Nnpe) and starts at 0
+        node_tags -= 1  # connection matrix in shape (ne * npe) and starts at 0
         # Apply changes to correct jumps in nodes
         # Ensure that every node has corresponding coordinates.
         node_tags = changes[node_tags]  # DON'T REMOVE !!!!
 
         # Elements
-        Ne = element_tags.shape[0]  # number of elements
-        Nnpe = GroupElemFactory.get_elem_infos(gmsh_id)[1]  # nodes per element
-        connect = node_tags.reshape(Ne, Nnpe)  # creates connect matrix
+        ne = element_tags.shape[0]  # number of elements
+        npe = GroupElemFactory.get_elem_infos(gmsh_id)[1]  # nodes per element
+        connect = node_tags.reshape(ne, npe)  # creates connect matrix
 
-        if Nnpe > 1:
+        if npe > 1:
             # compute the sampled minimal scaled jacobian
             min_sj = gmsh.model.mesh.getElementQualities(element_tags + 1, "minSJ")
             # remove ill-formed elements where min_sj == 0
@@ -2318,7 +2318,7 @@ class Mesher:
         return connect, element_tags
 
     def __get_rank_elements(
-        self, gmsh_id: int, dim: int, gmsh_elements: np.ndarray, Nproc: int
+        self, gmsh_id: int, dim: int, gmsh_elements: np.ndarray, num_processes: int
     ) -> list[_types.IntArray]:
         """Sorted connect rows of `gmsh_id` (of dimension `dim`) held by each partition, from the gmsh partition entities."""
 
@@ -2327,7 +2327,9 @@ class Mesher:
         map_elements[gmsh_elements] = np.arange(gmsh_elements.size)
 
         # pre-seed all ranks so a rank that owns no entity of this type ends up with an empty per-rank group_class instead of triggering KeyError downstream
-        rank_element_sets: dict[int, set[int]] = {r: set() for r in range(Nproc)}
+        rank_element_sets: dict[int, set[int]] = {
+            r: set() for r in range(num_processes)
+        }
         for ent_dim, tag in gmsh.model.getEntities(dim):
             ranks = gmsh.model.getPartitions(ent_dim, tag) - 1  # starts at 0
             if len(ranks) == 0:
@@ -2340,15 +2342,18 @@ class Mesher:
             for rank in ranks:
                 rank_element_sets[rank].update(idx)
 
-        return [np.array(sorted(rank_element_sets[r]), dtype=int) for r in range(Nproc)]
+        return [
+            np.array(sorted(rank_element_sets[r]), dtype=int)
+            for r in range(num_processes)
+        ]
 
     @staticmethod
     def __get_node_owner(
         main_groups: list[tuple[_types.IntArray, list[_types.IntArray]]],
-        Ncoords: int,
+        num_coords: int,
     ) -> _types.IntArray:
         """Owning rank of each node: the lowest rank whose main-dimension elements use it, -1 for a node no main-dimension element uses (it carries no dof)."""
-        node_owner = np.full(Ncoords, -1, dtype=int)
+        node_owner = np.full(num_coords, -1, dtype=int)
         for connect, rank_elements in main_groups:
             for rank, idx_r in enumerate(rank_elements):
                 nodes = np.unique(connect[idx_r])
@@ -2376,15 +2381,15 @@ class Mesher:
         return element_owner, held
 
     def __get_dict_group_elems(
-        self, Nproc: int, coef: float
+        self, num_processes: int, coef: float
     ) -> list[dict[ElemType, "_GroupElem"]]:
         """Builds one `{elem_type: _GroupElem}` dict per partition from the current gmsh model.
 
-        Works straight from the gmsh model — the global `Mesh` is never assembled, which is what keeps the partitioned path memory-bounded. `Nproc == 1` returns the unpartitioned mesh as a single-item list.
+        Works straight from the gmsh model — the global `Mesh` is never assembled, which is what keeps the partitioned path memory-bounded. `num_processes == 1` returns the unpartitioned mesh as a single-item list.
 
         Parameters
         ----------
-        Nproc : int
+        num_processes : int
             number of partitions, independent of mpi.SIZE
         coef : float
             coef applied to the node coordinates
@@ -2406,12 +2411,14 @@ class Mesher:
             gmsh_id: self.__get_connect(gmsh_id, changes) for gmsh_id in element_types
         }
 
-        is_partitioned = Nproc > 1
+        is_partitioned = num_processes > 1
 
         if is_partitioned:
-            Nelems = np.concatenate(gmsh.model.mesh.getElements(mesh_dim)[1]).size
-            assert Nproc <= Nelems, f"Nproc must be less than or equal to {Nelems}!"
-            gmsh.model.mesh.partition(Nproc)
+            num_elements = np.concatenate(gmsh.model.mesh.getElements(mesh_dim)[1]).size
+            assert num_processes <= num_elements, (
+                f"num_processes must be less than or equal to {num_elements}!"
+            )
+            gmsh.model.mesh.partition(num_processes)
             tic.tac("Mesh", "gmsh.model.mesh.partition", self.__verbosity)
             dict_dim = {
                 gmsh_id: gmsh.model.mesh.getElementProperties(gmsh_id)[1]
@@ -2419,7 +2426,7 @@ class Mesher:
             }
             rank_elements = {
                 gmsh_id: self.__get_rank_elements(
-                    gmsh_id, dict_dim[gmsh_id], tags, Nproc
+                    gmsh_id, dict_dim[gmsh_id], tags, num_processes
                 )
                 for gmsh_id, (_, tags) in dict_connect.items()
             }
@@ -2440,7 +2447,7 @@ class Mesher:
             }
             # each partition's nodes, sorted by global id: a node's local id is its position there; with their owners, one array of each shared by the partition's groups
             rank_nodes = []
-            for rank in range(Nproc):
+            for rank in range(num_processes):
                 connects = [np.empty(0, dtype=int)]
                 for gmsh_id, (connect, _) in dict_connect.items():
                     held_elements = held[gmsh_id][1]
@@ -2449,7 +2456,7 @@ class Mesher:
             rank_owners = [node_owner[nodes] for nodes in rank_nodes]
 
         list_dict_group_elem: list[dict[ElemType, _GroupElem]] = [
-            {} for _ in range(Nproc)
+            {} for _ in range(num_processes)
         ]
 
         for gmsh_id in element_types:
@@ -2528,7 +2535,7 @@ class Mesher:
         gmsh.finalize()
 
         if use_mpi:
-            # scatter requires one item per rank, hence Nproc == mpi.SIZE above
+            # scatter requires one item per rank, hence num_processes == mpi.SIZE above
             dict_group_elem = mpi.COMM.scatter(list_dict_group_elem, root=0)
             for group_elem in dict_group_elem.values():
                 group_elem.is_partitioned = True
@@ -2539,14 +2546,14 @@ class Mesher:
 
         return mesh
 
-    def _mesh_get_meshes(self, Nproc: int, coef: float = 1.0) -> list[Mesh]:
-        """Creates the `Nproc` partitioned meshes from the created gmsh mesh, without scattering them.
+    def _mesh_get_meshes(self, num_processes: int, coef: float = 1.0) -> list[Mesh]:
+        """Creates the `num_processes` partitioned meshes from the created gmsh mesh, without scattering them.
 
         Same inputs as `_mesh_get_mesh`, but the partition count is decoupled from mpi.SIZE and every piece is returned, so a split can be built and inspected in a single process (no mpirun, mpi4py not required).
 
         Parameters
         ----------
-        Nproc : int
+        num_processes : int
             number of partitions, must be less than or equal to the number of elements
         coef : float, optional
             coef applied to the node coordinates, by default 1.0
@@ -2557,9 +2564,9 @@ class Mesher:
             one mesh per partition, each holding its owned and ghost elements
         """
 
-        assert Nproc >= 1, "Nproc must be greater than or equal to 1."
+        assert num_processes >= 1, "num_processes must be greater than or equal to 1."
 
-        list_dict_group_elem = self.__get_dict_group_elems(Nproc, coef)
+        list_dict_group_elem = self.__get_dict_group_elems(num_processes, coef)
 
         gmsh.finalize()
 

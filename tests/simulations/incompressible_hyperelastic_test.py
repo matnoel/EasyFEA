@@ -599,7 +599,7 @@ def _inf_sup(
         assembly_u = space_u.get_assembly(groupElem, dim)
         assembly_p = space_p.get_assembly(groupElem, 1)
         H1 = H1 + scatter(
-            operators.bilinear.grad_u_grad_v(uGroup, Ndpn=dim),
+            operators.bilinear.grad_u_grad_v(uGroup, num_dofs_per_node=dim),
             assembly_u,
             assembly_u,
             (nu, nu),
@@ -709,7 +709,7 @@ def test_IncompressibleHyperElastic_equal_order_QUAD4_is_the_inf_sup_negative_co
     K_pu_e = operators.nonlinear.mixed_incompressibility(
         kinematics, groupElem, np.zeros(mesh.num_nodes)
     )[3]
-    H1_e = operators.bilinear.grad_u_grad_v(groupElem, Ndpn=2)
+    H1_e = operators.bilinear.grad_u_grad_v(groupElem, num_dofs_per_node=2)
     M_e = operators.bilinear.uv(groupElem)
     shape_u, shape_p = (
         (mesh.num_nodes * 2, mesh.num_nodes * 2),

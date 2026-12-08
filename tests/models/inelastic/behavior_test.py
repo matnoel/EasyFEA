@@ -247,7 +247,7 @@ def test_Behavior_external_names_missing_or_unknown_are_refused():
 
 def test_Behavior_integrate_a_heterogeneous_elastic_model_point_by_point(subtests):
     """C scales with E, so sigma = E / E_ref C_ref eps at each point."""
-    affine = affine_kinematics(3, Ne=2)
+    affine = affine_kinematics(3, ne=2)
     perPoint = np.random.default_rng(0).uniform(0.5, 3.0, (2, 8))
     perElement = perPoint[:, :1].repeat(8, axis=1)
     for per, scale, E_e_q in [

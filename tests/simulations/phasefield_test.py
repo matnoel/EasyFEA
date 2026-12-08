@@ -346,7 +346,7 @@ def test_PhaseField_folder_names_the_run_after_its_options(tmp_path):
         test=True,
         optim_mesh=True,
         close_crack=True,
-        Nl0=100,
+        num_l0=100,
         theta=30.0,
     )
 
@@ -365,7 +365,7 @@ def test_PhaseField_folder_omits_the_defaults(tmp_path):
         1.0,
         "History",
         test=False,
-        Nl0=2.5,
+        num_l0=2.5,
     )
 
     assert path == os.path.join(str(tmp_path), "He_AT1 nL=2.50")

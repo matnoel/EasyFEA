@@ -62,14 +62,14 @@ def test_grad_u_grad_v_restricted_to_elements(mesh_of: MeshOf, subtests):
 
 def test_UV_mass_sums_to_Ndpn_times_the_measure(mesh_of: MeshOf, subtests):
     for elemType in TYPES:
-        for Ndpn in [1, 3]:
-            with subtests.test(elemType=str(elemType), Ndpn=Ndpn):
+        for dpn in [1, 3]:
+            with subtests.test(elemType=str(elemType), num_dofs_per_node=dpn):
                 groupElem = mesh_of(elemType).group_elem
 
-                M_e = Bilinear.uv(groupElem, 2.0, Ndpn)
+                M_e = Bilinear.uv(groupElem, 2.0, dpn)
 
-                assert M_e.shape[-1] == groupElem.num_nodes_per_element * Ndpn
-                expected = 2.0 * Ndpn * MEASURES[groupElem.dim]
+                assert M_e.shape[-1] == groupElem.num_nodes_per_element * dpn
+                expected = 2.0 * dpn * MEASURES[groupElem.dim]
                 assert rel_error(M_e.sum(), expected) < 1e-12
 
 
@@ -89,12 +89,12 @@ def test_UV_per_element_coefficient_and_restriction(mesh_of: MeshOf, subtests):
 
 
 def test_UV_and_grad_u_grad_v_Ndpn_repeats_the_scalar_block(mesh_of: MeshOf, subtests):
-    """Ndpn = 3: the scalar block on each component, zero between components."""
+    """dpn = 3: the scalar block on each component, zero between components."""
     groupElem = mesh_of(ElemType.TETRA4).group_elem
     for operator in [Bilinear.uv, Bilinear.grad_u_grad_v]:
         with subtests.test(operator=operator.__name__):
             scalar = operator(groupElem)
-            vector = operator(groupElem, Ndpn=3)
+            vector = operator(groupElem, num_dofs_per_node=3)
             for c in range(3):
                 for d in range(3):
                     expected = scalar if c == d else np.zeros_like(scalar)
@@ -170,7 +170,7 @@ def test_UV_and_mass_along_normal_with_P2_u_on_TRI3_are_the_straight_TRI6(subtes
     size = isoElem.num_nodes * 3
 
     for name, operator in [
-        ("UV", functools.partial(Bilinear.uv, coef=3.0, Ndpn=3)),
+        ("UV", functools.partial(Bilinear.uv, coef=3.0, num_dofs_per_node=3)),
         ("MassAlongNormal", functools.partial(Bilinear.mass_along_normal, coef=3.0)),
     ]:
         with subtests.test(name):

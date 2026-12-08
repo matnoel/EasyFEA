@@ -55,7 +55,7 @@ class Assembly:
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
         """`(inv, indices, indptr, nnz)`: `inv[k]` the CSR-data slot element entry `k` feeds, the rest scipy's canonical pattern; `inv` int32, slots bounded by nnz < 2^31."""
         dof_layout = self.dof_layout
-        Ndof = dof_layout.num_dofs
+        num_dofs = dof_layout.num_dofs
         list_rows, list_cols = [], []
         for (r, c), groups in contributing:
             for group_elem in groups:
@@ -76,7 +76,7 @@ class Assembly:
             return (
                 np.empty(0, np.int32),
                 np.empty(0, np.int32),
-                np.zeros(Ndof + 1, np.int32),
+                np.zeros(num_dofs + 1, np.int32),
                 0,
             )
         if size >= np.iinfo(np.int32).max:
@@ -86,16 +86,16 @@ class Assembly:
         cols = cols.astype(dtype)
         ranks_by_col = np.empty(size, dtype)
         rows_by_col = np.empty(size, dtype)
-        indptr = np.empty(Ndof + 1, dtype)
+        indptr = np.empty(num_dofs + 1, dtype)
         _sparsetools.coo_tocsr(
-            Ndof, Ndof, size, cols, rows, np.arange(size, dtype=dtype),
+            num_dofs, num_dofs, size, cols, rows, np.arange(size, dtype=dtype),
             indptr, rows_by_col, ranks_by_col,
         )  # fmt: skip
-        cols_by_col = np.repeat(np.arange(Ndof, dtype=dtype), np.diff(indptr))
+        cols_by_col = np.repeat(np.arange(num_dofs, dtype=dtype), np.diff(indptr))
         indices = np.empty(size, dtype)
         ranks = np.empty(size, dtype)
         _sparsetools.coo_tocsr(
-            Ndof, Ndof, size, rows_by_col, cols_by_col, ranks_by_col,
+            num_dofs, num_dofs, size, rows_by_col, cols_by_col, ranks_by_col,
             indptr, indices, ranks,
         )  # fmt: skip
         is_new = np.empty(size, bool)
@@ -212,7 +212,7 @@ class Assembly:
     def __assemble_vector(
         self, pieces: list[tuple[_Contribution, np.ndarray]]
     ) -> _types.FloatArray:
-        """Element vectors summed into a vector of `Ndof`, each into its contribution's rows."""
+        """Element vectors summed into a vector of `num_dofs`, each into its contribution's rows."""
         if not pieces:
             return np.zeros(self.num_dofs)
         rows = np.concatenate(
@@ -240,7 +240,7 @@ def _sizes(list_contribution: list[_Contribution]) -> dict:
 def _sum(
     list_contribution: list[_Contribution],
     coefs: tuple[float, float, float],
-    Ndof: int,
+    num_dofs: int,
     get_map: Callable[[tuple], tuple[np.ndarray, np.ndarray, np.ndarray, int]],
 ) -> sparse.csr_matrix:
     """`Σ coef_slot·coef·X_e` over `list_contribution`'s K, C, M on their union map: a zero-coef slot in the pattern, not in the values."""
@@ -257,7 +257,7 @@ def _sum(
         raise TypeError("Complex systems are not supported.")
     # an MPI rank may own no element of any contributing group
     if size == 0:
-        A = sparse.csr_matrix((Ndof, Ndof))
+        A = sparse.csr_matrix((num_dofs, num_dofs))
     else:
         contributing = tuple((block, tuple(groups)) for block, groups in sizes.items())
         inv, indices, indptr, nnz = get_map(contributing)
@@ -279,7 +279,7 @@ def _sum(
                 piece,
             )
             data += piece if weight == 1.0 else weight * piece
-        A = sparse.csr_matrix((data, indices, indptr), shape=(Ndof, Ndof))
+        A = sparse.csr_matrix((data, indices, indptr), shape=(num_dofs, num_dofs))
     # canonical by construction: no sort before the backends
     A.has_canonical_format = True
     return A

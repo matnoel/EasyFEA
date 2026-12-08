@@ -200,9 +200,9 @@ class SimuState:
         cls,
         list_rank_state_and_mesh: list[tuple["SimuState", Mesh]],
         whole_mesh: Mesh,
-        dict_Ndpn: dict[ProblemType, int] | None = None,
+        dict_num_dofs_per_node: dict[ProblemType, int] | None = None,
     ) -> "SimuState":
-        """The state on `whole_mesh` from every rank's state on its mesh: the rows each rank owns placed at their global ids, both read from the rank mesh's partition. Dof values, internal, external and next external variables; loads and record dropped. `dict_Ndpn` is the number of unknowns per node of each problem type, which a rank's dof values must match; without it, any multiple of the rank's nodes is accepted."""
+        """The state on `whole_mesh` from every rank's state on its mesh: the rows each rank owns placed at their global ids, both read from the rank mesh's partition. Dof values, internal, external and next external variables; loads and record dropped. `dict_num_dofs_per_node` is the number of unknowns per node of each problem type, which a rank's dof values must match; without it, any multiple of the rank's nodes is accepted."""
         first = list_rank_state_and_mesh[0][0]
         labels = [f"rank {r}" for r in range(len(list_rank_state_and_mesh))]
 
@@ -212,14 +212,14 @@ class SimuState:
             for label, (state, mesh) in zip(labels, list_rank_state_and_mesh):
                 space = mesh._get_function_space(problem_type)
                 values = state.dict_dofs_values[role][problem_type]
-                Ndpn = (
+                dpn = (
                     values.size // space.num_nodes
-                    if dict_Ndpn is None
-                    else dict_Ndpn[problem_type]
+                    if dict_num_dofs_per_node is None
+                    else dict_num_dofs_per_node[problem_type]
                 )
                 kind = f"{role} of {problem_type}"
-                SimuState.__check_rows(label, kind, values.size, space.num_nodes * Ndpn)
-                rows = values.reshape(space.num_nodes, Ndpn)
+                SimuState.__check_rows(label, kind, values.size, space.num_nodes * dpn)
+                rows = values.reshape(space.num_nodes, dpn)
                 parts.append(SimuState.__owned_nodes(space, whole, rows))
             return SimuState.__placed(parts, whole.num_nodes).ravel()
 
@@ -318,7 +318,7 @@ class SimuState:
 
     @staticmethod
     def __placed(parts: list[tuple[_types.IntArray, np.ndarray]], size: int) -> Any:
-        """`size` rows holding each part's values at its rows, ``[(ids, values), ...]``, of the type of the values: `np.zeros_like` unwraps a FeArray whose (Ne, Nq) changes."""
+        """`size` rows holding each part's values at its rows, ``[(ids, values), ...]``, of the type of the values: `np.zeros_like` unwraps a FeArray whose (ne, nq) changes."""
         first = parts[0][1]
         placed = np.zeros((size, *first.shape[1:]), first.dtype).view(type(first))
         for ids, values in parts:

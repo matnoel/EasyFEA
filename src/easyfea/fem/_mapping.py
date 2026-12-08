@@ -28,14 +28,14 @@ class _Mapping:
 
     @cache_computed_values
     def __get_reference_coord_e(self) -> _types.FloatArray:
-        """Node coordinates of each element (Ne, Nnpe, 3)."""
+        """Node coordinates of each element (ne, npe, 3)."""
         group_elem = self.__group_elem
         return group_elem.coord[group_elem._nodes_idx[group_elem.connect]]
 
     def __get_coord_e(
         self, displacement_matrix: _types.AnyArray | None = None
     ) -> _types.FloatArray:
-        """Node coordinates of each element (Ne, Nnpe, 3), displaced if ``displacement_matrix`` is given."""
+        """Node coordinates of each element (ne, npe, 3), displaced if ``displacement_matrix`` is given."""
         if displacement_matrix is None:
             return self.__get_reference_coord_e()
         group_elem = self.__group_elem
@@ -54,14 +54,14 @@ class _Mapping:
     def get_frame(
         self, displacement_matrix: _types.AnyArray | None = None
     ) -> _types.FloatArray:
-        """Element frame (Ne, 3, 3), columns (i, j, k): i along the first edge, k normal to a face."""
+        """Element frame (ne, 3, 3), columns (i, j, k): i along the first edge, k normal to a face."""
 
         group_elem = self.__group_elem
-        dim, Ne = group_elem.dim, group_elem.num_elements
+        dim, ne = group_elem.dim, group_elem.num_elements
         coord_e = self.__get_coord_e(displacement_matrix)
 
         if dim in [0, 3]:
-            return np.eye(3)[np.newaxis, :].repeat(Ne, axis=0)
+            return np.eye(3)[np.newaxis, :].repeat(ne, axis=0)
 
         if dim == 2:
             # Ensure outward-facing normals for all mesh faces.
@@ -122,7 +122,7 @@ class _Mapping:
             k = normalize(np.cross(i, j, axis=1))
             j = normalize(np.cross(k, i, axis=1))
 
-        frame_e = np.zeros((Ne, 3, 3), dtype=float)
+        frame_e = np.zeros((ne, 3, 3), dtype=float)
 
         frame_e[:, :, 0] = i
         frame_e[:, :, 1] = j
@@ -136,7 +136,7 @@ class _Mapping:
         displacement_matrix: _types.FloatArray | None = None,
         normalize: bool = True,
     ) -> FeArray:
-        """Normals (Ne, Nq, 3): cross product of the tangents, unit if ``normalize``."""
+        """Normals (ne, nq, 3): cross product of the tangents, unit if ``normalize``."""
 
         group_elem = self.__group_elem
         dim = group_elem.dim
@@ -144,7 +144,7 @@ class _Mapping:
 
         coord_e = self.__get_coord_e(displacement_matrix)
 
-        # get the first derivatives of the shape functions as a (Nq, dim, Nnpe) array
+        # get the first derivatives of the shape functions as a (nq, dim, npe) array
         dN_q = group_elem.get_shape_derivatives_ref(matrix_type, 1)
         dNdr_q = dN_q[:, 0]
 
@@ -172,7 +172,7 @@ class _Mapping:
         elements: _types.IntArray | None = None,
         displacement_matrix: _types.FloatArray | None = None,
     ) -> FeArray.FeArrayALike:
-        """x(ξ) at the integration points (Ne, Nq, 3)."""
+        """x(ξ) at the integration points (ne, nq, 3)."""
 
         N_q = self.__group_elem.get_shape_functions_ref(matrix_type)
 
@@ -187,25 +187,25 @@ class _Mapping:
     def get_physical_nodes(
         self, xi_n: _types.FloatArray, elements_n: _types.IntArray
     ) -> _types.FloatArray:
-        """x(ξ) of each (ξ, element) pair (Nn, 3)."""
+        """x(ξ) of each (ξ, element) pair (nn, 3)."""
         group_elem = self.__group_elem
-        coord_n = self.__get_coord_e()[elements_n]  # (Nn, Nnpe, 3)
+        coord_n = self.__get_coord_e()[elements_n]  # (nn, npe, 3)
         if group_elem.dim == 0:
             return coord_n[:, 0]
         N_n = group_elem._eval_functions(group_elem._shape_functions(), xi_n)[
             :, 0
-        ]  # (Nn, Nnpe)
+        ]  # (nn, npe)
         return np.einsum("np,npd->nd", N_n, coord_n)
 
     def __get_physical_node_tangents(
         self, xi_n: _types.FloatArray, elements_n: _types.IntArray
     ) -> _types.FloatArray:
-        """∂x/∂ξ of each (ξ, element) pair (Nn, dim, 3), one row per reference axis."""
+        """∂x/∂ξ of each (ξ, element) pair (nn, dim, 3), one row per reference axis."""
         group_elem = self.__group_elem
-        coord_n = self.__get_coord_e()[elements_n]  # (Nn, Nnpe, 3)
+        coord_n = self.__get_coord_e()[elements_n]  # (nn, npe, 3)
         dN_n = group_elem._eval_functions(
             group_elem._shape_derivatives(1), xi_n
-        )  # (Nn, dim, Nnpe)
+        )  # (nn, dim, npe)
         return np.einsum("nkp,npd->nkd", dN_n, coord_n)
 
     # --------------------------------------------------------------------------------------------
@@ -213,7 +213,7 @@ class _Mapping:
     # --------------------------------------------------------------------------------------------
 
     def __get_lengths(self) -> tuple[_types.FloatArray, _types.FloatArray]:
-        """L = [ξᵢ, 1] (Nnpe, dim+1) and L⁺: x = ξ J + b at every node is L [J; b] = xᵢ."""
+        """L = [ξᵢ, 1] (npe, dim+1) and L⁺: x = ξ J + b at every node is L [J; b] = xᵢ."""
         group_elem = self.__group_elem
         L = np.column_stack(
             [group_elem.get_local_coords(), np.ones(group_elem.num_nodes_per_element)]
@@ -222,17 +222,17 @@ class _Mapping:
 
     @cache_computed_values
     def is_affine(self) -> _types.BoolArray:
-        """Whether each element's map is affine (Ne,): always on a linear simplex, else (I - L L⁺) xᵢ = 0."""
+        """Whether each element's map is affine (ne,): always on a linear simplex, else (I - L L⁺) xᵢ = 0."""
         group_elem = self.__group_elem
-        dim, Nnpe = group_elem.dim, group_elem.num_nodes_per_element
-        if Nnpe == dim + 1:
+        dim, npe = group_elem.dim, group_elem.num_nodes_per_element
+        if npe == dim + 1:
             return np.ones(group_elem.num_elements, dtype=bool)
 
-        coord_e = self.__get_coord_e()[..., : group_elem.in_dim]  # (Ne, Nnpe, in_dim)
+        coord_e = self.__get_coord_e()[..., : group_elem.in_dim]  # (ne, npe, in_dim)
         L, invL = self.__get_lengths()
         # part of the node coordinates that no affine map gives: (I - L L⁺) x_i
-        non_affine_e = (np.eye(Nnpe) - L @ invL) @ coord_e  # (Ne, Nnpe, in_dim)
-        size_e = np.ptp(coord_e, axis=1).max(1)  # (Ne,)
+        non_affine_e = (np.eye(npe) - L @ invL) @ coord_e  # (ne, npe, in_dim)
+        size_e = np.ptp(coord_e, axis=1).max(1)  # (ne,)
         return np.abs(non_affine_e).max((1, 2)) <= 1e-12 * size_e
 
     @cache_computed_values
@@ -240,11 +240,11 @@ class _Mapping:
         """(invJ_e, b_e) of x = ξ J + b, [J; b] = L⁺ xᵢ in the first in_dim coordinates: J⁻¹, or J⁺ for a line or face in space; nan off affine elements."""
         group_elem = self.__group_elem
         dim = group_elem.dim
-        coord_e = self.__get_coord_e()[..., : group_elem.in_dim]  # (Ne, Nnpe, in_dim)
+        coord_e = self.__get_coord_e()[..., : group_elem.in_dim]  # (ne, npe, in_dim)
         affine_e = self.is_affine()
 
-        Jb_e = self.__get_lengths()[1] @ coord_e  # (Ne, dim+1, in_dim)
-        J_e, b_e = Jb_e[:, :dim], Jb_e[:, dim]  # (Ne, dim, in_dim), (Ne, in_dim)
+        Jb_e = self.__get_lengths()[1] @ coord_e  # (ne, dim+1, in_dim)
+        J_e, b_e = Jb_e[:, :dim], Jb_e[:, dim]  # (ne, dim, in_dim), (ne, in_dim)
         invJ_e = np.full(J_e.transpose(0, 2, 1).shape, np.nan)
         if J_e.shape[1] == J_e.shape[2]:
             invJ_e[affine_e] = np.linalg.inv(J_e[affine_e])
@@ -256,13 +256,13 @@ class _Mapping:
     def __get_tangents(
         self, matrix_type: MatrixType, coord_e: _types.FloatArray
     ) -> _types.FloatArray:
-        """∂(coord_e)/∂ξ at the integration points (Ne, Nq, dim, ncols), once per affine element."""
+        """∂(coord_e)/∂ξ at the integration points (ne, nq, dim, ncols), once per affine element."""
         dN_q = self.__group_elem.get_shape_derivatives_ref(
             matrix_type, 1
-        )  # (Nq, dim, Nnpe)
+        )  # (nq, dim, npe)
         affine_e = self.is_affine()
         if affine_e.all():
-            dx_e = dN_q[0] @ coord_e  # (Ne, dim, ncols)
+            dx_e = dN_q[0] @ coord_e  # (ne, dim, ncols)
             return np.broadcast_to(
                 dx_e[:, None], (dx_e.shape[0], *dN_q.shape[:2], dx_e.shape[2])
             )
@@ -274,7 +274,7 @@ class _Mapping:
         return dx_e_q
 
     def __get_frame_coord_e(self) -> _types.FloatArray:
-        """Node coordinates (Ne, Nnpe, dim): global, or in the element frame for a line or face in space."""
+        """Node coordinates (ne, npe, dim): global, or in the element frame for a line or face in space."""
         group_elem = self.__group_elem
         coord_e = self.__get_coord_e()
         if group_elem.dim != group_elem.in_dim:
@@ -291,9 +291,9 @@ class _Mapping:
 
     @cache_computed_values
     def __get_jacobian(self) -> _types.FloatArray:
-        """Jacobian matrix of each linear simplex (Ne, dim, ncols), plain."""
+        """Jacobian matrix of each linear simplex (ne, dim, ncols), plain."""
         group_elem = self.__group_elem
-        dN = group_elem.get_shape_derivatives_ref(MatrixType.RIGI, 1)[0]  # (dim, Nnpe)
+        dN = group_elem.get_shape_derivatives_ref(MatrixType.RIGI, 1)[0]  # (dim, npe)
         if group_elem.dim == group_elem.in_dim:
             # nodes first, so the product needs no transposed copy
             coord_p = group_elem.coord[group_elem._nodes_idx[group_elem.connect.T]][
@@ -301,48 +301,48 @@ class _Mapping:
             ]
         else:
             coord_p = self.__get_frame_coord_e().transpose(1, 0, 2)
-        Nnpe, Ne, ncols = coord_p.shape
-        J = dN @ coord_p.reshape(Nnpe, Ne * ncols)
-        return J.reshape(dN.shape[0], Ne, ncols).transpose(1, 0, 2)
+        npe, ne, ncols = coord_p.shape
+        J = dN @ coord_p.reshape(npe, ne * ncols)
+        return J.reshape(dN.shape[0], ne, ncols).transpose(1, 0, 2)
 
     @cache_computed_values
     def __get_inverse_jacobian_plain(self) -> _types.FloatArray:
-        """J⁻¹ of each linear simplex (Ne, dim, dim), plain."""
+        """J⁻¹ of each linear simplex (ne, dim, dim), plain."""
         return inv(self.__get_jacobian())
 
     @cache_computed_values
     def __get_det_e(self) -> FeArray.FeArrayALike:
-        """det J of each linear simplex (Ne, 1)."""
+        """det J of each linear simplex (ne, 1)."""
         return FeArray.asfearray(det(self.__get_jacobian())[:, None])
 
     @cache_computed_values
     def __get_inverse_jacobian(self) -> FeArray.FeArrayALike:
-        """J⁻¹ of each linear simplex (Ne, 1, dim, dim)."""
+        """J⁻¹ of each linear simplex (ne, 1, dim, dim)."""
         return FeArray.asfearray(self.__get_inverse_jacobian_plain()[:, None])
 
     def get_shape_gradients_simplex(
         self, matrix_type: MatrixType
     ) -> FeArray.FeArrayALike | None:
-        """∂N/∂x of a linear simplex on the Gauss points (Ne, Nq, dim, Nnpe); None off simplices."""
+        """∂N/∂x of a linear simplex on the Gauss points (ne, nq, dim, npe); None off simplices."""
         if not self.__is_simplex() or self.__group_elem.dim == 0:
             return None
         return self.__broadcast_q(self.__get_shape_gradients(), matrix_type)
 
     @cache_computed_values
     def __get_shape_gradients(self) -> FeArray.FeArrayALike:
-        """∂N/∂x of each linear simplex (Ne, 1, dim, Nnpe)."""
+        """∂N/∂x of each linear simplex (ne, 1, dim, npe)."""
         dN = self.__group_elem.get_shape_derivatives_ref(MatrixType.RIGI, 1)[
             0
-        ]  # (dim, Nnpe)
-        invJ = self.__get_inverse_jacobian_plain()  # (Ne, dim, dim)
-        Ne, dim = invJ.shape[:2]
-        dN_e = (invJ.reshape(Ne * dim, dim) @ dN).reshape(Ne, 1, dim, dN.shape[1])
+        ]  # (dim, npe)
+        invJ = self.__get_inverse_jacobian_plain()  # (ne, dim, dim)
+        ne, dim = invJ.shape[:2]
+        dN_e = (invJ.reshape(ne * dim, dim) @ dN).reshape(ne, 1, dim, dN.shape[1])
         return FeArray.asfearray(dN_e)
 
     def __broadcast_q(
         self, array_e: FeArray.FeArrayALike, matrix_type: MatrixType
     ) -> FeArray.FeArrayALike:
-        """A per-element (Ne, 1, ...) array viewed on the Gauss points of `matrix_type`."""
+        """A per-element (ne, 1, ...) array viewed on the Gauss points of `matrix_type`."""
         return FeArray.broadcast(
             np.asarray(array_e)[:, 0],
             array_e.shape[0],
@@ -395,11 +395,11 @@ class _Mapping:
         return inv(self.get_jacobian(matrix_type))
 
     def __get_hessian_ref(self, matrix_type: MatrixType) -> _types.FloatArray:
-        """Reference second derivatives ``N,kl`` (Nq, dim, dim, Nnpe): pure ones from ``_shape_derivatives(2)``, mixed ones by a 5-point stencil on ``_shape_derivatives(1)``, exact on these ≤ quartic bases."""
+        """Reference second derivatives ``N,kl`` (nq, dim, dim, npe): pure ones from ``_shape_derivatives(2)``, mixed ones by a 5-point stencil on ``_shape_derivatives(1)``, exact on these ≤ quartic bases."""
         group_elem = self.__group_elem
         dim = group_elem.dim
         xi_q = group_elem.get_gauss(matrix_type).coord
-        ddN_q = group_elem.get_shape_derivatives_ref(matrix_type, 2)  # (Nq, dim, Nnpe)
+        ddN_q = group_elem.get_shape_derivatives_ref(matrix_type, 2)  # (nq, dim, npe)
 
         hessian_q = np.zeros((ddN_q.shape[0], dim, dim, ddN_q.shape[2]))
         dN = group_elem._shape_derivatives(1)
@@ -417,25 +417,25 @@ class _Mapping:
 
     @cache_computed_values
     def get_shape_hessians(self, matrix_type: MatrixType) -> FeArray.FeArrayALike:
-        """Physical second derivatives ``N,xx N,yy N,zz`` (Ne, Nq, dim, Nnpe), with the mixed reference derivatives and the curvature term ∂²x/∂ξ²."""
+        """Physical second derivatives ``N,xx N,yy N,zz`` (ne, nq, dim, npe), with the mixed reference derivatives and the curvature term ∂²x/∂ξ²."""
         group_elem = self.__group_elem
 
-        invJ_e_q = self.get_inverse_jacobian(matrix_type)  # (Ne, Nq, dim, dim)
-        dN_e_q = group_elem.get_shape_derivatives(matrix_type, 1)  # (Ne, Nq, dim, Nnpe)
-        hessian_q = self.__get_hessian_ref(matrix_type)  # (Nq, dim, dim, Nnpe)
+        invJ_e_q = self.get_inverse_jacobian(matrix_type)  # (ne, nq, dim, dim)
+        dN_e_q = group_elem.get_shape_derivatives(matrix_type, 1)  # (ne, nq, dim, npe)
+        hessian_q = self.__get_hessian_ref(matrix_type)  # (nq, dim, dim, npe)
 
-        # kl on one axis, so that stacked matmuls do the contractions, the fastest measured (Nq, dim², Nnpe)
-        Ne, Nq, dim = group_elem.num_elements, hessian_q.shape[0], group_elem.dim
-        hessian_q = hessian_q.reshape(Nq, dim * dim, -1)
+        # kl on one axis, so that stacked matmuls do the contractions, the fastest measured (nq, dim², npe)
+        ne, nq, dim = group_elem.num_elements, hessian_q.shape[0], group_elem.dim
+        hessian_q = hessian_q.reshape(nq, dim * dim, -1)
 
-        # ∂²x_m/∂ξ_k∂ξ_l (Ne, Nq, dim², dim)
+        # ∂²x_m/∂ξ_k∂ξ_l (ne, nq, dim², dim)
         coord_e = self.__get_frame_coord_e()
         ddx_e_q = FeArray.asfearray(hessian_q @ coord_e[:, None])
-        # N,kl - ∂²x_m/∂ξ_k∂ξ_l N,m (Ne, Nq, dim², Nnpe)
-        hessian_e_q = FeArray.from_q(hessian_q, Ne) - ddx_e_q @ dN_e_q
-        # invJ_ak invJ_al (Ne, Nq, dim, dim²)
+        # N,kl - ∂²x_m/∂ξ_k∂ξ_l N,m (ne, nq, dim², npe)
+        hessian_e_q = FeArray.from_q(hessian_q, ne) - ddx_e_q @ dN_e_q
+        # invJ_ak invJ_al (ne, nq, dim, dim²)
         invJ2_e_q = (invJ_e_q[..., None] * invJ_e_q[..., None, :]).reshape(
-            Ne, Nq, dim, dim * dim
+            ne, nq, dim, dim * dim
         )
 
         # N,aa = invJ_ak invJ_al (...)_kl
@@ -452,18 +452,18 @@ class _Mapping:
 
         group_elem = self.__group_elem
         dim, in_dim = group_elem.dim, group_elem.in_dim
-        coordinates_n = np.asarray(coordinates_n, dtype=float)  # (Nn, 3)
-        Nn = coordinates_n.shape[0]
-        if dim == 0 or Nn == 0:
-            return np.zeros((Nn, dim))
+        coordinates_n = np.asarray(coordinates_n, dtype=float)  # (nn, 3)
+        nn = coordinates_n.shape[0]
+        if dim == 0 or nn == 0:
+            return np.zeros((nn, dim))
 
-        x_n = coordinates_n[:, :in_dim]  # (Nn, in_dim)
+        x_n = coordinates_n[:, :in_dim]  # (nn, in_dim)
         invJ_e, b_e = self.__get_affine_inverse()
         affine_n = self.is_affine()[elements_n]
         iterative_n = ~affine_n
 
         # affine: ξ = (x - b) J⁻¹
-        xi_n = np.empty((Nn, dim))
+        xi_n = np.empty((nn, dim))
         xi_n[affine_n] = np.einsum(
             "nd,ndk->nk",
             x_n[affine_n] - b_e[elements_n[affine_n]],
@@ -475,10 +475,12 @@ class _Mapping:
         # iterative: Newton (Gauss-Newton in space) on x(ξ) = x, from the reference element's center
         # _i = per iterative node, inf where it does not converge
         elements_i = elements_n[iterative_n]
-        x_i = x_n[iterative_n]  # (Ni, in_dim)
-        Ni = x_i.shape[0]
-        xi_i = np.tile(group_elem.get_local_coords().mean(0), (Ni, 1))  # (Ni, dim)
-        active_i = np.ones(Ni, dtype=bool)
+        x_i = x_n[iterative_n]  # (num_iterative_points, in_dim)
+        num_iterative_points = x_i.shape[0]
+        xi_i = np.tile(
+            group_elem.get_local_coords().mean(0), (num_iterative_points, 1)
+        )  # (num_iterative_points, dim)
+        active_i = np.ones(num_iterative_points, dtype=bool)
         with np.errstate(all="ignore"):
             for _ in range(20):
                 # _a = per active node

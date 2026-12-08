@@ -196,8 +196,8 @@ class _Behavior(_IModel, _IObserver):
         """The declared external variables, in order."""
         return self.Externals._fields
 
-    def __broadcast_stiffness(self, Ne: int, Nq: int) -> FeArray.FeArrayALike:
-        return FeArray.broadcast(self.C, Ne, Nq, tensor_shape=(6, 6))
+    def __broadcast_stiffness(self, ne: int, nq: int) -> FeArray.FeArrayALike:
+        return FeArray.broadcast(self.C, ne, nq, tensor_shape=(6, 6))
 
     def _update(
         self,
@@ -253,16 +253,16 @@ class _Behavior(_IModel, _IObserver):
         return self.__dict__[name]
 
     # --------------------------------------------------------------------------
-    # The internal state at every point: one (Ne, Nq, ...) array per internal variable
+    # The internal state at every point: one (ne, nq, ...) array per internal variable
     # --------------------------------------------------------------------------
 
-    def virgin_internals_e_q(self, Ne: int, Nq: int) -> dict[str, FeArray]:
+    def virgin_internals_e_q(self, ne: int, nq: int) -> dict[str, FeArray]:
         """The virgin internal state at every point, by name; plane stress adds ``eps_zz``."""
         virgin = self.virgin_internals()._asdict()
         if self.plane_stress:
             virgin["eps_zz"] = ZERO_SCALAR
         return {
-            name: FeArray.asfearray(np.full((Ne, Nq, *np.shape(v)), v, dtype=float))
+            name: FeArray.asfearray(np.full((ne, nq, *np.shape(v)), v, dtype=float))
             for name, v in virgin.items()
         }
 
@@ -351,19 +351,19 @@ class _Behavior(_IModel, _IObserver):
     def __broadcast_externals(
         self,
         external: dict[str, FeArray.FeArrayALike],
-        Ne: int,
-        Nq: int,
+        ne: int,
+        nq: int,
     ) -> dict[str, FeArray.FeArrayALike]:
-        """The declared external variables, each broadcast to ``(Ne, Nq)``; asserted here, since inside the trace a missing one fails obscurely."""
+        """The declared external variables, each broadcast to ``(ne, nq)``; asserted here, since inside the trace a missing one fails obscurely."""
         declared = set(self.external_names)
         missing = declared - set(external)
         unknown = set(external) - declared
         assert not missing, f"external variables missing: {sorted(missing)}"
         assert not unknown, f"{type(self).__name__} reads no {sorted(unknown)}"
-        # vmap maps every one over (Ne, Nq), a scalar included
+        # vmap maps every one over (ne, nq), a scalar included
         return {
             name: np.broadcast_to(
-                FeArray.broadcast(v, Ne, Nq, tensor_shape=()), (Ne, Nq)
+                FeArray.broadcast(v, ne, nq, tensor_shape=()), (ne, nq)
             )
             for name, v in external.items()
         }
@@ -388,16 +388,16 @@ class _Behavior(_IModel, _IObserver):
         """:meth:`integrate` at a prescribed strain field, with no mesh — what :class:`MaterialPoint` drives."""
         tic = Tic()
         eps_e_q = FeArray.asfearray(eps_e_q)
-        Ne, Nq = eps_e_q.shape[:2]
+        ne, nq = eps_e_q.shape[:2]
         if z_e_q is None:
-            z_e_q = self.virgin_internals_e_q(Ne, Nq)
-        external = self.__broadcast_externals(external, Ne, Nq)
+            z_e_q = self.virgin_internals_e_q(ne, nq)
+        external = self.__broadcast_externals(external, ne, nq)
 
         # dt is shared
         kernel = self.__kernel(
             _Behavior.__KERNEL_UPDATE, self.__point, (0, 0, None, 0, 0)
         )
-        out = kernel(eps_e_q, z_e_q, dt, external, self.__broadcast_stiffness(Ne, Nq))
+        out = kernel(eps_e_q, z_e_q, dt, external, self.__broadcast_stiffness(ne, nq))
         # copied, since jax hands out read-only buffers
         sig, C_alg = (FeArray.asfearray(np.array(a)) for a in out[:2])
         # in the declaration order, which jax sorts away
@@ -437,15 +437,15 @@ class _Behavior(_IModel, _IObserver):
         z_e_q: dict[str, FeArray],
         **external,
     ) -> FeArray.FeArrayALike:
-        """Stress (Ne, Nq, 6) in Kelvin-Mandel form under ``z_e_q``, with no step; plane strain at εzz = 0, plane stress at the state's ``eps_zz``."""
+        """Stress (ne, nq, 6) in Kelvin-Mandel form under ``z_e_q``, with no step; plane strain at εzz = 0, plane stress at the state's ``eps_zz``."""
         eps_e_q = kinematics.compute_epsilon()
-        Ne, Nq = eps_e_q.shape[:2]
-        external = self.__broadcast_externals(external, Ne, Nq)
+        ne, nq = eps_e_q.shape[:2]
+        external = self.__broadcast_externals(external, ne, nq)
         kernel = self.__kernel(_Behavior.__KERNEL_STRESS, self.__point_stress)
         # copied, since jax hands out read-only buffers
         return FeArray.asfearray(
             np.array(
-                kernel(eps_e_q, z_e_q, external, self.__broadcast_stiffness(Ne, Nq))
+                kernel(eps_e_q, z_e_q, external, self.__broadcast_stiffness(ne, nq))
             )
         )
 
@@ -454,7 +454,7 @@ class _Behavior(_IModel, _IObserver):
         kinematics: "Kinematics",
         z_e_q: dict[str, FeArray],
     ) -> FeArray.FeArrayALike:
-        """Total strain (Ne, Nq, 6) in Kelvin-Mandel form; plane stress εzz is the state's ``eps_zz``."""
+        """Total strain (ne, nq, 6) in Kelvin-Mandel form; plane stress εzz is the state's ``eps_zz``."""
         eps_e_q = kinematics.compute_epsilon_3d()
         if self.plane_stress:
             eps_e_q[..., ZZ] = z_e_q["eps_zz"]

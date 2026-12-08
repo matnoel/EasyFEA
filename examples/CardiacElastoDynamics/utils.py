@@ -609,7 +609,7 @@ class _Ventricle(simulations.HyperElastic):
             operators.bilinear.uv,
             dim=2,
             tag="top",
-            Ndpn=3,
+            num_dofs_per_node=3,
             constant=True,
         )
         epi = Term(

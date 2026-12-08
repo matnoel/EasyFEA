@@ -242,13 +242,13 @@ def test_Mesh_get_connectivity_stacks_the_main_groups(grid: Mesh, mixed: Mesh):
     assert grid.get_connectivity().shape == (grid.num_nodes, grid.num_elements)
     connect_n_e = mixed.get_connectivity()
     assert connect_n_e.shape == (mixed.num_nodes, mixed.num_elements)
-    Nnpe = np.concatenate(
+    npe = np.concatenate(
         [
             [g.num_nodes_per_element] * g.num_elements
             for g in mixed.get_list_group_elem()
         ]
     )
-    assert np.array_equal(np.ravel(connect_n_e.sum(0)), Nnpe)
+    assert np.array_equal(np.ravel(connect_n_e.sum(0)), npe)
 
 
 def test_Mesh_get_assembly_is_the_main_one(grid: Mesh):
@@ -967,12 +967,12 @@ def test_Mesh__with_function_space_keeps_the_geometry_nodes_it_holds(
             unit_box(ElemType.TETRA4).num_nodes,
         ),
     }
-    for name, (mesh, order, Nn) in cases.items():
+    for name, (mesh, order, nn) in cases.items():
         with subtests.test(mesh=name):
             meshPk = mesh._with_function_space(ELASTIC, order)
             space = meshPk._get_function_space(ELASTIC)
 
-            assert space.num_nodes == Nn
+            assert space.num_nodes == nn
             for groupElem in meshPk.dict_group_elem.values():
                 connect = space.get_connect(groupElem)
                 n = min(connect.shape[1], groupElem.num_nodes_per_element)
@@ -989,7 +989,7 @@ def test_Mesh__with_function_space_raises_on_an_order_it_cannot_build(unit_box):
 
 
 def test_Mesh__with_function_space_P2_on_TETRA4_numbers_as_a_straight_TETRA10(unit_box):
-    """Same DOFs per element once each point is relabelled to the TETRA10 node at its place; the nodes first, then the appended points Nn + k."""
+    """Same DOFs per element once each point is relabelled to the TETRA10 node at its place; the nodes first, then the appended points nn + k."""
     mesh = unit_box(ElemType.TETRA4)
     tetra10 = unit_box(ElemType.TETRA10)
     meshP2 = mesh._with_function_space(ELASTIC, 2)

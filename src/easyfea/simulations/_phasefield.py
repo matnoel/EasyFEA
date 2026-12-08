@@ -217,7 +217,7 @@ class PhaseField(_Simu):
                 "The displacement and the damage need one order: give PhaseField.U and PhaseField.D the same."
             )
 
-        Niter = 0
+        num_staggered_iterations = 0
         converged = False
         d_tn = self.damage
 
@@ -238,13 +238,13 @@ class PhaseField(_Simu):
         tic = Tic()
         E_new = 0.0
 
-        while not converged and Niter < max_iter:
-            Niter += 1
+        while not converged and num_staggered_iterations < max_iter:
+            num_staggered_iterations += 1
 
             d_old = self.damage
             u_old = self.displacement
 
-            if conv_option in [1, 2] and Niter > 1:
+            if conv_option in [1, 2] and num_staggered_iterations > 1:
                 # u and d unchanged since the last E_new
                 E_old = E_new
 
@@ -328,7 +328,7 @@ class PhaseField(_Simu):
         self.__conv_option = conv_option
         self.__max_iter = max_iter
         self._iter_record(
-            Niter=Niter,
+            Niter=num_staggered_iterations,
             timeIter=time_iter,
             convIter=conv_iter,
             damageMax=mpi.reduce_max(
@@ -393,10 +393,10 @@ class PhaseField(_Simu):
         u = self.displacement
         d = self.damage
 
-        Nu = self._get_function_space(self.U).num_nodes * self.dim
-        Nd = self._get_function_space(self.D).num_nodes
-        testu = isinstance(u, np.ndarray) and (u.shape[0] == Nu)
-        testd = isinstance(d, np.ndarray) and (d.shape[0] == Nd)
+        num_u_dofs = self._get_function_space(self.U).num_nodes * self.dim
+        num_d_dofs = self._get_function_space(self.D).num_nodes
+        testu = isinstance(u, np.ndarray) and (u.shape[0] == num_u_dofs)
+        testd = isinstance(d, np.ndarray) and (d.shape[0] == num_d_dofs)
 
         assert testu or testd, "Dimension problem."
 
@@ -527,7 +527,7 @@ class PhaseField(_Simu):
             return self._compute_psi_crack()
 
         elif result == "psiP":
-            # group by group, in Get_list_groupElem order, so the (Ne,) result lines up with
+            # group by group, in Get_list_groupElem order, so the (ne,) result lines up with
             # Get_Node_Values on meshes carrying several element groups
             values_e = np.concatenate(
                 [
@@ -602,7 +602,7 @@ class PhaseField(_Simu):
     def _compute_epsilon(
         self, matrix_type: MatrixType = MatrixType.RIGI
     ) -> FeArray.FeArrayALike | dict:
-        """Strain (Ne, Nq, 6), εzz 0 where undefined: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
+        """Strain (ne, nq, 6), εzz 0 where undefined: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
         space = self._get_function_space(self.U)
         u = space.get_node_values(self.displacement, self.dim)
         model = self.phase_field_model
@@ -618,7 +618,7 @@ class PhaseField(_Simu):
     def _compute_sigma(
         self, matrix_type: MatrixType = MatrixType.RIGI
     ) -> FeArray.FeArrayALike | dict:
-        """Damaged stress ``g(d)·σ⁺ + σ⁻`` (Ne, Nq, 6), σzz 0 where undefined: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
+        """Damaged stress ``g(d)·σ⁺ + σ⁻`` (ne, nq, 6), σzz 0 where undefined: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
         space_u = self._get_function_space(self.U)
         u = space_u.get_node_values(self.displacement, self.dim)
         d = self._get_function_space(self.D).get_node_values(self.damage, 1)
@@ -662,13 +662,13 @@ class PhaseField(_Simu):
         d = self.damage
 
         convergence = self._state.dict_iter_record
-        Niter = convergence["Niter"]
+        num_staggered_iterations = convergence["Niter"]
         dinc_max = convergence["convIter"]
         time_iter = convergence["timeIter"]
 
         min_d = d.min()
         max_d = d.max()
-        summary_iter = f"{iter + 1:4d}: {load:4.3f}{unit_load}, [{min_d:.2e};{max_d:.2e}], {Niter}:{time_iter:4.3f}s, tol={dinc_max:.2e}  "
+        summary_iter = f"{iter + 1:4d}: {load:4.3f}{unit_load}, [{min_d:.2e};{max_d:.2e}], {num_staggered_iterations}:{time_iter:4.3f}s, tol={dinc_max:.2e}  "
 
         if percentage > 0:
             time_left = (1 / percentage - 1) * time_iter * iter
@@ -714,7 +714,7 @@ class PhaseField(_Simu):
         iterations = list(range(self.num_iterations))
         scalars = [self._get_results_scalars(i) for i in iterations]
 
-        damage_max_iter, conv_iter, Niter, time_iter = zip(
+        damage_max_iter, conv_iter, num_staggered_iterations, time_iter = zip(
             *(
                 (
                     scalar["damageMax"],
@@ -729,25 +729,25 @@ class PhaseField(_Simu):
         list_label_values = [
             (r"$\phi$", np.array(damage_max_iter)),
             ("convIter", np.array(conv_iter)),
-            ("Niter", np.array(Niter)),
+            ("Niter", np.array(num_staggered_iterations)),
             ("time", np.array(time_iter)),
         ]
 
         return iterations, list_label_values
 
     def results_displacement_matrix(self) -> _types.FloatArray:
-        Nn = self.mesh.num_nodes
+        nn = self.mesh.num_nodes
         space = self._get_function_space(self.U)
         coord = space.get_mesh_values(self.displacement, self.dim)
         dim = coord.shape[1]
 
         if dim == 1:
             # Here we add two columns
-            coord = np.append(coord, np.zeros((Nn, 1)), axis=1)
-            coord = np.append(coord, np.zeros((Nn, 1)), axis=1)
+            coord = np.append(coord, np.zeros((nn, 1)), axis=1)
+            coord = np.append(coord, np.zeros((nn, 1)), axis=1)
         elif dim == 2:
             # Here we add 1 column
-            coord = np.append(coord, np.zeros((Nn, 1)), axis=1)
+            coord = np.append(coord, np.zeros((nn, 1)), axis=1)
 
         return coord
 
@@ -763,7 +763,7 @@ class PhaseField(_Simu):
         test: bool,
         optim_mesh=False,
         close_crack=False,
-        Nl0=0,
+        num_l0=0,
         theta=0.0,
     ) -> str:
         """Creates a phase field folder based on the specified arguments."""
@@ -801,12 +801,12 @@ class PhaseField(_Simu):
         if theta != 0.0:
             name = f"{name} theta={theta}"
 
-        if Nl0 != 0:
-            assert Nl0 > 0
-            if isinstance(Nl0, float):
-                name = f"{name} nL={Nl0:.2f}"
+        if num_l0 != 0:
+            assert num_l0 > 0
+            if isinstance(num_l0, float):
+                name = f"{name} nL={num_l0:.2f}"
             else:
-                name = f"{name} nL={Nl0}"
+                name = f"{name} nL={num_l0}"
 
         if test:
             return paths.join(folder, "Test", name)

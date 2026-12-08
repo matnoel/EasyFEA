@@ -108,8 +108,8 @@ class InElastic(_Simu):
         """The internal variables committed at the last converged solve, virgin before any."""
         internals = self._state.dict_internals
         if not internals:
-            Nq = group_elem.get_gauss(MatrixType.RIGI).num_quadrature_points
-            return self.material.virgin_internals_e_q(group_elem.num_elements, Nq)
+            nq = group_elem.get_gauss(MatrixType.RIGI).num_quadrature_points
+            return self.material.virgin_internals_e_q(group_elem.num_elements, nq)
         internal = internals.get(group_elem.elem_type)
         # they could be projected onto the new mesh instead
         assert internal is not None, (
@@ -146,7 +146,7 @@ class InElastic(_Simu):
     def _compute_epsilon(
         self, matrix_type: MatrixType = MatrixType.RIGI
     ) -> FeArray.FeArrayALike | dict:
-        """Total strain (Ne, Nq, 6) under the committed internal state: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
+        """Total strain (ne, nq, 6) under the committed internal state: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
         return _field_per_group_elem(
             lambda group_elem: self.material.compute_epsilon_3d(
                 Kinematics(
@@ -160,7 +160,7 @@ class InElastic(_Simu):
     def _compute_sigma(
         self, matrix_type: MatrixType = MatrixType.RIGI
     ) -> FeArray.FeArrayALike | dict:
-        """Stress (Ne, Nq, 6) under the committed internal state: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
+        """Stress (ne, nq, 6) under the committed internal state: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
         assert matrix_type == MatrixType.RIGI, (
             "the internal state lives at the rigi points"
         )
@@ -247,8 +247,8 @@ class InElastic(_Simu):
             return super()._result(result, at_nodes)
 
     def results_displacement_matrix(self) -> _types.FloatArray:
-        Nn = self.mesh.num_nodes
-        matrix = np.zeros((Nn, 3))
+        nn = self.mesh.num_nodes
+        matrix = np.zeros((nn, 3))
         space = self._get_function_space()
         matrix[:, : self.dim] = space.get_mesh_values(self.displacement, self.dim)
         return matrix

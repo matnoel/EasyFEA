@@ -23,7 +23,7 @@ from tests._numerics import rel_error
 
 RNG = np.random.default_rng(0)
 
-# Ne and Nq deliberately collide with the tensor dimension, so every shape coincidence the
+# ne and nq deliberately collide with the tensor dimension, so every shape coincidence the
 # rules could be tempted to read something into is exercised rather than avoided.
 N = 6
 
@@ -40,8 +40,8 @@ def _fields():
 TENSOR_SHAPES = {"scalar": (), "vector": (3,), "matrix": (3, 3), "tensor": (3,) * 4}
 
 
-def _field(tensor: str, Ne: int = 5, Nq: int = 4) -> FeArray:
-    return FeArray.asfearray(RNG.random((Ne, Nq, *TENSOR_SHAPES[tensor])) + 0.5)
+def _field(tensor: str, ne: int = 5, nq: int = 4) -> FeArray:
+    return FeArray.asfearray(RNG.random((ne, nq, *TENSOR_SHAPES[tensor])) + 0.5)
 
 
 def _plain(tensor: str) -> np.ndarray:
@@ -108,10 +108,10 @@ def test_FeArray_a_plain_array_is_always_a_constant_tensor():
 
 
 def test_FeArray_a_field_is_never_re_read_from_a_shape_coincidence():
-    """A (Ne, Nq) FeArray is a scalar field even where its dimensions match a tensor's."""
+    """A (ne, nq) FeArray is a scalar field even where its dimensions match a tensor's."""
     scalar, _, matrix = _fields()
 
-    # Ne == Nq == N, so numpy alone would read these elementwise; the field reading wins
+    # ne == nq == N, so numpy alone would read these elementwise; the field reading wins
     assert (scalar * np.ones(N)).shape == (N, N, N)
     assert (scalar * np.ones((N, N))).shape == (N, N, N, N)
     assert (scalar * matrix).shape == (N, N, N, N)
@@ -124,7 +124,7 @@ def test_FeArray_a_field_is_never_re_read_from_a_shape_coincidence():
 
 
 def test_FeArray_the_rank_rule_holds_even_when_every_dimension_collides():
-    """Ne == Nq == N, so nothing can be told apart by shape; the rule decides regardless."""
+    """ne == nq == N, so nothing can be told apart by shape; the rule decides regardless."""
     scalar, vector, _ = _fields()
 
     # a constant (N, N) tensor is shaped exactly like the scalar field and is still a constant
@@ -203,7 +203,7 @@ def test_FeArray_reflected_operands_agree():
 
 
 def test_FeArray_an_integer_on_a_fe_axis_gives_a_plain_array():
-    """``sig[:, 0]`` or ``sig[e, 0]`` is no longer laid out ``(Ne, Nq, ...)``."""
+    """``sig[:, 0]`` or ``sig[e, 0]`` is no longer laid out ``(ne, nq, ...)``."""
     sig = FeArray.asfearray(np.arange(48.0).reshape(4, 3, 2, 2))
     mask = np.asarray(sig[:, :, 0, 0]) > 20
 
@@ -247,15 +247,15 @@ def test_FeArray_matmul_contracts_the_inner_index(subtests):
 
 def test_FeArray_matmul_applies_a_plain_matrix_at_every_point(subtests):
     """``R @ u`` with a plain ``R``: a constant tensor, never summed over Gauss points."""
-    for Nq in [4, 3]:
-        with subtests.test(Nq=Nq):
+    for nq in [4, 3]:
+        with subtests.test(Nq=nq):
             rng = np.random.default_rng(0)
             R = rng.random((3, 3))
-            u = FeArray.asfearray(rng.random((5, Nq, 3)))
-            M = FeArray.asfearray(rng.random((5, Nq, 3, 3)))
+            u = FeArray.asfearray(rng.random((5, nq, 3)))
+            M = FeArray.asfearray(rng.random((5, nq, 3, 3)))
 
             Ru = R @ u
-            assert isinstance(Ru, FeArray) and Ru.shape == (5, Nq, 3)
+            assert isinstance(Ru, FeArray) and Ru.shape == (5, nq, 3)
             assert rel_error(Ru, np.einsum("ij,eqj->eqi", R, np.asarray(u))) < 1e-12
             assert (
                 rel_error(R @ M, np.einsum("ij,eqjk->eqik", R, np.asarray(M))) < 1e-12
@@ -395,7 +395,7 @@ def test_FeArray_ddot_needs_two_matrices_at_least(subtests):
 
 
 def test_FeArray__make_reducer_keeps_the_type_over_tensor_axes_only():
-    """With Ne == Nq == tensor width every reduction looks like a field: only the axis says."""
+    """With ne == nq == tensor width every reduction looks like a field: only the axis says."""
     _, vector, matrix = _fields()
 
     assert isinstance(vector.sum(axis=-1), FeArray)
@@ -455,7 +455,7 @@ def test_FeArray_asfearray_views_without_copying():
 
 
 def test_FeArray_asfearray_rejects_an_array_without_fe_axes():
-    with pytest.raises(ValueError, match="no \\(Ne, Nq\\) axes"):
+    with pytest.raises(ValueError, match="no \\(ne, nq\\) axes"):
         FeArray.asfearray(np.ones(N))
 
 
@@ -524,8 +524,8 @@ SIZES = {
 }
 
 
-def _shape(spec: str, Ne: int, Nq: int, n: int) -> tuple:
-    return eval(f"({spec},)", {}, dict(Ne=Ne, Nq=Nq, n=n)) if spec else ()
+def _shape(spec: str, ne: int, nq: int, n: int) -> tuple:
+    return eval(f"({spec},)", {}, dict(Ne=ne, Nq=nq, n=n)) if spec else ()
 
 
 def test_FeArray_broadcast_is_right_or_raises(subtests):
@@ -533,22 +533,22 @@ def test_FeArray_broadcast_is_right_or_raises(subtests):
     for spec, tensor, accepted, meaning in CASES:
         for sizeName, sizes in SIZES.items():
             with subtests.test(value=f"{spec}|{tensor}", sizes=sizeName):
-                Ne, Nq, n = sizes
-                if meaning == "q" and Ne == Nq:
+                ne, nq, n = sizes
+                if meaning == "q" and ne == nq:
                     pytest.skip(
                         "(Nq, ...) at Ne == Nq reads per element: the accepted hole"
                     )
-                shape = _shape(spec.removeprefix("fe:"), Ne, Nq, n)
+                shape = _shape(spec.removeprefix("fe:"), ne, nq, n)
                 # distinct values, so a misread axis cannot pass for the right one
                 value = (
                     np.arange(1.0, np.prod(shape) + 1).reshape(shape) if shape else 2.0
                 )
                 if spec.startswith("fe:"):
                     value = FeArray.asfearray(value)
-                t = _shape(tensor, Ne, Nq, n)
+                t = _shape(tensor, ne, nq, n)
 
                 try:
-                    res = FeArray.broadcast(value, Ne, Nq, tensor_shape=t)
+                    res = FeArray.broadcast(value, ne, nq, tensor_shape=t)
                 except ValueError:
                     assert not accepted, f"{spec} raised at {sizes}"
                     continue
@@ -557,7 +557,7 @@ def test_FeArray_broadcast_is_right_or_raises(subtests):
                 assert isinstance(res, FeArray) or (
                     isinstance(res, float) and shape == t == ()
                 )
-                assert np.shape(res) in [(), (Ne, Nq, *t)]
+                assert np.shape(res) in [(), (ne, nq, *t)]
                 if meaning is not None:
                     v = np.asarray(value)
                     v = (
@@ -567,9 +567,9 @@ def test_FeArray_broadcast_is_right_or_raises(subtests):
                         if meaning == "q"
                         else v
                     )
-                    expected = np.broadcast_to(v, (Ne, Nq, *t))
+                    expected = np.broadcast_to(v, (ne, nq, *t))
                     assert np.array_equal(
-                        np.broadcast_to(np.asarray(res), (Ne, Nq, *t)), expected
+                        np.broadcast_to(np.asarray(res), (ne, nq, *t)), expected
                     )
 
 
@@ -691,14 +691,14 @@ def test_tensor_prod_symmetric_of_identities_maps_a_symmetric_matrix_to_itself()
 
 
 def test_tensor_prod_with_a_plain_operand(subtests):
-    for Nq in [4, 3]:
-        with subtests.test(Nq=Nq):
+    for nq in [4, 3]:
+        with subtests.test(Nq=nq):
             rng = np.random.default_rng(0)
             a = rng.random(3)
-            u = FeArray.asfearray(rng.random((5, Nq, 3)))
+            u = FeArray.asfearray(rng.random((5, nq, 3)))
 
             au = tensor_prod(a, u)
-            assert isinstance(au, FeArray) and au.shape == (5, Nq, 3, 3)
+            assert isinstance(au, FeArray) and au.shape == (5, nq, 3, 3)
             assert rel_error(au, np.einsum("i,eqj->eqij", a, np.asarray(u))) < 1e-12
             assert (
                 rel_error(tensor_prod(u, a), np.einsum("eqi,j->eqij", np.asarray(u), a))

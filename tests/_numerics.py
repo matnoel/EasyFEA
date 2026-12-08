@@ -33,7 +33,7 @@ def assert_tangent_matches_fd(
     assembly: np.ndarray,
     tol: float = FD_TOL,
 ) -> None:
-    """`tangent` (Ne, ndof, ndof) is ∂residual/∂u by central differences, to `tol`; `residual(u)` gives (Ne, ndof), `assembly` (Ne, ndof) the global dof of each element column."""
+    """`tangent` (ne, ndof, ndof) is ∂residual/∂u by central differences, to `tol`; `residual(u)` gives (ne, ndof), `assembly` (ne, ndof) the global dof of each element column."""
     eps = 1e-6
     fd = np.zeros_like(tangent, dtype=float)
     for dof in np.unique(assembly):
@@ -108,7 +108,7 @@ def node_dofs(rows: np.ndarray, dof_n: int) -> np.ndarray:
 def scatter(
     A_e: np.ndarray, rows_e: np.ndarray, cols_e: np.ndarray, shape: tuple[int, int]
 ) -> sparse.csr_matrix:
-    """Element matrices (Ne, nRows, nCols) summed at their global rows and columns."""
+    """Element matrices (ne, nRows, nCols) summed at their global rows and columns."""
     rows = np.repeat(rows_e, cols_e.shape[1], axis=1).ravel()
     cols = np.tile(cols_e, (1, rows_e.shape[1])).ravel()
     return sparse.csr_matrix((np.ravel(A_e), (rows, cols)), shape=shape)

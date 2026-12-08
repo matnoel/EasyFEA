@@ -214,7 +214,7 @@ class _Beam(_IModel):
 
     @abstractmethod
     def get_stiffness_matrix(self) -> _types.FloatArray:
-        """Stiffness (dof_n, dof_n) on every generalized strain: 1D [ux'], 2D [ux', rz', gy], 3D [ux', rx', ry', rz', gy, gz]."""
+        """Stiffness (dpn, dpn) on every generalized strain: 1D [ux'], 2D [ux', rz', gy], 3D [ux', rx', ry', rz', gy, gz]."""
         return None  # type: ignore [return-value]
 
     @abstractmethod
@@ -401,21 +401,21 @@ class _BeamStructure(_IModel):
     def get_element_stiffness_matrices(
         self, group_elem: "_GroupElem"
     ) -> _types.FloatArray:
-        """Each element's beam ``get_stiffness_matrix()``: (Ne, dof_n, dof_n)."""
+        """Each element's beam ``get_stiffness_matrix()``: (ne, dpn, dpn)."""
         D_e = np.zeros((group_elem.num_elements, self.__dof_n, self.__dof_n))
         for beam in self.__list_beam:
             D_e[group_elem.get_elements_tag(beam.name)] = beam.get_stiffness_matrix()
         return D_e
 
     def get_element_mass_matrices(self, group_elem: "_GroupElem") -> _types.FloatArray:
-        """Each element's beam ``get_mass_matrix()``: (Ne, dof_n, dof_n)."""
+        """Each element's beam ``get_mass_matrix()``: (ne, dpn, dpn)."""
         M_e = np.zeros((group_elem.num_elements, self.__dof_n, self.__dof_n))
         for beam in self.__list_beam:
             M_e[group_elem.get_elements_tag(beam.name)] = beam.get_mass_matrix()
         return M_e
 
     def get_frame(self, group_elem: "_GroupElem") -> _types.FloatArray:
-        """Each element's frame from its beam's ``y_axis``: (Ne, 3, 3), 0 off the beams."""
+        """Each element's frame from its beam's ``y_axis``: (ne, 3, 3), 0 off the beams."""
         y_axis_e = self.get_axis(group_elem)[1]
         elements = np.flatnonzero(y_axis_e.any(axis=1))
         frame_e = np.zeros((group_elem.num_elements, 3, 3))
@@ -454,8 +454,8 @@ class _BeamStructure(_IModel):
         # /BASIC/MODEL/MATERIALS/@ELAS_BEAM/sigma.m
 
         group_elem = kinematics.group_elem
-        Ne = group_elem.num_elements
-        Nq = group_elem.get_gauss(kinematics.matrix_type).num_quadrature_points
+        ne = group_elem.num_elements
+        nq = group_elem.get_gauss(kinematics.matrix_type).num_quadrature_points
 
         dim = self.dim
 
@@ -463,7 +463,7 @@ class _BeamStructure(_IModel):
 
         tic = Tic()
 
-        S_e_q = FeArray.zeros(Ne, Nq)
+        S_e_q = FeArray.zeros(ne, nq)
         Iy_e_q = np.zeros_like(S_e_q)
         Iz_e_q = np.zeros_like(S_e_q)
         J_e_q = np.zeros_like(S_e_q)
@@ -481,12 +481,12 @@ class _BeamStructure(_IModel):
 
         if dim == 1:
             # [Sxx]
-            Sigma_e_q = np.zeros((Ne, Nq, 1))
+            Sigma_e_q = np.zeros((ne, nq, 1))
             Sigma_e_q[:, :, 0] = N_e_q / S_e_q  # Sxx = N/S
         elif dim == 2:
             # [Sxx, Syy, Sxy]
             # [Sxx, 0, 0] for euler bernouilli
-            Sigma_e_q = np.zeros((Ne, Nq, 3))
+            Sigma_e_q = np.zeros((ne, nq, 3))
 
             Mz_e_q = internal_forces_e_q[:, :, 1]
             Sigma_e_q[:, :, 0] = N_e_q / S_e_q - (
@@ -497,7 +497,7 @@ class _BeamStructure(_IModel):
             Sigma_e_q[:, :, 2] = 0
         elif dim == 3:
             # [Sxx, Syy, Szz, Syz, Sxz, Sxy]
-            Sigma_e_q = np.zeros((Ne, Nq, 6))
+            Sigma_e_q = np.zeros((ne, nq, 6))
 
             Mx_e_q = internal_forces_e_q[:, :, 1]
             My_e_q = internal_forces_e_q[:, :, 2]
@@ -526,10 +526,10 @@ class _BeamStructure(_IModel):
         if group_elem.dim != 1:
             return None  # type: ignore [return-value]
 
-        Ne = group_elem.num_elements
+        ne = group_elem.num_elements
 
-        x_axis_e = np.zeros((Ne, 3), dtype=float)
-        y_axis_e = np.zeros((Ne, 3), dtype=float)
+        x_axis_e = np.zeros((ne, 3), dtype=float)
+        y_axis_e = np.zeros((ne, 3), dtype=float)
 
         for beam in self.__list_beam:
             elems = group_elem.get_elements_tag(beam.name)

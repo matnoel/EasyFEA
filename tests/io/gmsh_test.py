@@ -64,7 +64,7 @@ def test_load_mesh_returns_None_for_a_file_without_elements(tmp_path):
 
 
 def read_views(path: str) -> tuple[list[int], dict[str, np.ndarray]]:
-    """(gmsh element types of the mesh, {view name: nodal values (steps, Nn)})."""
+    """(gmsh element types of the mesh, {view name: nodal values (steps, nn)})."""
     gmsh.initialize()
     gmsh.option.setNumber("General.Verbosity", 0)
     gmsh.open(path)

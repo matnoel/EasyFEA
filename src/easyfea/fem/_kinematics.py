@@ -21,12 +21,12 @@ class Kinematics:
     @staticmethod
     def _check_format(group_elem: _GroupElem, u: _types.FloatArray) -> None:
         assert isinstance(group_elem, _GroupElem)
-        Nn = group_elem.num_nodes
+        nn = group_elem.num_nodes
         error_dim = "wrong displacement field dimension"
-        assert isinstance(u, np.ndarray) and u.size % Nn == 0, error_dim
+        assert isinstance(u, np.ndarray) and u.size % nn == 0, error_dim
         # values per node a displacement can have: beams on lines, a face may sit in 3D
-        Ndpn = {1: (1, 2, 3, 6), 2: (2, 3), 3: (3,)}[group_elem.dim]
-        assert u.size // Nn in Ndpn, error_dim
+        dpn = {1: (1, 2, 3, 6), 2: (2, 3), 3: (3,)}[group_elem.dim]
+        assert u.size // nn in dpn, error_dim
 
     def __init__(
         self,
@@ -70,34 +70,34 @@ class Kinematics:
 
     @property
     def displacement_e_q(self) -> FeArray.FeArrayALike:
-        """Element displacements of shape (Ne, Nq, Nnpe*Ndpn), recomputed on each access."""
+        """Element displacements of shape (ne, nq, npe*dpn), recomputed on each access."""
         group_elem = self.__group_elem
-        Ndpn = self.__displacement.size // group_elem.num_nodes
-        u_e = group_elem.locates_sol_e(self.__displacement, Ndpn)
-        Nq = group_elem.get_gauss(self.__matrix_type).num_quadrature_points
-        return FeArray.from_e(u_e, Nq)
+        dpn = self.__displacement.size // group_elem.num_nodes
+        u_e = group_elem.locates_sol_e(self.__displacement, dpn)
+        nq = group_elem.get_gauss(self.__matrix_type).num_quadrature_points
+        return FeArray.from_e(u_e, nq)
 
     def _get_dims(
         self,
     ) -> tuple[int, int, int]:
-        """return Ne, Nq, dim"""
-        Ne = self.__group_elem.num_elements
+        """return ne, nq, dim"""
+        ne = self.__group_elem.num_elements
         dim = self.__displacement.size // self.__group_elem.num_nodes
-        Nq = self.__group_elem.get_shape_functions_ref(self.__matrix_type).shape[0]
-        return (Ne, Nq, dim)
+        nq = self.__group_elem.get_shape_functions_ref(self.__matrix_type).shape[0]
+        return (ne, nq, dim)
 
     def get_parameter(
         self,
         value: float | _types.FloatArray,
         tensor_shape: tuple[int, ...] = (),
     ) -> FeArray.FeArrayALike:
-        """Model parameter at the integration points, ``(Ne, Nq, *tensor_shape)``: a 0-d scalar stays a float, else its lead is ``()``, ``(Ne,)`` or ``(Ne, Nq)``."""
-        Ne, Nq, _ = self._get_dims()
-        return FeArray.broadcast(value, Ne, Nq, tensor_shape=tensor_shape)
+        """Model parameter at the integration points, ``(ne, nq, *tensor_shape)``: a 0-d scalar stays a float, else its lead is ``()``, ``(ne,)`` or ``(ne, nq)``."""
+        ne, nq, _ = self._get_dims()
+        return FeArray.broadcast(value, ne, nq, tensor_shape=tensor_shape)
 
     @cache_computed_values
     def compute_grad_u(self) -> FeArray.FeArrayALike:
-        """Displacement gradient ``∇u`` at the Gauss points, padded to ``3×3``, shape ``(Ne, Nq, 3, 3)``."""
+        """Displacement gradient ``∇u`` at the Gauss points, padded to ``3×3``, shape ``(ne, nq, 3, 3)``."""
         return self.__group_elem.get_gradient(self.__displacement, self.__matrix_type)
 
     @cache_computed_values
@@ -130,7 +130,7 @@ class Kinematics:
             [  dxuz    dyuz   1+dzuz ]
             ```
 
-            Shape: ``(Ne, Nq, 3, 3)``.
+            Shape: ``(ne, nq, 3, 3)``.
         """
 
         F_e_q = np.eye(3) + self.compute_grad_u()
@@ -144,7 +144,7 @@ class Kinematics:
         Returns
         -------
         FeArray
-            J_e_q of shape (Ne, Nq)
+            J_e_q of shape (ne, nq)
         """
 
         F_e_q = self.compute_f()
@@ -183,7 +183,7 @@ class Kinematics:
             [ czx  czy  czz ]
             ```
 
-            Shape: ``(Ne, Nq, 3, 3)``.
+            Shape: ``(ne, nq, 3, 3)``.
         """
 
         F_e_q = self.compute_f()
@@ -237,7 +237,7 @@ class Kinematics:
             [ Ezx  Ezy  Ezz ]
             ```
 
-            Shape: ``(Ne, Nq, 3, 3)``.
+            Shape: ``(ne, nq, 3, 3)``.
         """
 
         C_e_q = self.compute_c()
@@ -259,20 +259,20 @@ class Kinematics:
             ```
             [ εxx,  εyy,  √2·εxy ]
             ```
-            Shape: ``(Ne, Nq, 3)``.
+            Shape: ``(ne, nq, 3)``.
 
             ``dim == 3``:
             ```
             [ εxx,  εyy,  εzz,  √2·εyz,  √2·εxz,  √2·εxy ]
             ```
-            Shape: ``(Ne, Nq, 6)``.
+            Shape: ``(ne, nq, 6)``.
         """
 
         B_e_q = self.__group_elem.get_strain_matrix(self.__matrix_type)
         return B_e_q @ self.displacement_e_q
 
     def compute_epsilon_3d(self) -> FeArray.FeArrayALike:
-        """``compute_epsilon`` as a (Ne, Nq, 6) Kelvin-Mandel vector, out-of-plane components 0."""
+        """``compute_epsilon`` as a (ne, nq, 6) Kelvin-Mandel vector, out-of-plane components 0."""
         return _kelvin_mandel.expand_vector(self.compute_epsilon(), self.dim)
 
     def compute_edot_vec(self, velocity: _types.FloatArray) -> FeArray.FeArrayALike:
@@ -294,31 +294,31 @@ class Kinematics:
         Returns
         -------
         FeArray
-            (Ne, Nq, nstrain) — nstrain = 3 in 2D, 6 in 3D.
+            (ne, nq, nstrain) — nstrain = 3 in 2D, 6 in 3D.
         """
-        Ne, Nq, dim = self._get_dims()
+        ne, nq, dim = self._get_dims()
         De_e_q = self.compute_de()
         grad_v_e_q = self.__group_elem.get_gradient(velocity, self.__matrix_type)[
             ..., :dim, :dim
         ]
-        grad_v_flat = np.reshape(grad_v_e_q, (Ne, Nq, -1))
+        grad_v_flat = np.reshape(grad_v_e_q, (ne, nq, -1))
         return De_e_q @ grad_v_flat
 
     def __build_de(self, G_e_q: FeArray.FeArrayALike) -> FeArray.FeArrayALike:
-        r"""Builds the operator mapping ``flat(δ∇)`` → ``sym(Gᵀ·δ∇)`` in Kelvin-Mandel vector form, from a ``(Ne, Nq, 3, 3)`` matrix field ``G``.
+        r"""Builds the operator mapping ``flat(δ∇)`` → ``sym(Gᵀ·δ∇)`` in Kelvin-Mandel vector form, from a ``(ne, nq, 3, 3)`` matrix field ``G``.
 
         Backs both :meth:`compute_de` (``G = F = I + ∇u``, so ``De·flat(∇v) = sym(Fᵀ∇v) = Ė``) and :meth:`compute_deta` (``G = ∇v``, so ``Deta·flat(∇δu) = sym(∇vᵀ∇δu) = ∂Ė``): the two operators differ only in which matrix plays the role of ``G``.
 
-        With ``c = 1/√2`` (Kelvin-Mandel scaling on shear rows) and ``Gij = G[i, j]`` the row ``r`` holds the components of ``G`` so that row ``r`` · ``flat(δ∇)`` is the ``r``-th Kelvin-Mandel component of ``sym(Gᵀ·δ∇)``. Shape: ``(Ne, Nq, 3, 4)`` in 2D, ``(Ne, Nq, 6, 9)`` in 3D.
+        With ``c = 1/√2`` (Kelvin-Mandel scaling on shear rows) and ``Gij = G[i, j]`` the row ``r`` holds the components of ``G`` so that row ``r`` · ``flat(δ∇)`` is the ``r``-th Kelvin-Mandel component of ``sym(Gᵀ·δ∇)``. Shape: ``(ne, nq, 3, 4)`` in 2D, ``(ne, nq, 6, 9)`` in 3D.
         """
-        Ne, Nq, dim = self._get_dims()
+        ne, nq, dim = self._get_dims()
         assert dim in [2, 3]
 
         # Built on a plain ndarray, filled per strain row over *all* Gauss points
         # at once (no Python `for p` loop), then wrapped as a FeArray. `Add`
         # assigns each row's columns; the 0 placeholders are skipped (D stays 0).
-        G = np.asarray(G_e_q)  # (Ne, Nq, 3, 3) — avoids per-entry FeArray cost
-        D_e_q = np.zeros((Ne, Nq, 3, 4) if dim == 2 else (Ne, Nq, 6, 9))
+        G = np.asarray(G_e_q)  # (ne, nq, 3, 3) — avoids per-entry FeArray cost
+        D_e_q = np.zeros((ne, nq, 3, 4) if dim == 2 else (ne, nq, 6, 9))
 
         def add(line: int, values: list, coef=1.0):
             for column, value in enumerate(values):
@@ -374,7 +374,7 @@ class Kinematics:
         [ c·dyux c·(1+dxux)    0       c·(1+dyuy)   c·dxuy       0          c·dyuz     c·dxuz        0    ]
         ```
 
-        Shape: ``(Ne, Nq, 3, 4)`` in 2D, ``(Ne, Nq, 6, 9)`` in 3D.
+        Shape: ``(ne, nq, 3, 4)`` in 2D, ``(ne, nq, 6, 9)`` in 3D.
         """
         return self.__build_de(self.compute_f())
 
@@ -400,7 +400,7 @@ class Kinematics:
         Returns
         -------
         FeArray
-            (Ne, Nq, 3, 4) in 2D, (Ne, Nq, 6, 9) in 3D — same layout as
+            (ne, nq, 3, 4) in 2D, (ne, nq, 6, 9) in 3D — same layout as
             :meth:`compute_de`.
         """
         grad_v_e_q = self.__group_elem.get_gradient(velocity, self.__matrix_type)
@@ -426,7 +426,7 @@ class Kinematics:
         Returns
         -------
         FeArray
-            I1_e_q of shape (Ne, Nq)
+            I1_e_q of shape (ne, nq)
         """
 
         cxx, _, _, _, cyy, _, _, _, czz = self._compute_c()
@@ -446,9 +446,9 @@ class Kinematics:
 
         dI1dC = np.array([1, 1, 1, 0, 0, 0])
 
-        Ne, Nq = self._get_dims()[:2]
+        ne, nq = self._get_dims()[:2]
         return _kelvin_mandel.reduce_vector(
-            FeArray.broadcast(dI1dC, Ne, Nq, tensor_shape=dI1dC.shape), self.dim
+            FeArray.broadcast(dI1dC, ne, nq, tensor_shape=dI1dC.shape), self.dim
         )
 
     def compute_d2i1_dc(self) -> FeArray.FeArrayALike:
@@ -473,7 +473,7 @@ class Kinematics:
         Returns
         -------
         FeArray
-            I2_e_q of shape (Ne, Nq)
+            I2_e_q of shape (ne, nq)
         """
 
         cxx, cxy, cxz, _, cyy, cyz, _, _, czz = self._compute_c()
@@ -489,14 +489,14 @@ class Kinematics:
         Returns
         -------
         FeArray
-            dI2dC_e_q of shape (Ne, Nq, d), where `d = 1, 3, 6` depending on whether the solution dimension is `1D`, `2D`, or `3D`.
+            dI2dC_e_q of shape (ne, nq, d), where `d = 1, 3, 6` depending on whether the solution dimension is `1D`, `2D`, or `3D`.
         """
 
-        Ne, Nq, _ = self._get_dims()
+        ne, nq, _ = self._get_dims()
 
         cxx, cxy, cxz, _, cyy, cyz, _, _, czz = self._compute_c()
 
-        dI2dC_e_q = FeArray.zeros(Ne, Nq, 6, dtype=float)
+        dI2dC_e_q = FeArray.zeros(ne, nq, 6, dtype=float)
 
         coef = -_kelvin_mandel.R2
 
@@ -529,9 +529,9 @@ class Kinematics:
             ]
         )
 
-        Ne, Nq = self._get_dims()[:2]
+        ne, nq = self._get_dims()[:2]
         return _kelvin_mandel.reduce_matrix(
-            FeArray.broadcast(d2I2dC, Ne, Nq, tensor_shape=d2I2dC.shape), self.dim
+            FeArray.broadcast(d2I2dC, ne, nq, tensor_shape=d2I2dC.shape), self.dim
         )
 
     # -------------------------------------
@@ -545,7 +545,7 @@ class Kinematics:
         Returns
         -------
         FeArray
-            I3_e_q of shape (Ne, Nq)
+            I3_e_q of shape (ne, nq)
         """
 
         cxx, cxy, cxz, _, cyy, cyz, _, _, czz = self._compute_c()
@@ -567,14 +567,14 @@ class Kinematics:
         Returns
         -------
         FeArray
-            dI3dC_e_q of shape (Ne, Nq, d), where `d = 1, 3, 6` depending on whether the solution dimension is `1D`, `2D`, or `3D`.
+            dI3dC_e_q of shape (ne, nq, d), where `d = 1, 3, 6` depending on whether the solution dimension is `1D`, `2D`, or `3D`.
         """
 
         cxx, cxy, cxz, _, cyy, cyz, _, _, czz = self._compute_c()
 
-        Ne, Nq, _ = self._get_dims()
+        ne, nq, _ = self._get_dims()
 
-        dI3dC_e_q = FeArray.zeros(Ne, Nq, 6)
+        dI3dC_e_q = FeArray.zeros(ne, nq, 6)
 
         coef = _kelvin_mandel.R2
 
@@ -594,14 +594,14 @@ class Kinematics:
         Returns
         -------
         FeArray
-            d2I3dC_e_q of shape (Ne, Nq, d, d), where `d = 1, 3, 6` depending on whether the solution dimension is `1D`, `2D`, or `3D`.
+            d2I3dC_e_q of shape (ne, nq, d, d), where `d = 1, 3, 6` depending on whether the solution dimension is `1D`, `2D`, or `3D`.
         """
 
         cxx, cxy, cxz, _, cyy, cyz, _, _, czz = self._compute_c()
 
-        Ne, Nq, _ = self._get_dims()
+        ne, nq, _ = self._get_dims()
 
-        d2I3dC_e_q = FeArray.zeros(Ne, Nq, 6, 6)
+        d2I3dC_e_q = FeArray.zeros(ne, nq, 6, 6)
 
         d2I3dC_e_q[:, :, 0, 1] = d2I3dC_e_q[:, :, 1, 0] = czz
         d2I3dC_e_q[:, :, 0, 2] = d2I3dC_e_q[:, :, 2, 0] = cyy
@@ -637,10 +637,10 @@ class Kinematics:
         the entries above ``dim`` zeroed.
         """
         _params._check_is_vector(T)
-        _, Nq, dim = self._get_dims()
-        if isinstance(T, FeArray) and T.ndim == 3 and T.shape[1] != Nq:
+        _, nq, dim = self._get_dims()
+        if isinstance(T, FeArray) and T.ndim == 3 and T.shape[1] != nq:
             raise ValueError(
-                f"The direction is given at {T.shape[1]} points per element, the term integrates at {Nq}: "
+                f"The direction is given at {T.shape[1]} points per element, the term integrates at {nq}: "
                 "sample it at the integration rule of the field's space, `space.get_rule(space.get_list_group_elem()[0], matrix_type)`."
             )
         T = self.get_parameter(T, tensor_shape=(3,)).astype(float)
@@ -684,8 +684,8 @@ class Kinematics:
         T1x, T1y, T1z = self._get_normalized_components(T1)
         T2x, T2y, T2z = self._get_normalized_components(T2)
 
-        Ne, Nq = T1x.shape
-        first_derivatives = FeArray.zeros(Ne, Nq, 6)
+        ne, nq = T1x.shape
+        first_derivatives = FeArray.zeros(ne, nq, 6)
 
         coef = _kelvin_mandel.R2 / 2
 
@@ -717,7 +717,7 @@ class Kinematics:
         Returns
         -------
         FeArray
-            I4_e_q of shape (Ne, Nq)
+            I4_e_q of shape (ne, nq)
         """
 
         return self._compute_anisotropic_invariants(T, T)
@@ -733,7 +733,7 @@ class Kinematics:
         Returns
         -------
         FeArray
-            dI4dC_e_q of shape (Ne, Nq, d), where `d = 1, 3, 6` depending on whether the solution dimension is `1D`, `2D`, or `3D`.
+            dI4dC_e_q of shape (ne, nq, d), where `d = 1, 3, 6` depending on whether the solution dimension is `1D`, `2D`, or `3D`.
         """
 
         return self._compute_anisotropic_invariants_first_derivatives(T, T)
@@ -766,7 +766,7 @@ class Kinematics:
         Returns
         -------
         FeArray
-            I6_e_q of shape (Ne, Nq)
+            I6_e_q of shape (ne, nq)
         """
 
         return self._compute_anisotropic_invariants(T, T)
@@ -782,7 +782,7 @@ class Kinematics:
         Returns
         -------
         FeArray
-            dI6dC_e_q of shape (Ne, Nq, d), where `d = 1, 3, 6` depending on whether the solution dimension is `1D`, `2D`, or `3D`.
+            dI6dC_e_q of shape (ne, nq, d), where `d = 1, 3, 6` depending on whether the solution dimension is `1D`, `2D`, or `3D`.
         """
 
         return self.compute_di4_dc(T)
@@ -818,7 +818,7 @@ class Kinematics:
         Returns
         -------
         FeArray
-            I8_e_q of shape (Ne, Nq)
+            I8_e_q of shape (ne, nq)
         """
 
         return self._compute_anisotropic_invariants(T1, T2)
@@ -838,7 +838,7 @@ class Kinematics:
         Returns
         -------
         FeArray
-            dI8dC_e_q of shape (Ne, Nq, d), where `d = 1, 3, 6` depending on whether the solution dimension is `1D`, `2D`, or `3D`.
+            dI8dC_e_q of shape (ne, nq, d), where `d = 1, 3, 6` depending on whether the solution dimension is `1D`, `2D`, or `3D`.
         """
 
         return self._compute_anisotropic_invariants_first_derivatives(T1, T2)

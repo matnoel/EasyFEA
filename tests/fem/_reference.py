@@ -29,9 +29,9 @@ def reference_element(
     elemType: ElemType, A: np.ndarray | None = None, b=(0, 0, 0)
 ) -> _GroupElem:
     """One `elem_type` element whose nodes are `A ξ + b`, ξ its reference coordinates; `A` is (3, dim), identity by default."""
-    Nnpe = GroupElemFactory.DICT_ELEMTYPE[elemType][1]
-    connect = np.arange(Nnpe)[np.newaxis]
-    local = GroupElemFactory.create(elemType, connect, np.zeros((Nnpe, 3)))
+    npe = GroupElemFactory.DICT_ELEMTYPE[elemType][1]
+    connect = np.arange(npe)[np.newaxis]
+    local = GroupElemFactory.create(elemType, connect, np.zeros((npe, 3)))
     xi = local.get_local_coords()
     A = np.eye(3)[:, : xi.shape[1]] if A is None else np.asarray(A, dtype=float)
     coord = xi @ A.T + np.asarray(b, dtype=float)

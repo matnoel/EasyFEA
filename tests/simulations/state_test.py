@@ -146,14 +146,14 @@ def test_results_names():
     assert (results["vx"] == 2).all()
 
 
-def _pieces(Nproc: int) -> list[Mesh]:
-    """A triangle meshed with QUAD4 and TRI3, split in `Nproc` pieces, each one rank's mesh."""
+def _pieces(num_processes: int) -> list[Mesh]:
+    """A triangle meshed with QUAD4 and TRI3, split in `num_processes` pieces, each one rank's mesh."""
     contour = Points([(0, 0), (2, 0), (0.3, 1)], 0.3)
     mesher = Mesher()
     surfaces, _, _ = mesher._surfaces(contour)
     mesher._surfaces_organize(surfaces, ElemType.QUAD4)
     mesher._mesh_generate(2, ElemType.QUAD4)
-    return mesher._mesh_get_meshes(Nproc)
+    return mesher._mesh_get_meshes(num_processes)
 
 
 def _rank_state(mesh: Mesh) -> SimuState:

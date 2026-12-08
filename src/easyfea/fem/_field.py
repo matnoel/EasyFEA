@@ -26,7 +26,7 @@ class Field:
     def __init__(
         self,
         group_elem: _GroupElem,
-        Ndpn: int,
+        num_dofs_per_node: int,
         matrix_type: MatrixType = MatrixType.MASS,
     ):
         """
@@ -36,7 +36,7 @@ class Field:
         ----------
         group_elem : _GroupElem
             The group of elements to associate with this instance.
-        Ndpn : int
+        num_dofs_per_node : int
             Degree of freedom number, must be between 1 and the dimension of the group_elem.
         matrix_type : MatrixType, optional
             Determines the number of integration points, by default MatrixType.MASS
@@ -45,11 +45,11 @@ class Field:
         assert isinstance(group_elem, _GroupElem)
         self.__group_elem = group_elem
 
-        assert 1 <= Ndpn <= group_elem.in_dim
-        self.__num_dofs_per_node = Ndpn
+        assert 1 <= num_dofs_per_node <= group_elem.in_dim
+        self.__num_dofs_per_node = num_dofs_per_node
 
-        Ndof = group_elem.num_nodes * Ndpn
-        self._set_dofs_values(np.zeros(Ndof, dtype=float))
+        num_dofs = group_elem.num_nodes * num_dofs_per_node
+        self._set_dofs_values(np.zeros(num_dofs, dtype=float))
 
         self._set_current_active_node(0)
         self._set_current_active_dof(0)
@@ -114,9 +114,9 @@ class Field:
         return self.__dofs_values
 
     def _set_dofs_values(self, values: _types.FloatArray):
-        Ndof = self.group_elem.num_nodes * self.__num_dofs_per_node
-        assert values.ndim == 1 and values.size == Ndof, (
-            f"must be a ({Ndof},) array but is a {values.shape} array."
+        num_dofs = self.group_elem.num_nodes * self.__num_dofs_per_node
+        assert values.ndim == 1 and values.size == num_dofs, (
+            f"must be a ({num_dofs},) array but is a {values.shape} array."
         )
         self.__dofs_values = values
 
@@ -151,7 +151,7 @@ class Field:
         return other / self()
 
     def __call__(self) -> FeArray.FeArrayALike:
-        """(Ne, Nq, Ndpn) FeArray: the active shape function, or the interpolated values while evaluated."""
+        """(ne, nq, dpn) FeArray: the active shape function, or the interpolated values while evaluated."""
         if self.__is_currently_evaluated:
             return self.interpolate(self._get_dofs_values())
 
@@ -162,8 +162,8 @@ class Field:
         if self.__num_dofs_per_node == 1:
             return N_e_q
 
-        Ne, Nq = N_e_q.shape[:2]
-        values = FeArray.zeros(Ne, Nq, self.__num_dofs_per_node, dtype=float)
+        ne, nq = N_e_q.shape[:2]
+        values = FeArray.zeros(ne, nq, self.__num_dofs_per_node, dtype=float)
         values[..., self._get_current_active_dof()] = N_e_q[..., 0]
         return values
 
@@ -177,26 +177,26 @@ class Field:
     def grad(self) -> FeArray.FeArrayALike:
         """Returns the gradient of the field."""
 
-        Ndpn = self.__num_dofs_per_node
+        dpn = self.__num_dofs_per_node
 
         if self.__is_currently_evaluated:
             return self.group_elem.get_gradient(
                 self._get_dofs_values(), self.matrix_type
-            )[..., :Ndpn, :Ndpn]
+            )[..., :dpn, :dpn]
 
         node = self._get_current_active_node()
         dof = self._get_current_active_dof()
 
         # get gem matrices
         dN_e_q = self.group_elem.get_shape_derivatives(self.__matrix_type, 1)
-        Ne, Nq, dim, _ = dN_e_q.shape
+        ne, nq, dim, _ = dN_e_q.shape
 
         array = dN_e_q[..., node]
 
-        if Ndpn == 1:
+        if dpn == 1:
             return array
         else:
-            new_array = FeArray.zeros(Ne, Nq, dim, Ndpn, dtype=float)
+            new_array = FeArray.zeros(ne, nq, dim, dpn, dtype=float)
             new_array[..., :, dof] = array
             return new_array
 
@@ -213,7 +213,7 @@ class Field:
         function : Callable[[Field], FeArray]
             A function that takes a `Field` as input and returns a `FeArray`.
         dofs_values : np.ndarray
-            Array of shape (Nn * field.num_dofs_per_node,) containing the degrees of freedom values.
+            Array of shape (nn * field.num_dofs_per_node,) containing the degrees of freedom values.
         return_mean_values : bool, optional
             If True, returns the mean of the values at each element. Default is True.
         """
@@ -241,7 +241,7 @@ class Field:
         function : Callable[[Field], FeArray]
             A function that takes a `Field` as input and returns a `FeArray`.
         dofs_values : np.ndarray
-            Array of shape (Nn * field.num_dofs_per_node,) containing the degrees of freedom values.
+            Array of shape (nn * field.num_dofs_per_node,) containing the degrees of freedom values.
         """
 
         values_e = self.evaluate_e(function, dofs_values, return_mean_values=True)
@@ -256,31 +256,29 @@ class Field:
         Parameters
         ----------
         dofs_values : np.ndarray
-            Array of shape (Nn * Ndpn,) containing the degrees of freedom values.
+            Array of shape (nn * dpn,) containing the degrees of freedom values.
 
         Returns
         -------
         FeArray
-            The (Ne, Nq, Ndpn) finite element array.
+            The (ne, nq, dpn) finite element array.
         """
 
         # get mesh data
         group_elem = self.group_elem
-        Ne = group_elem.num_elements
-        Nn = group_elem.num_nodes
-        Nnpe = group_elem.num_nodes_per_element
+        ne = group_elem.num_elements
+        nn = group_elem.num_nodes
+        npe = group_elem.num_nodes_per_element
 
-        # get Ndpn
+        # get dpn
         dofs_values = np.asarray(dofs_values).ravel()
-        assert dofs_values.size % Nn == 0, "Must be a (Nn * Ndpn) array"
-        Ndpn = dofs_values.size // Nn
+        assert dofs_values.size % nn == 0, "Must be a (nn * dpn) array"
+        dpn = dofs_values.size // nn
 
-        # get (Ne, Nnpe, Ndpn) values
-        dofs_values_e = group_elem.locates_sol_e(dofs_values, Ndpn).reshape(
-            Ne, Nnpe, Ndpn
-        )
+        # get (ne, npe, dpn) values
+        dofs_values_e = group_elem.locates_sol_e(dofs_values, dpn).reshape(ne, npe, dpn)
 
-        # get (Ne, Nq, Ndpn) interpolated values
+        # get (ne, nq, dpn) interpolated values
         N_q = group_elem.get_shape_functions_ref(self.matrix_type)
         values_e_q = np.einsum("end,qin->eqd", dofs_values_e, N_q, optimize="optimal")
 

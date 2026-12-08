@@ -392,11 +392,11 @@ def test_BeamStructure_compute_internal_forces_of_a_stretch_is_E_A_eps(subtests)
 
 
 def test_BeamStructure_compute_sigma_of_a_stretch_is_E_eps(subtests):
-    for dim, Nstrains in [(1, 1), (2, 3), (3, 6)]:
+    for dim, num_strains in [(1, 1), (2, 3), (3, 6)]:
         with subtests.test(dim=dim):
             structure, kinematics = _stretched(dim, EulerBernoulli)
             sigma = structure.compute_sigma(kinematics)
-            expected = np.zeros(Nstrains)
+            expected = np.zeros(num_strains)
             expected[0] = E * AXIAL
 
             expected = np.broadcast_to(expected, sigma.shape)

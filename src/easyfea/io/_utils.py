@@ -23,18 +23,20 @@ def _get_space_coord(
     """Coordinates of every node of ``problem_type``'s space, deformed as ``coord``, the mesh's from `_init_obj`: the nodes the space adds move with ``problem_type`` when it is a displacement."""
     space = simu._get_function_space(problem_type)
     space_coord = space.coord.copy()
-    Nn = coord.shape[0]
-    space_coord[:Nn] = coord
-    Ndpn = simu.get_num_dofs_per_node(problem_type)
-    if deform_factor != 0 and space_coord.shape[0] > Nn and Ndpn == simu.dim:
-        u = space.get_node_values(simu._get_u(problem_type), Ndpn)
-        space_coord[Nn:, :Ndpn] += u.reshape(-1, Ndpn)[Nn:] * np.abs(deform_factor)
+    nn = coord.shape[0]
+    space_coord[:nn] = coord
+    dpn = simu.get_num_dofs_per_node(problem_type)
+    if deform_factor != 0 and space_coord.shape[0] > nn and dpn == simu.dim:
+        u = space.get_node_values(simu._get_u(problem_type), dpn)
+        space_coord[nn:, :dpn] += u.reshape(-1, dpn)[nn:] * np.abs(deform_factor)
     return space_coord
 
 
-def _sampled_iterations(Niter: int, num_samples: int) -> _types.IntArray:
-    """At most `num_samples` of `Niter` saved iterations, evenly spread, the first and last included."""
-    return np.linspace(0, Niter - 1, min(Niter, num_samples), dtype=int)
+def _sampled_iterations(num_iterations: int, num_samples: int) -> _types.IntArray:
+    """At most `num_samples` of `num_iterations` saved iterations, evenly spread, the first and last included."""
+    return np.linspace(
+        0, num_iterations - 1, min(num_iterations, num_samples), dtype=int
+    )
 
 
 def _check_gathered(simu: _Simu, name: str) -> None:
@@ -111,7 +113,7 @@ def _get_values(
         Mesh used to display the result.
     result : str | _types.AnyArray
         Result you want to display.
-        Must be included in simu.Get_Results() or be a numpy array of size (Nn, Ne).
+        Must be included in simu.Get_Results() or be a numpy array of size (nn, ne).
     at_nodes : bool, optional
         Displays result on nodes; otherwise, displays it on elements. Default is True.
 
@@ -121,13 +123,13 @@ def _get_values(
         values
     """
 
-    Ne = mesh.num_elements
-    Nn = mesh.num_nodes
+    ne = mesh.num_elements
+    nn = mesh.num_nodes
 
     if isinstance(result, str):
         if simu is None:
             raise Exception(
-                "obj is a mesh, so the result must be an array of dimension Nn or Ne"
+                "obj is a mesh, so the result must be an array of dimension nn or ne"
             )
         values = simu.result(result, at_nodes)  # Retrieve result from option
         if not isinstance(values, np.ndarray):
@@ -136,14 +138,14 @@ def _get_values(
     elif isinstance(result, np.ndarray):
         values = result
         size = result.shape[0]
-        if size not in [Ne, Nn]:
-            raise Exception("Must be an array of dimension Nn or Ne")
+        if size not in [ne, nn]:
+            raise Exception("Must be an array of dimension nn or ne")
         else:
             if size == mesh.num_elements and at_nodes:
                 # calculate nodal values for element values
                 values = mesh.get_node_values(result)
             elif size == mesh.num_nodes and not at_nodes:
-                # several element groups can share the main dimension (e.g. QUAD4 + TRI3); the per-group mean over nPe collapses the ragged element axis so the result concatenates in get_list_group_elem(dim) order (matching mesh.num_elements)
+                # several element groups can share the main dimension (e.g. QUAD4 + TRI3); the per-group mean over npe collapses the ragged element axis so the result concatenates in get_list_group_elem(dim) order (matching mesh.num_elements)
                 values = np.concatenate(
                     [
                         np.mean(group_elem.locates_sol_e(result), 1)

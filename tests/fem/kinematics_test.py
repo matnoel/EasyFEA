@@ -109,21 +109,21 @@ def test_Kinematics_get_parameter_holds_the_value_at_the_integration_points(
     cases: list[Case], subtests
 ):
     for case in cases:
-        Ne = case.mesh.num_elements
-        Nq = case.mesh.group_elem.get_gauss(MatrixType.RIGI).num_quadrature_points
+        ne = case.mesh.num_elements
+        nq = case.mesh.group_elem.get_gauss(MatrixType.RIGI).num_quadrature_points
         get = case.kinematics.get_parameter
         with subtests.test("a scalar stays a float", dim=case.dim):
             assert get(2.0) == 2.0 and isinstance(get(2.0), float)
         with subtests.test("per element", dim=case.dim):
-            values = get(np.arange(Ne, dtype=float))
-            assert values.shape == (Ne, Nq)
-            assert np.array_equal(values[:, -1], np.arange(Ne))
+            values = get(np.arange(ne, dtype=float))
+            assert values.shape == (ne, nq)
+            assert np.array_equal(values[:, -1], np.arange(ne))
         with subtests.test("a constant tensor", dim=case.dim):
             values = get(np.eye(3), tensor_shape=(3, 3))
-            assert values.shape == (Ne, Nq, 3, 3)
+            assert values.shape == (ne, nq, 3, 3)
         with subtests.test("any other shape raises", dim=case.dim):
             with pytest.raises(ValueError):
-                get(np.zeros(Ne + 1))
+                get(np.zeros(ne + 1))
 
 
 def test_Kinematics_matrix_type_is_read_only(cases: list[Case], subtests):
@@ -141,13 +141,13 @@ def test_Kinematics_displacement_e_q_repeats_the_element_dofs_and_is_not_cached(
         with subtests.test(dim=case.dim):
             kinematics = case.kinematics
             groupElem = kinematics.group_elem
-            Nq = groupElem.get_gauss(kinematics.matrix_type).num_quadrature_points
+            nq = groupElem.get_gauss(kinematics.matrix_type).num_quadrature_points
 
             u_e_q = kinematics.displacement_e_q
 
             assert u_e_q.shape == (
                 groupElem.num_elements,
-                Nq,
+                nq,
                 groupElem.num_nodes_per_element * case.dim,
             )
             u_e = kinematics.displacement[groupElem.get_assembly(case.dim)]
@@ -161,9 +161,9 @@ def test_Kinematics__get_dims_reads_the_displacement_dimension(
     for case in cases:
         with subtests.test(dim=case.dim):
             groupElem = case.mesh.group_elem
-            Nq = groupElem.get_gauss(MatrixType.RIGI).num_quadrature_points
+            nq = groupElem.get_gauss(MatrixType.RIGI).num_quadrature_points
 
-            assert case.kinematics._get_dims() == (groupElem.num_elements, Nq, case.dim)
+            assert case.kinematics._get_dims() == (groupElem.num_elements, nq, case.dim)
 
 
 def test_Kinematics_dim_is_the_displacement_dimension(cases: list[Case], subtests):
@@ -473,10 +473,10 @@ def test_Kinematics_compute_i4_takes_a_direction_per_element(
 ):
     for case in cases:
         with subtests.test(dim=case.dim):
-            Ne = case.mesh.group_elem.num_elements
+            ne = case.mesh.group_elem.num_elements
             t = _in_dim(T1, case.dim)
 
-            I4 = case.kinematics.compute_i4(np.tile(T1, (Ne, 1)))
+            I4 = case.kinematics.compute_i4(np.tile(T1, (ne, 1)))
 
             case.assert_everywhere(I4, t @ case.C @ t)
 
@@ -566,10 +566,10 @@ def test_Kinematics_refuses_a_size_no_displacement_has(subtests):
         (3, (3,), (1, 2, 4, 6)),
     ):
         groupElem = _mesh(dim).group_elem
-        for Ndpn in accepted:
-            with subtests.test(dim=dim, Ndpn=Ndpn):
-                Kinematics(groupElem, np.zeros(groupElem.num_nodes * Ndpn))
-        for Ndpn in refused:
-            with subtests.test(dim=dim, Ndpn=Ndpn):
+        for dpn in accepted:
+            with subtests.test(dim=dim, num_dofs_per_node=dpn):
+                Kinematics(groupElem, np.zeros(groupElem.num_nodes * dpn))
+        for dpn in refused:
+            with subtests.test(dim=dim, num_dofs_per_node=dpn):
                 with pytest.raises(AssertionError, match="displacement field"):
-                    Kinematics(groupElem, np.zeros(groupElem.num_nodes * Ndpn))
+                    Kinematics(groupElem, np.zeros(groupElem.num_nodes * dpn))

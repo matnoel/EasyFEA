@@ -45,7 +45,7 @@ from ..geoms import Point, rotate, symmetry, normalize, angle_between
 
 
 class AmbiguousGroupError(Exception):
-    """Raised when a single-group accessor (group_elem, connect, Ne, Nnpe, elem_type) is used on a mesh that has several element groups of the same dimension. Iterate mesh.get_list_group_elem(dim) instead."""
+    """Raised when a single-group accessor (group_elem, connect, ne, npe, elem_type) is used on a mesh that has several element groups of the same dimension. Iterate mesh.get_list_group_elem(dim) instead."""
 
 
 class _GroupPart(NamedTuple):
@@ -67,7 +67,7 @@ class _MeshPart(NamedTuple):
     nodes: _types.IntArray
     """Global ids of the nodes it holds, ghosts included."""
     coord: _types.FloatArray
-    """Their coordinates (Nn, 3)."""
+    """Their coordinates (nn, 3)."""
     groups: dict[ElemType, _GroupPart]
     orders: dict["ProblemType", int]
     """Order of each problem type's space not isoparametric."""
@@ -88,10 +88,10 @@ class Mesh(Observable):
         """
 
         assert len(dict_group_elem) > 0, "dict_group_elem is empty."
-        # all groups must share the same global node numbering (one common Nn)
+        # all groups must share the same global node numbering (one common nn)
         assert (
             len({group_elem.num_nodes for group_elem in dict_group_elem.values()}) == 1
-        ), "All element groups must share the same coordinates (common Nn)."
+        ), "All element groups must share the same coordinates (common nn)."
         self.__dict_group_elem = dict_group_elem
 
         self.__dim = -1
@@ -121,11 +121,11 @@ class Mesh(Observable):
         list_elem_type = [group_elem.elem_type for group_elem in list_group_elem]
         text = f"elem_type: {'+'.join(list_elem_type)}"
 
-        list_Ne = [str(group_elem.num_elements) for group_elem in list_group_elem]
+        list_ne = [str(group_elem.num_elements) for group_elem in list_group_elem]
         on_rank = (
             "" if not self.is_partitioned else f" (rank {mpi.RANK}, ghosts included)"
         )
-        text += f"\nNe{on_rank}: {'+'.join(list_Ne)}"
+        text += f"\nNe{on_rank}: {'+'.join(list_ne)}"
         text += f"\nNn: {self.num_nodes}"
         return text
 
@@ -187,7 +187,7 @@ class Mesh(Observable):
     @property
     def num_nodes(self) -> int:
         """number of nodes in the mesh"""
-        # coords are shared across all groups, so Nn is group-independent
+        # coords are shared across all groups, so nn is group-independent
         return next(iter(self.dict_group_elem.values())).num_nodes
 
     @property
@@ -428,7 +428,7 @@ class Mesh(Observable):
 
     @property
     def global_nodes(self) -> _types.IntArray:
-        """Global id of each node (Nn,), sorted, read-only; `arange(Nn)` when the mesh was never partitioned. `values[mesh.global_nodes]` reads a whole-mesh nodal file (fibres, contractility) on the rank's nodes."""
+        """Global id of each node (nn,), sorted, read-only; `arange(nn)` when the mesh was never partitioned. `values[mesh.global_nodes]` reads a whole-mesh nodal file (fibres, contractility) on the rank's nodes."""
         global_nodes = next(iter(self.__dict_group_elem.values()))._global_nodes
         if global_nodes is None:
             global_nodes = np.arange(self.num_nodes)
@@ -437,7 +437,7 @@ class Mesh(Observable):
 
     @property
     def coord(self) -> _types.FloatArray:
-        """nodes coordinates matrix (Nn, 3); under MPI the rank's nodes, ghosts included."""
+        """nodes coordinates matrix (nn, 3); under MPI the rank's nodes, ghosts included."""
         coord = np.zeros((self.num_nodes, 3), dtype=float)
         for group_elem in self.dict_group_elem.values():
             coord[group_elem.nodes] = group_elem.coord
@@ -454,7 +454,7 @@ class Mesh(Observable):
 
     @property
     def connect(self) -> _types.IntArray:
-        """connectivity matrix (Ne, Nnpe)"""
+        """connectivity matrix (ne, npe)"""
         return self.group_elem.connect
 
     def _gather(self) -> "Mesh | None":
@@ -496,8 +496,8 @@ class Mesh(Observable):
     @staticmethod
     def _assembled(parts: list["_MeshPart"], verbosity: bool = False) -> "Mesh":
         """The whole mesh, numbered by global id, from the owned parts of every rank (`__owned_part`), those of a live run or of its saved partitions."""
-        Nn = 1 + max(int(part.nodes.max(initial=-1)) for part in parts)
-        coordinates = mpi._place_rows([(part.nodes, part.coord) for part in parts], Nn)
+        nn = 1 + max(int(part.nodes.max(initial=-1)) for part in parts)
+        coordinates = mpi._place_rows([(part.nodes, part.coord) for part in parts], nn)
         dict_group_elem = {}
         # a rank's partition may miss a group or a tag (e.g. a boundary it does not touch)
         elem_types = dict.fromkeys(e for part in parts for e in part.groups)
@@ -507,8 +507,8 @@ class Mesh(Observable):
             ]
             first = groups[0]
             rows = [(group.elements, group.connect) for group in groups]
-            Ne = 1 + max(int(group.elements.max(initial=-1)) for group in groups)
-            connect = mpi._place_rows(rows, Ne)
+            ne = 1 + max(int(group.elements.max(initial=-1)) for group in groups)
+            connect = mpi._place_rows(rows, ne)
             group_elem = first.group_class(first.gmsh_id, connect, coordinates)
             for tag in dict.fromkeys(t for group in groups for t in group.tags):
                 nodes, elements = (
@@ -536,9 +536,9 @@ class Mesh(Observable):
         return self.__verbosity
 
     def get_connectivity(self) -> sp.csr_matrix:
-        """Sparse matrix (Nn, Ne) of zeros and ones with ones when the node has the element such that:\n
+        """Sparse matrix (nn, ne) of zeros and ones with ones when the node has the element such that:\n
         values_n = connect_n_e * values_e\n
-        (Nn,1) = (Nn,Ne) * (Ne,1)\n
+        (nn,1) = (nn,ne) * (ne,1)\n
         When several element groups share the main dimension, their matrices are horizontally stacked following get_list_group_elem(dim) order.
         """
         list_group_elem = self.get_list_group_elem()
@@ -549,9 +549,9 @@ class Mesh(Observable):
             format="csr",
         )
 
-    def get_assembly(self, Ndpn: int) -> _types.IntArray:
-        """Returns assembly matrix for specified Ndpn (Ne, Nnpe*Ndpn)"""
-        return self.group_elem.get_assembly(Ndpn)
+    def get_assembly(self, num_dofs_per_node: int) -> _types.IntArray:
+        """Returns assembly matrix for specified num_dofs_per_node (ne, npe*num_dofs_per_node)"""
+        return self.group_elem.get_assembly(num_dofs_per_node)
 
     def _get_function_space(
         self, problem_type: "ProblemType | None" = None
@@ -641,7 +641,7 @@ class Mesh(Observable):
     def _sum_on_owned_elements_e(
         self, list_values_e: Sequence[_types.FloatArray], dim: int | None = None
     ) -> _types.FloatArray:
-        """Sum of one (Ne, ...) array per group of dimension `dim`, each element counted once over the ranks; collective on `comm`."""
+        """Sum of one (ne, ...) array per group of dimension `dim`, each element counted once over the ranks; collective on `comm`."""
         local: _types.FloatArray = np.zeros(())
         for group_elem, values_e in zip(
             self.get_list_group_elem(dim), list_values_e, strict=True
@@ -1014,10 +1014,10 @@ class Mesh(Observable):
             space._update_tags()
 
     def locates_sol_e(
-        self, sol: _types.FloatArray, Ndpn: int | None = None
+        self, sol: _types.FloatArray, num_dofs_per_node: int | None = None
     ) -> _types.FloatArray:
-        """Locates sol on elements, ``(Ne, ...)``."""
-        return self.group_elem.locates_sol_e(sol, Ndpn)
+        """Locates sol on elements, ``(ne, ...)``."""
+        return self.group_elem.locates_sol_e(sol, num_dofs_per_node)
 
     def get_node_values(self, result_e: _types.FloatArray) -> _types.FloatArray:
         """Get node values from element values.\n
@@ -1028,32 +1028,32 @@ class Mesh(Observable):
         mesh : Mesh
             mesh
         result_e : _types.FloatArray
-            element values (Ne, i)
+            element values (ne, i)
 
         Returns
         -------
         _types.FloatArray
-            nodes values (Nn, i)
+            nodes values (nn, i)
         """
 
-        assert self.num_elements == result_e.shape[0], "Must be of size (Ne,i)"
+        assert self.num_elements == result_e.shape[0], "Must be of size (ne,i)"
 
         tic = Tic()
 
-        Ne = self.num_elements
-        Nn = self.num_nodes
+        ne = self.num_elements
+        nn = self.num_nodes
 
         if len(result_e.shape) == 1:
             # In this case it is a 1d vector
             # we need to reshape as
-            result_e = result_e.reshape(Ne, 1)
+            result_e = result_e.reshape(ne, 1)
             is_dim1 = True
         else:
             is_dim1 = False
 
         n_cols = result_e.shape[1]
 
-        result_n = np.zeros((Nn, n_cols), dtype=float)
+        result_n = np.zeros((nn, n_cols), dtype=float)
 
         # connectivity of the nodes
         connect_n_e = self.get_connectivity()[self.nodes]
@@ -1061,7 +1061,7 @@ class Mesh(Observable):
         elements_n = np.reshape(connect_n_e.sum(axis=1), (-1, 1))
 
         for c in range(n_cols):
-            values_e = result_e[:, c].reshape(Ne, 1)
+            values_e = result_e[:, c].reshape(ne, 1)
             values_n = (connect_n_e @ values_e) * 1 / elements_n
             result_n[self.nodes, c] = values_n.ravel()
 
@@ -1078,27 +1078,27 @@ class Mesh(Observable):
         dofs_values: _types.FloatArray,
         problem_type: "ProblemType | None" = None,
     ) -> _types.FloatArray:
-        """Values (Ncoordinates, Ndpn) at ``coordinates_n`` (Ncoordinates, 3) of the DOF vector ``dofs_values`` (Nn*Ndpn,) of ``problem_type``'s space (None: isoparametric, (Nn*Ndpn,)), located in the geometry, evaluated with the space's shape functions; zero rows outside the elements."""
+        """Values (Ncoordinates, dpn) at ``coordinates_n`` (Ncoordinates, 3) of the DOF vector ``dofs_values`` (nn*dpn,) of ``problem_type``'s space (None: isoparametric, (nn*dpn,)), located in the geometry, evaluated with the space's shape functions; zero rows outside the elements."""
 
         space = None if problem_type is None else self._get_function_space(problem_type)
-        Nn = self.num_nodes if space is None else space.num_nodes
-        assert dofs_values.size % Nn == 0 and dofs_values.ndim == 1, (
-            "dofs_values must be a (Nn * Ndpn, ) array."
+        nn = self.num_nodes if space is None else space.num_nodes
+        assert dofs_values.size % nn == 0 and dofs_values.ndim == 1, (
+            "dofs_values must be a (nn * dpn, ) array."
         )
-        Ndpn = dofs_values.size // Nn
-        # the values of each node (Nn, Ndpn)
-        values = dofs_values.reshape(-1, Ndpn)
+        dpn = dofs_values.size // nn
+        # the values of each node (nn, dpn)
+        values = dofs_values.reshape(-1, dpn)
 
-        Nn = coordinates_n.shape[0]
-        interpolated_values_n = np.zeros((Nn, Ndpn), dtype=float)
+        nn = coordinates_n.shape[0]
+        interpolated_values_n = np.zeros((nn, dpn), dtype=float)
         # query coordinates not yet assigned to an element of a previous group
-        remaining = np.ones(Nn, dtype=bool)
+        remaining = np.ones(nn, dtype=bool)
 
         # Several element groups can share the main dimension (e.g. QUAD4 + TRI3); a query coordinate is interpolated with the first group whose element contains it.
         groups = self.get_list_group_elem(self.dim)
         partners = groups if space is None else space.get_list_group_elem(self.dim)
         for group_elem, partner in zip(groups, partners):
-            # element and ξ of each coordinate by the geometry mapping (Nn,), (Nn, dim)
+            # element and ξ of each coordinate by the geometry mapping (nn,), (nn, dim)
             elements_n, coord_in_elem_n = group_elem._get_containing_elements(
                 coordinates_n
             )
@@ -1108,15 +1108,15 @@ class Mesh(Observable):
             mask_idx = np.flatnonzero(mask)
             found_elements = elements_n[mask]
 
-            # the node rows of the detected elements on the space's group (m, Nnpe)
+            # the node rows of the detected elements on the space's group (m, npe)
             rows = partner.connect[found_elements]
             if space is not None:
                 rows = space.get_dofs(rows, 1).reshape(rows.shape)
 
-            # get dofs values for each detected element as a (m, Nnpe, Ndpn) array
+            # get dofs values for each detected element as a (m, npe, dpn) array
             dofs_values_n = values[rows]
 
-            # get the evaluated shape functions as a (m, Nnpe) array
+            # get the evaluated shape functions as a (m, npe) array
             evaluated_shape_functions = partner._eval_functions(
                 partner._shape_functions(), coord_in_elem_n[mask]
             )[:, 0]
@@ -1157,7 +1157,7 @@ class Mesh(Observable):
 
         nodes1: list[int] = []
         nodes2: list[int] = []
-        list_Nn: list[int] = []
+        list_nn: list[int] = []
 
         coordo = self.coord
 
@@ -1199,7 +1199,7 @@ class Mesh(Observable):
             else:
                 nodes1.extend(nodes)
                 if nodes.size > 0:
-                    list_Nn.append(nodes.size)
+                    list_nn.append(nodes.size)
 
         assert len(nodes1) != 0 and len(nodes2) != 0, "No nodes detected"
 
@@ -1212,7 +1212,7 @@ class Mesh(Observable):
         return paired_nodes
 
     def __get_mesh_size_e_s(self, group_elem: "_GroupElem") -> _types.FloatArray:
-        """Returns the segment lengths (Ne, nSegments) of a single element group."""
+        """Returns the segment lengths (ne, nSegments) of a single element group."""
         # full mesh coordinates, indexed by the group's global node ids
         coord = self.coord
 
@@ -1249,7 +1249,7 @@ class Mesh(Observable):
     def __get_quality_group_elem(
         self, group_elem: "_GroupElem", criteria: str
     ) -> _types.FloatArray:
-        """Calculates the quality criterion on a single element group (Ne,)."""
+        """Calculates the quality criterion on a single element group (ne,)."""
         coordinates = self.coord
         connect = group_elem.connect
 
@@ -1384,10 +1384,10 @@ class Mesh(Observable):
         Returns
         -------
         _types.FloatArray
-            mesh_size_n, new mesh size at nodes (Nn)
+            mesh_size_n, new mesh size at nodes (nn)
         """
 
-        assert self.num_elements == error_e.size, "error_e must be an array of dim Ne"
+        assert self.num_elements == error_e.size, "error_e must be an array of dim ne"
         if not np.max(error_e) > 0:
             raise ValueError("error_e has no positive value: no element to refine.")
 
@@ -1411,18 +1411,18 @@ class Mesh(Observable):
         Returns
         -------
         sp.csr_matrix
-            Projection matrix of shape (Nn, Nn) that applies the regulation.
+            Projection matrix of shape (nn, nn) that applies the regulation.
         """
 
         assert radius > 0.0
 
-        Nn = self.num_nodes
-        nodes = np.arange(Nn)
+        nn = self.num_nodes
+        nodes = np.arange(nn)
         coord_n = self.coord
 
         # each node averages the nodes within the radius, itself included
         rows, cols, values = [], [], []
-        for i in range(Nn):
+        for i in range(nn):
             distance_n = np.linalg.norm(coord_n[i] - coord_n, axis=-1)
             detected_nodes = nodes[distance_n < radius + 1e-12]
             rows.append(np.full(detected_nodes.size, i))
@@ -1431,7 +1431,7 @@ class Mesh(Observable):
 
         projector = sp.csr_matrix(
             (np.concatenate(values), (np.concatenate(rows), np.concatenate(cols))),
-            (Nn, Nn),
+            (nn, nn),
         )
 
         return projector

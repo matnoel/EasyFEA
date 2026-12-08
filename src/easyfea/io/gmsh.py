@@ -220,8 +220,8 @@ def save_simu(
         result: [] for result in results
     }
 
-    Niter = simu.num_iterations
-    iterations = _sampled_iterations(Niter, num_samples)
+    num_iterations = simu.num_iterations
+    iterations = _sampled_iterations(num_iterations, num_samples)
 
     with simu._iter_visit():
         for i in iterations:
@@ -268,14 +268,14 @@ def save_simu(
         return view
 
     for result, list_values in dict_results.items():
-        Niter = len(list_values)
+        num_iterations = len(list_values)
 
-        if Niter == 0:
+        if num_iterations == 0:
             continue
 
-        Ndpn = np.reshape(list_values[0], (mesh.num_nodes, -1)).shape[1]
+        dpn = np.reshape(list_values[0], (mesh.num_nodes, -1)).shape[1]
 
-        if Ndpn == 1:
+        if dpn == 1:
             add_view(result, list_values)
         else:
             [
@@ -283,7 +283,7 @@ def save_simu(
                     result + f"_{n}",
                     [np.reshape(v, (mesh.num_nodes, -1))[:, n] for v in list_values],
                 )
-                for n in range(Ndpn)
+                for n in range(dpn)
             ]
 
     # gmsh reads simu.msh.opt when it opens simu.msh, so the views keep their options

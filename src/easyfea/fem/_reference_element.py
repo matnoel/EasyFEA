@@ -26,22 +26,22 @@ class _ReferenceElement(ABC):
     def __init__(
         self,
         elem_type: ElemType,
-        Nnpe: int,
+        npe: int,
         dim: int,
         order: int,
-        Nvertex: int,
-        Nedge: int,
-        Nface: int,
-        Nvolume: int,
+        num_vertices: int,
+        num_edges: int,
+        num_faces: int,
+        num_volumes: int,
     ):
         self.__elem_type = elem_type
-        self.__num_nodes_per_element = Nnpe
+        self.__num_nodes_per_element = npe
         self.__dim = dim
         self.__order = order
-        self.__num_vertices = Nvertex
-        self.__num_edges = Nedge
-        self.__num_faces = Nface
-        self.__num_volumes = Nvolume
+        self.__num_vertices = num_vertices
+        self.__num_edges = num_edges
+        self.__num_faces = num_faces
+        self.__num_volumes = num_volumes
 
     def __reduce__(self):
         """Pickles as the shared instance of its elem_type, not a copy."""
@@ -112,29 +112,29 @@ class _ReferenceElement(ABC):
     @property
     def segments(self) -> _types.IntArray:  # type: ignore [return]
         """array of indices used to construct segments (for display purposes)."""
-        Nnpe = 2 + self.order - 1
+        npe = 2 + self.order - 1
         if self.__dim == 1:
-            segments = np.zeros((1, Nnpe), dtype=int)
+            segments = np.zeros((1, npe), dtype=int)
             segments[0, 0] = 0
             segments[0, -1] = 1
-            if Nnpe > 2:
+            if npe > 2:
                 vertices_on_seg = np.arange(
                     segments.max() + 1, segments.max() + 1 + self.order - 1
                 )
-                segments[0, 1 : Nnpe - 1] = vertices_on_seg
+                segments[0, 1 : npe - 1] = vertices_on_seg
 
             return segments
         elif self.__dim == 2:
-            segments = np.zeros((self.num_vertices, Nnpe), dtype=int)
+            segments = np.zeros((self.num_vertices, npe), dtype=int)
             segments[:, 0] = np.arange(self.num_vertices)
             segments[:, -1] = np.append(np.arange(1, self.num_vertices, 1), 0)
 
-            if Nnpe > 2:
+            if npe > 2:
                 for i in range(self.num_vertices):
                     vertices_on_seg = np.arange(
                         segments.max() + 1, segments.max() + 1 + self.order - 1
                     )
-                    segments[i, 1 : Nnpe - 1] = vertices_on_seg
+                    segments[i, 1 : npe - 1] = vertices_on_seg
 
             return segments
         elif self.__dim == 3:
@@ -166,10 +166,10 @@ class _ReferenceElement(ABC):
 
     @abstractmethod
     def get_local_coords(self) -> _types.FloatArray:
-        """Get local ξ, η, ζ coordinates as a (Nnpe, dim) numpy array"""
+        """Get local ξ, η, ζ coordinates as a (npe, dim) numpy array"""
 
     def get_ref_distance(self, xi_n: _types.FloatArray) -> _types.FloatArray:
-        """How far each ξ (Nn, dim) is inside the reference element: > 0 inside, 0 on a side, < 0 outside, nan if ξ is not finite."""
+        """How far each ξ (nn, dim) is inside the reference element: > 0 inside, 0 on a side, < 0 outside, nan if ξ is not finite."""
 
         topology = self.topology
         with np.errstate(invalid="ignore"):
@@ -219,13 +219,13 @@ class _ReferenceElement(ABC):
     def _eval_functions(
         functions: _types.FloatArray, gauss_points: _types.FloatArray
     ) -> _types.FloatArray:
-        """Evaluates ``functions`` (Nnpe, dim) at ``gauss_points`` (Nq, dim), giving (Nq, dim, Nnpe)."""
+        """Evaluates ``functions`` (npe, dim) at ``gauss_points`` (nq, dim), giving (nq, dim, npe)."""
 
-        Nq = gauss_points.shape[0]
-        Nnpe = functions.shape[0]
+        nq = gauss_points.shape[0]
+        npe = functions.shape[0]
         n_f = functions.shape[1]
 
-        eval_functions = np.zeros((Nq, n_f, Nnpe))
+        eval_functions = np.zeros((nq, n_f, npe))
 
         # each function at every point at once, constants broadcast
         for n, function_n in enumerate(functions):
@@ -255,7 +255,7 @@ class _ReferenceElement(ABC):
     def __tabulate(
         self, functions: _types.FloatArray, matrix_type: MatrixType
     ) -> _types.FloatArray:
-        """functions at the Gauss points of matrix_type (Nq, dim, Nnpe), None on a point."""
+        """functions at the Gauss points of matrix_type (nq, dim, npe), None on a point."""
         if self.dim == 0:
             return None  # type: ignore [return-value]
         return _ReferenceElement._eval_functions(
@@ -271,12 +271,12 @@ class _ReferenceElement(ABC):
         [ ⋮  ]
         [ Nₙ ]
         ```
-        Shape: ``(Nnpe, 1)``.
+        Shape: ``(npe, 1)``.
         """
 
     @cache_computed_values
     def get_shape_functions_ref(self, matrix_type: MatrixType) -> _types.FloatArray:
-        """`_shape_functions` at the Gauss points (Nq, 1, Nnpe), read-only."""
+        """`_shape_functions` at the Gauss points (nq, 1, npe), read-only."""
         return self.__tabulate(self._shape_functions(), matrix_type)
 
     @abstractmethod
@@ -288,27 +288,27 @@ class _ReferenceElement(ABC):
         [  ⋮     ⋮     ⋮   ]
         [ Nₙ,ξ  Nₙ,η  Nₙ,ζ ]
         ```
-        Shape: ``(Nnpe, dim)``.
+        Shape: ``(npe, dim)``.
         """
         return self._init_functions(1)
 
     @abstractmethod
     def _shape_derivatives_2(self) -> _types.FloatArray:
-        """Second derivatives of the shape functions in (ξ, η, ζ): ``N,ξξ  N,ηη  N,ζζ``, ``(Nnpe, dim)``."""
+        """Second derivatives of the shape functions in (ξ, η, ζ): ``N,ξξ  N,ηη  N,ζζ``, ``(npe, dim)``."""
         return self._init_functions(2)
 
     @abstractmethod
     def _shape_derivatives_3(self) -> _types.FloatArray:
-        """Third derivatives of the shape functions in (ξ, η, ζ): ``N,ξξξ  N,ηηη  N,ζζζ``, ``(Nnpe, dim)``."""
+        """Third derivatives of the shape functions in (ξ, η, ζ): ``N,ξξξ  N,ηηη  N,ζζζ``, ``(npe, dim)``."""
         return self._init_functions(3)
 
     @abstractmethod
     def _shape_derivatives_4(self) -> _types.FloatArray:
-        """Fourth derivatives of the shape functions in (ξ, η, ζ): ``N,ξξξξ  N,ηηηη  N,ζζζζ``, ``(Nnpe, dim)``."""
+        """Fourth derivatives of the shape functions in (ξ, η, ζ): ``N,ξξξξ  N,ηηηη  N,ζζζζ``, ``(npe, dim)``."""
         return self._init_functions(4)
 
     def _shape_derivatives(self, order: int) -> _types.FloatArray:
-        """Derivatives of the shape functions of ``order`` (1 to 4) in (ξ, η, ζ), pure ones only: row ``n`` is ``[ Nₙ,ξ…ξ  Nₙ,η…η  Nₙ,ζ…ζ ]``, ``(Nnpe, dim)``. Each element writes them out in ``_shape_derivatives_1`` to ``_shape_derivatives_4``."""
+        """Derivatives of the shape functions of ``order`` (1 to 4) in (ξ, η, ζ), pure ones only: row ``n`` is ``[ Nₙ,ξ…ξ  Nₙ,η…η  Nₙ,ζ…ζ ]``, ``(npe, dim)``. Each element writes them out in ``_shape_derivatives_1`` to ``_shape_derivatives_4``."""
         derivatives = {
             1: self._shape_derivatives_1,
             2: self._shape_derivatives_2,
@@ -322,7 +322,7 @@ class _ReferenceElement(ABC):
     def get_shape_derivatives_ref(
         self, matrix_type: MatrixType, order: int
     ) -> _types.FloatArray:
-        """`_shape_derivatives(order)` at the Gauss points (Nq, dim, Nnpe), read-only; ``order`` from 1 to 4."""
+        """`_shape_derivatives(order)` at the Gauss points (nq, dim, npe), read-only; ``order`` from 1 to 4."""
         if order not in (1, 2, 3, 4):
             raise ValueError(f"order must be 1, 2, 3 or 4, not {order!r}.")
         return self.__tabulated_derivatives(matrix_type, order)

@@ -71,7 +71,7 @@ def assert_spans(elemType: ElemType, space: list[tuple]) -> None:
     matrixType = MatrixType.MASS
     xi_n = groupElem.get_local_coords()
     xi_q = groupElem.get_gauss(matrixType).coord
-    # k-th pure derivatives of the shape functions at the Gauss points, (Nq, dim, Nnpe); k = 0 has dim 1
+    # k-th pure derivatives of the shape functions at the Gauss points, (nq, dim, npe); k = 0 has dim 1
     derivatives = [
         groupElem.get_shape_functions_ref(matrixType),
         groupElem.get_shape_derivatives_ref(matrixType, 1),

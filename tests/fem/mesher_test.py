@@ -251,7 +251,7 @@ def test_Mesher__Surfaces_requires_a_geom():
 
 
 def test_Mesher__surfaces_organize_counts_the_elements(subtests):
-    for elemType, Ne in [(ElemType.TRI3, 18), (ElemType.QUAD4, 9)]:
+    for elemType, ne in [(ElemType.TRI3, 18), (ElemType.QUAD4, 9)]:
         with subtests.test(elemType=str(elemType)):
             _reset_gmsh()
             mesher = Mesher()
@@ -259,7 +259,7 @@ def test_Mesher__surfaces_organize_counts_the_elements(subtests):
 
             mesher._surfaces_organize(surfaces, elemType, True, [3, 3, 3, 3])
 
-            assert generate(mesher, 2, elemType).num_elements == Ne
+            assert generate(mesher, 2, elemType).num_elements == ne
 
 
 def test_Mesher__additional_surfaces_cuts_or_splits_the_entities(subtests):
@@ -501,7 +501,7 @@ def test_Mesher__linking_surfaces_closes_a_unit_cube(listPoints):
 
 
 def test_Mesher__link_contours_fills_a_unit_cube(subtests):
-    for elemType, Ne in [(ElemType.TETRA4, None), (ElemType.HEXA8, 8)]:
+    for elemType, ne in [(ElemType.TETRA4, None), (ElemType.HEXA8, 8)]:
         with subtests.test(elemType=str(elemType)):
             _reset_gmsh()
             bottom, top = square(meshSize=1 / 2), square(meshSize=1 / 2)
@@ -513,8 +513,8 @@ def test_Mesher__link_contours_fills_a_unit_cube(subtests):
 
             assert sum(dim == 3 for dim, _ in entities) == 1
             assert rel_error(mesh.volume, 1.0) < 1e-9
-            if Ne is not None:
-                assert mesh.num_elements == Ne
+            if ne is not None:
+                assert mesh.num_elements == ne
 
 
 def test_Mesher__link_contours_warns_off_organising_a_triangle(capsys):
@@ -825,11 +825,11 @@ def test_Mesher__mesh_refine_skips_what_it_cannot_read(tmp_path, capsys):
     text = tmp_path / "size.txt"
     text.write_text("", encoding="utf-8")
 
-    Ne = _refined_Ne([None, str(tmp_path / "missing.pos"), str(text)])
+    ne = _refined_Ne([None, str(tmp_path / "missing.pos"), str(text)])
 
     out = capsys.readouterr().out
     assert "does not exist" in out and "Must provide a .pos" in out
-    assert Ne == _refined_Ne([])
+    assert ne == _refined_Ne([])
 
 
 def test_Mesher__mesh_refine_rejects_an_unknown_type():
@@ -920,8 +920,8 @@ NPROC = 3
 SIZE = 10.0
 
 
-def Get_partitions(elemType: ElemType, Nproc: int) -> list[Mesh]:
-    """`Nproc` pieces of a SIZE-wide square or slab of `elem_type`."""
+def Get_partitions(elemType: ElemType, num_processes: int) -> list[Mesh]:
+    """`num_processes` pieces of a SIZE-wide square or slab of `elem_type`."""
     mesher = Mesher()
     dim = 2 if elemType in ElemType.get_2d() else 3
     meshSize = 1.0 if dim == 2 else 2.0
@@ -934,7 +934,7 @@ def Get_partitions(elemType: ElemType, Nproc: int) -> list[Mesh]:
 
     mesher._set_physical_groups()
     mesher._mesh_generate(dim, elemType)
-    return mesher._mesh_get_meshes(Nproc)
+    return mesher._mesh_get_meshes(num_processes)
 
 
 class Partition(NamedTuple):
@@ -1062,5 +1062,5 @@ def test_Mesher__mesh_get_meshes_needs_a_partition():
     mesher._surfaces(Domain((0, 0), (1, 1)))
     mesher._mesh_generate(2, ElemType.TRI3)
 
-    with pytest.raises(AssertionError, match="Nproc"):
+    with pytest.raises(AssertionError, match="num_processes"):
         mesher._mesh_get_meshes(0)

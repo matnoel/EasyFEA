@@ -27,7 +27,7 @@ def _base(operand):
 
 
 def _keeps_fe_axes(axis, ndim: int) -> bool:
-    """True when a reduction consumes tensor axes only, so the (Ne, Nq) axes survive."""
+    """True when a reduction consumes tensor axes only, so the (ne, nq) axes survive."""
     if axis is None:
         return False
     axes = axis if isinstance(axis, tuple) else (axis,)
@@ -56,7 +56,7 @@ _REDUCERS = frozenset(
 
 
 def _fe_shape(operands) -> tuple:
-    """The (Ne, Nq) an operation runs at: the broadcast of its FeArray operands'."""
+    """The (ne, nq) an operation runs at: the broadcast of its FeArray operands'."""
     shapes = set()
     stack = list(operands)
     while stack:
@@ -73,17 +73,17 @@ def _fe_shape(operands) -> tuple:
 class FeArray(np.ndarray):
     """Finite Element array.\n
 
-    FeArray is a Python class designed to optimize finite element simulations by leveraging NumPy arrays with a shape of `(Ne, Nq, ...)`. This structure enables vectorized operations, eliminating the need for slow loops over elements and integration points. By using np.einsum, it efficiently handles tensor computations, significantly improving performance and code clarity for finite element analyses.
+    FeArray is a Python class designed to optimize finite element simulations by leveraging NumPy arrays with a shape of `(ne, nq, ...)`. This structure enables vectorized operations, eliminating the need for slow loops over elements and integration points. By using np.einsum, it efficiently handles tensor computations, significantly improving performance and code clarity for finite element analyses.
 
     Two rules govern how it mixes with other arrays:
 
     - **Rank.** A FeArray's tensor rank is ``ndim - 2`` and a plain array's is its own ``ndim``
       -- always, with no exception and nothing inferred from a shape coincidence. So a
-      ``(Ne, Nq)`` FeArray is a scalar field even where ``Ne`` and ``Nq`` match a tensor's
+      ``(ne, nq)`` FeArray is a scalar field even where ``ne`` and ``nq`` match a tensor's
       dimensions, and a plain array is a constant tensor held at every Gauss point. Fields are
       padded to the widest rank, then broadcast once. A plain array that is really a field must
       say so with :meth:`broadcast`, or it multiplies out as a constant tensor.
-    - **Type.** An operation stays a FeArray exactly when the ``(Ne, Nq)`` axes come out
+    - **Type.** An operation stays a FeArray exactly when the ``(ne, nq)`` axes come out
       unchanged. ``np.einsum``, ``np.where`` and ``np.linalg.solve`` keep them; ``reshape``,
       ``ravel`` and a sum over elements do not.
     """
@@ -104,7 +104,7 @@ class FeArray(np.ndarray):
             return
 
     def __check_fe_dims(self) -> None:
-        """A FeArray must keep its leading (Ne, Nq) axes.
+        """A FeArray must keep its leading (ne, nq) axes.
 
         ``__new__`` enforces that, but indexing and reshaping do not go through it: ``fe[0]``
         returns a FeArray of one dimension, whose finite element rank would be -1. Nothing
@@ -114,7 +114,7 @@ class FeArray(np.ndarray):
         if self.ndim < 2:
             raise ValueError(
                 f"this FeArray has shape {self.shape}, which has lost the leading "
-                "(Ne, Nq) axes -- indexing or reshaping dropped them. Use np.asarray(...) "
+                "(ne, nq) axes -- indexing or reshaping dropped them. Use np.asarray(...) "
                 "if plain array semantics are what is wanted here."
             )
 
@@ -201,19 +201,19 @@ class FeArray(np.ndarray):
             isinstance(op, FeArray) or np.ndim(op) == 0 for op in operands
         ):
             return None
-        Ne, Nq = fe.shape[:2]
+        ne, nq = fe.shape[:2]
         return tuple(
             (
                 op
                 if isinstance(op, FeArray) or np.ndim(op) == 0
-                else FeArray.broadcast(op, Ne, Nq, tensor_shape=np.shape(op))
+                else FeArray.broadcast(op, ne, nq, tensor_shape=np.shape(op))
             )
             for op in operands
         )
 
     @staticmethod
     def __wrap(res, fe_shape: tuple):
-        """A result is a field exactly when it came out on the operation's (Ne, Nq) axes."""
+        """A result is a field exactly when it came out on the operation's (ne, nq) axes."""
         if not isinstance(res, np.ndarray):
             return res
         elif res.ndim >= 2 and res.shape[:2] == fe_shape:
@@ -268,7 +268,7 @@ class FeArray(np.ndarray):
         if out is not None:
             return out[0] if len(out) == 1 else out
         elif elementwise and type(res) is np.ndarray:
-            # broadcasting against a FeArray always keeps the (Ne, Nq) axes
+            # broadcasting against a FeArray always keeps the (ne, nq) axes
             return res.view(FeArray)
         fe_shape = _fe_shape(inputs)
         if isinstance(res, tuple):
@@ -351,7 +351,7 @@ class FeArray(np.ndarray):
     def dot(self, other) -> FeArrayALike:  # type: ignore [override]
         ndim1 = self._ndim
         if ndim1 == 0:
-            raise ValueError("Must be at least a finite element vector (Ne, Nq, i).")
+            raise ValueError("Must be at least a finite element vector (ne, nq, i).")
 
         if isinstance(other, FeArray):
             ndim2 = other._ndim
@@ -365,7 +365,7 @@ class FeArray(np.ndarray):
 
         if ndim2 == 0:
             raise ValueError(
-                "`other` must be at least a finite element vector (Ne, Nq, i)."
+                "`other` must be at least a finite element vector (ne, nq, i)."
             )
 
         result = np.einsum(self._dot_subscript(ndim1, ndim2), self, other)
@@ -375,7 +375,7 @@ class FeArray(np.ndarray):
     def ddot(self, other) -> FeArrayALike:
         ndim1 = self._ndim
         if ndim1 < 2:
-            raise ValueError("Must be at least a finite element matrix (Ne, Nq, i, j).")
+            raise ValueError("Must be at least a finite element matrix (ne, nq, i, j).")
 
         if isinstance(other, FeArray):
             ndim2 = other._ndim
@@ -389,7 +389,7 @@ class FeArray(np.ndarray):
 
         if ndim2 < 2:
             raise ValueError(
-                "`other` must be at least a finite element matrix (Ne, Nq, i, j)."
+                "`other` must be at least a finite element matrix (ne, nq, i, j)."
             )
 
         result = np.einsum(self._ddot_subscript(ndim1, ndim2), self, other)
@@ -412,7 +412,7 @@ class FeArray(np.ndarray):
         _reducer.__name__ = _name
         _reducer.__qualname__ = f"FeArray.{_name}"
         _reducer.__doc__ = (
-            f"``np.{_name}()`` wrapper — ``ndarray`` unless (Ne, Nq) survives."
+            f"``np.{_name}()`` wrapper — ``ndarray`` unless (ne, nq) survives."
         )
         return _reducer
 
@@ -440,13 +440,13 @@ class FeArray(np.ndarray):
         return np.asarray(new)
 
     def integrate(self) -> np.ndarray:
-        """Integrate over the Gauss-point axis (axis 1). Returns ``(Ne, ...)`` ndarray."""
+        """Integrate over the Gauss-point axis (axis 1). Returns ``(ne, ...)`` ndarray."""
         return np.asarray(super().sum(axis=1))
 
     def _get_idx(self, *arrays) -> list[_types.AnyArray]:
         ndim = len(arrays) + 2
 
-        Ne, Nq = self.shape[:2]
+        ne, nq = self.shape[:2]
 
         def get_shape(i: int, array: _types.AnyArray):
             shape = np.ones(ndim, dtype=int)
@@ -455,7 +455,7 @@ class FeArray(np.ndarray):
 
         idx = [
             get_shape(i, val)
-            for i, val in enumerate([np.arange(Ne), np.arange(Nq), *arrays])
+            for i, val in enumerate([np.arange(ne), np.arange(nq), *arrays])
         ]
 
         return idx
@@ -467,45 +467,52 @@ class FeArray(np.ndarray):
 
     @staticmethod
     def asfearray(array) -> "FeArray":
-        """Views ``array`` as a FeArray: its axes 0 and 1 already are ``(Ne, Nq)``, the caller's responsibility; lift anything else with :meth:`broadcast`."""
+        """Views ``array`` as a FeArray: its axes 0 and 1 already are ``(ne, nq)``, the caller's responsibility; lift anything else with :meth:`broadcast`."""
         if not isinstance(array, np.ndarray):
             array = np.asarray(array)
         if array.ndim < 2:
             raise ValueError(
-                f"cannot view a {array.shape} array as a FeArray: it has no (Ne, Nq) axes. "
+                f"cannot view a {array.shape} array as a FeArray: it has no (ne, nq) axes. "
                 "Lift it with FeArray.broadcast, or keep it a plain array."
             )
         return array.view(FeArray)
 
     @staticmethod
-    def from_q(value_q, Ne: int) -> "FeArray":
-        """Reference values ``(Nq, ...)`` repeated over ``Ne`` elements, as a read-only view."""
-        return FeArray.asfearray(np.broadcast_to(value_q, (Ne, *np.shape(value_q))))
+    def from_q(value_q, num_elements: int) -> "FeArray":
+        """Reference values ``(nq, ...)`` repeated over ``num_elements`` elements, as a read-only view."""
+        return FeArray.asfearray(
+            np.broadcast_to(value_q, (num_elements, *np.shape(value_q)))
+        )
 
     @staticmethod
-    def from_e(value_e, Nq: int) -> "FeArray":
-        """Per-element values ``(Ne, ...)`` repeated over ``Nq`` Gauss points, as a read-only view."""
+    def from_e(value_e, num_quadrature_points: int) -> "FeArray":
+        """Per-element values ``(ne, ...)`` repeated over ``num_quadrature_points`` Gauss points, as a read-only view."""
         value_e = np.asarray(value_e)
         return FeArray.asfearray(
             np.broadcast_to(
-                value_e[:, None], (value_e.shape[0], Nq, *value_e.shape[1:])
+                value_e[:, None],
+                (value_e.shape[0], num_quadrature_points, *value_e.shape[1:]),
             )
         )
 
     @staticmethod
     def broadcast(
-        value, Ne: int, Nq: int, *, tensor_shape: tuple[int, ...]
+        value,
+        num_elements: int,
+        num_quadrature_points: int,
+        *,
+        tensor_shape: tuple[int, ...],
     ) -> "FeArray.FeArrayALike":
-        """``value`` as ``(Ne, Nq, *tensor_shape)``: its tail must be ``tensor_shape`` and its lead ``()``, ``(Ne,)`` or ``(Ne, Nq)``, else raise; nothing is guessed from shape.
+        """``value`` as ``(num_elements, num_quadrature_points, *tensor_shape)``: its tail must be ``tensor_shape`` and its lead ``()``, ``(num_elements,)`` or ``(num_elements, num_quadrature_points)``, else raise; nothing is guessed from shape.
 
         A 0-d scalar comes back as a float, a constant as a read-only view (consume, never mutate in place).
         """
         tensor_shape = tuple(tensor_shape)
         if isinstance(value, FeArray):
-            if value.shape != (Ne, Nq, *tensor_shape):
+            if value.shape != (num_elements, num_quadrature_points, *tensor_shape):
                 raise ValueError(
                     f"a FeArray of shape {value.shape} cannot be held at "
-                    f"(Ne, Nq, *tensor_shape) = {(Ne, Nq, *tensor_shape)}."
+                    f"(ne, nq, *tensor_shape) = {(num_elements, num_quadrature_points, *tensor_shape)}."
                 )
             return value
         arr = np.asarray(value)
@@ -517,20 +524,26 @@ class FeArray(np.ndarray):
             raise ValueError(
                 f"a value of shape {arr.shape} must end with tensor_shape {tensor_shape}."
             )
-        if lead == (Ne, Nq):
+        if lead == (num_elements, num_quadrature_points):
             return FeArray.asfearray(arr)
-        elif lead == (Ne,):
-            return FeArray.asfearray(np.broadcast_to(arr[:, None], (Ne, Nq, *tail)))
+        elif lead == (num_elements,):
+            return FeArray.asfearray(
+                np.broadcast_to(
+                    arr[:, None], (num_elements, num_quadrature_points, *tail)
+                )
+            )
         elif lead == ():
-            return FeArray.asfearray(np.broadcast_to(arr, (Ne, Nq, *tail)))
+            return FeArray.asfearray(
+                np.broadcast_to(arr, (num_elements, num_quadrature_points, *tail))
+            )
         raise ValueError(
             f"a value of shape {arr.shape} has leading axes {lead}: expected (), "
-            f"(Ne,) = ({Ne},) or (Ne, Nq) = ({Ne}, {Nq})."
+            f"(ne,) = ({num_elements},) or (ne, nq) = ({num_elements}, {num_quadrature_points})."
         )
 
     @staticmethod
     def __shape(shape: tuple) -> tuple:
-        """Accepts both ``zeros(Ne, Nq, 6)`` and ``zeros((Ne, Nq, 6))``."""
+        """Accepts both ``zeros(ne, nq, 6)`` and ``zeros((ne, nq, 6))``."""
         if len(shape) == 1 and isinstance(shape[0], (tuple, list)):
             return tuple(shape[0])
         return shape
@@ -802,7 +815,7 @@ def normalize(array: FeArray.FeArrayALike, axis: int = -1) -> FeArray.FeArrayALi
     Parameters
     ----------
     array : FeArray.FeArrayALike
-        Values to normalize, e.g. a direction field ``(Ne, Nq, 3)``.
+        Values to normalize, e.g. a direction field ``(ne, nq, 3)``.
     axis : int, optional
         Axis along which the norm is taken, by default ``-1``.
     """

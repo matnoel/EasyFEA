@@ -189,7 +189,7 @@ class HyperElastic(_Simu):
                     "M",
                     operators.bilinear.uv,
                     coef=self.rho,
-                    Ndpn=self.dim,
+                    num_dofs_per_node=self.dim,
                     constant=True,
                 )
             )
@@ -265,7 +265,7 @@ class HyperElastic(_Simu):
         Parameters
         ----------
         return_scalar : bool, optional
-            If True returns the total energy as a float, otherwise the per-element energy (Ne,), by default True.
+            If True returns the total energy as a float, otherwise the per-element energy (ne,), by default True.
         matrix_type : MatrixType, optional
             integration scheme, by default MatrixType.RIGI.
         """
@@ -287,7 +287,7 @@ class HyperElastic(_Simu):
         return float(self.mesh._sum_on_owned_elements_e(list_W))
 
     def _compute_j(self, matrix_type: MatrixType | None = None) -> _types.FloatArray:
-        """Mean of det(F) on each element (Ne,), at ``self.matrix_type`` by default."""
+        """Mean of det(F) on each element (ne,), at ``self.matrix_type`` by default."""
         if matrix_type is None:
             matrix_type = self.matrix_type
         space = self._get_function_space()
@@ -302,7 +302,7 @@ class HyperElastic(_Simu):
     def _compute_green_lagrange(
         self, matrix_type: MatrixType | None = None
     ) -> FeArray.FeArrayALike | dict:
-        """Green-Lagrange strain (Ne, Nq, 6) in Kelvin-Mandel form, at ``self.matrix_type`` by default: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
+        """Green-Lagrange strain (ne, nq, 6) in Kelvin-Mandel form, at ``self.matrix_type`` by default: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
         if matrix_type is None:
             matrix_type = self.matrix_type
         space = self._get_function_space()
@@ -317,7 +317,7 @@ class HyperElastic(_Simu):
     def _compute_second_piola_kirchhoff(
         self, matrix_type=None
     ) -> FeArray.FeArrayALike | dict:
-        """Total second Piola-Kirchhoff stress ``∂W/∂e`` + active stress (Ne, Nq, 6), at ``self.matrix_type`` by default: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
+        """Total second Piola-Kirchhoff stress ``∂W/∂e`` + active stress (ne, nq, 6), at ``self.matrix_type`` by default: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
         if matrix_type is None:
             matrix_type = self.matrix_type
 
@@ -331,11 +331,11 @@ class HyperElastic(_Simu):
         )
 
     def results_displacement_matrix(self) -> _types.FloatArray:
-        Nn = self.mesh.num_nodes
+        nn = self.mesh.num_nodes
         coord = self._get_function_space().get_mesh_values(self.displacement, self.dim)
         dim = coord.shape[1]
 
-        displacement_matrix = np.zeros((Nn, 3))
+        displacement_matrix = np.zeros((nn, 3))
         displacement_matrix[:, :dim] = coord
 
         return displacement_matrix

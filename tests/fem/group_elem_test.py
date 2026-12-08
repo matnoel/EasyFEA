@@ -214,35 +214,35 @@ def test_GroupElem_Nvertex_counts_the_corners():
 
 
 def test_GroupElem_Nedge_counts_the_edge_nodes(subtests):
-    for elemType, Nedge in [
+    for elemType, num_edges in [
         (ElemType.SEG4, 2),
         (ElemType.TRI6, 3),
         (ElemType.TRI15, 9),
         (ElemType.HEXA20, 12),
     ]:
         with subtests.test(elemType=str(elemType)):
-            assert reference_element(elemType).num_edges == Nedge
+            assert reference_element(elemType).num_edges == num_edges
 
 
 def test_GroupElem_Nface_counts_the_face_nodes(subtests):
-    for elemType, Nface in [
+    for elemType, num_faces in [
         (ElemType.TRI6, 0),
         (ElemType.TRI10, 1),
         (ElemType.QUAD9, 1),
         (ElemType.HEXA27, 6),
     ]:
         with subtests.test(elemType=str(elemType)):
-            assert reference_element(elemType).num_faces == Nface
+            assert reference_element(elemType).num_faces == num_faces
 
 
 def test_GroupElem_Nvolume_counts_the_volume_nodes(subtests):
-    for elemType, Nvolume in [
+    for elemType, num_volumes in [
         (ElemType.HEXA20, 0),
         (ElemType.HEXA27, 1),
         (ElemType.PRISM18, 0),
     ]:
         with subtests.test(elemType=str(elemType)):
-            assert reference_element(elemType).num_volumes == Nvolume
+            assert reference_element(elemType).num_volumes == num_volumes
 
 
 def test_GroupElem_connect_is_a_copy():
@@ -938,7 +938,7 @@ def test_GroupElem__get_inverse_jacobian_inverts_J(subtests):
 
 
 def _curved(elemType: ElemType, phi: Callable) -> _GroupElem:
-    """One `elem_type` element whose nodes are `phi(ξ)`, ξ its reference coordinates as a (Nnpe, dim) array."""
+    """One `elem_type` element whose nodes are `phi(ξ)`, ξ its reference coordinates as a (npe, dim) array."""
     xi = reference_element(elemType).get_local_coords()
     connect = np.arange(xi.shape[0])[np.newaxis]
     return GroupElemFactory.create(elemType, connect, phi(xi))
@@ -1258,7 +1258,7 @@ def _strain(dim: int) -> np.ndarray:
 
 
 def _affine_displacement_e(mesh: Mesh, groupElem: _GroupElem, E: np.ndarray):
-    """u = E x, as element dofs (Ne, Nnpe·dim)."""
+    """u = E x, as element dofs (ne, npe·dim)."""
     return affine(mesh.coord, E)[groupElem.get_assembly(E.shape[0])]
 
 
@@ -1283,16 +1283,16 @@ def test_GroupElem_get_reaction_part_sums_to_Ndpn_times_the_measure(
     mesh_of: MeshOf, subtests
 ):
     for elemType in DIM_2_3:
-        for Ndpn in [1, 2]:
-            with subtests.test(elemType=str(elemType), Ndpn=Ndpn):
+        for dpn in [1, 2]:
+            with subtests.test(elemType=str(elemType), num_dofs_per_node=dpn):
                 groupElem = _main(mesh_of(elemType))
 
-                reactionPart_e_q = groupElem.get_reaction_part(MatrixType.MASS, Ndpn)
+                reactionPart_e_q = groupElem.get_reaction_part(MatrixType.MASS, dpn)
 
                 assert (
-                    reactionPart_e_q.shape[-1] == groupElem.num_nodes_per_element * Ndpn
+                    reactionPart_e_q.shape[-1] == groupElem.num_nodes_per_element * dpn
                 )
-                expected = Ndpn * MEASURES[groupElem.dim]
+                expected = dpn * MEASURES[groupElem.dim]
                 assert rel_error(reactionPart_e_q.sum(), expected) < 1e-12
 
 
@@ -1319,17 +1319,17 @@ def test_GroupElem_get_source_part_sums_to_Ndpn_times_the_measure(
     mesh_of: MeshOf, subtests
 ):
     for elemType in DIM_2_3:
-        for Ndpn in [1, 3]:
-            with subtests.test(elemType=str(elemType), Ndpn=Ndpn):
+        for dpn in [1, 3]:
+            with subtests.test(elemType=str(elemType), num_dofs_per_node=dpn):
                 groupElem = _main(mesh_of(elemType))
 
-                sourcePart_e_q = groupElem.get_source_part(MatrixType.MASS, Ndpn)
+                sourcePart_e_q = groupElem.get_source_part(MatrixType.MASS, dpn)
 
                 assert sourcePart_e_q.shape[-2:] == (
-                    groupElem.num_nodes_per_element * Ndpn,
-                    Ndpn,
+                    groupElem.num_nodes_per_element * dpn,
+                    dpn,
                 )
-                expected = Ndpn * MEASURES[groupElem.dim]
+                expected = dpn * MEASURES[groupElem.dim]
                 assert rel_error(sourcePart_e_q.sum(), expected) < 1e-12
 
 
@@ -1589,7 +1589,7 @@ def test_GroupElem_get_mapping_finds_each_gauss_point_in_its_element(
     for elemType in ALL:
         with subtests.test(elemType=str(elemType)):
             groupElem, points, xi_q = _gauss_points(mesh_of(elemType))
-            Nq = xi_q.shape[0]
+            nq = xi_q.shape[0]
 
             nodes, elements, connect_e_n, coordInElem = groupElem.get_mapping(
                 points, need_coordinates=True
@@ -1598,7 +1598,7 @@ def test_GroupElem_get_mapping_finds_each_gauss_point_in_its_element(
             assert np.array_equal(nodes, np.arange(points.shape[0]))
             assert np.array_equal(elements, groupElem.elements)
             assert all(
-                np.array_equal(c, e * Nq + np.arange(Nq))
+                np.array_equal(c, e * nq + np.arange(nq))
                 for e, c in zip(elements, connect_e_n)
             )
             expected = np.tile(xi_q, (groupElem.num_elements, 1))

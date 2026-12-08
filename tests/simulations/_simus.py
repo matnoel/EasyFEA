@@ -50,7 +50,7 @@ def laplacian_form() -> BiLinearForm:
 
 
 def laplacian(mesh: Mesh, dof_n: int = 1) -> models.WeakForms:
-    """`laplacian_form` on a `Ndpn` field of the mesh's main group."""
+    """`laplacian_form` on a `dpn` field of the mesh's main group."""
     return models.WeakForms(Field(mesh.group_elem, dof_n), laplacian_form())
 
 
@@ -73,7 +73,7 @@ def he_at1_model() -> models.PhaseField:
 def coupled_phasefield(
     *damageTerms: simulations.Term, mesh: Mesh | None = None
 ) -> simulations.PhaseField:
-    """PhaseField whose damage equation also integrates `damageTerms`: two fields of different Ndpn, so a block between them is rectangular."""
+    """PhaseField whose damage equation also integrates `damageTerms`: two fields of different dpn, so a block between them is rectangular."""
 
     class Coupled(simulations.PhaseField):
         def get_terms(self, x, problem_type=None):
@@ -89,9 +89,9 @@ def coupled_phasefield(
 
 
 def coupling(groupElem, *fieldGroups) -> np.ndarray:
-    """A (damage, elastic) block on an isoparametric 2D group: Nnpe rows, 2·Nnpe columns, each entry distinct."""
-    Ne, nPe = groupElem.num_elements, groupElem.num_nodes_per_element
-    return np.arange(Ne * nPe * 2 * nPe, dtype=float).reshape(Ne, nPe, 2 * nPe)
+    """A (damage, elastic) block on an isoparametric 2D group: npe rows, 2·npe columns, each entry distinct."""
+    ne, nPe = groupElem.num_elements, groupElem.num_nodes_per_element
+    return np.arange(ne * nPe * 2 * nPe, dtype=float).reshape(ne, nPe, 2 * nPe)
 
 
 PRESSURE = simulations.IncompressibleHyperElastic.P

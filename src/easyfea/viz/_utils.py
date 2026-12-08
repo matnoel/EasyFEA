@@ -65,11 +65,11 @@ def _get_bc_vectors(
     """Translation and rotation (len(nodes), 3) of ``bc`` on ``nodes``, its values summed per DOF, each scaled by its largest norm."""
     problem_type = bc.problem_type
     available_unknowns = simu.get_unknowns(problem_type)
-    Ndof = simu._get_function_space(
+    num_dofs = simu._get_function_space(
         problem_type
     ).num_nodes * simu.get_num_dofs_per_node(problem_type)
     summed_values = csr_matrix(
-        (bc.dofs_values, (bc.dofs, np.zeros_like(bc.dofs))), (Ndof, 1)
+        (bc.dofs_values, (bc.dofs, np.zeros_like(bc.dofs))), (num_dofs, 1)
     ).toarray()
 
     unknowns_rot = ["rx", "ry", "rz"]
@@ -93,28 +93,28 @@ def _get_bc_vectors(
 def _get_outward_face_normals(
     faces: _GroupElem, main_groups: list[_GroupElem], coord: _types.FloatArray
 ) -> _types.FloatArray:
-    """Normals (Ne, 3) of ``faces``, whose sign is ambiguous, turned away from the element holding each, ``coord`` indexed by node id; zero on a face two elements hold."""
+    """Normals (ne, 3) of ``faces``, whose sign is ambiguous, turned away from the element holding each, ``coord`` indexed by node id; zero on a face two elements hold."""
     normal_e = faces.get_normals(MatrixType.MASS).mean(1)
     center_e = coord[faces.connect].mean(1)
-    Nvertex, Ne = faces.num_vertices, faces.num_elements
+    num_vertices, ne = faces.num_vertices, faces.num_elements
 
-    sign_e = np.zeros(Ne)
-    Nholder_e = np.zeros(Ne, dtype=int)
+    sign_e = np.zeros(ne)
+    num_holders_e = np.zeros(ne, dtype=int)
     for group in main_groups:
-        # number of the face's vertices each element holds (Ne, group.Ne)
-        rows = np.repeat(np.arange(Ne), Nvertex)
-        columns = faces.connect[:, :Nvertex].ravel()
+        # number of the face's vertices each element holds (ne, group.Ne)
+        rows = np.repeat(np.arange(ne), num_vertices)
+        columns = faces.connect[:, :num_vertices].ravel()
         faces_n = csr_matrix(
-            (np.ones(rows.size), (rows, columns)), (Ne, group.num_nodes)
+            (np.ones(rows.size), (rows, columns)), (ne, group.num_nodes)
         )
         shared = (faces_n @ group.get_connectivity()).tocoo()
-        is_holder = shared.data == Nvertex
+        is_holder = shared.data == num_vertices
         rows, elements = shared.row[is_holder], shared.col[is_holder]
 
         inside = center_e[rows] - coord[group.connect[elements]].mean(1)
         sign_e[rows] = np.sign(np.sum(normal_e[rows] * inside, axis=1))
-        Nholder_e += np.bincount(rows, minlength=Ne)
-    sign_e[Nholder_e != 1] = 0
+        num_holders_e += np.bincount(rows, minlength=ne)
+    sign_e[num_holders_e != 1] = 0
 
     return normal_e * sign_e[:, None]
 
@@ -284,7 +284,7 @@ def _view_box(bounds: _types.Numbers) -> _types.FloatArray:
 def _gauss_points_averaged(
     mesh: Mesh, result: str | _types.AnyArray | dict | None
 ) -> str | _types.AnyArray | None:
-    """An ``(Ne, nPg)`` array, or ``{_GroupElem: scalar | (Ne_g,) | (Ne_g, nPg)}``, keyed by the mesh's groups or a field's, flattened in ``get_list_group_elem(dim)`` order, as ``(Ne,)`` with the Gauss points averaged; any other ``result`` as is."""
+    """An ``(ne, nq)`` array, or ``{_GroupElem: scalar | (Ne_g,) | (Ne_g, nq)}``, keyed by the mesh's groups or a field's, flattened in ``get_list_group_elem(dim)`` order, as ``(ne,)`` with the Gauss points averaged; any other ``result`` as is."""
     if (
         isinstance(result, np.ndarray)
         and result.ndim == 2

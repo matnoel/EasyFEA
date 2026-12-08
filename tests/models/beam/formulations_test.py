@@ -99,11 +99,11 @@ def _beam(name: str) -> Beam:
 def _forces(
     beam: Beam, u: np.ndarray, matrix_type: MatrixType = MatrixType.BEAM
 ) -> np.ndarray:
-    """The formulation's internal forces (Ne, Nq, dof_n) of the nodal field `u`, at `matrix_type`'s rule."""
+    """The formulation's internal forces (ne, nq, dpn) of the nodal field `u`, at `matrix_type`'s rule."""
     group_elem = beam.groupElem
-    Nq = group_elem.get_gauss(matrix_type).num_quadrature_points
+    nq = group_elem.get_gauss(matrix_type).num_quadrature_points
     u_e_q = FeArray.from_e(
-        group_elem.locates_sol_e(u, len(BeamFormulation.UNKNOWNS[beam.dim])), Nq
+        group_elem.locates_sol_e(u, len(BeamFormulation.UNKNOWNS[beam.dim])), nq
     )
     forces = beam.beam.formulation.compute_internal_forces(
         group_elem, beam.beam.get_stiffness_matrix(), beam.frame_e, u_e_q, matrix_type
@@ -162,10 +162,10 @@ _TIMOSHENKO_STRAINS = {
 
 
 def _Integrate_BtDB(group_elem, B_e_q, D: np.ndarray, matrix_type) -> np.ndarray:
-    """``∫ Bᵀ D B`` at `matrix_type`'s points, (Ne, n, n)."""
+    """``∫ Bᵀ D B`` at `matrix_type`'s points, (ne, n, n)."""
     wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)
-    Ne, Nq = wJ_e_q.shape
-    D_e_q = FeArray.broadcast(D, Ne, Nq, tensor_shape=D.shape)
+    ne, nq = wJ_e_q.shape
+    D_e_q = FeArray.broadcast(D, ne, nq, tensor_shape=D.shape)
     return (wJ_e_q * (B_e_q.T @ D_e_q @ B_e_q)).integrate()
 
 
@@ -192,8 +192,8 @@ def _Get_selective_reduced_K_e(group_elem, D: np.ndarray, dim: int) -> np.ndarra
             "N": group_elem.get_shape_functions_ref(matrix_type)[np.newaxis, :, 0],
             "dN": np.asarray(group_elem.get_shape_derivatives(matrix_type, 1))[:, :, 0],
         }
-        Nq = values["dN"].shape[1]
-        B_e_q = np.zeros((group_elem.num_elements, Nq, len(rows), K_e.shape[-1]))
+        nq = values["dN"].shape[1]
+        B_e_q = np.zeros((group_elem.num_elements, nq, len(rows), K_e.shape[-1]))
         for r, row in enumerate(rows):
             for unknown, name, sign in strains[row]:
                 B_e_q[:, :, r, unknown::dof_n] += sign * values[name]

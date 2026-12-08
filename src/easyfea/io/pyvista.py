@@ -44,7 +44,7 @@ def surface_reconstruction(mesh: Mesh) -> Mesh:
     all_connect: list[_types.IntArray] = []
     all_ids: list[tuple[int]] = []
     elem_types: list[ElemType] = []
-    Nface = 0
+    num_faces = 0
 
     # A mesh can hold several groups of elements in its dimension, prisms next to
     # hexahedrons for instance. Their faces are collected together: a face shared by two
@@ -55,7 +55,7 @@ def surface_reconstruction(mesh: Mesh) -> Mesh:
 
         # get faces to access nodes in connectivity
         faces = group_elem.faces
-        Nface += group_elem.num_elements * len(faces)
+        num_faces += group_elem.num_elements * len(faces)
 
         # loop over each indices
         for face in faces:
@@ -73,7 +73,7 @@ def surface_reconstruction(mesh: Mesh) -> Mesh:
         elem_types.extend(GroupElemFactory._get_2d_element_types(group_elem.elem_type))
 
     # make sure all nodes are imported
-    assert len(all_connect) == Nface
+    assert len(all_connect) == num_faces
 
     # counts the number of repetitions of each identifier
     counts = Counter(all_ids)
@@ -92,9 +92,9 @@ def surface_reconstruction(mesh: Mesh) -> Mesh:
     # create new elements 2d elements
     for elem_type in dict.fromkeys(elem_types):
         # get connect
-        Nnpe = GroupElemFactory.DICT_ELEMTYPE[elem_type][1]
+        npe = GroupElemFactory.DICT_ELEMTYPE[elem_type][1]
         connect = np.asarray(
-            [nodes for nodes in unique_nodes if nodes.size == Nnpe], dtype=int
+            [nodes for nodes in unique_nodes if nodes.size == npe], dtype=int
         )
 
         if connect.size == 0:

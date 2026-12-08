@@ -29,7 +29,7 @@ HYPERELASTIC = simulations.HyperElastic.problem_type
 
 
 def p2_faces() -> tuple[_GroupElem, _GroupElem, np.ndarray]:
-    """Surface group of P2 u on a 2-layer TETRA4 cube (TRI6 over the space's points), that of the straight TETRA10 cube, and the DOF (Ndpn = 3) of the second at each DOF of the first."""
+    """Surface group of P2 u on a 2-layer TETRA4 cube (TRI6 over the space's points), that of the straight TETRA10 cube, and the DOF (dpn = 3) of the second at each DOF of the first."""
     mesh = element_mesh(3, ElemType.TETRA4, layers=2)
     meshP2 = mesh._with_function_space(HYPERELASTIC, 2)
     space = meshP2._get_function_space(HYPERELASTIC)
@@ -40,7 +40,7 @@ def p2_faces() -> tuple[_GroupElem, _GroupElem, np.ndarray]:
 
 
 def assembled(groupElem: _GroupElem, A_e: np.ndarray, size: int) -> np.ndarray:
-    """Element vectors (Ne, ndof) or matrices (Ne, ndof, ndof) summed into a global (size,) or (size, size) array."""
+    """Element vectors (ne, ndof) or matrices (ne, ndof, ndof) summed into a global (size,) or (size, size) array."""
     dofs = groupElem.get_assembly(A_e.shape[-1] // groupElem.num_nodes_per_element)
     if A_e.ndim == 2:
         out = np.zeros(size)
@@ -57,7 +57,7 @@ PRESSURE = simulations.ProblemType("pressure")
 def up_groups(
     dim: int, elemType: ElemType, order: int | None = None
 ) -> tuple[_GroupElem, _GroupElem, np.ndarray, np.ndarray]:
-    """u's and p's groups on one organised element mesh, and their DOFs (Ndpn = dim, 1): Taylor–Hood, p on the vertices of `elem_type`, or, given `order`, u at that order over a linear `elem_type` and p on its nodes."""
+    """u's and p's groups on one organised element mesh, and their DOFs (dpn = dim, 1): Taylor–Hood, p on the vertices of `elem_type`, or, given `order`, u at that order over a linear `elem_type` and p on its nodes."""
     mesh = element_mesh(dim, elemType)
     if order is None:
         mesh = mesh._with_function_space(PRESSURE, 1)

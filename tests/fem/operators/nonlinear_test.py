@@ -60,8 +60,8 @@ def _material(groupElem, eta: float = 0.0, tau: float = 0.0) -> NeoHookean:
     material = NeoHookean(groupElem.dim, K=1.0)
     material.eta = eta
     if tau:
-        Nq = groupElem.get_gauss(MatrixType.RIGI).num_quadrature_points
-        fiber_e_q = np.broadcast_to(FIBER, (groupElem.num_elements, Nq, 3))
+        nq = groupElem.get_gauss(MatrixType.RIGI).num_quadrature_points
+        fiber_e_q = np.broadcast_to(FIBER, (groupElem.num_elements, nq, 3))
         material.set_active_stress_vec(FeArray.asfearray(fiber_e_q))
         material.active_stress = tau
     return material

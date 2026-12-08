@@ -113,13 +113,13 @@ def test_plot_clim_fixes_the_color_range(bar_simu):
 
 
 def test_plot_averages_the_Gauss_points_of_an_element_array(bar_simu):
-    Ne = bar_simu.mesh.num_elements
-    values = np.arange(Ne)[:, None] + np.array([-1.0, 0.0, 0.0, 1.0])
+    ne = bar_simu.mesh.num_elements
+    values = np.arange(ne)[:, None] + np.array([-1.0, 0.0, 0.0, 1.0])
 
     ax = viz.matplotlib.plot(bar_simu, values, at_nodes=False)
 
     (pc,) = _drawn(ax, PolyCollection)
-    assert np.allclose(pc.get_array(), np.arange(Ne))
+    assert np.allclose(pc.get_array(), np.arange(ne))
 
 
 def test_plot_spreads_a_per_group_value_over_its_elements(bar_simu):
@@ -340,11 +340,11 @@ def test_plot_mesh_draws_one_shape_per_element(subtests, mesh_of):
         with subtests.test(elemType=elemType):
             mesh = mesh_of(elemType)
             dim = 2 if mesh.dim == 3 else mesh.dim
-            Ne = sum(g.num_elements for g in mesh.get_list_group_elem(dim))
+            ne = sum(g.num_elements for g in mesh.get_list_group_elem(dim))
 
             ax = viz.matplotlib.plot_mesh(mesh)
 
-            assert _n_drawn(ax.collections[0]) == Ne
+            assert _n_drawn(ax.collections[0]) == ne
 
 
 def test_plot_mesh_titles_the_figure_with_the_mesh(bar_simu):

@@ -453,11 +453,11 @@ def test_Elastic_walpole_decomposition_with_heterogeneous_moduli(subtests):
 
 def test_Elastic__axes_per_gauss_point():
     axis1, axis2 = _Axes("(Ne,3)")
-    Nq = 3
-    axis1_p, axis2_p = [np.repeat(a[:, np.newaxis], Nq, 1) for a in (axis1, axis2)]
+    nq = 3
+    axis1_p, axis2_p = [np.repeat(a[:, np.newaxis], nq, 1) for a in (axis1, axis2)]
     ti = TransverselyIsotropic(3, **TI, axis_l=axis1, axis_t=axis2)
     ti_p = TransverselyIsotropic(3, **TI, axis_l=axis1_p, axis_t=axis2_p)
-    assert rel_error(ti_p.C, np.repeat(ti.C[:, np.newaxis], Nq, 1)) <= 1e-12
+    assert rel_error(ti_p.C, np.repeat(ti.C[:, np.newaxis], nq, 1)) <= 1e-12
 
 
 def test_Elastic__axes_not_perpendicular_raise():
@@ -643,7 +643,7 @@ def test_Anisotropic_set_c_rejects_a_bad_matrix():
 
 
 def _C3_epsilon(C3: np.ndarray, epsilon: np.ndarray) -> np.ndarray:
-    """C3 (6, 6) or (Ne, 6, 6) applied to ε (Ne, Nq, 6) at every point."""
+    """C3 (6, 6) or (ne, 6, 6) applied to ε (ne, nq, 6) at every point."""
     C3 = C3 if C3.ndim == 2 else C3[:, np.newaxis]
     return np.einsum("...ij,...j->...i", C3, epsilon)
 

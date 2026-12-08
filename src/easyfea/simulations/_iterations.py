@@ -226,10 +226,10 @@ def __check_rows(path: str, kind: str, rows: int, owned: int) -> None:
 
 def __entry_at(entries: list[Entry], index: int) -> Entry:
     index = int(index)
-    Niter = len(entries)
+    num_iterations = len(entries)
     if index < 0:
-        index += Niter
-    assert 0 <= index < Niter, f"`iter` must be in [0, {Niter})"
+        index += num_iterations
+    assert 0 <= index < num_iterations, f"`iter` must be in [0, {num_iterations})"
     return __entry(entries[index])
 
 

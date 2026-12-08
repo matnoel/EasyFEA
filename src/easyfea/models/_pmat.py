@@ -22,7 +22,7 @@ def normalise_axes(
             f"Both axes must have the same shape, not {axis_1.shape} and {axis_2.shape}."
         )
     if axis_1.shape[-1] not in (2, 3) or axis_1.ndim > 3:
-        raise ValueError("An axis must be a (dim,), (Ne, dim) or (Ne, Nq, dim) array.")
+        raise ValueError("An axis must be a (dim,), (ne, dim) or (ne, nq, dim) array.")
     axis_1 = axis_1 / np.linalg.norm(axis_1, axis=-1, keepdims=True)
     axis_2 = axis_2 / np.linalg.norm(axis_2, axis=-1, keepdims=True)
     if np.abs(np.sum(axis_1 * axis_2, axis=-1)).max() > 1e-12:
@@ -119,7 +119,7 @@ def get_pmat(axis_1: _types.FloatArray, axis_2: _types.FloatArray, use_mandel=Tr
 def apply_pmat(
     P: _types.FloatArray, M: _types.FloatArray, to_global=True
 ) -> _types.FloatArray:
-    """``P M Pᵀ`` (material → global) or ``Pᵀ M P`` (``to_global=False``), P a Kelvin–Mandel ``get_pmat``; leading axes of P and M may differ (``()``, ``(Ne,)``, ``(Ne, Nq)``)."""
+    """``P M Pᵀ`` (material → global) or ``Pᵀ M P`` (``to_global=False``), P a Kelvin–Mandel ``get_pmat``; leading axes of P and M may differ (``()``, ``(ne,)``, ``(ne, nq)``)."""
     assert isinstance(M, np.ndarray), "Matrix must be an array"
     assert M.shape[-2:] == P.shape[-2:], (
         "Must give an matrix of shape (e,dim,dim) or (e,p,dim,dim) or (dim,dim)"

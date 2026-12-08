@@ -463,13 +463,13 @@ def get_terms(self, x, problem_type=None):
         # conductivity — ∫ k ∇t·∇δt dΩ  (∇N·∇N form)
         Term("K", operators.bilinear.grad_u_grad_v, coef=model.k),
         # capacity — ∫ ρc t·δt dΩ  (N·N form, one dof per node)
-        Term("C", operators.bilinear.uv, coef=self.rho * model.c, Ndpn=1),
+        Term("C", operators.bilinear.uv, coef=self.rho * model.c, num_dofs_per_node=1),
     ]
 ```
 
 No mass term: the thermal problem has no inertia. No load term either — volumetric
 sources are applied as Neumann boundary conditions. For structural dynamics you would
-add `Term("M", operators.bilinear.uv, coef=self.rho, Ndpn=self.dim)`.
+add `Term("M", operators.bilinear.uv, coef=self.rho, num_dofs_per_node=self.dim)`.
 
 ```{warning}
 Neither term passes `dim=`, so each is integrated over the groups of the mesh's own

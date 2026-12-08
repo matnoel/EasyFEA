@@ -22,7 +22,7 @@ class Gauss:
         "HEXA": ((8, 3), (27, 5)),
         "PRISM": ((6, 2), (8, 3), (21, 5)),
     }
-    """(Nq, exact order) of each rule per topology, per direction on QUAD, HEXA and PRISM"""
+    """(nq, exact order) of each rule per topology, per direction on QUAD, HEXA and PRISM"""
 
     def __init__(self, elem_type: ElemType, matrix_type: MatrixType):
         """Creates integration points.
@@ -59,22 +59,22 @@ class Gauss:
         return self.__weights.size
 
     @staticmethod
-    def _triangle(Nq: int) -> tuple[_types.Numbers, _types.Numbers, _types.Numbers]:
+    def _triangle(nq: int) -> tuple[_types.Numbers, _types.Numbers, _types.Numbers]:
         """available [1, 3, 6, 7, 12]\n
         order = [1, 2, 4, 5, 6]"""
-        if Nq == 1:
+        if nq == 1:
             ksis = [1 / 3]
             etas = [1 / 3]
 
             weights = [1 / 2]
 
-        elif Nq == 3:
+        elif nq == 3:
             ksis = [1 / 6, 2 / 3, 1 / 6]
             etas = [1 / 6, 1 / 6, 2 / 3]
 
             weights = [1 / 6] * 3
 
-        elif Nq == 6:
+        elif nq == 6:
             a = 0.44594849091596488
             b = 0.091576213509770743
             p1 = 0.11169079483900573
@@ -85,7 +85,7 @@ class Gauss:
 
             weights = [p2, p2, p2, p1, p1, p1]
 
-        elif Nq == 7:
+        elif nq == 7:
             a = 0.470142064105115
             b = 0.101286507323456
             p1 = 0.066197076394253
@@ -96,7 +96,7 @@ class Gauss:
 
             weights = [9 / 80, p1, p1, p1, p2, p2, p2]
 
-        elif Nq == 12:
+        elif nq == 12:
             a = 0.063089014491502
             b = 0.249286745170910
             c = 0.310352451033785
@@ -110,21 +110,21 @@ class Gauss:
 
             weights = [p1, p1, p1, p2, p2, p2, p3, p3, p3, p3, p3, p3]
         else:
-            raise NotImplementedError("unknown Nq")
+            raise NotImplementedError("unknown nq")
 
         return ksis, etas, weights
 
     @staticmethod
-    def _quadrangle(Nq: int) -> tuple[_types.Numbers, _types.Numbers, _types.Numbers]:
+    def _quadrangle(nq: int) -> tuple[_types.Numbers, _types.Numbers, _types.Numbers]:
         """available [4, 9]\n
         order per axis = [3, 5]"""
-        if Nq == 4:
+        if nq == 4:
             a = 1 / np.sqrt(3)
             ksis = [-a, a, a, -a]
             etas = [-a, -a, a, a]
 
-            weights = [1.0] * Nq
-        elif Nq == 9:
+            weights = [1.0] * nq
+        elif nq == 9:
             a = 0.774596669241483
 
             ksis = [-a, a, a, -a, 0.0, a, 0.0, -a, 0.0]
@@ -141,25 +141,25 @@ class Gauss:
                 64 / 81,
             ]
         else:
-            raise NotImplementedError("unknown Nq")
+            raise NotImplementedError("unknown nq")
 
         return ksis, etas, weights
 
     @staticmethod
     def _tetrahedron(
-        Nq: int,
+        nq: int,
     ) -> tuple[_types.Numbers, _types.Numbers, _types.Numbers, _types.Numbers]:
         """available [1, 4, 5, 15]\n
         order = [1, 2, 3, 5]"""
 
-        if Nq == 1:
+        if nq == 1:
             x = [1 / 4]
             y = [1 / 4]
             z = [1 / 4]
 
             weights = [1 / 6]
 
-        elif Nq == 4:
+        elif nq == 4:
             a: float = (5 - np.sqrt(5)) / 20
             b: float = (5 + 3 * np.sqrt(5)) / 20
 
@@ -167,9 +167,9 @@ class Gauss:
             y = [a, a, b, a]
             z = [a, b, a, a]
 
-            weights = [1 / 24] * Nq
+            weights = [1 / 24] * nq
 
-        elif Nq == 5:
+        elif nq == 5:
             a = 1 / 4
             b = 1 / 6
             c = 1 / 2
@@ -180,7 +180,7 @@ class Gauss:
 
             weights = [-2 / 15, 3 / 40, 3 / 40, 3 / 40, 3 / 40]
 
-        elif Nq == 15:
+        elif nq == 15:
             a = 1 / 4
             b1: float = (7 + np.sqrt(15)) / 34
             b2: float = (7 - np.sqrt(15)) / 34
@@ -200,27 +200,27 @@ class Gauss:
 
             weights = [p1, p2, p2, p2, p2, p3, p3, p3, p3, p4, p4, p4, p4, p4, p4]
         else:
-            raise NotImplementedError("unknown Nq")
+            raise NotImplementedError("unknown nq")
 
         return x, y, z, weights
 
     @staticmethod
     def _hexahedron(
-        Nq: int,
+        nq: int,
     ) -> tuple[_types.Numbers, _types.Numbers, _types.Numbers, _types.Numbers]:
         """available [8, 27]\n
         order = [3, 5]"""
 
-        if Nq == 8:
+        if nq == 8:
             a: float = 1 / np.sqrt(3)
 
             x = [-a, -a, -a, -a, a, a, a, a]
             y = [-a, -a, a, a, -a, -a, a, a]
             z = [-a, a, -a, a, -a, a, -a, a]
 
-            weights = [1.0] * Nq
+            weights = [1.0] * nq
 
-        elif Nq == 27:
+        elif nq == 27:
             a = np.sqrt(3 / 5)
             c1: float = 5 / 9
             c2: float = 8 / 9
@@ -267,28 +267,28 @@ class Gauss:
                 c13,
             ]
         else:
-            raise NotImplementedError("unknown Nq")
+            raise NotImplementedError("unknown nq")
 
         return x, y, z, weights
 
     @staticmethod
     def _prism(
-        Nq: int,
+        nq: int,
     ) -> tuple[_types.Numbers, _types.Numbers, _types.Numbers, _types.Numbers]:
         """available [6, 8, 21]\n
         order X = [3, 3, 5]\n
         order Y & Z = [2, 3, 5]"""
 
-        if Nq == 6:
+        if nq == 6:
             a: float = 1 / np.sqrt(3)
 
             xc = [-a, -a, -a, a, a, a]
             yc = [0.5, 0.0, 0.5, 0.5, 0.0, 0.5]
             zc = [0.5, 0.5, 0.0, 0.5, 0.5, 0.0]
 
-            weights = [1 / 6] * Nq
+            weights = [1 / 6] * nq
 
-        elif Nq == 8:
+        elif nq == 8:
             a = 0.577350269189626
 
             xc = [-a, -a, -a, -a, a, a, a, a]
@@ -297,7 +297,7 @@ class Gauss:
 
             weights = [-27 / 96, 25 / 96, 25 / 96, 25 / 96] * 2
 
-        elif Nq == 21:
+        elif nq == 21:
             al: float = np.sqrt(3 / 5)
             c1: float = 5 / 9
             c2: float = 8 / 9
@@ -356,7 +356,7 @@ class Gauss:
                 c1 * cm,
             ]
         else:
-            raise NotImplementedError("unknown Nq")
+            raise NotImplementedError("unknown nq")
 
         # xc, yc, zc -> base code aster
         # z, x, y -> gmsh
@@ -375,58 +375,58 @@ class Gauss:
         from ._group_elem import GroupElemFactory
 
         reference_element = GroupElemFactory._get_reference_element(elem_type)
-        Nq = Gauss._get_num_quadrature_points(
+        nq = Gauss._get_num_quadrature_points(
             elem_type.topology, reference_element._get_order(matrix_type)
         )
 
-        return Gauss._gauss_factory_num_quadrature_points(elem_type, Nq)
+        return Gauss._gauss_factory_num_quadrature_points(elem_type, nq)
 
     @staticmethod
     def _get_num_quadrature_points(topology: str, order: int) -> int:
         """Number of points of the smallest rule on topology exact at order."""
         if topology == "SEG":
-            return order // 2 + 1  # Gauss-Legendre, exact at 2 Nq - 1
-        for Nq, exact in Gauss.__orders.get(topology, ()):
+            return order // 2 + 1  # Gauss-Legendre, exact at 2 nq - 1
+        for nq, exact in Gauss.__orders.get(topology, ()):
             if exact >= order:
-                return Nq
+                return nq
         raise NotImplementedError(f"No {topology} rule exact at order {order}.")
 
     @staticmethod
     def _gauss_factory_num_quadrature_points(
-        elem_type: ElemType, Nq
+        elem_type: ElemType, nq
     ) -> tuple[_types.FloatArray, _types.FloatArray]:
-        """Returns the integration points and weights based on the element type and the number of Gauss points (Nq)."""
+        """Returns the integration points and weights based on the element type and the number of Gauss points (nq)."""
 
         if elem_type.startswith(ElemType.SEG2.topology):
-            x, weights = np.polynomial.legendre.leggauss(Nq)
+            x, weights = np.polynomial.legendre.leggauss(nq)
 
         elif elem_type.startswith(ElemType.TRI3.topology):
-            xis, etas, weights = Gauss._triangle(Nq)  # type: ignore [assignment]
+            xis, etas, weights = Gauss._triangle(nq)  # type: ignore [assignment]
 
         elif elem_type.startswith(ElemType.QUAD4.topology):
-            xis, etas, weights = Gauss._quadrangle(Nq)  # type: ignore [assignment]
+            xis, etas, weights = Gauss._quadrangle(nq)  # type: ignore [assignment]
 
         elif elem_type.startswith(ElemType.TETRA4.topology):
-            x, y, z, weights = Gauss._tetrahedron(Nq)  # type: ignore [assignment]
+            x, y, z, weights = Gauss._tetrahedron(nq)  # type: ignore [assignment]
 
         elif elem_type.startswith(ElemType.HEXA8.topology):
-            x, y, z, weights = Gauss._hexahedron(Nq)  # type: ignore [assignment]
+            x, y, z, weights = Gauss._hexahedron(nq)  # type: ignore [assignment]
 
         elif elem_type.startswith(ElemType.PRISM6.topology):
-            x, y, z, weights = Gauss._prism(Nq)  # type: ignore [assignment]
+            x, y, z, weights = Gauss._prism(nq)  # type: ignore [assignment]
 
         else:
             raise NotImplementedError(f"Element {elem_type} not implemented.")
 
         if elem_type in ElemType.get_1d():
-            coord = np.asarray([x]).T.reshape((Nq, 1))  # type: ignore
+            coord = np.asarray([x]).T.reshape((nq, 1))  # type: ignore
         elif elem_type in ElemType.get_2d():
-            coord = np.asarray([xis, etas]).T.reshape((Nq, 2))  # type: ignore
+            coord = np.asarray([xis, etas]).T.reshape((nq, 2))  # type: ignore
         elif elem_type in ElemType.get_3d():
-            coord = np.asarray([x, y, z]).T.reshape((Nq, 3))  # type: ignore
+            coord = np.asarray([x, y, z]).T.reshape((nq, 3))  # type: ignore
         else:
             raise ValueError("Unknown element type")
 
-        weights = np.asarray(weights).reshape(Nq)
+        weights = np.asarray(weights).reshape(nq)
 
         return coord, weights

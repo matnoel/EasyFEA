@@ -43,7 +43,7 @@ class ThermoElastic(_Behavior):
 
 
 def at_every_point(actual, expected: np.ndarray) -> float:
-    """`rel_error` of a (Ne, Nq, ...) field against one point value; absolute where `expected` vanishes."""
+    """`rel_error` of a (ne, nq, ...) field against one point value; absolute where `expected` vanishes."""
     actual = np.asarray(actual)
     scale = None if np.any(expected) else 1.0
     return rel_error(actual, np.broadcast_to(expected, actual.shape), scale)
@@ -76,12 +76,12 @@ class AffineKinematics(NamedTuple):
 
 def affine_kinematics(
     dim: int,
-    Ne: int = 1,
+    ne: int = 1,
     scale: float = 1.0,
     gradU: np.ndarray = GRAD_U,
 ) -> AffineKinematics:
-    """`Ne` QUAD4 / HEXA8 unit elements in a row, displaced by the affine `u = scale·gradU[:dim, :dim]·x`."""
-    domain = Domain((0, 0), (Ne, 1), 1.0)
+    """`ne` QUAD4 / HEXA8 unit elements in a row, displaced by the affine `u = scale·gradU[:dim, :dim]·x`."""
+    domain = Domain((0, 0), (ne, 1), 1.0)
     if dim == 2:
         mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
     else:

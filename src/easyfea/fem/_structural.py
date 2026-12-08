@@ -20,7 +20,7 @@ def get_frame(
     y_axis: _types.Coords,
     elements: _types.IntArray | None = None,
 ) -> _types.FloatArray:
-    """Frame (Ne, 3, 3) of a line group, or of its `elements`, columns (i, j, k): i along the element, j = `y_axis` made orthogonal to i."""
+    """Frame (ne, 3, 3) of a line group, or of its `elements`, columns (i, j, k): i along the element, j = `y_axis` made orthogonal to i."""
     i = group_elem._get_sys_coord()[:, :, 0]
     if elements is not None:
         i = i[elements]

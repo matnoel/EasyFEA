@@ -90,8 +90,8 @@ def save_simu(
     if not updated_mesh:
         static_mesh = surface_reconstruction(mesh) if reconstruct_surface else mesh
 
-    Niter = simu.num_iterations
-    iterations = _sampled_iterations(Niter, num_samples)
+    num_iterations = simu.num_iterations
+    iterations = _sampled_iterations(num_iterations, num_samples)
 
     for result in results:
         # init list
@@ -116,15 +116,15 @@ def save_simu(
                     simu.result(result).reshape(simu.mesh.num_nodes, -1)
                 )
 
-        Ndpn = list_nodes_values_n[0].shape[1]
+        dpn = list_nodes_values_n[0].shape[1]
 
-        if Ndpn == 1:
+        if dpn == 1:
             unknowns = [""]
         else:
-            unknowns = [f"_{d}" for d in range(Ndpn)]
+            unknowns = [f"_{d}" for d in range(dpn)]
 
         # save each dofs
-        for d in range(Ndpn):
+        for d in range(dpn):
             save_mesh(
                 list_mesh if updated_mesh else static_mesh,
                 folder,
@@ -140,7 +140,7 @@ def save_simu(
                 smooth_animation=smooth_animation,
             )
 
-        if Ndpn > 1:
+        if dpn > 1:
             save_mesh(
                 list_mesh if updated_mesh else static_mesh,
                 folder,
@@ -248,19 +248,19 @@ def save_mesh(
     assert mesh.dim >= 2
 
     # check list length
-    Ndisplacement = len(list_displacement_matrix)
-    Nvalues = len(list_nodes_values_n)
-    if Ndisplacement > 0 and Nvalues > 0:
-        assert Ndisplacement == Nvalues, (
+    num_displacements = len(list_displacement_matrix)
+    num_values = len(list_nodes_values_n)
+    if num_displacements > 0 and num_values > 0:
+        assert num_displacements == num_values, (
             f"list_displacement_matrix and list_nodes_values_n must have the same length. "
-            f"Got {Ndisplacement} and {Nvalues}"
+            f"Got {num_displacements} and {num_values}"
         )
         if updated_mesh:
-            assert Ndisplacement == len(list_mesh)
-    Niter = int(np.max([Ndisplacement, Nvalues, 1]))
+            assert num_displacements == len(list_mesh)
+    num_iterations = int(np.max([num_displacements, num_values, 1]))
 
     # get list of nodes values
-    if Nvalues > 0:
+    if num_values > 0:
         list_nodes_values = _get_list_nodes_values(list_nodes_values_n)
         if updated_mesh:
             v_min = np.min([np.min(v) for v in list_nodes_values])
@@ -280,7 +280,7 @@ def save_mesh(
     stage = Usd.Stage.CreateNew(usdc_file)
     stage.SetTimeCodesPerSecond(fps)
     stage.SetStartTimeCode(0)
-    stage.SetEndTimeCode(Niter - 1 if Niter > 1 else 0)
+    stage.SetEndTimeCode(num_iterations - 1 if num_iterations > 1 else 0)
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.y)
     UsdGeom.SetStageMetersPerUnit(stage, unit)
 
@@ -333,8 +333,8 @@ def save_mesh(
                     )
                 )
 
-        for i in range(Niter):
-            timecode = i if Niter > 1 else Usd.TimeCode.Default()
+        for i in range(num_iterations):
+            timecode = i if num_iterations > 1 else Usd.TimeCode.Default()
 
             if updated_mesh:
                 mesh = list_mesh[i]
@@ -360,7 +360,7 @@ def save_mesh(
 
             # update coordinates
             coords = mesh.coord.astype(np.float32).copy()
-            if Ndisplacement > 0:
+            if num_displacements > 0:
                 coords += list_displacement_matrix[i].astype(np.float32)
             points_attr.Set(Vt.Vec3fArray.FromNumpy(coords), timecode)
 
@@ -377,7 +377,7 @@ def save_mesh(
                     )
 
             # colors
-            if Nvalues > 0:
+            if num_values > 0:
                 colors = _get_colors_for_values(
                     list_nodes_values[i], v_max=v_max, v_min=v_min, cmap=cmap
                 ).astype(np.float32)
@@ -388,7 +388,7 @@ def save_mesh(
 
     # ========== SLIDESHOW ANIMATION MODE ==========
     else:
-        for i in range(Niter):
+        for i in range(num_iterations):
             if updated_mesh:
                 mesh = list_mesh[i]
                 triangles = _get_triangles(mesh)
@@ -398,7 +398,7 @@ def save_mesh(
 
             # coordinates
             coords = mesh.coord.astype(np.float32)
-            if Ndisplacement > 0:
+            if num_displacements > 0:
                 coords += list_displacement_matrix[i].astype(np.float32)
 
             # create frame
@@ -432,7 +432,7 @@ def save_mesh(
                 mesh_prim.CreateSubdivisionSchemeAttr().Set(UsdGeom.Tokens.none)
 
             # colors
-            if Nvalues > 0:
+            if num_values > 0:
                 colors = _get_colors_for_values(
                     list_nodes_values[i], v_max=v_max, v_min=v_min, cmap=cmap
                 ).astype(np.float32)
@@ -444,15 +444,15 @@ def save_mesh(
             )
 
             # animate visibility via scale
-            if Niter > 1:
+            if num_iterations > 1:
                 scale_op = xform.AddScaleOp()
-                for f in range(Niter):
+                for f in range(num_iterations):
                     if f == i:
                         scale_op.Set(Gf.Vec3f(1, 1, 1), f)
                         scale_op.Set(Gf.Vec3f(1, 1, 1), f + 0.99999)
                     else:
                         scale_op.Set(Gf.Vec3f(0, 0, 0), f)
-                        if f < Niter - 1:
+                        if f < num_iterations - 1:
                             scale_op.Set(Gf.Vec3f(0, 0, 0), f + 0.99999)
 
     stage.GetRootLayer().Save()

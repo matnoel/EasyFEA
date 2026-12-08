@@ -30,22 +30,24 @@ def restrict(elements: _types.IntArray | None, *arrays: np.ndarray):
 
 
 def scatter(
-    values_e: np.ndarray, Ne: int, elements: _types.IntArray | None
+    values_e: np.ndarray, num_elements: int, elements: _types.IntArray | None
 ) -> np.ndarray:
     """Places `values_e` at `elements` inside a full-group array of zeros, so a restricted operator still scatters uniformly through the group's connectivity."""
     if elements is None:
         return values_e
-    out = np.zeros((Ne, *values_e.shape[1:]), dtype=values_e.dtype)
+    out = np.zeros((num_elements, *values_e.shape[1:]), dtype=values_e.dtype)
     out[elements] = values_e
     return out
 
 
-def repeat(values_e: np.ndarray, Ndpn: int) -> np.ndarray:
-    """The scalar `(Ne, Nnpe, Nnpe)` block on each of `Ndpn` uncoupled components: `(Ne, Nnpe·Ndpn, Nnpe·Ndpn)`, dofs node-major."""
-    if Ndpn == 1:
+def repeat(values_e: np.ndarray, num_dofs_per_node: int) -> np.ndarray:
+    """The scalar `(ne, npe, npe)` block on each of `num_dofs_per_node` uncoupled components: `(ne, npe·num_dofs_per_node, npe·num_dofs_per_node)`, dofs node-major."""
+    if num_dofs_per_node == 1:
         return values_e
-    Ne, Nnpe = values_e.shape[:2]
-    out = np.zeros((Ne, Nnpe, Ndpn, Nnpe, Ndpn), dtype=values_e.dtype)
-    for c in range(Ndpn):
+    ne, npe = values_e.shape[:2]
+    out = np.zeros(
+        (ne, npe, num_dofs_per_node, npe, num_dofs_per_node), dtype=values_e.dtype
+    )
+    for c in range(num_dofs_per_node):
         out[:, :, c, :, c] = values_e
-    return out.reshape(Ne, Nnpe * Ndpn, Nnpe * Ndpn)
+    return out.reshape(ne, npe * num_dofs_per_node, npe * num_dofs_per_node)

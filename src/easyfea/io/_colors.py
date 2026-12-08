@@ -122,8 +122,8 @@ def _save_colorbar(
     )
 
     # set explicit ticks
-    Nticks = 5  # Number of tick marks
-    tick_values = np.linspace(v_min, v_max, Nticks)
+    num_ticks = 5  # Number of tick marks
+    tick_values = np.linspace(v_min, v_max, num_ticks)
     cb.set_ticks(tick_values.tolist())
 
     # set label

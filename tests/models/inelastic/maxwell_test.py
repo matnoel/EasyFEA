@@ -40,7 +40,7 @@ def test_Maxwell_state_is_sized_by_the_branches():
 
     assert behavior.virgin_internals().eps_v.shape == (2, 6)
     assert behavior.virgin_internals_e_q(5, 4)["eps_v"].shape == (5, 4, 2, 6)
-    # a (2, 6) default must not be taken for an (Ne, Nq) field
+    # a (2, 6) default must not be taken for an (ne, nq) field
     assert behavior.virgin_internals_e_q(2, 6)["eps_v"].shape == (2, 6, 2, 6)
 
 

@@ -138,7 +138,7 @@ class Elastic(_Simu):
             "M",
             operators.bilinear.uv,
             coef=self.rho,
-            Ndpn=self.dim,
+            num_dofs_per_node=self.dim,
             constant=True,
         )
         terms = [stiffness, mass]
@@ -207,7 +207,7 @@ class Elastic(_Simu):
     def _compute_epsilon(
         self, matrix_type: MatrixType = MatrixType.RIGI
     ) -> FeArray.FeArrayALike | dict:
-        """Strain (Ne, Nq, 6): an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
+        """Strain (ne, nq, 6): an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
         space = self._get_function_space()
         u = space.get_node_values(self.displacement, self.dim)
         return _field_per_group_elem(
@@ -220,7 +220,7 @@ class Elastic(_Simu):
     def _compute_sigma(
         self, matrix_type: MatrixType = MatrixType.RIGI
     ) -> FeArray.FeArrayALike | dict:
-        """Stress (Ne, Nq, 6), σzz 0 where undefined: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
+        """Stress (ne, nq, 6), σzz 0 where undefined: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
         space = self._get_function_space()
         u = space.get_node_values(self.displacement, self.dim)
 
@@ -269,12 +269,12 @@ class Elastic(_Simu):
         return summary
 
     def results_displacement_matrix(self) -> _types.FloatArray:
-        Nn = self.mesh.num_nodes
+        nn = self.mesh.num_nodes
         space = self._get_function_space()
         coord = space.get_mesh_values(self.displacement, self.dim)
         dim = coord.shape[1]
 
-        displacement_matrix = np.zeros((Nn, 3))
+        displacement_matrix = np.zeros((nn, 3))
         displacement_matrix[:, :dim] = coord
 
         return displacement_matrix

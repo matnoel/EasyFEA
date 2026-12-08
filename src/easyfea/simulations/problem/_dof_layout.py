@@ -31,22 +31,22 @@ class DofLayout:
     def __init__(self, simu: "_Simu", problem_types: tuple[ProblemType, ...]) -> None:
         self.problem_types = problem_types
         self.blocks: dict[ProblemType, tuple[_FunctionSpace, int, int]] = {}
-        """`{problem_type: (space, Ndpn, offset)}`"""
+        """`{problem_type: (space, dpn, offset)}`"""
         self.slices: dict[ProblemType, slice] = {}
         offset = 0
         for problem_type in problem_types:
             space = simu._get_function_space(problem_type)
-            Ndpn = simu.get_num_dofs_per_node(problem_type)
-            self.blocks[problem_type] = (space, Ndpn, offset)
-            self.slices[problem_type] = slice(offset, offset + space.num_nodes * Ndpn)
-            offset += space.num_nodes * Ndpn
+            dpn = simu.get_num_dofs_per_node(problem_type)
+            self.blocks[problem_type] = (space, dpn, offset)
+            self.slices[problem_type] = slice(offset, offset + space.num_nodes * dpn)
+            offset += space.num_nodes * dpn
         self.num_dofs = offset
         """number of dofs"""
 
     def dofs_e(self, problem_type: ProblemType, group: "_GroupElem") -> _types.IntArray:
         """`problem_type`'s dofs on each element of `group`, in the system's vector."""
-        space, Ndpn, offset = self.blocks[problem_type]
-        return space.get_assembly(group, Ndpn) + offset
+        space, dpn, offset = self.blocks[problem_type]
+        return space.get_assembly(group, dpn) + offset
 
     def concatenate(self, get: Callable[[ProblemType], np.ndarray]) -> np.ndarray:
         """`get(problem_type)` of each problem type end to end; `get(problem_type)` itself for one alone."""
@@ -72,8 +72,7 @@ class DofLayout:
         if any(space._dof_owners is None for space in spaces):
             return None, rank
         owners = [
-            np.repeat(space._dof_owners, Ndpn)
-            for space, Ndpn, _ in self.blocks.values()
+            np.repeat(space._dof_owners, dpn) for space, dpn, _ in self.blocks.values()
         ]
         return np.concatenate(owners), rank
 
@@ -87,8 +86,8 @@ class DofLayout:
     def global_ids(self) -> _types.IntArray:
         """Global id of each dof, unique over the ranks."""
         global_ids = []
-        for f, (space, Ndpn, _) in enumerate(self.blocks.values()):
+        for f, (space, dpn, _) in enumerate(self.blocks.values()):
             nodes = space.global_nodes[space._dof_nodes].astype(np.int64)
-            dofs = nodes[:, None] * Ndpn + np.arange(Ndpn)
+            dofs = nodes[:, None] * dpn + np.arange(dpn)
             global_ids.append((dofs * len(self.problem_types) + f).ravel())
         return np.concatenate(global_ids)

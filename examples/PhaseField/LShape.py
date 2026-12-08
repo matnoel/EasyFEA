@@ -146,7 +146,7 @@ if __name__ == "__main__":
         "",
         meshTest,
         optimMesh,
-        Nl0=nL,
+        num_l0=nL,
     )
 
     terminal.print_color(folder_save, "green", end="\n")

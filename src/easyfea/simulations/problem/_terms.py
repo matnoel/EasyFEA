@@ -37,7 +37,7 @@ _SLOTS = "KCMFR"
 """Slot letters: ``K``/``C``/``M`` matrices, ``F`` an external load, ``R`` an internal force (the residual of ``A·Δu = -R(u)``) reaching ``F`` negated."""
 
 _MATRICES = "KCM"
-"""Slots taking an ``(Ne, n, n)`` matrix, in the ``K, C, M`` order callers unpack; ``F``/``R`` take an ``(Ne, n)`` vector."""
+"""Slots taking an ``(ne, n, n)`` matrix, in the ``K, C, M`` order callers unpack; ``F``/``R`` take an ``(ne, n)`` vector."""
 
 _SCALARS = (type(None), str, Number, np.generic, Enum)
 """Types a ``constant=True`` argument may hold, alone or in a tuple: compared by value, never by address."""
@@ -426,7 +426,7 @@ def _check_shape(
     group_elem: "_GroupElem",
     simu: "_Simu",
 ) -> None:
-    """Rejects a contribution not shaped by its block's spaces on `group_elem`: ``(Ne, n_rows, n_cols)`` for a matrix, ``(Ne, n_rows)`` for a vector."""
+    """Rejects a contribution not shaped by its block's spaces on `group_elem`: ``(ne, n_rows, n_cols)`` for a matrix, ``(ne, n_rows)`` for a vector."""
     is_matrix = slot in _MATRICES
     if np.ndim(contribution) != (3 if is_matrix else 2):
         raise ValueError(

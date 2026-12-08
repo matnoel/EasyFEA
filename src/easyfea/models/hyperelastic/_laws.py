@@ -27,7 +27,7 @@ from ...utilities import _params, _types
 
 class _HyperElastic(_IModel, ABC):
     """HyperElastic material.\n
-    `NeoHookean`, `MooneyRivlin`, `SaintVenantKirchhoff` and `HolzapfelOgden` inherit from `_HyperElas` class. Their `K` is a scalar, or an ``(Ne,)`` or ``(Ne, Nq)`` array.
+    `NeoHookean`, `MooneyRivlin`, `SaintVenantKirchhoff` and `HolzapfelOgden` inherit from `_HyperElas` class. Their `K` is a scalar, or an ``(ne,)`` or ``(ne, nq)`` array.
     """
 
     _volumetric_parameters: tuple[str, ...] = ()
@@ -64,16 +64,16 @@ class _HyperElastic(_IModel, ABC):
         Parameters
         ----------
         T
-            Direction tensor at every Gauss point, shape ``(Ne, Nq, 3)``. Need not be unit-norm — divided by ``|T|`` per Gauss point internally.
+            Direction tensor at every Gauss point, shape ``(ne, nq, 3)``. Need not be unit-norm — divided by ``|T|`` per Gauss point internally.
         """
         # Per-Gauss-point unit normalisation (axis=-1 is the per-vector length).
         T_hat = normalize(T)
         # The fiber pattern doesn't move with time, so this is precomputed
         # once and only `active_stress` is updated each step.
-        self.__txt = matrix_to_vector(tensor_prod(T_hat, T_hat))  # (Ne, Nq, 6)
+        self.__txt = matrix_to_vector(tensor_prod(T_hat, T_hat))  # (ne, nq, 6)
 
     def compute_active_stress(self, kinematics: Kinematics) -> FeArray:
-        r"""Active PK2 contribution ``τ · (T̂ ⊗ T̂)`` in Kelvin-Mandel vector form, shape ``(Ne, q, d)`` with ``d = 1, 3, 6`` for a `1D`, `2D` or `3D` solution — same layout as :meth:`compute_dw_de`.
+        r"""Active PK2 contribution ``τ · (T̂ ⊗ T̂)`` in Kelvin-Mandel vector form, shape ``(ne, q, d)`` with ``d = 1, 3, 6`` for a `1D`, `2D` or `3D` solution — same layout as :meth:`compute_dw_de`.
 
         Strain-independent, hence **not** derivable from :meth:`compute_w`: it is a non-conservative stress, delivered by its own operator :func:`operators.nonlinear.active_stress_tensor` exactly as Kelvin–Voigt viscosity is delivered by :func:`operators.nonlinear.kelvin_voigt_damping`. Folding it into :meth:`compute_dw_de` would break ``compute_dw_de == ∂(compute_w)/∂e`` and silently corrupt every energy-based algorithm.
 
@@ -89,12 +89,12 @@ class _HyperElastic(_IModel, ABC):
             if magnitude.ndim == 1:
                 # one value per element, repeated over that element's integration points
                 magnitude = magnitude[:, None]
-            Ne, Nq = self.__txt.shape[:2]
-            assert magnitude.shape[0] == Ne and magnitude.shape[1] in (1, Nq), (
-                f"active_stress is {magnitude.shape}, expected a scalar, ({Ne},) or ({Ne}, {Nq}) "
+            ne, nq = self.__txt.shape[:2]
+            assert magnitude.shape[0] == ne and magnitude.shape[1] in (1, nq), (
+                f"active_stress is {magnitude.shape}, expected a scalar, ({ne},) or ({ne}, {nq}) "
                 "— the shapes registered by set_active_stress_vec."
             )
-            # a rank-0 field, so FeArray._align pads it to (Ne, Nq, 1) against __txt's (Ne, Nq, 6)
+            # a rank-0 field, so FeArray._align pads it to (ne, nq, 1) against __txt's (ne, nq, 6)
             magnitude = FeArray.asfearray(magnitude)
 
         return _kelvin_mandel.reduce_vector(magnitude * self.__txt, kinematics.dim)
@@ -114,7 +114,7 @@ class _HyperElastic(_IModel, ABC):
         kinematics: Kinematics,
         pressure: float | FeArray.FeArrayALike | None = None,
     ) -> FeArray.FeArrayALike:
-        """Total PK2 (Ne, Nq, 6) in Kelvin-Mandel form, ``compute_dw_de`` + active stress, zz kept; a u/p ``pressure`` adds ``−p J C⁻¹``.
+        """Total PK2 (ne, nq, 6) in Kelvin-Mandel form, ``compute_dw_de`` + active stress, zz kept; a u/p ``pressure`` adds ``−p J C⁻¹``.
 
         Below 3D the passive fibres stay in plane, as in ``compute_dw_de``, while the active stress keeps the whole ``T̂ ⊗ T̂``.
         """
@@ -130,7 +130,7 @@ class _HyperElastic(_IModel, ABC):
         return S_e_q
 
     def compute_epsilon_3d(self, kinematics: Kinematics) -> FeArray.FeArrayALike:
-        """Green-Lagrange strain (Ne, Nq, 6) in Kelvin-Mandel form, Ezz = 0 below 3D."""
+        """Green-Lagrange strain (ne, nq, 6) in Kelvin-Mandel form, Ezz = 0 below 3D."""
         return tensor_to_kelvin(kinematics.compute_green_lagrange(), 2)
 
     # Model
@@ -161,7 +161,7 @@ class _HyperElastic(_IModel, ABC):
         Returns
         -------
         FeArray
-            We_e_q of shape (Ne, q)
+            We_e_q of shape (ne, q)
         """
 
         return None  # type: ignore [return-value]
@@ -180,7 +180,7 @@ class _HyperElastic(_IModel, ABC):
         Returns
         -------
         FeArray
-            Σ_e_q of shape (Ne, q, d), where `d = 1, 3, 6` depending on whether the solution dimension is `1D`, `2D`, or `3D`.
+            Σ_e_q of shape (ne, q, d), where `d = 1, 3, 6` depending on whether the solution dimension is `1D`, `2D`, or `3D`.
 
         Σxx, Σyy, Σzz, sqrt(2) Σyz, sqrt(2) Σxz, sqrt(2) Σxy
         """
@@ -198,7 +198,7 @@ class _HyperElastic(_IModel, ABC):
         Returns
         -------
         FeArray
-            dΣde_e_q of shape (Ne, q, d, d), where `d = 1, 3, 6` depending on whether the solution dimension is `1D`, `2D`, or `3D`.
+            dΣde_e_q of shape (ne, q, d, d), where `d = 1, 3, 6` depending on whether the solution dimension is `1D`, `2D`, or `3D`.
         """
         return None  # type: ignore [return-value]
 
@@ -910,7 +910,7 @@ class HolzapfelOgden(_HyperElastic):
         d2I3dC = kinematics.compute_d2i3_dc()
         # d2I4dC = d2I6dC = d2I8dC = 0 (I4/I6/I8 are linear in C), so their
         # `dWdI* * d2I*dC` contributions below are identically zero and are
-        # dropped (each would otherwise broadcast/allocate a full (Ne,Nq,6,6)
+        # dropped (each would otherwise broadcast/allocate a full (ne,nq,6,6)
         # zero array). Result is bit-identical.
 
         # Common subexpressions, factored once (bit-identical to inlining): the

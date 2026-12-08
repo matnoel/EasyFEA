@@ -49,14 +49,14 @@ def __block_grad_b(
     dN_e_q = group_elem.get_shape_derivatives(matrix_type, 1)
     De_e_q = kinematics.compute_de()
 
-    Ne, Nq = dN_e_q.shape[:2]
-    Nnpe = group_elem.num_nodes_per_element
+    ne, nq = dN_e_q.shape[:2]
+    npe = group_elem.num_nodes_per_element
     dim = group_elem.dim
     n_cols = De_e_q.shape[-1]  # = dim², the flat-grad dimension
 
-    grad_e_q = FeArray.zeros(Ne, Nq, n_cols, dim * Nnpe)
+    grad_e_q = FeArray.zeros(ne, nq, n_cols, dim * npe)
     rows = np.arange(n_cols).reshape((dim, dim))
-    cols = np.arange(dim * Nnpe).reshape(Nnpe, dim).T
+    cols = np.arange(dim * npe).reshape(npe, dim).T
     for i in range(dim):
         grad_e_q._assemble(rows[i], cols[i], value=dN_e_q)
 
@@ -75,10 +75,10 @@ def __add_geometric_tangent(
     r"""Adds the geometric tangent ``∫ gradᵀ · Sig · grad dΩ`` to `K_e` in place, block-diagonal since ``Sig = I_dim ⊗ dWde``."""
     group_elem = kinematics.group_elem
     dim = group_elem.dim
-    sig_e_q = vector_to_matrix(dWde_e_q)  # (Ne, Nq, dim, dim)
+    sig_e_q = vector_to_matrix(dWde_e_q)  # (ne, nq, dim, dim)
     dN_e_q = group_elem.get_shape_derivatives(
         kinematics.matrix_type, 1
-    )  # (Ne, Nq, dim, Nnpe)
+    )  # (ne, nq, dim, npe)
     g_e = einsum("eq,eqab,eqac,eqcd->ebd", wJ_e_q, dN_e_q, sig_e_q, dN_e_q)
     for j in range(dim):
         K_e[:, j::dim, j::dim] += g_e
@@ -143,9 +143,9 @@ def second_piola_kirchhoff_stress_tensor(
 
     Returns
     -------
-    A_e : ndarray of shape ``(Ne, Nnpe·dim, Nnpe·dim)``
+    A_e : ndarray of shape ``(ne, npe·dim, npe·dim)``
         Consistent tangent — sum of the linear (material) and nonlinear (geometric) pieces.
-    r_e : ndarray of shape ``(Ne, Nnpe·dim)``
+    r_e : ndarray of shape ``(ne, npe·dim)``
         Internal residual force.
     """
 
@@ -186,9 +186,9 @@ def active_stress_tensor(
     Returns
     -------
     tuple
-        ``(None, None)`` when ``material.active_stress`` is nowhere non-zero. Otherwise ``Kgeo_e`` of shape ``(Ne, Nnpe·dim, Nnpe·dim)`` and ``R_e`` of shape ``(Ne, Nnpe·dim)``, in ``(xi, yi, zi, ..., xn, yn, zn)``.
+        ``(None, None)`` when ``material.active_stress`` is nowhere non-zero. Otherwise ``Kgeo_e`` of shape ``(ne, npe·dim, npe·dim)`` and ``R_e`` of shape ``(ne, npe·dim)``, in ``(xi, yi, zi, ..., xn, yn, zn)``.
     """
-    # `np.all` rather than `== 0.0`: the magnitude may be an (Ne, Nq) field, and a partly-active
+    # `np.all` rather than `== 0.0`: the magnitude may be an (ne, nq) field, and a partly-active
     # body still has to be assembled
     if np.all(material.active_stress == 0.0):
         return None, None  # type: ignore [return-value]
@@ -292,7 +292,7 @@ def kelvin_voigt_damping(
     -------
     tuple
         (None, None, None) when material.eta == 0 or velocity is None. Kgeo_e and C_e
-        are (Ne, Nnpe·dim, Nnpe·dim) and R_e is (Ne, Nnpe·dim), all in
+        are (ne, npe·dim, npe·dim) and R_e is (ne, npe·dim), all in
         (xi, yi, zi, ..., xn, yn, zn).
     """
     if material.eta == 0.0 or velocity is None:
@@ -366,19 +366,19 @@ def following_pressure(
     assert group_elem.dim in [1, 2], "group_elem must be 1D or 2D."
 
     dim = 3
-    Ne, Nnpe = group_elem.num_elements, group_elem.num_nodes_per_element
-    ndof = Nnpe * dim
+    ne, npe = group_elem.num_elements, group_elem.num_nodes_per_element
+    ndof = npe * dim
 
-    K_e = np.zeros((Ne, ndof, ndof))
-    R_e = np.zeros((Ne, ndof))
+    K_e = np.zeros((ne, ndof, ndof))
+    R_e = np.zeros((ne, ndof))
 
     if elements is None:
-        active = np.arange(Ne)
+        active = np.arange(ne)
     else:
         active = np.asarray(elements, dtype=int).ravel()
         if active.size == 0:
             return K_e, R_e
-    Ne_a = active.size
+    num_active_elements = active.size
 
     if np.isscalar(pressure) and pressure == 0.0:
         return K_e, R_e
@@ -387,12 +387,12 @@ def following_pressure(
     weights = gauss.weights
 
     # Reference-frame shape functions and r-/s-derivatives
-    N_q = group_elem.get_shape_functions_ref(matrix_type)[:, 0, :]  # (Nq, Nnpe)
-    dN_q = group_elem.get_shape_derivatives_ref(matrix_type, 1)  # (Nq, 2, Nnpe)
+    N_q = group_elem.get_shape_functions_ref(matrix_type)[:, 0, :]  # (nq, npe)
+    dN_q = group_elem.get_shape_derivatives_ref(matrix_type, 1)  # (nq, 2, npe)
     dNr_q = dN_q[:, 0, :]
     dNs_q = dN_q[:, 1, :]
 
-    # Deformed node coordinates x = X + u (Ne_a, Nnpe, 3)
+    # Deformed node coordinates x = X + u (num_active_elements, npe, 3)
     connect = group_elem.connect
     connect_local = group_elem._nodes_idx[connect]
     X_e = group_elem.coord[connect_local][active]
@@ -400,14 +400,14 @@ def following_pressure(
     x_e = X_e + u_e
 
     # Deformed tangents dxdr_e_q = ∂x/∂r, dxds_e_q = ∂x/∂s at Gauss points
-    dxdr_e_q = einsum("qn,enc->eqc", dNr_q, x_e)  # (Ne_a, Nq, 3)
-    dxds_e_q = einsum("qn,enc->eqc", dNs_q, x_e)  # (Ne_a, Nq, 3)
+    dxdr_e_q = einsum("qn,enc->eqc", dNr_q, x_e)  # (num_active_elements, nq, 3)
+    dxds_e_q = einsum("qn,enc->eqc", dNs_q, x_e)  # (num_active_elements, nq, 3)
     n_e_q = np.cross(dxdr_e_q, dxds_e_q)  # area-weighted deformed normal
 
     # F[e, i, c] = Σ_p w·p · φ_i · n_c
-    factor = weights[None, :] * pressure  # (1, Nq)
+    factor = weights[None, :] * pressure  # (1, nq)
     F_active = einsum("eq,qn,eqc->enc", factor, N_q, n_e_q).reshape(
-        Ne_a, dim * Nnpe
+        num_active_elements, dim * npe
     )  # (xi, yi, zi, ...)
 
     # Chain rule on n = a × b (with a = ∂x/∂r, b = ∂x/∂s) gives, at each Gauss point, the 3×3 matrix
@@ -419,8 +419,8 @@ def following_pressure(
     # The local tangent is then a Kronecker product over components × nodes:
     #     K_e_q  =  factor · [ S(a) ⊗ (φ ⊗ ∂φ/∂sᵀ)  -  S(b) ⊗ (φ ⊗ ∂φ/∂rᵀ) ]
     # i.e. block (c_a, c_b) carries S(a)[c_a,c_b]·φ_iᵀ∂φ_j/∂s - S(b)[c_a,c_b]·φ_iᵀ∂φ_j/∂r.
-    S_a = __skew(dxdr_e_q)  # S(a),  shape (Ne_a, Nq, 3, 3)
-    S_b = __skew(dxds_e_q)  # S(b),  shape (Ne_a, Nq, 3, 3)
+    S_a = __skew(dxdr_e_q)  # S(a),  shape (num_active_elements, nq, 3, 3)
+    S_b = __skew(dxds_e_q)  # S(b),  shape (num_active_elements, nq, 3, 3)
     K_active = (
         einsum(
             "eq,eqcd,qi,qj->eicjd",
@@ -436,7 +436,7 @@ def following_pressure(
             N_q,
             dNr_q,
         )
-    ).reshape(Ne_a, dim * Nnpe, dim * Nnpe)
+    ).reshape(num_active_elements, dim * npe, dim * npe)
 
     K_e[active] = -K_active
     R_e[active] = -F_active  # internal force: the assembly subtracts it
@@ -474,9 +474,9 @@ def penalty_contact(
     penalty : float
         Penalty stiffness ``εₙ``.
     gap_e_q : FeArray
-        Signed normal gap at the contact-surface ``matrix_type`` Gauss points, shape ``(Ne, Nq)`` — full-group, negative under penetration. Rows outside ``elements`` are never read, so an expensive projection may leave them at zero.
+        Signed normal gap at the contact-surface ``matrix_type`` Gauss points, shape ``(ne, nq)`` — full-group, negative under penetration. Rows outside ``elements`` are never read, so an expensive projection may leave them at zero.
     normal_e_q : FeArray
-        Outward unit normal at the same Gauss points, shape ``(Ne, Nq, 3)``. Must share its ``Nq`` with ``gap_e_q``.
+        Outward unit normal at the same Gauss points, shape ``(ne, nq, 3)``. Must share its ``nq`` with ``gap_e_q``.
     elements : np.ndarray, optional
         Candidate contact elements of ``group_elem``, by default all. Outside them the returned arrays are exact zero.
     matrix_type : MatrixType, optional
@@ -487,18 +487,18 @@ def penalty_contact(
         "gap_e_q and normal_e_q must be FeArrays."
     )
     assert gap_e_q.shape[1] == normal_e_q.shape[1], (
-        "gap_e_q and normal_e_q must share the same Nq."
+        "gap_e_q and normal_e_q must share the same nq."
     )
 
     dim = group_elem.in_dim  # ambient (world) dimension
-    Ne, Nnpe = group_elem.num_elements, group_elem.num_nodes_per_element
-    ndof = Nnpe * dim
+    ne, npe = group_elem.num_elements, group_elem.num_nodes_per_element
+    ndof = npe * dim
 
-    K_e = np.zeros((Ne, ndof, ndof))
-    R_e = np.zeros((Ne, ndof))
+    K_e = np.zeros((ne, ndof, ndof))
+    R_e = np.zeros((ne, ndof))
 
     if elements is None:
-        active = np.arange(Ne)
+        active = np.arange(ne)
     else:
         active = np.asarray(elements, dtype=int).ravel()
         if active.size == 0:
@@ -508,15 +508,17 @@ def penalty_contact(
         return K_e, R_e
 
     # surface integration measure and shape functions
-    wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)[active]  # (Ne_a, Nq)
-    N_q = group_elem.get_shape_functions_ref(matrix_type)[:, 0, :]  # (Nq, Nnpe)
+    wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)[
+        active
+    ]  # (num_active_elements, nq)
+    N_q = group_elem.get_shape_functions_ref(matrix_type)[:, 0, :]  # (nq, npe)
     assert gap_e_q.shape[1] == wJ_e_q.shape[1], (
         "gap_e_q / normal_e_q must be sampled at the `matrix_type` Gauss points."
     )
 
     # precomputed gap / outward normal, restricted to the candidate elements
-    gap_e_q = gap_e_q[active]  # (Ne_a, Nq)
-    normal_e_q = normal_e_q[active][..., :dim]  # (Ne_a, Nq, dim)
+    gap_e_q = gap_e_q[active]  # (num_active_elements, nq)
+    normal_e_q = normal_e_q[active][..., :dim]  # (num_active_elements, nq, dim)
 
     # active set: penetration only (gap < 0)
     pen_e_q = np.where(gap_e_q < 0, -gap_e_q, 0.0)  # ⟨-gₙ⟩ ≥ 0
@@ -524,7 +526,7 @@ def penalty_contact(
 
     # The einsum node/component index order (...i,c...) yields the interleaved
     # (xi, yi, zi, ...) dof layout directly, so no reorder is needed.
-    factor = penalty * wJ_e_q  # (Ne_a, Nq)
+    factor = penalty * wJ_e_q  # (num_active_elements, nq)
 
     # R_e = -εₙ ∫ ⟨-gₙ⟩ Nᵢ n dΓ   (internal force → slot R, subtracted; the outward push is what survives)
     R_active = -einsum(
@@ -533,7 +535,7 @@ def penalty_contact(
         pen_e_q,
         N_q,
         normal_e_q,
-    ).reshape(active.size, Nnpe * dim)
+    ).reshape(active.size, npe * dim)
 
     # K_e = +εₙ ∫ H Nᵢ Nⱼ (n⊗n) dΓ   (tangent → slot K)
     K_active = einsum(
@@ -544,7 +546,7 @@ def penalty_contact(
         N_q,
         normal_e_q,
         normal_e_q,
-    ).reshape(active.size, Nnpe * dim, Nnpe * dim)
+    ).reshape(active.size, npe * dim, npe * dim)
 
     K_e[active] = K_active
     R_e[active] = R_active

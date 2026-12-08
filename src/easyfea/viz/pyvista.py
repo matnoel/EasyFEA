@@ -107,7 +107,7 @@ def plot(
     obj : _Simu | Mesh | _GroupElem | MultiBlock | PolyData | UnstructuredGrid
         The object to plot and will be transformed to a mesh
     result : str | _types.FloatArray | dict, optional
-        Scalars used to “color” the mesh, an (Ne, nPg) array or a per-group parameter ``{_GroupElem: scalar | (Ne_g,) | (Ne_g, nPg)}`` (Gauss points averaged), by default None
+        Scalars used to “color” the mesh, an (ne, nq) array or a per-group parameter ``{_GroupElem: scalar | (Ne_g,) | (Ne_g, nq)}`` (Gauss points averaged), by default None
     deform_factor : float, optional
         Factor used to display the deformed solution (0 means no deformations), default 0.0
     coef : float, optional
@@ -760,10 +760,10 @@ def plot_boundary_conditions(
         dofs = bc.dofs
         nodes = bc.nodes
         description = bc.description
-        Ndir = len(unknowns)
+        num_directions = len(unknowns)
 
-        Ndpn = simu.get_num_dofs_per_node(problem_type)
-        Ndof = simu._get_function_space(problem_type).num_nodes * Ndpn
+        dpn = simu.get_num_dofs_per_node(problem_type)
+        num_dofs = simu._get_function_space(problem_type).num_nodes * dpn
 
         # label
         unknowns_str = str(unknowns).replace("'", "")
@@ -775,9 +775,9 @@ def plot_boundary_conditions(
 
         unknowns_rot = ["rx", "ry", "rz"]
 
-        if Ndpn == 1:
+        if dpn == 1:
             # plot points, only one for a condition on every node
-            is_on_every_node = len(nodes) == Ndof
+            is_on_every_node = len(nodes) == num_dofs
             plotter.add_mesh(
                 pv.PolyData(  # type: ignore [arg-type]
                     bc_coord.mean(0, keepdims=True)
@@ -801,7 +801,7 @@ def plot_boundary_conditions(
 
             factor = mesh._get_realistic_vector_magnitude(0.1)
 
-            if dofs.size / Ndir > Ndof / Ndpn:
+            if dofs.size / num_directions > num_dofs / dpn:
                 # values are applied on every nodes of the mesh
                 # the plot only one arrow
                 factor = mesh._get_realistic_vector_magnitude(0.5)
@@ -929,11 +929,11 @@ def plot_tags(
     __, mesh, coord, in_dim = _init_obj(obj, deform_factor)
 
     # check if there is available tags in the mesh
-    list_Ntags = [
+    list_num_tags = [
         np.max([len(group_elem.node_tags), len(group_elem.element_tags)])
         for group_elem in mesh.dict_group_elem.values()
     ]
-    if np.max(list_Ntags) == 0:
+    if np.max(list_num_tags) == 0:
         terminal.print_error(
             "There is no tags available in the mesh, so don't forget to use the '_set_physical_groups()' function before meshing your geometry with in the gmsh interface."
         )
@@ -1153,13 +1153,13 @@ def movie_simu(
 
     _check_gathered(simu, "movie_simu")
 
-    Niter = simu.num_iterations
-    iterations = _sampled_iterations(Niter, num_samples)
+    num_iterations = simu.num_iterations
+    iterations = _sampled_iterations(num_iterations, num_samples)
 
     def do_anim(plotter, i):
         simu.set_iter(iterations[i])
         plot(simu, result, deform_factor, coef, at_nodes, plotter=plotter, **kwargs)
-        plotter.add_title(f"{result} {iterations[i]:d}/{Niter - 1:d}")
+        plotter.add_title(f"{result} {iterations[i]:d}/{num_iterations - 1:d}")
 
     with simu._iter_visit():
         movie_func(
@@ -1373,19 +1373,19 @@ def _pv_edges(mesh: Mesh, points: _types.FloatArray) -> pv.PolyData | None:
     if mesh.dim < 2:
         return None
 
-    # (Nf, Npoly) contour loops, padded with their first node to one length
+    # (Nf, num_poly_nodes) contour loops, padded with their first node to one length
     list_loops = []
     for group_elem in mesh.get_list_group_elem(mesh.dim):
-        surfaces = group_elem.surfaces  # (nFace, Npoly)
+        surfaces = group_elem.surfaces  # (nFace, num_poly_nodes)
         list_loops.append(
             group_elem.connect[:, surfaces].reshape(-1, surfaces.shape[1])
         )
-    Npoly = max(loops.shape[1] for loops in list_loops)
+    num_poly_nodes = max(loops.shape[1] for loops in list_loops)
     loops = np.concatenate(
         [
             np.pad(
                 loops,
-                ((0, 0), (0, Npoly - loops.shape[1])),
+                ((0, 0), (0, num_poly_nodes - loops.shape[1])),
                 mode="edge",
             )
             for loops in list_loops
@@ -1405,9 +1405,9 @@ def _pv_edges(mesh: Mesh, points: _types.FloatArray) -> pv.PolyData | None:
         )
         loops = loops[counts[inverse.ravel()] == 1]
 
-    # closed polylines: [Npoly + 1, i0, ..., i_nPoly-1, i0]
+    # closed polylines: [num_poly_nodes + 1, i0, ..., i_nPoly-1, i0]
     lines = np.column_stack(
-        [np.full(len(loops), Npoly + 1), loops, loops[:, 0]]
+        [np.full(len(loops), num_poly_nodes + 1), loops, loops[:, 0]]
     ).ravel()
 
     return pv.PolyData(points, lines=lines)

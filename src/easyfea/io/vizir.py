@@ -237,31 +237,31 @@ def __write_ho_sol_at_solution(
     """
 
     # assembly_e informations
-    Ne = assembly_e.shape[0]
-    assert assembly_e.ndim == 2 and Ne == group_elem.num_elements, (
-        "assembly_e must be a (Ne, nPe*dof_n) array"
+    ne = assembly_e.shape[0]
+    assert assembly_e.ndim == 2 and ne == group_elem.num_elements, (
+        "assembly_e must be a (ne, npe*dpn) array"
     )
 
-    # get dofs_values as a (Ne, nPe*dof_n) array
+    # get dofs_values as a (ne, npe*dpn) array
     dofs_values_e = dofs_values[assembly_e]
 
     # write solution
     keyword = __get_vizir_ho_sol_at_key(group_elem)
-    file.write(f"\n{keyword}{group_elem.order}\n{Ne}\n")
+    file.write(f"\n{keyword}{group_elem.order}\n{ne}\n")
     file.write(f"1 {type}\n")
     new_group_elem = _get_empty_group_elem(group_elem, order)
-    Nnpe = new_group_elem.num_nodes_per_element
-    file.write(f"{order} {Nnpe}\n")
+    npe = new_group_elem.num_nodes_per_element
+    file.write(f"{order} {npe}\n")
 
-    Ndpn = dofs_values_e.size // Ne // Nnpe
+    dpn = dofs_values_e.size // ne // npe
 
-    if Ndpn == 2:
-        # get dofs_values as a (Ne, nPe, 2) array
-        dofs_values_e = dofs_values_e.reshape(Ne, Nnpe, Ndpn)
-        # reshape dofs_values_e as a (Ne, nPe, 3) array
-        dofs_values_e = np.concat((dofs_values_e, np.zeros((Ne, Nnpe, 1))), axis=2)
-        # reshape dofs_values_e as a (Ne, nPe*3) array
-        dofs_values_e = dofs_values_e.reshape(Ne, -1)
+    if dpn == 2:
+        # get dofs_values as a (ne, npe, 2) array
+        dofs_values_e = dofs_values_e.reshape(ne, npe, dpn)
+        # reshape dofs_values_e as a (ne, npe, 3) array
+        dofs_values_e = np.concat((dofs_values_e, np.zeros((ne, npe, 1))), axis=2)
+        # reshape dofs_values_e as a (ne, npe*3) array
+        dofs_values_e = dofs_values_e.reshape(ne, -1)
 
     # write solution array
     np.savetxt(file, dofs_values_e)
@@ -271,7 +271,7 @@ def __write_ho_sol_at_solution(
 def _get_values_per_group(
     mesh: "Mesh", values_e: _types.FloatArray, dim: int
 ) -> dict["_GroupElem", _types.FloatArray]:
-    """Returns the (Ne, i) values of each group of dimension dim from the (Ne, i) values of the main-dimension elements, given in get_list_group_elem() order.
+    """Returns the (ne, i) values of each group of dimension dim from the (ne, i) values of the main-dimension elements, given in get_list_group_elem() order.
 
     A lower-dimension element takes the mean of the main-dimension elements holding all its nodes: a boundary face, the value of its single element.
     """
@@ -292,8 +292,8 @@ def _get_values_per_group(
             (np.ones(is_parent.sum()), (counts.row[is_parent], counts.col[is_parent])),
             shape=counts.shape,
         )
-        Nparents = np.asarray(parents.sum(axis=1)).reshape(-1, 1)
-        values_per_group[group_elem] = (parents @ values_e) / np.maximum(Nparents, 1)
+        num_parents = np.asarray(parents.sum(axis=1)).reshape(-1, 1)
+        values_per_group[group_elem] = (parents @ values_e) / np.maximum(num_parents, 1)
 
     return values_per_group
 
@@ -304,16 +304,16 @@ def __write_ho_sol_at_constant(
     values_e: _types.FloatArray,
     type: int,
 ) -> None:
-    """Writes the (Ne, dof_n) values constant over each element of the group, as a degree 0 HOSolAt: unlike SolAt, it also reaches second-order elements."""
+    """Writes the (ne, dpn) values constant over each element of the group, as a degree 0 HOSolAt: unlike SolAt, it also reaches second-order elements."""
 
-    Ne = group_elem.num_elements
+    ne = group_elem.num_elements
 
     if values_e.shape[1] == 2:
         # vizir reads 3 components
-        values_e = np.concat((values_e, np.zeros((Ne, 1))), axis=1)
+        values_e = np.concat((values_e, np.zeros((ne, 1))), axis=1)
 
     keyword = __get_vizir_ho_sol_at_key(group_elem)
-    file.write(f"\n{keyword}{group_elem.order}\n{Ne}\n1 {type}\n0 1\n")
+    file.write(f"\n{keyword}{group_elem.order}\n{ne}\n1 {type}\n0 1\n")
     np.savetxt(file, values_e)
     file.write("\n")
 
@@ -355,7 +355,7 @@ def __open_solution_file(
                 # write WarpVec
                 f.write(f"WarpVec\n1\n{deform_factor}\n\n")
 
-    Nn = mesh.coord.shape[0]
+    nn = mesh.coord.shape[0]
 
     with open(solution_file, "w", encoding="utf-8") as f:
         # write first lines
@@ -364,12 +364,12 @@ def __open_solution_file(
 
         if warp_vector_n is not None:
             # write SolAtVertices
-            assert warp_vector_n.shape[0] == Nn and warp_vector_n.ndim == 2, (
-                "nodesValues must be a (Nn, ...) array"
+            assert warp_vector_n.shape[0] == nn and warp_vector_n.ndim == 2, (
+                "nodesValues must be a (nn, ...) array"
             )
             assert warp_vector_n.shape[1] <= 3
             nodes_values_type = 1 if warp_vector_n.shape[1] == 1 else 2
-            f.write(f"SolAtVertices\n{Nn}\n1 {nodes_values_type}\n")
+            f.write(f"SolAtVertices\n{nn}\n1 {nodes_values_type}\n")
             np.savetxt(f, warp_vector_n)
             f.write("\n")
 
@@ -418,7 +418,7 @@ def _write_solution_file(
         The path to the created solution file.
     """
 
-    Ndpn = __get_num_dofs_per_node(mesh, type)
+    dpn = __get_num_dofs_per_node(mesh, type)
 
     with __open_solution_file(
         mesh, folder, filename, warp_vector_n, deform_factor
@@ -428,15 +428,13 @@ def _write_solution_file(
 
             if assembly_e is None or assembly_e.shape[0] != group_elem.num_elements:
                 # Build assembly using only the solution-order nodes (first
-                # Nnpe_sol entries of connect).  Using all nPe_geom geometric
-                # nodes would make dof_n = (nPe_geom*dof_n)//Nnpe_sol wrong
+                # npe_sol entries of connect).  Using all npe_geom geometric
+                # nodes would make dpn = (npe_geom*dpn)//npe_sol wrong
                 # when solution_order < geom_order (e.g. P1 solution on
                 # QUAD9 or TRI6 boundary elements of a PRISM18 mesh).
-                Nnpe_sol = _get_empty_group_elem(
-                    group_elem, order
-                ).num_nodes_per_element
-                sol_connect = group_elem.connect[:, :Nnpe_sol]
-                assembly_e = group_elem._get_assembly(sol_connect, Ndpn)
+                npe_sol = _get_empty_group_elem(group_elem, order).num_nodes_per_element
+                sol_connect = group_elem.connect[:, :npe_sol]
+                assembly_e = group_elem._get_assembly(sol_connect, dpn)
 
             __write_ho_sol_at_solution(
                 f, group_elem, dofs_values, assembly_e, type, order
@@ -461,7 +459,7 @@ def _write_element_solution_file(
     mesh : Mesh
         The mesh object for which the solution is being written.
     values_e : _types.FloatArray
-        (Ne, dof_n) values of the main-dimension elements, in get_list_group_elem() order.
+        (ne, dpn) values of the main-dimension elements, in get_list_group_elem() order.
     type : int
         The type of solution being written.
     folder : str
@@ -479,12 +477,12 @@ def _write_element_solution_file(
         The path to the created solution file.
     """
 
-    Ndpn = __get_num_dofs_per_node(mesh, type)
-    if values_e.size != mesh.num_elements * Ndpn:
+    dpn = __get_num_dofs_per_node(mesh, type)
+    if values_e.size != mesh.num_elements * dpn:
         raise ValueError(
-            f"values_e must hold {mesh.num_elements * Ndpn} values, one per element and component, not {values_e.size}."
+            f"values_e must hold {mesh.num_elements * dpn} values, one per element and component, not {values_e.size}."
         )
-    values_e = values_e.reshape(mesh.num_elements, Ndpn)
+    values_e = values_e.reshape(mesh.num_elements, dpn)
 
     with __open_solution_file(
         mesh, folder, filename, warp_vector_n, deform_factor
@@ -535,9 +533,9 @@ def save_simu(
         raise ValueError("types must give one solution type per result.")
 
     # sample the results
-    Niter = simu.num_iterations
+    num_iterations = simu.num_iterations
     if num_samples is None:
-        num_samples = Niter
+        num_samples = num_iterations
 
     # init sols files and make checks
     for result, type in zip(results, types):
@@ -549,15 +547,15 @@ def save_simu(
         assert type in SOLUTION_TYPES
 
     with simu._iter_visit():
-        for i in _sampled_iterations(Niter, num_samples):
+        for i in _sampled_iterations(num_iterations, num_samples):
             # Update simulation iteration
             simu.set_iter(i)
 
             for result, type in zip(results, types):
                 # get dofs_values
                 dofs_values = simu.result(result, at_nodes=True).ravel()
-                Ndpn = dofs_values.size // simu.mesh.num_nodes
-                assembly_e = simu.mesh.get_assembly(Ndpn)
+                dpn = dofs_values.size // simu.mesh.num_nodes
+                assembly_e = simu.mesh.get_assembly(dpn)
 
                 # init sols file
                 with open(

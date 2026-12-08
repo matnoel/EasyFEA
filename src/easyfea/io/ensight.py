@@ -207,7 +207,7 @@ def load_mesh(path: str) -> Mesh:
 
         if line == "coordinates":
             index += 1
-            Nn = int(lines[index].strip())
+            nn = int(lines[index].strip())
 
             coordinates = np.array(
                 [
@@ -218,11 +218,11 @@ def load_mesh(path: str) -> Mesh:
                         # e[+-]?\d+ (exponential part of the number)
                         for value in re.findall(r"[+-]?\d+\.\d+e[+-]?\d+", line)
                     ]
-                    for line in lines[index + 1 : index + 1 + Nn]
+                    for line in lines[index + 1 : index + 1 + nn]
                 ],
                 dtype=float,
             )
-            index += 1 + Nn  # don't change
+            index += 1 + nn  # don't change
 
         elif line.startswith("part"):
             # get description
@@ -232,20 +232,20 @@ def load_mesh(path: str) -> Mesh:
             # get ensightType
             index += 1
             ensight = lines[index].strip()
-            # get Ne
+            # get ne
             index += 1
-            Ne = int(lines[index].strip())
+            ne = int(lines[index].strip())
             # get connect
             connect = np.array(
                 [
                     [int(value) for value in line.strip().split()]
-                    for line in lines[index + 1 : index + 1 + Ne]
+                    for line in lines[index + 1 : index + 1 + ne]
                 ],
                 dtype=int,
             )
             # start connect index from 0
             connect -= 1
-            index += 1 + Ne  # don't change
+            index += 1 + ne  # don't change
 
             # append data
             if ensight not in dict_ensight_type_data:
@@ -319,7 +319,7 @@ def save_mesh(
 
     filename = paths.join(folder, f"{name}.geo", mkdir=True)
 
-    Nn = mesh.coord.shape[0]
+    nn = mesh.coord.shape[0]
 
     dict_tags_converter = _get_dict_tags_converter(mesh)
     parts = np.unique([value for value in dict_tags_converter.values()])
@@ -343,7 +343,7 @@ def save_mesh(
         file.write("node id assign\n")
         file.write("element id assign\n")
         file.write("coordinates\n")
-        file.write(get_line(Nn) + "\n")
+        file.write(get_line(nn) + "\n")
         np.savetxt(file, mesh.coord, fmt="%12.5e", delimiter="")
 
         for part in parts:

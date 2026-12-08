@@ -180,16 +180,16 @@ class Beam(_Simu):
         beam_structure = self._structure
         group_elem = self.mesh.group_elem
         all_unknowns = self.get_unknowns(problem_type)
-        Ndpn = beam_structure.num_dofs_per_node
+        dpn = beam_structure.num_dofs_per_node
         matrix_type = MatrixType.BEAM
 
         elements = group_elem.get_elements_nodes(nodes, exclusively=True)
         if elements.shape[0] == 0:
             return
         connect = group_elem.connect[elements]
-        Ne = elements.shape[0]
-        Nnpe = group_elem.num_nodes_per_element
-        Nn = self.mesh.num_nodes
+        ne = elements.shape[0]
+        npe = group_elem.num_nodes_per_element
+        nn = self.mesh.num_nodes
 
         coord_e_q = group_elem.get_quadrature_coordinates(matrix_type, elements)
         wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)[elements]
@@ -197,7 +197,7 @@ class Beam(_Simu):
         N_lag_q = group_elem.get_shape_functions_ref(matrix_type)[:, 0, :]
         space = self._get_function_space(problem_type)
 
-        dofs_values_u = np.zeros((Ne * Ndpn * Nnpe, len(unknowns)))
+        dofs_values_u = np.zeros((ne * dpn * npe, len(unknowns)))
         dofs_u = np.zeros_like(dofs_values_u, dtype=int)
 
         for u, unknown in enumerate(unknowns):
@@ -209,7 +209,7 @@ class Beam(_Simu):
                     else np.full(wJ_e_q.shape, values[u])
                 )
             else:
-                eval_n = np.zeros(Nn, dtype=float)
+                eval_n = np.zeros(nn, dtype=float)
                 eval_n[nodes] = values[u]
                 eval_e_q = eval_n[connect] @ N_lag_q.T
 
@@ -218,7 +218,7 @@ class Beam(_Simu):
             values_e_q = load_e_q * wJ_e_q * N_e_q[:, :, row]
             values_e = values_e_q.integrate()  # type: ignore [attr-defined]
             dofs_values_u[:, u] = values_e.ravel()
-            dofs_u[:, u] = space.get_assembly(group_elem, Ndpn)[elements].ravel()
+            dofs_u[:, u] = space.get_assembly(group_elem, dpn)[elements].ravel()
 
         self._bc_add_neumann(
             problem_type,
@@ -230,14 +230,14 @@ class Beam(_Simu):
         )
 
     def __get_shape_functions(self) -> FeArray.FeArrayALike:
-        """Each element's formulation N on global dofs, in global components: (Ne, Nq, Ndpn, Ndpn·Nnpe)."""
+        """Each element's formulation N on global dofs, in global components: (ne, nq, dpn, dpn·npe)."""
         structure = self._structure
         group_elem = self.mesh.group_elem
         frame_e = structure.get_frame(group_elem)
-        Ndpn = structure.num_dofs_per_node
-        Nq = group_elem.get_gauss(MatrixType.BEAM).num_quadrature_points
+        dpn = structure.num_dofs_per_node
+        nq = group_elem.get_gauss(MatrixType.BEAM).num_quadrature_points
         N_e_q = FeArray.zeros(
-            group_elem.num_elements, Nq, Ndpn, Ndpn * group_elem.num_nodes_per_element
+            group_elem.num_elements, nq, dpn, dpn * group_elem.num_nodes_per_element
         )
         for formulation, elems in structure.get_formulations(group_elem).items():
             values_e_q = formulation.get_shape_functions(
@@ -435,9 +435,9 @@ class Beam(_Simu):
 
     def results_available(self) -> list[str]:
         options = super().results_available()
-        Ndpn = self.get_num_dofs_per_node(self.problem_type)
+        dpn = self.get_num_dofs_per_node(self.problem_type)
 
-        if Ndpn == 1:
+        if dpn == 1:
             # one dof per node: no norm nor component from the base
             options.extend(["displacement_norm", "ux"])
             options.extend(["fx"])
@@ -445,13 +445,13 @@ class Beam(_Simu):
             options.extend(["N"])
             options.extend(["Sxx"])
 
-        elif Ndpn == 3:
+        elif dpn == 3:
             options.extend(["fx", "fy", "cz"])
             options.extend(_STRAINS[2])
             options.extend(["N", "Ty", "Mz"])
             options.extend(["Sxx", "Sxy"])
 
-        elif Ndpn == 6:
+        elif dpn == 6:
             options.extend(["fx", "fy", "fz", "cx", "cy", "cz"])
             options.extend(_STRAINS[3])
             options.extend(["N", "Ty", "Tz", "Mx", "My", "Mz"])
@@ -462,9 +462,9 @@ class Beam(_Simu):
         return options
 
     def _result(self, result: str, at_nodes: bool = True) -> _types.FloatArray | float:
-        Ndpn = self._structure.num_dofs_per_node
+        dpn = self._structure.num_dofs_per_node
         space = self._get_function_space()
-        dofs = space.num_nodes * Ndpn
+        dofs = space.num_nodes * dpn
         norms = {
             f"{name}_norm": role
             for name, role in zip(self.dict_dof_fields[self.U], ROLES)
@@ -473,16 +473,16 @@ class Beam(_Simu):
         if result in norms:
             # the translations' norm, rotations left out
             values_n = space.get_mesh_values(
-                self._state.get_dofs_values(norms[result], self.U), Ndpn
+                self._state.get_dofs_values(norms[result], self.U), dpn
             )
-            values = np.linalg.norm(values_n[:, : {1: 1, 3: 2, 6: 3}[Ndpn]], axis=1)
+            values = np.linalg.norm(values_n[:, : {1: 1, 3: 2, 6: 3}[dpn]], axis=1)
 
-        elif result == "ux" and Ndpn == 1:
-            values = space.get_mesh_values(self.displacement, Ndpn)[:, 0]
+        elif result == "ux" and dpn == 1:
+            values = space.get_mesh_values(self.displacement, dpn)[:, 0]
 
         elif result in ["fx", "fy", "fz", "cx", "cy", "cz"]:
             force = self.compute_reaction(np.arange(dofs))
-            force_n = space.get_mesh_values(force, Ndpn)
+            force_n = space.get_mesh_values(force, dpn)
             index = self._index_result(result)
             values = force_n[:, index]
 
@@ -493,7 +493,7 @@ class Beam(_Simu):
 
         elif result in ["Sxx", "Syy", "Szz", "Syz", "Sxz", "Sxy"]:
             Sigma_e = np.asarray(self._compute_sigma()).mean(1)
-            values_e = Sigma_e[:, _STRESSES[Ndpn].index(result)]
+            values_e = Sigma_e[:, _STRESSES[dpn].index(result)]
             return self._results_from_elements(values_e, at_nodes)
 
         elif result == "Stress":
@@ -517,21 +517,21 @@ class Beam(_Simu):
     def _compute_internal_forces(
         self, matrix_type: MatrixType = MatrixType.BEAM
     ) -> FeArray.FeArrayALike:
-        """Internal forces (Ne, Nq, n) on the single beam group."""
+        """Internal forces (ne, nq, n) on the single beam group."""
         kinematics = Kinematics(self.mesh.group_elem, self.displacement, matrix_type)
         return self._structure.compute_internal_forces(kinematics)
 
     def _compute_epsilon(
         self, matrix_type: MatrixType = MatrixType.BEAM
     ) -> FeArray.FeArrayALike:
-        """Generalized strains (Ne, Nq, n) on the single beam group."""
+        """Generalized strains (ne, nq, n) on the single beam group."""
         kinematics = Kinematics(self.mesh.group_elem, self.displacement, matrix_type)
         return self._structure.compute_epsilon(kinematics)
 
     def _compute_sigma(
         self, matrix_type: MatrixType = MatrixType.BEAM
     ) -> FeArray.FeArrayALike:
-        """Stresses (Ne, Nq, 1, 3 or 6 components) on the single beam group."""
+        """Stresses (ne, nq, 1, 3 or 6 components) on the single beam group."""
         kinematics = Kinematics(self.mesh.group_elem, self.displacement, matrix_type)
         return self._structure.compute_sigma(kinematics)
 
@@ -563,18 +563,18 @@ class Beam(_Simu):
             raise ValueError("result error")
 
     def results_displacement_matrix(self) -> _types.FloatArray:
-        Nn = self.mesh.num_nodes
-        Ndpn = self.get_num_dofs_per_node(self.problem_type)
+        nn = self.mesh.num_nodes
+        dpn = self.get_num_dofs_per_node(self.problem_type)
         space = self._get_function_space()
-        displacement_redim = space.get_mesh_values(self.displacement, Ndpn)
+        displacement_redim = space.get_mesh_values(self.displacement, dpn)
 
-        coordo = np.zeros((Nn, 3))
+        coordo = np.zeros((nn, 3))
 
-        if Ndpn == 1:
+        if dpn == 1:
             coordo[:, 0] = displacement_redim[:, 0]
-        elif Ndpn == 3:
+        elif dpn == 3:
             coordo[:, :2] = displacement_redim[:, :2]
-        elif Ndpn == 6:
+        elif dpn == 6:
             coordo[:, :3] = displacement_redim[:, :3]
 
         return coordo

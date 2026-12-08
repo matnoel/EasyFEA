@@ -25,7 +25,7 @@ def mesh() -> Mesh:
 
 
 def _shape_function(field: Field) -> np.ndarray:
-    """N of the active node at the Gauss points, (Ne, Nq)."""
+    """N of the active node at the Gauss points, (ne, nq)."""
     N_q = field.group_elem.get_shape_functions_ref(field.matrix_type)[
         :, 0, field._get_current_active_node()
     ]
@@ -39,19 +39,19 @@ def test_Field_needs_a_group_and_a_Ndpn_within_its_dimension(mesh: Mesh):
         Field(mesh.group_elem, 3)
 
 
-@pytest.mark.parametrize("Ndpn", [1, 2])
+@pytest.mark.parametrize("dpn", [1, 2])
 def test_Field_value_is_the_active_shape_function_on_the_active_dof(
-    mesh: Mesh, Ndpn: int
+    mesh: Mesh, dpn: int
 ):
-    field = Field(mesh.group_elem, Ndpn)
+    field = Field(mesh.group_elem, dpn)
     field._set_current_active_node(2)
-    field._set_current_active_dof(Ndpn - 1)
+    field._set_current_active_dof(dpn - 1)
 
     values = np.asarray(field())
 
-    assert values.shape == (*_shape_function(field).shape, Ndpn)
-    assert np.array_equal(values[..., Ndpn - 1], _shape_function(field))
-    assert not np.any(values[..., : Ndpn - 1])
+    assert values.shape == (*_shape_function(field).shape, dpn)
+    assert np.array_equal(values[..., dpn - 1], _shape_function(field))
+    assert not np.any(values[..., : dpn - 1])
 
 
 OPERATORS = {
@@ -179,19 +179,19 @@ def test_Field_ddot_contracts_the_gradients(mesh: Mesh):
         u.ddot(u)
 
 
-@pytest.mark.parametrize("Ndpn", [1, 2])
+@pytest.mark.parametrize("dpn", [1, 2])
 def test_Field_grad_of_the_shape_functions_reproduces_the_coordinates(
-    mesh: Mesh, Ndpn: int
+    mesh: Mesh, dpn: int
 ):
     """Σₙ xₙ ⊗ ∇Nₙ = I: the gradient of x is the identity."""
-    field = Field(mesh.group_elem, Ndpn)
+    field = Field(mesh.group_elem, dpn)
     connect = mesh.group_elem.connect
 
     total = 0.0
     for node in range(mesh.group_elem.num_nodes_per_element):
         field._set_current_active_node(node)
         grad = np.asarray(field.grad)
-        if Ndpn == 2:
+        if dpn == 2:
             grad = grad[..., field._get_current_active_dof()]
         total += np.einsum("ei,eqj->eqij", mesh.coord[connect[:, node], :2], grad)
 
@@ -233,16 +233,16 @@ def test_Field_evaluate_n_gives_nodal_values(mesh: Mesh):
     assert rel_error(values_n, np.trace(G)) < 1e-10
 
 
-@pytest.mark.parametrize("Ndpn", [1, 2])
-def test_Field_Interpolate_is_exact_on_an_affine_field(mesh: Mesh, Ndpn: int):
+@pytest.mark.parametrize("dpn", [1, 2])
+def test_Field_Interpolate_is_exact_on_an_affine_field(mesh: Mesh, dpn: int):
     field = Field(mesh.group_elem, 1)
-    values = affine(mesh.coord, G).reshape(-1, 2)[:, :Ndpn].ravel()
+    values = affine(mesh.coord, G).reshape(-1, 2)[:, :dpn].ravel()
     x_e_q = np.asarray(field.get_coords(concatenate=True))[..., :2]
 
     values_e_q = field.interpolate(values)
 
     assert isinstance(values_e_q, FeArray)
-    assert rel_error(values_e_q, (x_e_q @ G.T)[..., :Ndpn]) < 1e-12
+    assert rel_error(values_e_q, (x_e_q @ G.T)[..., :dpn]) < 1e-12
 
 
 def test_sym_grad_is_the_symmetric_gradient(mesh: Mesh):

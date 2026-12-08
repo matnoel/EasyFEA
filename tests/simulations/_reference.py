@@ -15,7 +15,7 @@ Field = Callable[[np.ndarray], np.ndarray]
 def bar_displacement(
     coord: np.ndarray, L: float, ud: float, v: float, dim: int
 ) -> np.ndarray:
-    """(Nn, dim) displacement of a bar pulled by `ud` at x=L, held by symmetry on x=0, y=0, z=0: uniaxial stress (plane stress in 2D)."""
+    """(nn, dim) displacement of a bar pulled by `ud` at x=L, held by symmetry on x=0, y=0, z=0: uniaxial stress (plane stress in 2D)."""
     strain = ud / L
     return strain * coord[:, :dim] * np.array([1.0, -v, -v])[:dim]
 

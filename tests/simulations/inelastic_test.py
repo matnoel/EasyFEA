@@ -427,8 +427,8 @@ def test_InElastic_every_assembly_integrates_from_the_last_committed_state(
 
         assert len(calls) > nGroups  # assemblies, then the commit
         for z, _ in calls:
-            Ne = z["p"].shape[0]
-            start = committed.get(Ne, {k: np.zeros_like(v) for k, v in z.items()})
+            ne = z["p"].shape[0]
+            start = committed.get(ne, {k: np.zeros_like(v) for k, v in z.items()})
             assert all(np.array_equal(z[k], start[k]) for k in z)
         committed = {new["p"].shape[0]: new for _, new in calls[-nGroups:]}
 

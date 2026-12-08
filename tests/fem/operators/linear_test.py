@@ -16,17 +16,17 @@ TYPES = [ElemType.TRI3, ElemType.TETRA4]
 
 def test_V_of_a_constant_sums_to_its_integral(mesh_of: MeshOf, subtests):
     for elemType in TYPES:
-        for Ndpn in [1, 2]:
-            with subtests.test(elemType=str(elemType), Ndpn=Ndpn):
+        for dpn in [1, 2]:
+            with subtests.test(elemType=str(elemType), num_dofs_per_node=dpn):
                 groupElem = mesh_of(elemType).group_elem
 
-                values_e = operators.linear.v(groupElem, 3.0, Ndpn)
+                values_e = operators.linear.v(groupElem, 3.0, dpn)
 
                 assert values_e.shape == (
                     groupElem.num_elements,
-                    groupElem.num_nodes_per_element * Ndpn,
+                    groupElem.num_nodes_per_element * dpn,
                 )
-                expected = 3.0 * MEASURES[groupElem.dim] * Ndpn
+                expected = 3.0 * MEASURES[groupElem.dim] * dpn
                 assert rel_error(values_e.sum(), expected) < 1e-12
 
 

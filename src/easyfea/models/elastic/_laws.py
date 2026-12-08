@@ -118,10 +118,12 @@ class _Elastic(_IModel, ABC):
         return self.C.ndim > 2
 
     def compute_sigma(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
-        """Stress ``σ = C : ε`` in Kelvin-Mandel form, shape (Ne, Nq, 3 or 6)."""
+        """Stress ``σ = C : ε`` in Kelvin-Mandel form, shape (ne, nq, 3 or 6)."""
         Epsilon_e_q = kinematics.compute_epsilon()
-        Ne, Nq, Nstrains = Epsilon_e_q.shape
-        C_e_q = FeArray.broadcast(self.C, Ne, Nq, tensor_shape=(Nstrains, Nstrains))
+        ne, nq, num_strains = Epsilon_e_q.shape
+        C_e_q = FeArray.broadcast(
+            self.C, ne, nq, tensor_shape=(num_strains, num_strains)
+        )
         return C_e_q @ Epsilon_e_q
 
     @property
@@ -135,28 +137,28 @@ class _Elastic(_IModel, ABC):
         return True
 
     def compute_sigma_3d(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
-        """Stress (Ne, Nq, 6) in Kelvin-Mandel form; plane strain ``C3 : ε6``; ``ValueError`` unless ``has_sigma3d``."""
+        """Stress (ne, nq, 6) in Kelvin-Mandel form; plane strain ``C3 : ε6``; ``ValueError`` unless ``has_sigma3d``."""
         if self.dim == 3 or self.plane_stress:
             return _kelvin_mandel.expand_vector(
                 self.compute_sigma(kinematics), self.dim
             )
         Epsilon_e_q = kinematics.compute_epsilon_3d()
-        Ne, Nq, _ = Epsilon_e_q.shape
-        C_e_q = FeArray.broadcast(self._get_stiffness_3d(), Ne, Nq, tensor_shape=(6, 6))
+        ne, nq, _ = Epsilon_e_q.shape
+        C_e_q = FeArray.broadcast(self._get_stiffness_3d(), ne, nq, tensor_shape=(6, 6))
         return C_e_q @ Epsilon_e_q
 
     def compute_epsilon_3d(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
-        """Strain (Ne, Nq, 6) in Kelvin-Mandel form; plane stress ``S3 : σ6``, so εzz (and γyz, γxz if monoclinic) ≠ 0."""
+        """Strain (ne, nq, 6) in Kelvin-Mandel form; plane stress ``S3 : σ6``, so εzz (and γyz, γxz if monoclinic) ≠ 0."""
         if self.dim == 3 or not self.plane_stress:
             return kinematics.compute_epsilon_3d()
         Sigma_e_q = self.compute_sigma_3d(kinematics)
-        Ne, Nq, _ = Sigma_e_q.shape
+        ne, nq, _ = Sigma_e_q.shape
         _, S3, _, _ = self.__c_s
-        S_e_q = FeArray.broadcast(S3, Ne, Nq, tensor_shape=(6, 6))
+        S_e_q = FeArray.broadcast(S3, ne, nq, tensor_shape=(6, 6))
         return S_e_q @ Sigma_e_q
 
     def compute_psi(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
-        """Elastic energy density ``ψ = 1/2 σ : ε``, shape (Ne, Nq)."""
+        """Elastic energy density ``ψ = 1/2 σ : ε``, shape (ne, nq)."""
         Epsilon_e_q = kinematics.compute_epsilon()
         Sigma_e_q = self.compute_sigma(kinematics)
         return 0.5 * Sigma_e_q @ Epsilon_e_q
@@ -189,7 +191,7 @@ class _Elastic(_IModel, ABC):
         return np.array([1.0, 0, 0]), np.array([0, 1.0, 0])
 
     def _unit_axes(self) -> list[FeArray.FeArrayALike]:
-        """The 3 unit frame axes: (3,) each, or (Ne, Nq, 3) FeArrays, (Ne, 3) held at one point."""
+        """The 3 unit frame axes: (3,) each, or (ne, nq, 3) FeArrays, (ne, 3) held at one point."""
         axis_1, axis_2 = _pmat.normalise_axes(*self._axes())
         axes = [axis_1, axis_2, np.cross(axis_1, axis_2)]
         if axes[0].ndim == 1:
@@ -702,7 +704,7 @@ class Anisotropic(_Elastic):
         C = np.asarray(C, dtype=float)
         if C.shape[-2:] not in ((3, 3), (6, 6)) or C.ndim > 4:
             raise ValueError(
-                "C must be a (3, 3) or (6, 6), (Ne, …) or (Ne, Nq, …) matrix."
+                "C must be a (3, 3) or (6, 6), (ne, …) or (ne, nq, …) matrix."
             )
         if np.abs(C - np.swapaxes(C, -2, -1)).max() > 1e-12 * np.abs(C).max():
             raise ValueError("C must be symmetric.")

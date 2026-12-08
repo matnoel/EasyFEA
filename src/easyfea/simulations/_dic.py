@@ -181,7 +181,7 @@ class DIC(_IObserver):
         # pixels used in elements, each in a single element, with their coordinates
         # an element holds its pixels on [min, max) along each axis
         group_elem = mesh.group_elem
-        max_e = np.ceil(mesh.coord[group_elem.connect].max(1))  # (Ne, 3)
+        max_e = np.ceil(mesh.coord[group_elem.connect].max(1))  # (ne, 3)
         element_n, coord_pixel_in_elem = group_elem._get_containing_elements(
             coord_pixel,
             keep=lambda pixels_p, elements_p: (
@@ -193,7 +193,7 @@ class DIC(_IObserver):
         pixels = np.flatnonzero(element_n >= 0)
         order = pixels[np.argsort(element_n[pixels], kind="stable")]
         start_e = np.searchsorted(element_n[order], np.arange(mesh.num_elements + 1))
-        connect_pixel = np.empty(mesh.num_elements, dtype=object)  # (Ne, ?)
+        connect_pixel = np.empty(mesh.num_elements, dtype=object)  # (ne, ?)
         for e in range(mesh.num_elements):
             connect_pixel[e] = order[start_e[e] : start_e[e + 1]]
 
@@ -224,8 +224,8 @@ class DIC(_IObserver):
 
         mesh = self.__mesh
         group_elem = mesh.group_elem
-        Ne = group_elem.num_elements
-        Nnpe = group_elem.num_nodes_per_element
+        ne = group_elem.num_elements
+        npe = group_elem.num_nodes_per_element
 
         connect_pixel = self.__connect_pixel
         coord_in_elem = self.__coord_pixel_in_elem
@@ -241,7 +241,7 @@ class DIC(_IObserver):
         # Evaluate shape functions for each pixels' coordinates
         x_p, y_p = coord_in_elem[:, 0], coord_in_elem[:, 1]
         phi_n_pixels = np.array(
-            [np.reshape([Ntild[n, 0](x_p, y_p)], -1) for n in range(Nnpe)]
+            [np.reshape([Ntild[n, 0](x_p, y_p)], -1) for n in range(npe)]
         )
 
         tic = Tic()
@@ -249,7 +249,7 @@ class DIC(_IObserver):
         # Possible without the loop?
         # No, it is not possible without the loop because connect_pixel doesn't have the same number of columns in each row.
         # In addition, if you remove it, you'll have to make several list comprehension.
-        for e in range(Ne):
+        for e in range(ne):
             # Get the nodes and pixels used by the element
             nodes = group_elem.connect[e]
             pixels = np.asarray(connect_pixel[e], dtype=int)
@@ -263,7 +263,7 @@ class DIC(_IObserver):
                 .repeat(pixels.size)
             )
             # get columns in which for placing values
-            columns = pixels.reshape(1, -1).repeat(Nnpe, 0).ravel()
+            columns = pixels.reshape(1, -1).repeat(npe, 0).ravel()
 
             list_rows_x.append(rows_x)
             list_columns.append(columns)
@@ -276,14 +276,18 @@ class DIC(_IObserver):
         values = np.concatenate(list_values, dtype=float)
 
         dim = 2
-        Ndof = group_elem.num_nodes * dim
-        Npixels = coord_in_elem.shape[0]
+        num_dofs = group_elem.num_nodes * dim
+        num_pixels = coord_in_elem.shape[0]
 
-        self._N_x = sparse.csr_matrix((values, (rows_x, columns)), (Ndof, Npixels))
-        """Shape function matrix Nx (Ndof, nPixels)"""
+        self._N_x = sparse.csr_matrix(
+            (values, (rows_x, columns)), (num_dofs, num_pixels)
+        )
+        """Shape function matrix Nx (num_dofs, nPixels)"""
 
-        self._N_y = sparse.csr_matrix((values, (rows_y, columns)), (Ndof, Npixels))
-        """Shape function matrix Ny (Ndof, nPixels)"""
+        self._N_y = sparse.csr_matrix(
+            (values, (rows_y, columns)), (num_dofs, num_pixels)
+        )
+        """Shape function matrix Ny (num_dofs, nPixels)"""
 
         Op: sparse.csr_matrix = self._N_x @ self._N_x.T + self._N_y @ self._N_y.T
 
@@ -295,17 +299,17 @@ class DIC(_IObserver):
         # Build the Laplacian operator (R)
         # ----------------------------------------------
         matrix_type = MatrixType.MASS
-        wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)  # (Ne, Nq)
-        dN_e_q = group_elem.get_shape_derivatives(matrix_type, 1)  # (Ne, Nq, dim, Nnpe)
+        wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)  # (ne, nq)
+        dN_e_q = group_elem.get_shape_derivatives(matrix_type, 1)  # (ne, nq, dim, npe)
 
         dNdx = dN_e_q[:, :, 0]
         dNdy = dN_e_q[:, :, 1]
 
-        ind_x = np.arange(0, Nnpe * dim, dim)
+        ind_x = np.arange(0, npe * dim, dim)
         ind_y = ind_x + 1
 
-        dN_x = FeArray.zeros(*dN_e_q.shape[:2], 2, 2 * Nnpe)
-        dN_y = FeArray.zeros(*dN_e_q.shape[:2], 2, 2 * Nnpe)
+        dN_x = FeArray.zeros(*dN_e_q.shape[:2], 2, 2 * npe)
+        dN_y = FeArray.zeros(*dN_e_q.shape[:2], 2, 2 * npe)
 
         dN_x[:, :, 0, ind_x] = dNdx
         dN_x[:, :, 1, ind_y] = dNdx
@@ -320,7 +324,9 @@ class DIC(_IObserver):
         rows = group_elem.get_rows(dim).ravel()
         columns = group_elem.get_columns(dim).ravel()
 
-        self._R = sparse.csr_matrix((B_e.ravel(), (rows, columns)), (Ndof, Ndof))
+        self._R = sparse.csr_matrix(
+            (B_e.ravel(), (rows, columns)), (num_dofs, num_dofs)
+        )
         """Laplacian operator"""
 
         tic.tac("DIC", "Laplacian operator", self._verbosity)
@@ -450,7 +456,7 @@ class DIC(_IObserver):
         Returns
         -------
         _types.FloatArray
-            computed displacement field (Ndof)
+            computed displacement field (num_dofs)
         """
 
         self.__test_img(img)
@@ -468,7 +474,7 @@ class DIC(_IObserver):
                 u0 = np.zeros(self.__mesh.num_nodes * 2, dtype=float)
         else:
             assert u0.size == self.__mesh.num_nodes * 2, (
-                "u0 must be a vector of dimension (2*Nn, 1)"
+                "u0 must be a vector of dimension (2*nn, 1)"
             )
         u = u0.copy()
 
@@ -525,7 +531,7 @@ class DIC(_IObserver):
         Parameters
         ----------
         u : _types.FloatArray
-            finite element displacement field (Ndof)
+            finite element displacement field (num_dofs)
         img : _types.FloatArray
             deformed image
         img_ref : _types.FloatArray, optional

@@ -44,7 +44,7 @@ SVK = SaintVenantKirchhoff(3, LMBDA, MU)
 
 
 def _kinematics(dim: int, seed: int = 0) -> Kinematics:
-    """Six one-point elements under a random displacement: one (Ne, Nq) in every dimension, so jax compiles each potential once."""
+    """Six one-point elements under a random displacement: one (ne, nq) in every dimension, so jax compiles each potential once."""
     if dim == 1:
         line = Line((0, 0), (1, 0), 1 / 6)
         mesh = line.mesh_1d(ElemType.SEG2)
@@ -78,8 +78,8 @@ def affine3() -> Kinematics:
 
 def _fibers(kinematics: Kinematics, scale: float = 1.0) -> tuple[FeArray, FeArray]:
     """In-plane fibre pairs rotating from element to element, `scale` long."""
-    Ne, Nq = kinematics.compute_j().shape
-    angle = np.linspace(-np.pi / 3, np.pi / 3, Ne)[:, None] * np.ones((1, Nq))
+    ne, nq = kinematics.compute_j().shape
+    angle = np.linspace(-np.pi / 3, np.pi / 3, ne)[:, None] * np.ones((1, nq))
     zero = np.zeros_like(angle)
     T1_e_q = np.stack([np.cos(angle), np.sin(angle), zero], -1)
     T2_e_q = np.stack([-np.sin(angle), np.cos(angle), zero], -1)
@@ -123,16 +123,16 @@ def test_HyperElastic_K_held_as_a_field_is_each_point_own_law(
     atPoints = Kinematics(
         kinematics.group_elem, kinematics.displacement, MatrixType.MASS
     )
-    Ne, Nq = atPoints.compute_i1().shape
-    K_e = 100.0 * np.arange(1, Ne + 1)
-    K_e_q = K_e[:, None] + np.arange(Nq)
+    ne, nq = atPoints.compute_i1().shape
+    K_e = 100.0 * np.arange(1, ne + 1)
+    K_e_q = K_e[:, None] + np.arange(nq)
     for name, law in _laws_of_K().items():
         for shape, K_ in (("(Ne,)", K_e), ("(Ne, Nq)", K_e_q)):
             field = law(K_)
             for compute in ("compute_w", "compute_dw_de", "compute_d2w_de"):
                 with subtests.test(f"{name} {shape} {compute}"):
                     actual = getattr(field, compute)(atPoints)
-                    for e, q in ((0, 0), (0, Nq - 1), (Ne - 1, 0)):
+                    for e, q in ((0, 0), (0, nq - 1), (ne - 1, 0)):
                         K_point = float(K_e_q[e, q] if K_ is K_e_q else K_e[e])
                         expected = getattr(law(K_point), compute)(atPoints)
                         assert np.array_equal(actual[e, q], expected[e, q])
@@ -141,13 +141,13 @@ def test_HyperElastic_K_held_as_a_field_is_each_point_own_law(
 def test_HyperElastic_K_field_of_another_shape_raises_at_the_computation(
     kinematics: Kinematics, subtests
 ):
-    Ne = kinematics.compute_i1().shape[0]
+    ne = kinematics.compute_i1().shape[0]
     for name, law in _laws_of_K().items():
         with subtests.test(name):
             with pytest.raises(ValueError, match="leading axes"):
-                law(np.ones(Ne + 1)).compute_w(kinematics)
+                law(np.ones(ne + 1)).compute_w(kinematics)
             with pytest.raises(ValueError, match="leading axes"):
-                law(np.ones((Ne, 1, 2))).compute_w(kinematics)
+                law(np.ones((ne, 1, 2))).compute_w(kinematics)
 
 
 def test_HyperElastic_K_refuses_a_negative_entry(subtests):
@@ -360,10 +360,10 @@ FIBER = np.array([1.0, 2.0, 2.0])
 
 def _active(kinematics: Kinematics, tau=TAU) -> _HyperElastic:
     """SVK with a fibre along `FIBER`, 3 long, under the active stress `tau`."""
-    Ne, Nq = kinematics.compute_j().shape
+    ne, nq = kinematics.compute_j().shape
     material = SaintVenantKirchhoff(kinematics.dim, LMBDA, MU)
     material.set_active_stress_vec(
-        FeArray.asfearray(np.broadcast_to(FIBER, (Ne, Nq, 3)))
+        FeArray.asfearray(np.broadcast_to(FIBER, (ne, nq, 3)))
     )
     material.active_stress = tau
     return material
@@ -394,23 +394,23 @@ def test_HyperElastic_compute_active_stress_is_tau_T_T_in_the_solution_dimension
 
 
 def test_HyperElastic_compute_active_stress_scales_by_a_field(kinematics, subtests):
-    Ne, Nq = kinematics.compute_j().shape
+    ne, nq = kinematics.compute_j().shape
     fields = {
-        "element": np.linspace(1.0, 2.0, Ne),
-        "point": np.linspace(1.0, 2.0, Ne * Nq).reshape(Ne, Nq),
+        "element": np.linspace(1.0, 2.0, ne),
+        "point": np.linspace(1.0, 2.0, ne * nq).reshape(ne, nq),
     }
     for per, tau in fields.items():
         with subtests.test(per=per):
             material = _active(kinematics, tau)
             active = np.asarray(material.compute_active_stress(kinematics))
-            tau_e_q = np.broadcast_to(tau.reshape(Ne, -1), (Ne, Nq))
+            tau_e_q = np.broadcast_to(tau.reshape(ne, -1), (ne, nq))
             expected = tau_e_q[..., None] * mandel(np.outer(FIBER, FIBER) / 9)
             assert rel_error(active, expected) < TOL
 
 
 def test_HyperElastic_compute_active_stress_rejects_a_field_of_another_mesh(kinematics):
-    Ne, _ = kinematics.compute_j().shape
-    material = _active(kinematics, np.ones(Ne + 1))
+    ne, _ = kinematics.compute_j().shape
+    material = _active(kinematics, np.ones(ne + 1))
 
     with pytest.raises(AssertionError, match="active_stress is"):
         material.compute_active_stress(kinematics)
@@ -594,8 +594,8 @@ def test_HyperElastic_compute_sigma_3d_pressure_adds_minus_p_J_C_inverse():
 def test_HyperElastic_pure_pressure_has_no_von_Mises():
     """At rest, S = −p·I: hydrostatic once Szz is kept, though (−p, −p, 0) is not."""
     kinematics, p = _plane_strain(2, scale=0.0), 3.0
-    Ne, Nq = kinematics.compute_j().shape
-    p_e_q = FeArray.asfearray(np.full((Ne, Nq), p))
+    ne, nq = kinematics.compute_j().shape
+    p_e_q = FeArray.asfearray(np.full((ne, nq), p))
 
     sigma = NeoHookean(2, K).compute_sigma_3d(kinematics, p_e_q)
 

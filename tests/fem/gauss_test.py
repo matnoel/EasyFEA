@@ -78,9 +78,9 @@ def test_Gauss_Nq_counts_the_points():
 
 
 def test_Gauss__Triangle_integrates_its_order_exactly(subtests):
-    for Nq, order in [(1, 1), (3, 2), (6, 3), (7, 4), (12, 5)]:
-        with subtests.test(Nq=Nq):
-            ksis, etas, weights = Gauss._triangle(Nq)
+    for nq, order in [(1, 1), (3, 2), (6, 3), (7, 4), (12, 5)]:
+        with subtests.test(Nq=nq):
+            ksis, etas, weights = Gauss._triangle(nq)
 
             _assert_exact(
                 [ksis, etas],
@@ -96,9 +96,9 @@ def test_Gauss__Triangle_rejects_an_unknown_Nq():
 
 
 def test_Gauss__Quadrangle_integrates_its_order_exactly(subtests):
-    for Nq, order in [(4, 3), (9, 5)]:
-        with subtests.test(Nq=Nq):
-            ksis, etas, weights = Gauss._quadrangle(Nq)
+    for nq, order in [(4, 3), (9, 5)]:
+        with subtests.test(Nq=nq):
+            ksis, etas, weights = Gauss._quadrangle(nq)
 
             def exact(a, b):
                 return _segment(a) * _segment(b)
@@ -117,9 +117,9 @@ def test_Gauss__Quadrangle_rejects_an_unknown_Nq():
 
 
 def test_Gauss__Tetrahedron_integrates_its_order_exactly(subtests):
-    for Nq, order in [(1, 1), (4, 2), (5, 3), (15, 5)]:
-        with subtests.test(Nq=Nq):
-            x, y, z, weights = Gauss._tetrahedron(Nq)
+    for nq, order in [(1, 1), (4, 2), (5, 3), (15, 5)]:
+        with subtests.test(Nq=nq):
+            x, y, z, weights = Gauss._tetrahedron(nq)
 
             _assert_exact(
                 [x, y, z],
@@ -135,9 +135,9 @@ def test_Gauss__Tetrahedron_rejects_an_unknown_Nq():
 
 
 def test_Gauss__Hexahedron_integrates_its_order_exactly(subtests):
-    for Nq, order in [(8, 3), (27, 5)]:
-        with subtests.test(Nq=Nq):
-            x, y, z, weights = Gauss._hexahedron(Nq)
+    for nq, order in [(8, 3), (27, 5)]:
+        with subtests.test(Nq=nq):
+            x, y, z, weights = Gauss._hexahedron(nq)
 
             def exact(a, b, c):
                 return _segment(a) * _segment(b) * _segment(c)
@@ -157,9 +157,9 @@ def test_Gauss__Hexahedron_rejects_an_unknown_Nq():
 
 def test_Gauss__Prism_integrates_its_order_exactly(subtests):
     """Triangle in (x, y) times segment in z."""
-    for Nq, order in [(6, 2), (8, 3), (21, 5)]:
-        with subtests.test(Nq=Nq):
-            x, y, z, weights = Gauss._prism(Nq)
+    for nq, order in [(6, 2), (8, 3), (21, 5)]:
+        with subtests.test(Nq=nq):
+            x, y, z, weights = Gauss._prism(nq)
 
             def exact(a, b, c):
                 return _simplex(a, b) * _segment(c)
@@ -211,7 +211,7 @@ def test_Gauss_gauss_factory_rejects_a_point():
 
 
 def test_Gauss_Order_takes_the_smallest_exact_rule(subtests):
-    for elemType, order, Nq in [
+    for elemType, order, nq in [
         (ElemType.SEG3, 13, 7),
         (ElemType.TRI6, 6, 12),
         (ElemType.QUAD4, 5, 9),
@@ -222,7 +222,7 @@ def test_Gauss_Order_takes_the_smallest_exact_rule(subtests):
         with subtests.test(elemType=str(elemType)):
             gauss = Gauss(elemType, MatrixType.order(order))  # type: ignore [arg-type]
 
-            assert gauss.num_quadrature_points == Nq == gauss.coord.shape[0]
+            assert gauss.num_quadrature_points == nq == gauss.coord.shape[0]
             measure = REFERENCE_MEASURES[elemType.topology]
             assert abs(gauss.weights.sum() - measure) / measure < 1e-12
 
@@ -235,7 +235,7 @@ def test_Gauss__gauss_factory_num_quadrature_points_rejects_a_point():
 def test_Gauss__get_num_quadrature_points_is_the_smallest_rule_exact_at_the_order(
     subtests,
 ):
-    for topology, order, Nq in [
+    for topology, order, nq in [
         ("SEG", 5, 3),
         ("SEG", 6, 4),
         ("TRI", 3, 6),
@@ -245,7 +245,7 @@ def test_Gauss__get_num_quadrature_points_is_the_smallest_rule_exact_at_the_orde
         ("PRISM", 1, 6),
     ]:
         with subtests.test(topology=topology, order=order):
-            assert Gauss._get_num_quadrature_points(topology, order) == Nq
+            assert Gauss._get_num_quadrature_points(topology, order) == nq
 
 
 def test_Gauss__get_num_quadrature_points_raises_without_a_rule(subtests):

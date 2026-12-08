@@ -176,9 +176,9 @@ class Data:
             )
             byte_length = len(self.__get_buffer_data(np.asarray(data[0])))
 
-            Ndata = len(data)
+            num_data = len(data)
 
-            offsets = [Data.__offset + i * byte_length for i in range(Ndata + 1)]
+            offsets = [Data.__offset + i * byte_length for i in range(num_data + 1)]
 
             buffer_views = [
                 pygltflib.BufferView(
@@ -192,7 +192,7 @@ class Data:
             Data.__offset = offsets[-1]
 
             self._buffer_views_index = [
-                Data.__num_buffer_views + i for i in range(Ndata)
+                Data.__num_buffer_views + i for i in range(num_data)
             ]
 
             list_min, list_max = list(
@@ -331,8 +331,8 @@ def save_simu(
     reconstruct_surface = len(mesh.get_list_group_elem(2)) == 0
     if not updated_mesh:
         static_mesh = surface_reconstruction(mesh) if reconstruct_surface else mesh
-    Niter = simu.num_iterations
-    iterations = _sampled_iterations(Niter, num_samples)
+    num_iterations = simu.num_iterations
+    iterations = _sampled_iterations(num_iterations, num_samples)
 
     for result in results:
         # init list
@@ -363,15 +363,15 @@ def save_simu(
             if updated_mesh:
                 list_mesh.append(list_mesh[0])
 
-        Ndpn = list_nodes_values_n[0].shape[1]
+        dpn = list_nodes_values_n[0].shape[1]
 
-        if Ndpn == 1:
+        if dpn == 1:
             unknowns = [""]
         else:
-            unknowns = [f"_{d}" for d in range(Ndpn)]
+            unknowns = [f"_{d}" for d in range(dpn)]
 
         # save each dofs
-        for d in range(Ndpn):
+        for d in range(dpn):
             save_mesh(
                 list_mesh if updated_mesh else static_mesh,
                 folder,
@@ -384,7 +384,7 @@ def save_simu(
                 fps=fps,
             )
 
-        if Ndpn > 1:
+        if dpn > 1:
             save_mesh(
                 list_mesh if updated_mesh else static_mesh,
                 folder,
@@ -459,19 +459,19 @@ def save_mesh(
     assert mesh.dim >= 2
 
     # check list length
-    Ndisplacement = len(list_displacement_matrix)
-    Nvalues = len(list_nodes_values_n)
-    if Ndisplacement > 0 and Nvalues > 0:
-        assert Ndisplacement == Nvalues, (
+    num_displacements = len(list_displacement_matrix)
+    num_values = len(list_nodes_values_n)
+    if num_displacements > 0 and num_values > 0:
+        assert num_displacements == num_values, (
             f"list_displacement_matrix and list_nodes_values_n must have the same length. "
-            f"Got {Ndisplacement} and {Nvalues}"
+            f"Got {num_displacements} and {num_values}"
         )
         if updated_mesh:
-            assert Ndisplacement == len(list_mesh)
-    Niter = int(np.max([Ndisplacement, Nvalues, 1]))
+            assert num_displacements == len(list_mesh)
+    num_iterations = int(np.max([num_displacements, num_values, 1]))
 
     # get list of nodes values
-    if Nvalues > 0:
+    if num_values > 0:
         list_nodes_values = _get_list_nodes_values(list_nodes_values_n)
         if updated_mesh:
             v_min = np.min([np.min(node_values) for node_values in list_nodes_values])
@@ -490,17 +490,17 @@ def save_mesh(
     Data._clear_all()
 
     # init list of gltf mesh
-    list_gltf_meshes: list[pygltflib.Mesh] = [None] * Niter
+    list_gltf_meshes: list[pygltflib.Mesh] = [None] * num_iterations
 
     # animation
-    if Niter > 1:
+    if num_iterations > 1:
         # https://gltf-tutorial.readthedocs.io/en/latest/gltfTutorial_007_Animations/#step
-        times = np.array([i / fps for i in range(Niter)], dtype=float)
+        times = np.array([i / fps for i in range(num_iterations)], dtype=float)
         data_times = Data(times, times.size, Type.SCALAR, Component.FLOAT)
         samplers: list[pygltflib.Sampler] = []
         channels: list[pygltflib.AnimationChannel] = []
 
-    for i in range(Niter):
+    for i in range(num_iterations):
         if updated_mesh:
             mesh = list_mesh[i]
 
@@ -568,7 +568,7 @@ def save_mesh(
 
         # get mesh coordinates
         coords = mesh.coord
-        if Ndisplacement > 0:
+        if num_displacements > 0:
             coords += list_displacement_matrix[i]
         data_coords = Data(
             coords,
@@ -579,7 +579,7 @@ def save_mesh(
         )
 
         # get colors
-        if Nvalues > 0:
+        if num_values > 0:
             colors = _get_colors_for_values(
                 list_nodes_values[i], v_max=v_max, v_min=v_min, cmap=cmap
             )
@@ -618,19 +618,19 @@ def save_mesh(
         list_gltf_meshes[i] = gltf_mesh
 
         # animation
-        if Niter > 1:
+        if num_iterations > 1:
             option = "scale"
-            scales = np.zeros((Niter, 3), dtype=float)
+            scales = np.zeros((num_iterations, 3), dtype=float)
             scales[i] = 1.0
 
             # option = "translation"
-            # scales = np.ones((Niter, 3), dtype=float) * 4
+            # scales = np.ones((num_iterations, 3), dtype=float) * 4
             # scales[i] = 0.0
 
-            data_scales = Data(scales, Niter, Type.VEC3, Component.FLOAT)
+            data_scales = Data(scales, num_iterations, Type.VEC3, Component.FLOAT)
 
             # option = "weights" # raise ANIMATION_CHANNEL_TARGET_NODE_WEIGHTS_NO_MORPHS error
-            # scales = np.eye(Niter)
+            # scales = np.eye(num_iterations)
             # data_scales = Data(scales.ravel(), scales.size, Type.SCALAR, Component.FLOAT)
 
             samplers.append(
@@ -669,12 +669,12 @@ def save_mesh(
     gltf.meshes = list_gltf_meshes
 
     # add nodes + scence
-    gltf.nodes.extend([pygltflib.Node(mesh=i) for i in range(Niter)])
-    gltf.scenes.append(pygltflib.Scene(nodes=list(range(Niter))))
+    gltf.nodes.extend([pygltflib.Node(mesh=i) for i in range(num_iterations)])
+    gltf.scenes.append(pygltflib.Scene(nodes=list(range(num_iterations))))
     gltf.scene = 0
 
     # animation
-    if Niter > 1:
+    if num_iterations > 1:
         anim = pygltflib.Animation(samplers=samplers, channels=channels)
         gltf.animations.append(anim)
 
@@ -974,8 +974,8 @@ def create_html(
     list_glb = [
         pygltflib.GLTF2().load(paths.join(folder, file)) for file in list_glb_file
     ]
-    Nglb_files = len(list_glb)
-    use_model_selector = allow_model_selector_button and is_dir and Nglb_files > 1
+    num_glb_files = len(list_glb)
+    use_model_selector = allow_model_selector_button and is_dir and num_glb_files > 1
 
     # get default glb
     if default_result is None:
@@ -997,7 +997,7 @@ def create_html(
     # ---------- get colorbars ----------
     list_colorbar = [file for file in os.listdir(folder) if file.startswith("colorbar")]
     list_colorbar.sort()
-    use_colorbar = allow_colorbar and len(list_colorbar) == Nglb_files
+    use_colorbar = allow_colorbar and len(list_colorbar) == num_glb_files
 
     # ---------- get model viewer directory ----------
     if model_viewer_dir is None:

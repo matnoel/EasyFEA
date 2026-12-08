@@ -34,7 +34,7 @@ def _check_is_scalar_or_field(value: _types.Number | _types.Numbers) -> None:
     assert isinstance(value, np.ndarray) and value.ndim in (
         1,
         2,
-    ), "must be a scalar, an (Ne,) array or an (Ne, nPg) array"
+    ), "must be a scalar, an (ne,) array or an (ne, nq) array"
 
 
 def _check_is_positive(value: _types.Number | _types.Numbers) -> None:
@@ -130,7 +130,7 @@ def _check_is_in_values(value, values: Iterable) -> None:
 
 def _check_is_vector(value) -> None:
     """Checks whether the value is a (..., 3) numpy array."""
-    error_text = "value must be a (3,), (Ne, 3) or (Ne, nPg, 3) array"
+    error_text = "value must be a (3,), (ne, 3) or (ne, nq, 3) array"
     assert isinstance(value, np.ndarray) and value.shape[-1] == 3 and value.ndim <= 3, (
         error_text
     )
@@ -185,7 +185,7 @@ class ScalarParameter(_Parameter):
 
 
 class ScalarOrFieldParameter(_Parameter):
-    """A scalar, or one value per element and integration point — an ``(Ne, nPg)`` array."""
+    """A scalar, or one value per element and integration point — an ``(ne, nq)`` array."""
 
     def _checker(self, value):
         _check_is_scalar_or_field(value)

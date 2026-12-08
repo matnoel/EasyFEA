@@ -494,11 +494,11 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         Von Mises stress ():
 
-        >>> svm = simu.result("Svm", at_nodes=False)  # shape (Ne,)
+        >>> svm = simu.result("Svm", at_nodes=False)  # shape (ne,)
 
         Node-interpolated von Mises stress:
 
-        >>> svm = simu.result("Svm")  # shape (Nn,)
+        >>> svm = simu.result("Svm")  # shape (nn,)
 
         Result at a specific past iteration:
 
@@ -552,9 +552,9 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return {}
 
     def results_displacement_matrix(self) -> _types.FloatArray:
-        """Returns displacements as a matrix [dx, dy, dz] (Nn,3), zero by default."""
-        Nn = self.mesh.num_nodes
-        return np.zeros((Nn, 3))
+        """Returns displacements as a matrix [dx, dy, dz] (nn,3), zero by default."""
+        nn = self.mesh.num_nodes
+        return np.zeros((nn, 3))
 
     @abstractmethod
     def results_node_fields_element_fields(
@@ -807,11 +807,11 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
     @property
     def in_dim(self) -> int:
-        list_Ndpn = [
+        list_dpn = [
             min(self.get_num_dofs_per_node(problem_type), 3)
             for problem_type in self.problem_types
         ]
-        in_dim = np.max([self.mesh.in_dim, *list_Ndpn])
+        in_dim = np.max([self.mesh.in_dim, *list_dpn])
         return in_dim
 
     @property
@@ -1308,11 +1308,11 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         )
         u_t, v_t, a_t = self.time_scheme.evaluate_t(x[problem_type], u_tn, v_tn, a_tn)
         space = self._get_function_space(problem_type)
-        Ndpn = self.get_num_dofs_per_node(problem_type)
+        dpn = self.get_num_dofs_per_node(problem_type)
         return (
-            space.get_node_values(u_t, Ndpn),
-            None if v_t is None else space.get_node_values(v_t, Ndpn),
-            None if a_t is None else space.get_node_values(a_t, Ndpn),
+            space.get_node_values(u_t, dpn),
+            None if v_t is None else space.get_node_values(v_t, dpn),
+            None if a_t is None else space.get_node_values(a_t, dpn),
         )
 
     def _get_committed_unknown_values(self) -> UnknownValues:
@@ -1399,15 +1399,15 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return {name: v.copy() for name, v in self.__state.dict_next_externals.items()}
 
     def set_external(self, **values: float | _types.FloatArray) -> None:
-        """Sets external variables for the next solves, each a scalar or a ``(Nn,)`` nodal field on this mesh, e.g. ``T=thermal.thermal``; results show them once solved."""
-        Nn = self.mesh.num_nodes
+        """Sets external variables for the next solves, each a scalar or a ``(nn,)`` nodal field on this mesh, e.g. ``T=thermal.thermal``; results show them once solved."""
+        nn = self.mesh.num_nodes
         for name, v in values.items():
             assert name in self._external_names, (
                 f"{type(self.model).__name__} reads no '{name}'"
             )
             v = np.asarray(v, dtype=float)
-            v = np.full(Nn, float(v)) if v.ndim == 0 else v.copy()
-            assert v.shape == (Nn,), f"'{name}' must be a scalar or a (Nn,) array"
+            v = np.full(nn, float(v)) if v.ndim == 0 else v.copy()
+            assert v.shape == (nn,), f"'{name}' must be a scalar or a (nn,) array"
             self.__state = self.__state.with_next_externals(**{name: v})
 
     def _iter_record(self, **entries: Any) -> None:
@@ -2395,7 +2395,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         kept = np.isin(nodes, space_nodes)
         coord_n = space.coord[space_nodes]
 
-        # initialize the value vector for each node (Nn, Ndof)
+        # initialize the value vector for each node (nn, num_dofs)
         values_n_d = np.zeros((space_nodes.size, len(unknowns)))
 
         for i in range(len(unknowns)):
@@ -2435,7 +2435,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         list_dofs: list = [np.array([], dtype=int)]
         list_nodes_used: list = [np.array([], dtype=int)]
         # nodes != Nodes dont remove
-        Nn = self.mesh.num_nodes
+        nn = self.mesh.num_nodes
 
         space = self._get_function_space(problem_type)
 
@@ -2448,7 +2448,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 continue
             connect = group_elem.connect[elements]
             space_nodes = space_group.connect[elements]
-            Ne = elements.shape[0]
+            ne = elements.shape[0]
             list_nodes_used.append(space_nodes.ravel())
 
             # Get the coordinates of the Gauss points if you need to devaluate the function
@@ -2458,9 +2458,9 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             N_q = space_group.get_shape_functions_ref(matrix_type)
             wJ_e_q = space_group.get_weighted_jacobian(matrix_type)[elements]
 
-            # initialize the matrix of values for each point used by the elements and each gauss point (Ne*Nnpe, dir)
+            # initialize the matrix of values for each point used by the elements and each gauss point (ne*npe, dir)
             dofs_values_u = np.zeros(
-                (Ne * space_group.num_nodes_per_element, len(unknowns))
+                (ne * space_group.num_nodes_per_element, len(unknowns))
             )
             # initialize the dofs vector
             dofs_u = np.zeros_like(dofs_values_u, dtype=int)
@@ -2468,30 +2468,30 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             # Integrated for all unknowns
             for u, unknown in enumerate(unknowns):
                 if isinstance(values[u], (int, float)) or callable(values[u]):
-                    # evaluate on gauss points (Ne, Nq)
+                    # evaluate on gauss points (ne, nq)
                     eval_e_p = self.__bc_evaluate(coord_e_p, values[u], option="gauss")
-                    # integrate the elements (Ne, Nq, Nnpe)
+                    # integrate the elements (ne, nq, npe)
                     values_e_p = np.einsum(
                         "ep,ep,pin->epn", wJ_e_q, eval_e_p, N_q, optimize="optimal"
                     )
 
                 else:
                     # evaluate on nodes
-                    eval_n = np.zeros(Nn, dtype=float)
+                    eval_n = np.zeros(nn, dtype=float)
                     # the nodes off the geometry are interpolated below
-                    on_geometry = np.asarray(nodes) < Nn
+                    on_geometry = np.asarray(nodes) < nn
                     eval_n[np.asarray(nodes)[on_geometry]] = self.__bc_values_on(
                         values[u], on_geometry
                     )
-                    eval_e = eval_n[connect]  # (Ne, Nnpe)
+                    eval_e = eval_n[connect]  # (ne, npe)
                     if space_group is not group_elem:
-                        # the node values interpolated at the space's nodes (Ne, Nnpe space)
+                        # the node values interpolated at the space's nodes (ne, npe space)
                         xi = space_group.get_local_coords()
                         N = group_elem._eval_functions(
                             group_elem._shape_functions(), xi
                         )[:, 0]
                         eval_e = eval_e @ N.T
-                    # integrate the elements (Ne, Nq, Nnpe)
+                    # integrate the elements (ne, nq, npe)
                     values_e_p = np.einsum(
                         "ep,en,pin->epn", wJ_e_q, eval_e, N_q, optimize="optimal"
                     )
@@ -2654,14 +2654,14 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         #     N_q = group_elem.get_shape_functions_ref(matrix_type)
         #     wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)[elements]
 
-        #     # evaluate normals on gauss points (Ne, Nq, in_dim)
+        #     # evaluate normals on gauss points (ne, nq, in_dim)
         #     normals_e_q = group_elem.get_normals(matrix_type)[elements, :, :in_dim]
-        #     # integrate the elements (Ne, Nq, Nnpe, in_dim)
+        #     # integrate the elements (ne, nq, npe, in_dim)
         #     values_e_q = magnitude * np.einsum(
         #         "ep,epd,pin->epnd", wJ_e_q, normals_e_q, N_q, optimize="optimal"
         #     )
 
-        #     # sum over integration points (Ne, Nnpe, in_dim)
+        #     # sum over integration points (ne, npe, in_dim)
         #     values_e = np.sum(values_e_q, axis=1)
         #     # append dofs values
         #     dofs_values = np.append(dofs_values, np.ravel(values_e))
@@ -2786,13 +2786,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def _results_from_nodes(
         self, values_n: _types.FloatArray, at_nodes: bool
     ) -> _types.FloatArray:
-        """Node values ``(Nn, ...)`` or raveled, at nodes (`at_nodes`) or averaged over each element's nodes."""
+        """Node values ``(nn, ...)`` or raveled, at nodes (`at_nodes`) or averaged over each element's nodes."""
         mesh = self.mesh
-        Nn = mesh.num_nodes
-        if values_n.size % Nn != 0:
-            raise ValueError(f"{values_n.size} values cannot be at the {Nn} nodes.")
+        nn = mesh.num_nodes
+        if values_n.size % nn != 0:
+            raise ValueError(f"{values_n.size} values cannot be at the {nn} nodes.")
         is1d = values_n.ndim == 1
-        values_n = values_n.reshape(Nn, -1)
+        values_n = values_n.reshape(nn, -1)
 
         if at_nodes:
             return values_n.ravel() if is1d else values_n
@@ -2809,13 +2809,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def _results_from_elements(
         self, values_e: _types.FloatArray, at_nodes: bool
     ) -> _types.FloatArray:
-        """Element values ``(Ne, ...)`` or raveled, on elements or averaged at nodes (`at_nodes`); at nodes collective on a partitioned mesh, the ghost rows their owners'."""
+        """Element values ``(ne, ...)`` or raveled, on elements or averaged at nodes (`at_nodes`); at nodes collective on a partitioned mesh, the ghost rows their owners'."""
         mesh = self.mesh
-        Ne = mesh.num_elements
-        if values_e.size % Ne != 0:
-            raise ValueError(f"{values_e.size} values cannot be on the {Ne} elements.")
+        ne = mesh.num_elements
+        if values_e.size % ne != 0:
+            raise ValueError(f"{values_e.size} values cannot be on the {ne} elements.")
         is1d = values_e.ndim == 1
-        values_e = values_e.reshape(Ne, -1)
+        values_e = values_e.reshape(ne, -1)
 
         if not at_nodes:
             return values_e.ravel() if is1d else values_e

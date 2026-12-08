@@ -3,7 +3,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """Function space module.\n
-The nodes a scalar field lives on, and their DOFs ``node * Ndpn + d``."""
+The nodes a scalar field lives on, and their DOFs ``node * dpn + d``."""
 
 from typing import TYPE_CHECKING, Iterable
 
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
 
 class _FunctionSpace:
-    """Scalar function space over a mesh's groups: numbers its nodes and expands them to DOFs node-major, the only place ``node * Ndpn + d`` is computed."""
+    """Scalar function space over a mesh's groups: numbers its nodes and expands them to DOFs node-major, the only place ``node * dpn + d`` is computed."""
 
     def __init__(
         self,
@@ -50,17 +50,17 @@ class _FunctionSpace:
 
     @property
     def num_coords(self) -> int:
-        """number of node ids, the mesh nodes then the nodes this space adds; above ``Nn`` when some carry no DOF"""
+        """number of node ids, the mesh nodes then the nodes this space adds; above ``nn`` when some carry no DOF"""
         return max(group.num_nodes for group in self.__dict_group_elem.values())
 
     @property
     def _dof_nodes(self) -> _types.IntArray:
-        """Node id of each DOF row (Nn,)."""
+        """Node id of each DOF row (nn,)."""
         return self.get_dof_nodes(np.arange(self.num_coords))
 
     @property
     def _dof_owners(self) -> _types.IntArray | None:
-        """Owner rank of each DOF row (Nn,), -1 for none, None when never partitioned: a vertex by its mesh node's owner, a cell node by its element's rank, any other (added, or a geometry mid node) by the lowest owner of its support vertices."""
+        """Owner rank of each DOF row (nn,), -1 for none, None when never partitioned: a vertex by its mesh node's owner, a cell node by its element's rank, any other (added, or a geometry mid node) by the lowest owner of its support vertices."""
         owners = self.__get_partition_group()._node_owners
         return None if owners is None else owners[self._dof_nodes]
 
@@ -70,7 +70,7 @@ class _FunctionSpace:
         return self.__get_partition_group().rank
 
     def _get_exchange(self) -> mpi.Exchange | None:
-        """mpi.Exchange of the DOF rows (Nn,), None unless partitioned; the node exchange of the groups when every node carries a DOF. Collective on a partitioned mesh."""
+        """mpi.Exchange of the DOF rows (nn,), None unless partitioned; the node exchange of the groups when every node carries a DOF. Collective on a partitioned mesh."""
         group = self.__get_partition_group()
         if not _FunctionSpace.__is_partitioned(self.__dict_group_elem):
             return None
@@ -87,7 +87,7 @@ class _FunctionSpace:
 
     @property
     def global_nodes(self) -> _types.IntArray:
-        """Global id of each node id (Ncoords,), read-only, the serial ids at any rank count: the mesh nodes', then the others' (each block sorted); `arange(Ncoords)` when the mesh was never partitioned."""
+        """Global id of each node id (num_coords,), read-only, the serial ids at any rank count: the mesh nodes', then the others' (each block sorted); `arange(num_coords)` when the mesh was never partitioned."""
         global_nodes = self.__get_partition_group()._global_nodes
         if global_nodes is None:
             global_nodes = np.arange(self.num_coords)
@@ -124,7 +124,7 @@ class _FunctionSpace:
 
     @property
     def coord(self) -> _types.FloatArray:
-        """node coordinates (Nn + added nodes, 3), indexed by node id: the mesh nodes, then the added nodes"""
+        """node coordinates (nn + added nodes, 3), indexed by node id: the mesh nodes, then the added nodes"""
         groups = self.__dict_group_elem
         coord = np.zeros((self.num_coords, 3))
         for group_elem in [*groups, *groups.values()]:
@@ -134,13 +134,13 @@ class _FunctionSpace:
     def _update_coord(self) -> None:
         """Moves the added nodes with the geometry, from each group's own mapping (curved for TRI6 → 3); the numbering stays."""
         groups = self.__dict_group_elem
-        # this rank's mesh nodes (Ncoords, 3), and which rows they fill (Ncoords,)
+        # this rank's mesh nodes (num_coords, 3), and which rows they fill (num_coords,)
         coord = np.zeros((self.num_coords, 3))
         known = np.zeros(coord.shape[0], dtype=bool)
         for group_elem in groups:
             coord[group_elem.nodes] = group_elem.coord
             known[group_elem.nodes] = True
-        # every other node of a partner, at its local coordinates through the group's shape functions (Ne, nOff, 3); main-dimension groups last, so that they win on shared nodes
+        # every other node of a partner, at its local coordinates through the group's shape functions (ne, nOff, 3); main-dimension groups last, so that they win on shared nodes
         for group_elem, partner in sorted(groups.items(), key=lambda gp: gp[0].dim):
             if partner is group_elem:
                 continue
@@ -177,7 +177,7 @@ class _FunctionSpace:
         return MatrixType.order(reference_element._get_order(matrix_type))
 
     def get_connect(self, group_elem: "_GroupElem") -> _types.IntArray:
-        """Node ids of each element (Ne, Nnpe), in the layout of the group's element in this space."""
+        """Node ids of each element (ne, npe), in the layout of the group's element in this space."""
         return self.__dict_group_elem[group_elem].connect
 
     def get_dof_nodes(self, ids: _types.IntArray) -> _types.IntArray:
@@ -253,26 +253,26 @@ class _FunctionSpace:
         return all(group_elem.is_partitioned for group_elem in groups)
 
     def get_mesh_values(
-        self, dofs_values: _types.FloatArray, Ndpn: int
+        self, dofs_values: _types.FloatArray, dpn: int
     ) -> _types.FloatArray:
-        """Values (mesh.Nn, Ndpn) at the mesh nodes of the DOF vector ``dofs_values`` (Nn*Ndpn,): the reshape when isoparametric, else per group the values at its nodes or, super-parametric, lifted by the space's shape functions; zero rows at the nodes no main-dimension element covers."""
+        """Values (mesh.Nn, dpn) at the mesh nodes of the DOF vector ``dofs_values`` (nn*dpn,): the reshape when isoparametric, else per group the values at its nodes or, super-parametric, lifted by the space's shape functions; zero rows at the nodes no main-dimension element covers."""
         groups = self.__dict_group_elem
-        # the values of each node (Nn, Ndpn)
-        values = np.asarray(dofs_values).reshape(-1, Ndpn)
+        # the values of each node (nn, dpn)
+        values = np.asarray(dofs_values).reshape(-1, dpn)
         if all(partner is group_elem for group_elem, partner in groups.items()):
             return values
-        # the node values (Nn, Ndpn), filled by the main-dimension groups
+        # the node values (nn, dpn), filled by the main-dimension groups
         dim = max(group_elem.dim for group_elem in groups)
-        node_values = np.zeros((max(g.num_nodes for g in groups), Ndpn))
+        node_values = np.zeros((max(g.num_nodes for g in groups), dpn))
         for group_elem, partner in groups.items():
             if group_elem.dim != dim:
                 continue
             if partner.num_nodes_per_element >= group_elem.num_nodes_per_element:
-                # iso or sub-parametric: every geometry node carries a DOF (Ne, Nnpe, Ndpn)
+                # iso or sub-parametric: every geometry node carries a DOF (ne, npe, dpn)
                 rows = self.__get_rows(group_elem.connect)
                 node_values[group_elem.connect] = values[rows]
             else:
-                # super-parametric: the space's functions at the geometry's local coordinates (Nnpe, Nnpe partner) times the element values (Ne, Nnpe partner, Ndpn); P1 on TETRA10 gives the edge means
+                # super-parametric: the space's functions at the geometry's local coordinates (npe, npe partner) times the element values (ne, npe partner, dpn); P1 on TETRA10 gives the edge means
                 xi = group_elem.get_local_coords()
                 N = partner._eval_functions(partner._shape_functions(), xi)[:, 0]
                 rows = self.__get_rows(partner.connect)
@@ -280,33 +280,33 @@ class _FunctionSpace:
         return node_values
 
     def get_node_values(
-        self, dofs_values: _types.FloatArray, Ndpn: int
+        self, dofs_values: _types.FloatArray, dpn: int
     ) -> _types.FloatArray:
         """DOF vector ``dofs_values`` indexed by node id, the layout `Kinematics` reads through a partner's connect: itself when every node carries a DOF, else the nodes without one hold 0."""
-        if dofs_values.size == self.num_coords * Ndpn:
+        if dofs_values.size == self.num_coords * dpn:
             return dofs_values
-        values = np.zeros(self.num_coords * Ndpn)
+        values = np.zeros(self.num_coords * dpn)
         nodes = (
             np.arange(self.__num_nodes)
             if self.__rows is None
             else np.flatnonzero(self.__rows >= 0)
         )
-        values[_FunctionSpace._get_dofs(nodes, Ndpn)] = dofs_values
+        values[_FunctionSpace._get_dofs(nodes, dpn)] = dofs_values
         return values
 
     def get_mesh(self) -> "Mesh":
-        """Space mesh: the partner groups over the nodes, numbered as the DOF rows, so that a DOF vector reshaped (Nn, Ndpn) is its node field (TETRA4, 2 → TETRA10 cells; TETRA10, 1 → TETRA4); built on each call, so it follows the geometry; under MPI this rank's elements, ghosts included."""
+        """Space mesh: the partner groups over the nodes, numbered as the DOF rows, so that a DOF vector reshaped (nn, dpn) is its node field (TETRA4, 2 → TETRA10 cells; TETRA10, 1 → TETRA4); built on each call, so it follows the geometry; under MPI this rank's elements, ghosts included."""
         # local: `_mesh` and `_group_elem` import this module at their top
         from ._group_elem import GroupElemFactory
         from ._mesh import Mesh
 
-        # the node coordinates in row order (Nn, 3), the nodes no group reaches left out (super-parametric)
+        # the node coordinates in row order (nn, 3), the nodes no group reaches left out (super-parametric)
         coord = self.coord
         if self.__rows is None:
             coord = coord[: self.__num_nodes]
         else:
             coord = coord[np.flatnonzero(self.__rows >= 0)]
-        # the partner connects in rows, by element type (Ne, Nnpe)
+        # the partner connects in rows, by element type (ne, npe)
         connects: dict[ElemType, list[_types.IntArray]] = {}
         for partner in self.__dict_group_elem.values():
             rows = self.__get_rows(partner.connect)
@@ -329,53 +329,53 @@ class _FunctionSpace:
         assert (rows >= 0).all(), "Some nodes carry no DOF in this space."
         return rows
 
-    def get_assembly(self, group_elem: "_GroupElem", Ndpn: int) -> _types.IntArray:
-        """DOFs of each element (Ne, Nnpe*Ndpn), node-major."""
+    def get_assembly(self, group_elem: "_GroupElem", dpn: int) -> _types.IntArray:
+        """DOFs of each element (ne, npe*dpn), node-major."""
         return _FunctionSpace._get_dofs(
-            self.__get_rows(self.get_connect(group_elem)), Ndpn
+            self.__get_rows(self.get_connect(group_elem)), dpn
         )
 
     def get_dofs(
         self,
         nodes: _types.IntArray,
-        Ndpn: int,
+        dpn: int,
         components: list[int] | None = None,
     ) -> _types.IntArray:
         """DOFs of ``nodes`` for ``components`` (all by default), node-major and flat."""
         rows = self.__get_rows(np.asarray(nodes).ravel())
-        return _FunctionSpace._get_dofs(rows, Ndpn, components)
+        return _FunctionSpace._get_dofs(rows, dpn, components)
 
     @staticmethod
     def _create_partner_groups(mesh: "Mesh", order: int) -> "_FunctionSpace | None":
         """Space on the partner group of each mesh group, the complete Lagrange element of ``order`` (TETRA4, 2 → TETRA10; QUAD8, 2 → QUAD9), None when every group is its own partner (iso); collective on a partitioned mesh."""
-        # numbered in global ids, the serial ones at any rank count: mesh nodes keep theirs, the added nodes take `Nn + k` (Nn of the whole mesh); then in local ids, the mesh nodes' then the added nodes' this rank holds
+        # numbered in global ids, the serial ones at any rank count: mesh nodes keep theirs, the added nodes take `nn + k` (nn of the whole mesh); then in local ids, the mesh nodes' then the added nodes' this rank holds
         # local: `_group_elem` imports this module at its top
         from ._group_elem import GroupElemFactory
 
         # a node off the geometry nodes is keyed by its linear vertex function values per global vertex id ({1: 2/3, 2: 1/3} on edge 1-2 at P3), the same in every element holding it
         if order < 1:
             raise ValueError(f"No Lagrange element of order {order}.")
-        Nn = mesh.num_nodes
+        nn = mesh.num_nodes
         # these values are multiples of 1/order per direction, so integers once multiplied by `scale`
         scale = order**3
         comm = mesh.comm
-        # global id of each mesh node (Nn,), and the whole mesh's node count
+        # global id of each mesh node (nn,), and the whole mesh's node count
         global_nodes = mesh.global_nodes
-        Nn_global = int(mpi.reduce_max(int(global_nodes.max(initial=-1)), comm)) + 1
+        nn_global = int(mpi.reduce_max(int(global_nodes.max(initial=-1)), comm)) + 1
 
-        # owner rank of each mesh node (Nn,), from the partition
+        # owner rank of each mesh node (nn,), from the partition
         first = next(iter(mesh.dict_group_elem.values()))
         rank = first.rank
         owner = first._node_owners
         if owner is None:
-            owner = np.full(Nn, rank, dtype=np.int64)
+            owner = np.full(nn, rank, dtype=np.int64)
         # rows of step 4 are bucketed on their lowest vertex, below this bound
-        bound = Nn_global * (scale + 1)
+        bound = nn_global * (scale + 1)
         # mesh group -> its partner group, returned
         partners: dict["_GroupElem", "_GroupElem"] = {}
-        # mesh group -> (partner elem_type, partner connect (Ne, Nnpe), filled in step 5)
+        # mesh group -> (partner elem_type, partner connect (ne, npe), filled in step 5)
         dict_connect: dict["_GroupElem", tuple[ElemType, _types.IntArray]] = {}
-        # support size -> one tuple per group: (its partner connect, the partner columns of that size (nCol,), their rows (Ne*nCol, size), whether this rank owns them (Ne, nCol))
+        # support size -> one tuple per group: (its partner connect, the partner columns of that size (nCol,), their rows (ne*nCol, size), whether this rank owns them (ne, nCol))
         by_size: dict[int, list[tuple]] = {}
 
         for group_elem in mesh.dict_group_elem.values():
@@ -395,27 +395,27 @@ class _FunctionSpace:
                 raise ValueError(f"No {topology} element of order {order} in EasyFEA.")
             partner = max(complete, key=lambda ref: ref.num_nodes_per_element)
             linear = min(refs, key=lambda ref: ref.num_nodes_per_element)
-            # geometry node global ids (Ne, Nnpe geometry), partner local coordinates (Nnpe, dim) and the elements this rank owns (Ne,)
+            # geometry node global ids (ne, npe geometry), partner local coordinates (npe, dim) and the elements this rank owns (ne,)
             nodes = global_nodes[group_elem.connect].astype(np.int64)
             xi = partner.get_local_coords()
             element_owners = group_elem._element_owners
             if element_owners is None:
                 element_owners = np.full(group_elem.num_elements, rank, dtype=np.int64)
 
-            # 2. the partner connect (Ne, Nnpe) in global ids: the geometry node where a partner node sits on one (vertices, QUAD8 mid nodes), -1 elsewhere until step 5
+            # 2. the partner connect (ne, npe) in global ids: the geometry node where a partner node sits on one (vertices, QUAD8 mid nodes), -1 elsewhere until step 5
             connect = np.full(
                 (group_elem.num_elements, partner.num_nodes_per_element),
                 -1,
                 dtype=np.int64,
             )
-            # (Nnpe, Nnpe geometry): True where partner node j sits on geometry node i
+            # (npe, npe geometry): True where partner node j sits on geometry node i
             at_node = np.abs(xi[:, None] - group_elem.get_local_coords()).max(2) < 1e-12
             j, i = np.nonzero(at_node)
             connect[:, j] = nodes[:, i]
             dict_connect[group_elem] = (partner.elem_type, connect)
 
             # 3. for the partner nodes off the vertices: integer weights, the same for every element
-            # partner columns off the vertices (nOff,) and the linear vertex functions there (nOff, Nvertex)
+            # partner columns off the vertices (nOff,) and the linear vertex functions there (nOff, num_vertices)
             off_vertex = np.arange(partner.num_vertices, partner.num_nodes_per_element)
             N = linear._eval_functions(linear._shape_functions(), xi[off_vertex])[:, 0]
             weights = np.rint(N * scale).astype(np.int64)
@@ -424,15 +424,15 @@ class _FunctionSpace:
             # support size of each node off the vertices (nOff,)
             sizes = np.count_nonzero(weights, axis=1)
             for size in np.unique(sizes):
-                # its nodes, as positions in off_vertex (nCol,), their element vertices (nCol, size) and global vertices (Ne, nCol, size)
+                # its nodes, as positions in off_vertex (nCol,), their element vertices (nCol, size) and global vertices (ne, nCol, size)
                 columns = np.flatnonzero(sizes == size)
                 support = np.nonzero(weights[columns])[1].reshape(columns.size, size)
                 vertices = nodes[:, support]
-                # vertex * (scale + 1) + scale - weight (Ne, nCol, size), then one row per (element, node)
+                # vertex * (scale + 1) + scale - weight (ne, nCol, size), then one row per (element, node)
                 rows = vertices * (scale + 1) + scale
                 rows -= np.take_along_axis(weights[columns], support, 1)
                 rows = np.sort(rows, axis=2).reshape(-1, size)
-                # a cell node is owned by its element's owner, any other (added or a QUAD8 mid node) by the lowest owner of the support vertices, which holds every element containing the node, as a ghost at least (Ne, nCol)
+                # a cell node is owned by its element's owner, any other (added or a QUAD8 mid node) by the lowest owner of the support vertices, which holds every element containing the node, as a ghost at least (ne, nCol)
                 if group_elem.dim == mesh.dim and size == partner.num_vertices:
                     owners = np.repeat(element_owners[:, None], columns.size, axis=1)
                 else:
@@ -441,8 +441,8 @@ class _FunctionSpace:
                     (connect, off_vertex[columns], rows, owners)
                 )
 
-        # 5. the global ids, one support size at a time over all groups and ranks: equal rows are one node, the geometry node holding it or else Nn + k in the serial row order
-        Nn_space = Nn_global
+        # 5. the global ids, one support size at a time over all groups and ranks: equal rows are one node, the geometry node holding it or else nn + k in the serial row order
+        nn_space = nn_global
         # the support sizes of every rank, so that all run the same collectives
         sizes = sorted(set().union(*mpi.allgather(set(by_size), comm)))
         for size in sizes:
@@ -456,9 +456,9 @@ class _FunctionSpace:
                 + [c[:, columns].ravel() for c, columns, _, _ in items]
             )
             ids, added = _FunctionSpace.__number_rows(
-                table, held, Nn_space, bound, comm
+                table, held, nn_space, bound, comm
             )
-            Nn_space += added
+            nn_space += added
             # each group's rows are the slice [start, end) of the table
             start = 0
             for connect, columns, rows, _ in items:
@@ -475,10 +475,10 @@ class _FunctionSpace:
         space_nodes = np.concatenate([global_nodes, others])
         for connect in connects:
             connect[:] = _FunctionSpace.__get_local(space_nodes, connect)
-        Ncoords = space_nodes.size
-        # the owner of each (Ncoords,): the mesh nodes by their owner, then the nodes of step 4
-        space_owner = np.full(Ncoords, -1, dtype=np.int64)
-        space_owner[:Nn] = owner
+        num_coords = space_nodes.size
+        # the owner of each (num_coords,): the mesh nodes by their owner, then the nodes of step 4
+        space_owner = np.full(num_coords, -1, dtype=np.int64)
+        space_owner[:nn] = owner
         for items in by_size.values():
             for connect, columns, _, owners in items:
                 space_owner[connect[:, columns]] = owners
@@ -488,7 +488,7 @@ class _FunctionSpace:
                 partners[group_elem] = group_elem
             else:
                 partners[group_elem] = GroupElemFactory.create(
-                    elem_type, connect, np.zeros((Ncoords, 3))
+                    elem_type, connect, np.zeros((num_coords, 3))
                 )
         if all(partner is group_elem for group_elem, partner in partners.items()):
             return None
@@ -505,19 +505,19 @@ class _FunctionSpace:
                     rank,
                 )
                 space_group.is_partitioned = group_elem.is_partitioned
-        space = _FunctionSpace(_FunctionSpace.__get_dof_nodes(partners, Nn), partners)
+        space = _FunctionSpace(_FunctionSpace.__get_dof_nodes(partners, nn), partners)
         space._update_coord()
         space._update_tags()
         return space
 
     @staticmethod
     def __get_dof_nodes(
-        partners: dict["_GroupElem", "_GroupElem"], Nn: int
+        partners: dict["_GroupElem", "_GroupElem"], nn: int
     ) -> _types.IntArray:
         """The nodes carrying a DOF: all but the mesh nodes no partner reaches (TETRA10, 1 → the mid nodes)."""
-        Ncoords = max(group.num_nodes for group in partners.values())
+        num_coords = max(group.num_nodes for group in partners.values())
         reached = np.unique(np.concatenate([g.nodes for g in partners.values()]))
-        return np.concatenate([reached[reached < Nn], np.arange(Nn, Ncoords)])
+        return np.concatenate([reached[reached < nn], np.arange(nn, num_coords)])
 
     @staticmethod
     def _get_partition(group_elem: "_GroupElem") -> dict:
@@ -535,7 +535,7 @@ class _FunctionSpace:
         }
 
     def _get_data(self) -> tuple[int, dict[ElemType, tuple | None]]:
-        """What `_from_data` needs to restore the space: ``Ncoords``, and per mesh group's elem_type its partner's (elem_type, connect, partition, node tags, element tags), None when the group is its own partner."""
+        """What `_from_data` needs to restore the space: ``num_coords``, and per mesh group's elem_type its partner's (elem_type, connect, partition, node tags, element tags), None when the group is its own partner."""
         return self.num_coords, {
             group_elem.elem_type: (
                 None
@@ -559,7 +559,7 @@ class _FunctionSpace:
         # local: `_group_elem` imports this module at its top
         from ._group_elem import GroupElemFactory
 
-        Ncoords, dict_data = data
+        num_coords, dict_data = data
         partners: dict["_GroupElem", "_GroupElem"] = {}
         for elem_type, group_elem in mesh.dict_group_elem.items():
             partner_data = dict_data[elem_type]
@@ -568,7 +568,7 @@ class _FunctionSpace:
                 continue
             partner_type, connect, partition, nodes_tags, elements_tags = partner_data
             partner = GroupElemFactory.create(
-                partner_type, connect, np.zeros((Ncoords, 3))
+                partner_type, connect, np.zeros((num_coords, 3))
             )
             partner._set_partition(**partition)
             for tag, nodes in nodes_tags.items():
@@ -633,30 +633,30 @@ class _FunctionSpace:
     @staticmethod
     def _get_dofs(
         nodes: _types.IntArray,
-        Ndpn: int,
+        dpn: int,
         components: list[int] | None = None,
     ) -> _types.IntArray:
-        """DOFs ``node * Ndpn + d`` of each node, side by side (d = index in `get_unknowns()`, x = 0, y = 1): nodes [7, 9] at Ndpn = 2 give [14, 15, 18, 19]; a (Ne, Nnpe) connect gives (Ne, Nnpe*len(components))."""
+        """DOFs ``node * dpn + d`` of each node, side by side (d = index in `get_unknowns()`, x = 0, y = 1): nodes [7, 9] at dpn = 2 give [14, 15, 18, 19]; a (ne, npe) connect gives (ne, npe*len(components))."""
         nodes = np.asarray(nodes, dtype=np.int64)
-        d = np.arange(Ndpn) if components is None else np.asarray(components)
-        dofs = nodes[..., None] * Ndpn + d.astype(np.int64)
-        # explicit width: an empty (0, Nnpe) connect must keep its columns
+        d = np.arange(dpn) if components is None else np.asarray(components)
+        dofs = nodes[..., None] * dpn + d.astype(np.int64)
+        # explicit width: an empty (0, npe) connect must keep its columns
         return dofs.reshape(*nodes.shape[:-1], nodes.shape[-1] * d.size)
 
     @staticmethod
     def _get_rows(
         assembly_e: _types.IntArray, ncols: int | None = None
     ) -> _types.IntArray:
-        """Row of each local matrix entry from the row DOFs (Ne, nrows), `ncols` columns wide (square by default)."""
-        Ne, nrows = assembly_e.shape
+        """Row of each local matrix entry from the row DOFs (ne, nrows), `ncols` columns wide (square by default)."""
+        ne, nrows = assembly_e.shape
         ncols = nrows if ncols is None else ncols
-        return np.repeat(assembly_e, ncols).reshape((Ne, nrows * ncols))
+        return np.repeat(assembly_e, ncols).reshape((ne, nrows * ncols))
 
     @staticmethod
     def _get_columns(
         assembly_e: _types.IntArray, nrows: int | None = None
     ) -> _types.IntArray:
-        """Column of each local matrix entry from the column DOFs (Ne, ncols), `nrows` rows tall (square by default)."""
-        Ne, ncols = assembly_e.shape
+        """Column of each local matrix entry from the column DOFs (ne, ncols), `nrows` rows tall (square by default)."""
+        ne, ncols = assembly_e.shape
         nrows = ncols if nrows is None else nrows
-        return np.repeat(assembly_e, nrows, axis=0).reshape((Ne, nrows * ncols))
+        return np.repeat(assembly_e, nrows, axis=0).reshape((ne, nrows * ncols))

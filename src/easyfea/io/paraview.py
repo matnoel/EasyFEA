@@ -78,9 +78,9 @@ def save_simu(
             "and corrupted fields."
         )
 
-    Niter = simu.num_iterations
-    num_samples = np.min([Niter, num_samples])
-    iterations = _sampled_iterations(Niter, num_samples)
+    num_iterations = simu.num_iterations
+    num_samples = np.min([num_iterations, num_samples])
+    iterations = _sampled_iterations(num_iterations, num_samples)
 
     folder = paths.join(folder, "Paraview")
 
@@ -118,12 +118,12 @@ def save_simu(
                 node_results[node_field] = array
 
             # get element_results, on the mesh of this iteration
-            Ne = simu.mesh.num_elements
+            ne = simu.mesh.num_elements
             element_results: dict[str, _types.AnyArray] = {}
             for element_field in saved_element_fields:
                 array = simu.result(element_field, False)
-                if array.size / Ne == 6:
-                    array = array.reshape(Ne, -1)[:, VTK_ORDER]
+                if array.size / ne == 6:
+                    array = array.reshape(ne, -1)[:, VTK_ORDER]
                 element_results[element_field] = array
 
             pv_files.append(
@@ -248,29 +248,29 @@ def __make_vtu(
     filename = paths.join(rank_folder, f"solution_{iter}.vtu")
 
     # get mesh data
-    Ne = mesh.num_elements
-    Ncoords = mesh.num_nodes
+    ne = mesh.num_elements
+    num_coords = mesh.num_nodes
     in_dim = mesh.in_dim
 
     # Several element groups can share the main dimension (e.g. QUAD4 + TRI3). VTK represents such heterogeneous grids with a per-cell `types` array and cumulative `offsets`, so the cells are built by iterating over the groups (this collapses to the single-type case for a uniform mesh). The groups share one point set -- mesh.nodes, the union of their nodes, sorted -- with a local-compacted numbering, which works in serial and in MPI (where mesh.nodes are this rank's nodes, ghosts included).
     nodes = mesh.nodes
-    Nn = nodes.size
+    nn = nodes.size
     coordinates = mesh.coord[nodes].ravel()
 
     list_connect: list[_types.IntArray] = []
     list_types: list[_types.IntArray] = []
-    list_Nnpe_e: list[_types.IntArray] = []  # node count per cell, to build the offsets
+    list_npe_e: list[_types.IntArray] = []  # node count per cell, to build the offsets
     list_ghost_cells: list[np.ndarray] = []
     # get_list_group_elem order matches mesh.num_elements / element results
     for group_elem in mesh.get_list_group_elem(mesh.dim):
         elem_type = group_elem.elem_type
-        Nnpe = group_elem.num_nodes_per_element
+        npe = group_elem.num_nodes_per_element
 
         # reorder gmsh idx to vtk indexes
         if elem_type in DICT_EASYFEA_TO_VTK_INDEXES:
             vtk_indexes = DICT_EASYFEA_TO_VTK_INDEXES[elem_type]
         else:
-            vtk_indexes = np.arange(Nnpe).tolist()
+            vtk_indexes = np.arange(npe).tolist()
         # map node ids to the shared compacted numbering (equivalent to group_elem._nodes_idx since mesh.nodes is sorted)
         connect_e = np.searchsorted(nodes, group_elem.connect[:, vtk_indexes])
         list_connect.append(connect_e.ravel())
@@ -281,7 +281,7 @@ def __make_vtu(
                 dtype=int,
             )
         )
-        list_Nnpe_e.append(np.full(group_elem.num_elements, Nnpe, dtype=np.uint64))
+        list_npe_e.append(np.full(group_elem.num_elements, npe, dtype=np.uint64))
 
         # Ghost data (MPI only): vtkGhostType marks cells/points shared with neighbours; value 1 means duplicate cells or points.
         if mpi.SIZE > 1:
@@ -292,13 +292,13 @@ def __make_vtu(
     # connect as a vector (e.g (n1^1, n2^1, n3^1, ..., n1^e, n2^e, n3^e))
     connect = np.concatenate(list_connect)
     types = np.concatenate(list_types)
-    connect_offsets = np.cumsum(np.concatenate(list_Nnpe_e), dtype=np.uint64)
+    connect_offsets = np.cumsum(np.concatenate(list_npe_e), dtype=np.uint64)
 
     ghost_cells: _types.IntArray = None
     ghost_points: _types.IntArray = None
     if mpi.SIZE > 1:
         ghost_cells = np.concatenate(list_ghost_cells)
-        ghost_points = np.ones(Nn, dtype=np.uint8)
+        ghost_points = np.ones(nn, dtype=np.uint8)
         space = mesh._get_function_space()
         is_owned = np.zeros(mesh.num_nodes, dtype=bool)
         is_owned[mpi._owned(space._dof_owners, space.rank)] = True
@@ -314,7 +314,7 @@ def __make_vtu(
             f'<VTKFile type="UnstructuredGrid" version="0.1" byte_order="{endian_paraview}">\n'
         )
         file.write("\t<UnstructuredGrid>\n")
-        file.write(f'\t\t<Piece NumberOfPoints="{Nn}" NumberOfCells="{Ne}">\n')
+        file.write(f'\t\t<Piece NumberOfPoints="{nn}" NumberOfCells="{ne}">\n')
 
         # Specify the nodes values
         file.write('\t\t\t<PointData scalars="scalar"> \n')
@@ -326,23 +326,23 @@ def __make_vtu(
                 "node_values must be a numpy array."
             )
 
-            Ndpn = node_values.size // Ncoords
+            dpn = node_values.size // num_coords
 
-            node_values = node_values.reshape(-1, Ndpn)[nodes].ravel()
+            node_values = node_values.reshape(-1, dpn)[nodes].ravel()
 
-            if Ndpn == 2 and in_dim == 2:
+            if dpn == 2 and in_dim == 2:
                 # add new array for z values
                 # otherwise we won't be able to plot the deformed mesh
                 node_values = np.concatenate(
-                    (node_values.reshape(Nn, 2), np.zeros((Nn, 1))), axis=1
+                    (node_values.reshape(nn, 2), np.zeros((nn, 1))), axis=1
                 )
-                Ndpn = 3
+                dpn = 3
 
             list_values_n.append(node_values.ravel())
-            node_fields_meta[node_field] = Ndpn
+            node_fields_meta[node_field] = dpn
 
             file.write(
-                f'\t\t\t\t<DataArray type="Float64" Name="{node_field}" NumberOfComponents="{Ndpn}" format="appended" offset="{offset}" />\n'
+                f'\t\t\t\t<DataArray type="Float64" Name="{node_field}" NumberOfComponents="{dpn}" format="appended" offset="{offset}" />\n'
             )
             offset = compute_offset(offset, node_values.size, 8)
 
@@ -350,11 +350,11 @@ def __make_vtu(
             file.write(
                 f'\t\t\t\t<DataArray type="UInt8" Name="vtkGhostType" NumberOfComponents="1" format="appended" offset="{offset}" />\n'
             )
-            offset = compute_offset(offset, Nn, 1)
+            offset = compute_offset(offset, nn, 1)
             file.write(
                 f'\t\t\t\t<DataArray type="UInt64" Name="GlobalPointIds" NumberOfComponents="1" format="appended" offset="{offset}" />\n'
             )
-            offset = compute_offset(offset, Nn, 8)
+            offset = compute_offset(offset, nn, 8)
 
         file.write("\t\t\t</PointData> \n")
 
@@ -369,11 +369,11 @@ def __make_vtu(
 
             list_values_e.append(element_values.ravel())
 
-            Ndpn = element_values.size // Ne
-            element_fields_meta[element_field] = Ndpn
+            dpn = element_values.size // ne
+            element_fields_meta[element_field] = dpn
 
             file.write(
-                f'\t\t\t\t<DataArray type="Float64" Name="{element_field}" NumberOfComponents="{Ndpn}" format="appended" offset="{offset}" />\n'
+                f'\t\t\t\t<DataArray type="Float64" Name="{element_field}" NumberOfComponents="{dpn}" format="appended" offset="{offset}" />\n'
             )
             offset = compute_offset(offset, element_values.size, 8)
 
@@ -381,7 +381,7 @@ def __make_vtu(
             file.write(
                 f'\t\t\t\t<DataArray type="UInt8" Name="vtkGhostType" NumberOfComponents="1" format="appended" offset="{offset}" />\n'
             )
-            offset = compute_offset(offset, Ne, 1)
+            offset = compute_offset(offset, ne, 1)
 
         file.write("\t\t\t</CellData> \n")
 
@@ -424,9 +424,9 @@ def __make_vtu(
 
         # Ghost point arrays (uint8 + int64, MPI only)
         if ghost_points is not None:
-            __write_binary(ghost_points.size, "uint32", file)  # byte count = Nn * 1
+            __write_binary(ghost_points.size, "uint32", file)  # byte count = nn * 1
             __write_binary(ghost_points, "uint8", file)
-            # byte count = Nn * 8
+            # byte count = nn * 8
             __write_binary(8 * global_point_ids.size, "uint32", file)
             __write_binary(global_point_ids, "uint64", file)
 
@@ -437,7 +437,7 @@ def __make_vtu(
 
         # Ghost cell array (uint8, MPI only)
         if ghost_cells is not None:
-            __write_binary(ghost_cells.size, "uint32", file)  # byte count = Ne * 1
+            __write_binary(ghost_cells.size, "uint32", file)  # byte count = ne * 1
             __write_binary(ghost_cells, "uint8", file)
 
         # Node coordinates (float64)
@@ -449,7 +449,7 @@ def __make_vtu(
         __write_binary(connect, "uint64", file)
 
         # Offsets (uint64)
-        __write_binary(8 * Ne, "uint32", file)
+        __write_binary(8 * ne, "uint32", file)
         __write_binary(connect_offsets, "uint64", file)
 
         # Element types (int8)

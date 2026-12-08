@@ -1000,12 +1000,12 @@ def test_Simu_results_dict_energy_per_simulation():
 
 def test_Simu_results_displacement_matrix_pads_the_translations_to_three_columns():
     simu = _injected("Elastic")
-    Nn = simu.mesh.num_nodes
+    nn = simu.mesh.num_nodes
 
     matrix = simu.results_displacement_matrix()
 
-    assert matrix.shape == (Nn, 3)
-    assert np.array_equal(matrix[:, :2], simu.displacement.reshape(Nn, 2))
+    assert matrix.shape == (nn, 3)
+    assert np.array_equal(matrix[:, :2], simu.displacement.reshape(nn, 2))
     assert np.all(matrix[:, 2] == 0)
 
 
@@ -1234,7 +1234,7 @@ def test_Simu_assembly_over_two_fields_places_each_block_at_its_offsets():
     simu = coupled_phasefield(simulations.Term("K", coupling, problem_types=((D, U),)))
     mesh = simu.mesh
     groupElem = mesh.group_elem
-    Nu, Nd = 2 * mesh.num_nodes, mesh.num_nodes
+    num_u_dofs, num_d_dofs = 2 * mesh.num_nodes, mesh.num_nodes
     K_u, _, _, F_u = simu.assembly(U)
     K_d, _, _, F_d = coupled_phasefield(mesh=mesh).assembly(D)
 
@@ -1244,14 +1244,19 @@ def test_Simu_assembly_over_two_fields_places_each_block_at_its_offsets():
         coupling(groupElem),
         groupElem.get_assembly(1),
         groupElem.get_assembly(2),
-        (Nd, Nu),
+        (num_d_dofs, num_u_dofs),
     )
     dense = K.toarray()
-    assert K.shape == C.shape == M.shape == (Nu + Nd, Nu + Nd)
-    assert np.allclose(dense[:Nu, :Nu], K_u.toarray())
-    assert np.allclose(dense[Nu:, Nu:], K_d.toarray())
-    assert np.allclose(dense[Nu:, :Nu], K_du.toarray())
-    assert not dense[:Nu, Nu:].any()
+    assert (
+        K.shape
+        == C.shape
+        == M.shape
+        == (num_u_dofs + num_d_dofs, num_u_dofs + num_d_dofs)
+    )
+    assert np.allclose(dense[:num_u_dofs, :num_u_dofs], K_u.toarray())
+    assert np.allclose(dense[num_u_dofs:, num_u_dofs:], K_d.toarray())
+    assert np.allclose(dense[num_u_dofs:, :num_u_dofs], K_du.toarray())
+    assert not dense[:num_u_dofs, num_u_dofs:].any()
     assert np.allclose(F, np.concatenate([F_u, F_d]))
 
 
@@ -1834,10 +1839,10 @@ def test_Simu_dict_dof_fields_are_the_saved_dof_vectors(subtests):
             for problemType, names in simu.dict_dof_fields.items():
                 saved = [key for key in names if key in results]
                 assert saved
-                Ndof = simu.mesh._get_function_space(problemType).num_nodes
-                Ndof *= simu.get_num_dofs_per_node(problemType)
+                num_dofs = simu.mesh._get_function_space(problemType).num_nodes
+                num_dofs *= simu.get_num_dofs_per_node(problemType)
                 for key in saved:
-                    assert results[key].size == Ndof
+                    assert results[key].size == num_dofs
 
 
 def test_Simu__get_monolithic_problems_is_one_per_problem_type(subtests):
@@ -2018,9 +2023,9 @@ def test_Simu_a_uniform_load_on_P2_triangles_sits_on_the_mid_edge_points():
     simu.add_surf_load(nodesRight, [2.0], ["y"])
 
     F = _load_vector(simu).reshape(-1, 3)
-    Nn = simu.mesh.num_nodes
+    nn = simu.mesh.num_nodes
     assert np.abs(F[nodesRight, 1]).max() < 1e-14
-    assert F[Nn:, 1].sum() == pytest.approx(2.0)
+    assert F[nn:, 1].sum() == pytest.approx(2.0)
 
 
 def test_Simu_load_on_a_rank_holding_no_element_of_the_selection_adds_nothing(

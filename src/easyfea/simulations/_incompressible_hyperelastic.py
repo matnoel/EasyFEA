@@ -277,7 +277,7 @@ class IncompressibleHyperElastic(_Simu):
     def _compute_w(
         self, return_scalar: bool = True, matrix_type: MatrixType = MatrixType.RIGI
     ) -> float | np.ndarray:
-        r"""Hyperelastic strain energy :math:`\int_{\Omega_0} W \, \dO`, a float, or per element (Ne,)."""
+        r"""Hyperelastic strain energy :math:`\int_{\Omega_0} W \, \dO`, a float, or per element (ne,)."""
         list_W = []
         space_u = self._get_function_space(self.U)
         for group_elem in space_u.get_list_group_elem():
@@ -290,7 +290,7 @@ class IncompressibleHyperElastic(_Simu):
         return float(self.mesh._sum_on_owned_elements_e(list_W))
 
     def _compute_j(self, matrix_type: MatrixType | None = None) -> _types.FloatArray:
-        """Mean of det(F) on each element (Ne,), at ``self.matrix_type`` by default."""
+        """Mean of det(F) on each element (ne,), at ``self.matrix_type`` by default."""
         space_u = self._get_function_space(self.U)
         return np.concatenate(
             [
@@ -302,7 +302,7 @@ class IncompressibleHyperElastic(_Simu):
     def _compute_green_lagrange(
         self, matrix_type: MatrixType | None = None
     ) -> FeArray.FeArrayALike | dict:
-        """Green-Lagrange strain (Ne, Nq, 6) in Kelvin-Mandel form, at ``self.matrix_type`` by default: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
+        """Green-Lagrange strain (ne, nq, 6) in Kelvin-Mandel form, at ``self.matrix_type`` by default: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
         space_u = self._get_function_space(self.U)
         return _field_per_group_elem(
             lambda group_elem: self.material.compute_epsilon_3d(
@@ -314,7 +314,7 @@ class IncompressibleHyperElastic(_Simu):
     def _compute_second_piola_kirchhoff(
         self, matrix_type: MatrixType | None = None
     ) -> FeArray.FeArrayALike | dict:
-        """Total second Piola-Kirchhoff stress ``∂W/∂e − p J C⁻¹`` (Ne, Nq, 6), at ``self.matrix_type`` by default: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
+        """Total second Piola-Kirchhoff stress ``∂W/∂e − p J C⁻¹`` (ne, nq, 6), at ``self.matrix_type`` by default: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
         space_u = self._get_function_space(self.U)
         space_p = self._get_function_space(self.P)
         list_group_elem = space_u.get_list_group_elem()

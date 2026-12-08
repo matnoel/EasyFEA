@@ -282,8 +282,8 @@ def _meshio_to_easyfea(meshio_mesh: meshio.Mesh) -> Mesh:
     dict_group_elem: dict[ElemType, _GroupElem] = {}
 
     # get coordinates
-    Nn, dim = meshio_mesh.points.shape
-    coordinates = np.zeros((Nn, 3))
+    nn, dim = meshio_mesh.points.shape
+    coordinates = np.zeros((nn, 3))
     coordinates[:, :dim] = meshio_mesh.points
 
     for meshio_type, connect in meshio_mesh.cells_dict.items():
@@ -409,7 +409,7 @@ def _set_tags(
     for elem_type, tags in dict_tags.items():
         if elem_type not in DICT_MESHIO_TO_ELEMTYPE:
             raise Exception(f"elem_type {elem_type} is unknown.")
-        # (gmshId, nPe, dim, order, Nvertex, Nedge, Nface, Nvolume)
+        # (gmshId, npe, dim, order, num_vertices, num_edges, num_faces, num_volumes)
         dim = GroupElemFactory.DICT_ELEMTYPE[DICT_MESHIO_TO_ELEMTYPE[elem_type]][2]
         t = DIM_TO_TAG_LETTER[dim]
 
@@ -434,4 +434,4 @@ def _set_tags(
                 # the elements are known: recomputing them from the nodes would overlap neighbouring tags
                 group_elem.set_tag(nodes=nodes, tag=name, elements=elems)
 
-            print(f"{group_elem.elem_type} -> Ne = {group_elem.num_elements}")
+            print(f"{group_elem.elem_type} -> ne = {group_elem.num_elements}")

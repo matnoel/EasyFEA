@@ -62,7 +62,7 @@ if __name__ == "__main__":
     regu = models.PhaseField.ReguType.AT1
 
     folder_save = simulations.PhaseField.folder(
-        f"{folder}{dim}D", "", split, regu, "", 1, "", meshTest, optimMesh, Nl0=nL
+        f"{folder}{dim}D", "", split, regu, "", 1, "", meshTest, optimMesh, num_l0=nL
     )
 
     terminal.print_color(folder_save, "green", end="\n")

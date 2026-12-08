@@ -79,15 +79,15 @@ class WeakForms(_Simu):
 
     def get_unknowns(self, problem_type=None) -> list[str]:
 
-        Ndpn = self.weak_forms.field.num_dofs_per_node
+        dpn = self.weak_forms.field.num_dofs_per_node
 
-        if Ndpn == 1:
+        if dpn == 1:
             return ["u"]
-        elif 1 < Ndpn <= 3:
+        elif 1 < dpn <= 3:
             dofs = ["x", "y", "z"]
-            return [dofs[d] for d in range(Ndpn)]
+            return [dofs[d] for d in range(dpn)]
         else:
-            raise ValueError("Unknown Ndpn configuration.")
+            raise ValueError("Unknown dpn configuration.")
 
     def results_node_fields_element_fields(
         self, details=False
@@ -182,17 +182,17 @@ class WeakForms(_Simu):
 
     def results_displacement_matrix(self) -> _types.FloatArray:
 
-        Ndpn = self.weak_forms.field.num_dofs_per_node
-        Nn = self.mesh.num_nodes
-        displacement_matrix = np.zeros((Nn, 3))
+        dpn = self.weak_forms.field.num_dofs_per_node
+        nn = self.mesh.num_nodes
+        displacement_matrix = np.zeros((nn, 3))
 
-        if Ndpn == 1:
+        if dpn == 1:
             pass
-        elif 1 < Ndpn <= 3:
-            coord = self._get_function_space().get_mesh_values(self.u, Ndpn)
+        elif 1 < dpn <= 3:
+            coord = self._get_function_space().get_mesh_values(self.u, dpn)
             dim = coord.shape[1]
             displacement_matrix[:, :dim] = coord
         else:
-            raise ValueError("Unknown Ndpn configuration.")
+            raise ValueError("Unknown dpn configuration.")
 
         return displacement_matrix

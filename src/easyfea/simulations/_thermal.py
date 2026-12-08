@@ -129,7 +129,7 @@ class Thermal(_Simu):
                 "C",
                 operators.bilinear.uv,
                 coef=self.rho * thermal_model.c,
-                Ndpn=1,
+                num_dofs_per_node=1,
                 constant=True,
             ),
         ]
