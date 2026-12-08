@@ -32,7 +32,7 @@ if __name__ == "__main__":
 
     # load
     traction = 0.2 * mu
-    Nstep = 5
+    num_steps = 5
 
     # ----------------------------------------------
     # Mesh
@@ -65,10 +65,10 @@ if __name__ == "__main__":
 
     simu = simulations.IncompressibleHyperElastic(mesh, mat)
 
-    for step in range(1, Nstep + 1):
+    for step in range(1, num_steps + 1):
         simu.bc_init()
         simu.add_dirichlet(nodesLeft, [0, 0], ["x", "y"])
-        simu.add_surf_load(nodesRight, [traction * step / Nstep], ["y"])
+        simu.add_surf_load(nodesRight, [traction * step / num_steps], ["y"])
 
         simu.solve()
         simu.save_iter()

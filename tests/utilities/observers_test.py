@@ -15,45 +15,45 @@ class Recorder(_IObserver):
         self.events.append((observable, event))
 
 
-def test_Observable_starts_without_observers():
+def test_observable_starts_without_observers():
     assert Observable().observers == []
 
 
-def test_Observable_observers_is_a_copy():
+def test_observable_observers_is_a_copy():
     observable = Observable()
     observable.observers.append(Recorder())
     assert observable.observers == []
 
 
-def test_Observable__add_observer_adds_an_observer_once():
+def test_observable__add_observer_adds_an_observer_once():
     observable, observer = Observable(), Recorder()
     observable._add_observer(observer)
     observable._add_observer(observer)
     assert observable.observers == [observer]
 
 
-def test_Observable__add_observer_rejects_a_non_observer(capsys):
+def test_observable__add_observer_rejects_a_non_observer(capsys):
     observable = Observable()
     observable._add_observer(object())
     assert observable.observers == []
     assert "observer must be an _IObserver" in capsys.readouterr().out
 
 
-def test_Observable__remove_observer_removes_it():
+def test_observable__remove_observer_removes_it():
     observable, observer = Observable(), Recorder()
     observable._add_observer(observer)
     observable._remove_observer(observer)
     assert observable.observers == []
 
 
-def test_Observable__remove_observer_ignores_an_unknown_observer():
+def test_observable__remove_observer_ignores_an_unknown_observer():
     observable, observer = Observable(), Recorder()
     observable._add_observer(observer)
     observable._remove_observer(Recorder())
     assert observable.observers == [observer]
 
 
-def test_Observable__notify_sends_the_event_to_every_observer():
+def test_observable__notify_sends_the_event_to_every_observer():
     observable, first, second = Observable(), Recorder(), Recorder()
     observable._add_observer(first)
     observable._add_observer(second)
@@ -61,12 +61,12 @@ def test_Observable__notify_sends_the_event_to_every_observer():
     assert first.events == second.events == [(observable, "meshChanged")]
 
 
-def test_IObserver_cannot_be_instantiated_without__Update():
+def test_i_observer_cannot_be_instantiated_without__update():
     with pytest.raises(TypeError):
         _IObserver()  # type: ignore[abstract]
 
 
-def test_IObserver__Update_is_called_on_each_notification():
+def test_i_observer__update_is_called_on_each_notification():
     observable, observer = Observable(), Recorder()
     observable._add_observer(observer)
     observable._notify("first")

@@ -30,7 +30,7 @@ if __name__ == "__main__":
 
     # outputs
     isFixed = True
-    Nmode = 3
+    num_modes = 3
 
     # ----------------------------------------------
     # Mesh
@@ -75,7 +75,7 @@ if __name__ == "__main__":
     # shift below the spectrum, so that K - sigma M = K + |sigma| M stays definite even when K is singular
     sigma = -1e-3 * K_t.diagonal().sum() / M_t.diagonal().sum()
     eigenValues, eigenVectors = linalg.eigsh(
-        K_t, nRigid + Nmode, M_t, sigma=sigma, which="LM"
+        K_t, nRigid + num_modes, M_t, sigma=sigma, which="LM"
     )
 
     # sort and drop the rigid-body modes

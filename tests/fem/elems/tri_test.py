@@ -8,17 +8,17 @@ from easyfea.fem import ElemType
 from ._reference import assert_spans, complete
 
 
-def test_TRI3_spans_the_linears():
+def test_tri3_spans_the_linears():
     assert_spans(ElemType.TRI3, complete(2, 1))
 
 
-def test_TRI6_spans_the_quadratics():
+def test_tri6_spans_the_quadratics():
     assert_spans(ElemType.TRI6, complete(2, 2))
 
 
-def test_TRI10_spans_the_cubics():
+def test_tri10_spans_the_cubics():
     assert_spans(ElemType.TRI10, complete(2, 3))
 
 
-def test_TRI15_spans_the_quartics():
+def test_tri15_spans_the_quartics():
     assert_spans(ElemType.TRI15, complete(2, 4))

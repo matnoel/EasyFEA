@@ -13,7 +13,7 @@ from .._reference import DT
 hyperbolic = time_schemes.hyperbolic
 
 
-def test_time_schemes_Midpoint_evaluate_t_averages():
+def test_time_schemes_midpoint_evaluate_t_averages():
     u_tn, v_tn, a_tn, u_tnp1 = np.random.default_rng(0).standard_normal((4, 6))
 
     u_t, v_t, a_t = hyperbolic.Midpoint(DT).evaluate_t(u_tnp1, u_tn, v_tn, a_tn)

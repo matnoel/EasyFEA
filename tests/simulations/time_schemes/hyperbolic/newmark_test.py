@@ -13,7 +13,7 @@ from .._reference import BETA, DT, GAMMA
 hyperbolic = time_schemes.hyperbolic
 
 
-def test_time_schemes_Newmark_evaluate_tnp1_applies_the_corrector():
+def test_time_schemes_newmark_evaluate_tnp1_applies_the_corrector():
     u_tn, v_tn, a_tn, u_tnp1 = np.random.default_rng(0).standard_normal((4, 6))
 
     u, speed, accel = hyperbolic.Newmark(DT).evaluate_tnp1(u_tnp1, u_tn, v_tn, a_tn)

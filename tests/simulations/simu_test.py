@@ -100,7 +100,7 @@ def _hyperelastic(dynamic: bool) -> simulations.HyperElastic:
     return simu
 
 
-def test_Simu_solve_with_a_silent_Newton_prints_no_iteration(capsys):
+def test_simu_solve_with_a_silent_newton_prints_no_iteration(capsys):
     simu = _hyperelastic(False)
     simu.solver_set_nonlinear_strategy(Newton(verbosity=False))
 
@@ -120,10 +120,10 @@ def _inelastic() -> simulations.InElastic:
 
 def _heat(simu: simulations._Simu, unknowns: list[str]) -> None:
     mesh = simu.mesh
-    nodesCold = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodesHot = mesh.nodes_conditions(lambda x, y, z: x == L)
-    simu.add_dirichlet(nodesCold, [0], unknowns)
-    simu.add_dirichlet(nodesHot, [1], unknowns)
+    nodes_cold = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_hot = mesh.nodes_conditions(lambda x, y, z: x == L)
+    simu.add_dirichlet(nodes_cold, [0], unknowns)
+    simu.add_dirichlet(nodes_hot, [1], unknowns)
 
 
 def _thermal(transient: bool = False) -> simulations.Thermal:
@@ -166,13 +166,13 @@ def _beam(
     list_beam = [beam]
     mesh = Mesher().mesh_beams(list_beam, elem_type=ElemType.SEG2)
     simu = simulations.Beam(mesh, list_beam)
-    nodesClamped = mesh.nodes_point((0, 0))
-    nodesTip = mesh.nodes_point((10, 0))
+    nodes_clamped = mesh.nodes_point((0, 0))
+    nodes_tip = mesh.nodes_point((10, 0))
     simu.add_dirichlet(
-        nodesClamped, [0] * simu.get_num_dofs_per_node(), simu.get_unknowns()
+        nodes_clamped, [0] * simu.get_num_dofs_per_node(), simu.get_unknowns()
     )
     loaded = [u for u in ("x", "y", "z") if u in simu.get_unknowns()]
-    simu.add_neumann(nodesTip, [-1] * len(loaded), loaded)
+    simu.add_neumann(nodes_tip, [-1] * len(loaded), loaded)
     return simu
 
 
@@ -206,18 +206,20 @@ if HAS_JAX:
     SIMULATIONS["InElastic"] = _inelastic
 
 
-def _smooth(simu: simulations._Simu, problemType: str, scale: float) -> np.ndarray:
+def _smooth(simu: simulations._Simu, problem_type: str, scale: float) -> np.ndarray:
     """`scale·(1 + x/L)` times the dof index, on every node."""
     x = simu.mesh.coord[:, 0] / L
-    dof_n = simu.get_num_dofs_per_node(problemType)
+    dof_n = simu.get_num_dofs_per_node(problem_type)
     return scale * np.outer(1 + x, np.arange(1, dof_n + 1)).ravel()
 
 
 def _inject(simu: simulations._Simu, scale: float = 1.0) -> simulations._Simu:
     """`scale` times a smooth u, 2u, 3u on every problem, damage in [0.1, 0.2]: a state no solve gave."""
-    for problemType in simu.problem_types:
-        u = scale * _smooth(simu, problemType, 0.1 if problemType == "damage" else 1e-3)
-        simu._set_dofs_values(problemType, u, 2 * u, 3 * u)
+    for problem_type in simu.problem_types:
+        u = scale * _smooth(
+            simu, problem_type, 0.1 if problem_type == "damage" else 1e-3
+        )
+        simu._set_dofs_values(problem_type, u, 2 * u, 3 * u)
     return simu
 
 
@@ -242,7 +244,7 @@ def _bar_displacement(simu: simulations._Simu) -> np.ndarray:
 # ----------------------------------------------
 
 
-def test_Simu_describes_its_mesh_model_solver_and_conditions():
+def test_simu_describes_its_mesh_model_solver_and_conditions():
     simu = _elastic_bar()
 
     text = str(simu)
@@ -251,15 +253,15 @@ def test_Simu_describes_its_mesh_model_solver_and_conditions():
         assert section in text
 
 
-def test_Simu_describes_its_petsc_options():
+def test_simu_describes_its_petsc_options():
     simu = _phasefield()
     simu.solver = SolverType.PETSC
 
     text = str(simu)
 
-    for problemType in simu.problem_types:
-        kspType, pcType, solverType = simu._solver_get_petsc4py_options(problemType)
-        assert f"({problemType}) {kspType}, {pcType}, {solverType}" in text
+    for problem_type in simu.problem_types:
+        ksp_type, pc_type, solver_type = simu._solver_get_petsc4py_options(problem_type)
+        assert f"({problem_type}) {ksp_type}, {pc_type}, {solver_type}" in text
 
 
 PROBLEM_TYPES = {
@@ -277,7 +279,7 @@ def _kind(name: str) -> str:
     return name.split()[0]
 
 
-def test_Simu_problem_types_names_each_problem_solved(subtests):
+def test_simu_problem_types_names_each_problem_solved(subtests):
     for name, make in SIMULATIONS.items():
         with subtests.test(simulation=name):
             assert list(make().problem_types) == PROBLEM_TYPES[_kind(name)]
@@ -301,13 +303,13 @@ UNKNOWNS = {
 }
 
 
-def test_Simu_get_unknowns_of_the_default_problem(subtests):
+def test_simu_get_unknowns_of_the_default_problem(subtests):
     for name, make in SIMULATIONS.items():
         with subtests.test(simulation=name):
             assert make().get_unknowns() == UNKNOWNS[name]
 
 
-def test_Simu_get_unknowns_of_each_problem():
+def test_simu_get_unknowns_of_each_problem():
     simu = _phasefield()
 
     assert simu.get_unknowns("damage") == ["d"]
@@ -315,26 +317,26 @@ def test_Simu_get_unknowns_of_each_problem():
         simu.get_unknowns("thermal")
 
 
-def test_Simu_get_unknowns_of_a_vector_weak_form():
+def test_simu_get_unknowns_of_a_vector_weak_form():
     plate, block = _bar(), _box()
 
-    plateSimu = simulations.WeakForms(plate, laplacian(plate, 2))
-    blockSimu = simulations.WeakForms(block, laplacian(block, 3))
+    plate_simu = simulations.WeakForms(plate, laplacian(plate, 2))
+    block_simu = simulations.WeakForms(block, laplacian(block, 3))
 
-    assert plateSimu.get_unknowns() == ["x", "y"]
-    assert blockSimu.get_unknowns() == ["x", "y", "z"]
+    assert plate_simu.get_unknowns() == ["x", "y"]
+    assert block_simu.get_unknowns() == ["x", "y", "z"]
 
 
-def test_Simu_get_num_dofs_per_node_counts_the_unknowns(subtests):
+def test_simu_get_num_dofs_per_node_counts_the_unknowns(subtests):
     for name, make in SIMULATIONS.items():
         with subtests.test(simulation=name):
             simu = make()
-            for problemType in simu.problem_types:
-                dof_n = simu.get_num_dofs_per_node(problemType)
-                assert dof_n == len(simu.get_unknowns(problemType))
+            for problem_type in simu.problem_types:
+                dof_n = simu.get_num_dofs_per_node(problem_type)
+                assert dof_n == len(simu.get_unknowns(problem_type))
 
 
-def test_Simu_assembly_of_conduction_conserves_constants_and_heat():
+def test_simu_assembly_of_conduction_conserves_constants_and_heat():
     simu = _thermal()
     simu.rho = 2.0
 
@@ -345,7 +347,7 @@ def test_Simu_assembly_of_conduction_conserves_constants_and_heat():
     assert not M.data.any() and not F.any()
 
 
-def test_Simu_compute_energy_of_the_stiffness_is_the_strain_energy():
+def test_simu_compute_energy_of_the_stiffness_is_the_strain_energy():
     """Half E·eps² over the bar, for its exact displacement."""
     simu = _elastic_bar()
     u = _bar_displacement(simu)
@@ -356,20 +358,20 @@ def test_Simu_compute_energy_of_the_stiffness_is_the_strain_energy():
     assert energy == simu.compute_energy("K", u, dofs=simu.get_dofs())
 
 
-def _reaction_at_x_L(simu: simulations._Simu, unknown: str) -> float:
+def _reaction_at_x_l(simu: simulations._Simu, unknown: str) -> float:
     nodes = simu.mesh.nodes_conditions(lambda x, y, z: x == L)
     dofs = simu.bc_dofs_nodes(nodes, [unknown])
     return simu.compute_resultant(dofs)
 
 
-def test_Simu_compute_reaction_balances_the_pulled_end():
+def test_simu_compute_reaction_balances_the_pulled_end():
     simu = _elastic_bar()
     simu.solve()
 
-    assert rel_error(_reaction_at_x_L(simu, "x"), E * UD / L * H) < 1e-10
+    assert rel_error(_reaction_at_x_l(simu, "x"), E * UD / L * H) < 1e-10
 
 
-def test_Simu_compute_reaction_adds_the_inertia_of_a_dynamic_scheme():
+def test_simu_compute_reaction_adds_the_inertia_of_a_dynamic_scheme():
     """An equilibrated bar stays at rest, so its reaction is the static one."""
     simu = _elastic_bar()
     simu.solve()
@@ -377,10 +379,10 @@ def test_Simu_compute_reaction_adds_the_inertia_of_a_dynamic_scheme():
 
     simu.solve()
 
-    assert rel_error(_reaction_at_x_L(simu, "x"), E * UD / L * H) < 1e-10
+    assert rel_error(_reaction_at_x_l(simu, "x"), E * UD / L * H) < 1e-10
 
 
-def test_Simu_compute_reaction_adds_the_capacity_of_a_parabolic_scheme():
+def test_simu_compute_reaction_adds_the_capacity_of_a_parabolic_scheme():
     """A steady slab conducts k·ΔT/L·H through its hot end."""
     simu = _thermal(transient=True)
     simu.solver_set_elliptic_algorithm()
@@ -389,10 +391,10 @@ def test_Simu_compute_reaction_adds_the_capacity_of_a_parabolic_scheme():
 
     simu.solve()
 
-    assert rel_error(_reaction_at_x_L(simu, "t"), 1.0 / L * H) < 1e-10
+    assert rel_error(_reaction_at_x_l(simu, "t"), 1.0 / L * H) < 1e-10
 
 
-def test_Simu_compute_reaction_of_all_dofs_sums_to_zero_without_loads():
+def test_simu_compute_reaction_of_all_dofs_sums_to_zero_without_loads():
     simu = _elastic_bar()
     simu.solve()
 
@@ -402,7 +404,7 @@ def test_Simu_compute_reaction_of_all_dofs_sums_to_zero_without_loads():
     assert abs(reaction.sum()) < 1e-10 * np.abs(reaction).max()
 
 
-def test_Simu_compute_resultant_is_the_sum_of_compute_reaction():
+def test_simu_compute_resultant_is_the_sum_of_compute_reaction():
     simu = _elastic_bar()
     simu.solve()
     nodes = simu.mesh.nodes_conditions(lambda x, y, z: x == L)
@@ -411,7 +413,7 @@ def test_Simu_compute_resultant_is_the_sum_of_compute_reaction():
     assert simu.compute_resultant(dofs) == np.sum(simu.compute_reaction(dofs))
 
 
-def test_Simu_compute_reaction_is_not_implemented_when_nonlinear():
+def test_simu_compute_reaction_is_not_implemented_when_nonlinear():
     simu = _hyperelastic(False)
     simu.solve()
 
@@ -419,7 +421,7 @@ def test_Simu_compute_reaction_is_not_implemented_when_nonlinear():
         simu.compute_reaction()
 
 
-def test_Simu_get_terms_of_Elastic_are_its_stiffness_mass_and_damping():
+def test_simu_get_terms_of_elastic_are_its_stiffness_mass_and_damping():
     simu = _elastic_bar()
     x = {simu.problem_type: simu.displacement}
     assert [term.slots for term in simu.get_terms(x)] == [("K",), ("M",)]
@@ -431,7 +433,7 @@ def test_Simu_get_terms_of_Elastic_are_its_stiffness_mass_and_damping():
     assert [term.scale for term in simu.get_terms(x)[2:]] == [0.2, 0.1]
 
 
-def test_Simu_get_terms_integrates_to_one_contribution_per_group():
+def test_simu_get_terms_integrates_to_one_contribution_per_group():
     mesh = bar_mesh("QUAD4+TRI3")
     simu = simulations.Elastic(mesh, models.elastic.Isotropic(2))
 
@@ -459,7 +461,7 @@ def test_Simu_get_terms_integrates_to_one_contribution_per_group():
     assert {contribution.slot for contribution in list_contribution} == {"K", "M"}
 
 
-def test_Simu_save_iter_pins_memory_or_disk_per_entry(tmp_path):
+def test_simu_save_iter_pins_memory_or_disk_per_entry(tmp_path):
     simu = _elastic_bar()
     simu.save_iter()
     simu.save_iter()
@@ -469,11 +471,11 @@ def test_Simu_save_iter_pins_memory_or_disk_per_entry(tmp_path):
 
     assert simu.num_iterations == 4
     assert all("index_mesh" in simu.get_results(i) for i in range(simu.num_iterations))
-    resultsDir = os.path.join(simu.folder, "Results")
-    assert sorted(os.listdir(resultsDir)) == ["results2.pickle", "results3.pickle"]
+    results_dir = os.path.join(simu.folder, "Results")
+    assert sorted(os.listdir(results_dir)) == ["results2.pickle", "results3.pickle"]
 
 
-def test_Simu_save_iter_writes_to_the_folder_given_at_construction(tmp_path):
+def test_simu_save_iter_writes_to_the_folder_given_at_construction(tmp_path):
     mesh = _bar()
     folder = str(tmp_path / "run")
     simu = simulations.Elastic(mesh, models.elastic.Isotropic(2), folder=folder)
@@ -491,7 +493,7 @@ def _mesh_files(folder: str) -> dict[str, int]:
     }
 
 
-def test_Simu_mesh_set_under_a_folder_is_on_disk_before_any_save_iter(tmp_path):
+def test_simu_mesh_set_under_a_folder_is_on_disk_before_any_save_iter(tmp_path):
     folder = str(tmp_path)
     simu = simulations.Elastic(_bar(), models.elastic.Isotropic(2), folder=folder)
     simu.mesh = _bar()
@@ -502,7 +504,7 @@ def test_Simu_mesh_set_under_a_folder_is_on_disk_before_any_save_iter(tmp_path):
     }
 
 
-def test_Simu_folder_set_writes_the_current_mesh(tmp_path):
+def test_simu_folder_set_writes_the_current_mesh(tmp_path):
     simu = simulations.Elastic(_bar(), models.elastic.Isotropic(2))
     simu.mesh = _bar()
 
@@ -511,7 +513,7 @@ def test_Simu_folder_set_writes_the_current_mesh(tmp_path):
     assert _mesh_files(simu.folder).keys() == {os.path.join("Meshes", "mesh1.pickle")}
 
 
-def test_Simu_mesh_edited_after_save_iter_in_a_folder_is_a_new_mesh_index(tmp_path):
+def test_simu_mesh_edited_after_save_iter_in_a_folder_is_a_new_mesh_index(tmp_path):
     simu = _injected("Elastic")
     simu.folder = str(tmp_path)
     coord = simu.mesh.coord.copy()
@@ -526,7 +528,7 @@ def test_Simu_mesh_edited_after_save_iter_in_a_folder_is_a_new_mesh_index(tmp_pa
         np.testing.assert_array_equal(simu.mesh.coord, coord + [0, dy, 0])
 
 
-def test_Simu_mesh_edited_with_no_iteration_saved_on_it_rewrites_its_file(tmp_path):
+def test_simu_mesh_edited_with_no_iteration_saved_on_it_rewrites_its_file(tmp_path):
     simu = simulations.Elastic(_bar(), models.elastic.Isotropic(2), str(tmp_path))
 
     simu.mesh.translate(dy=1)
@@ -536,7 +538,7 @@ def test_Simu_mesh_edited_with_no_iteration_saved_on_it_rewrites_its_file(tmp_pa
     np.testing.assert_array_equal(written.coord, simu.mesh.coord)
 
 
-def test_Simu_mesh_edited_without_a_folder_is_seen_by_the_saved_iterations():
+def test_simu_mesh_edited_without_a_folder_is_seen_by_the_saved_iterations():
     simu = _injected("Elastic")
     simu.save_iter()
 
@@ -547,7 +549,7 @@ def test_Simu_mesh_edited_without_a_folder_is_seen_by_the_saved_iterations():
     assert {simu.get_results(i)["index_mesh"] for i in range(2)} == {0}
 
 
-def test_Simu_save_iter_never_creates_or_rewrites_a_mesh_file(tmp_path):
+def test_simu_save_iter_never_creates_or_rewrites_a_mesh_file(tmp_path):
     folder = str(tmp_path)
     simu = simulations.Elastic(_bar(), models.elastic.Isotropic(2), folder=folder)
     written = _mesh_files(folder)
@@ -570,7 +572,7 @@ def _assert_same_iterations(actual: list[dict], expected: list[dict]) -> None:
             assert np.array_equal(a[key], e[key])
 
 
-def test_Simu_load_simu_reads_a_moved_run(tmp_path):
+def test_simu_load_simu_reads_a_moved_run(tmp_path):
     simu = _hyperelastic(True)
     simu.folder = str(tmp_path / "cluster")
     for _ in range(3):
@@ -590,7 +592,7 @@ def test_Simu_load_simu_reads_a_moved_run(tmp_path):
     assert os.path.isfile(os.path.join(folder, "Results", "results3.pickle"))
 
 
-def test_Simu_load_simu_reads_a_moved_run_saved_under_another_spelling(
+def test_simu_load_simu_reads_a_moved_run_saved_under_another_spelling(
     tmp_path, monkeypatch: pytest.MonkeyPatch
 ):
     """Written in the relative folder `cluster`, saved in the absolute one."""
@@ -608,7 +610,7 @@ def test_Simu_load_simu_reads_a_moved_run_saved_under_another_spelling(
     _assert_same_iterations(_saved_iterations(simu), saved)
 
 
-def test_Simu_get_results_of_a_folder_run_is_a_copy_of_its_scalars(tmp_path):
+def test_simu_get_results_of_a_folder_run_is_a_copy_of_its_scalars(tmp_path):
     simu = _injected("Elastic")
     simu.folder = str(tmp_path)
     simu.save_iter({"loads": [1.0]})
@@ -618,7 +620,7 @@ def test_Simu_get_results_of_a_folder_run_is_a_copy_of_its_scalars(tmp_path):
     assert simu.get_results(0)["loads"] == [1.0]
 
 
-def test_Simu_folder_changed_mid_run_keeps_earlier_iterations_readable(tmp_path):
+def test_simu_folder_changed_mid_run_keeps_earlier_iterations_readable(tmp_path):
     simu = _injected("Elastic hyperbolic")
     simu.folder = str(tmp_path / "first")
     simu.save_iter({"load": 1.0})
@@ -634,7 +636,7 @@ def test_Simu_folder_changed_mid_run_keeps_earlier_iterations_readable(tmp_path)
     assert [results["load"] for results in saved] == [1.0, 2.0, 3.0]
 
 
-def test_Simu_save_iter_records_the_newton_convergence():
+def test_simu_save_iter_records_the_newton_convergence():
     simu = _hyperelastic(False)
     simu.solve()
 
@@ -644,7 +646,7 @@ def test_Simu_save_iter_records_the_newton_convergence():
     assert results["newtonIter"] == len(results["list_norm_r"]) > 0
 
 
-def test_Simu_set_iter_restores_what_its_iteration_recorded():
+def test_simu_set_iter_restores_what_its_iteration_recorded():
     simu = _hyperelastic(False)
     for _ in range(2):
         simu.solve()
@@ -659,7 +661,7 @@ def test_Simu_set_iter_restores_what_its_iteration_recorded():
     assert restored["list_norm_r"] == first["list_norm_r"]
 
 
-def test_Simu_get_results_is_a_copy_of_a_saved_iteration():
+def test_simu_get_results_is_a_copy_of_a_saved_iteration():
     simu = _elastic_bar()
     simu.save_iter()
 
@@ -670,7 +672,7 @@ def test_Simu_get_results_is_a_copy_of_a_saved_iteration():
         simu.get_results(1)
 
 
-def test_Simu_set_iter_restores_the_saved_solution():
+def test_simu_set_iter_restores_the_saved_solution():
     simu = _injected("Elastic")
     saved = simu.displacement.copy()
     simu.save_iter()
@@ -682,7 +684,7 @@ def test_Simu_set_iter_restores_the_saved_solution():
     assert results["index_mesh"] == 0
 
 
-def test_Simu_set_iter_restores_the_mesh_of_the_iteration():
+def test_simu_set_iter_restores_the_mesh_of_the_iteration():
     simu = _thermal()
     first = simu.mesh
     simu.save_iter()
@@ -694,7 +696,7 @@ def test_Simu_set_iter_restores_the_mesh_of_the_iteration():
     assert simu.mesh is first
 
 
-def test_Simu_set_iter_restores_speed_and_accel_of_a_dynamic_step():
+def test_simu_set_iter_restores_speed_and_accel_of_a_dynamic_step():
     simu = _injected("Elastic hyperbolic")
     simu.save_iter()
     speed, accel = simu.speed.copy(), simu.accel.copy()
@@ -718,13 +720,13 @@ def _tip_loaded_step(simu: simulations.Elastic, load: float) -> np.ndarray:
     """One step of the bar on its supports under a tip load `load` in x; the state (u, v, a) it reaches."""
     simu.bc_init()
     _reference.add_bar_supports(simu)
-    nodesTip = simu.mesh.nodes_conditions(lambda x, y, z: x == L)
-    simu.add_neumann(nodesTip, [load], ["x"])
+    nodes_tip = simu.mesh.nodes_conditions(lambda x, y, z: x == L)
+    simu.add_neumann(nodes_tip, [load], ["x"])
     simu.solve()
     return np.concatenate([simu.displacement, simu.speed, simu.accel])
 
 
-def test_Simu_solve_reads_the_external_load_at_the_evaluation_point(subtests):
+def test_simu_solve_reads_the_external_load_at_the_evaluation_point(subtests):
     """A tip load stepping from P0 to P1 acts as the scheme's blend of the two; after set_iter the previous load is forgotten, so the step reads its own load whole."""
     P0, P1 = 1.0, 3.0
     for name, (scheme, params, share) in LOAD_SHARES.items():
@@ -778,7 +780,7 @@ EVERY_SIMULATION = {
 }
 
 
-def test_Simu_get_results_keeps_the_key_names_of_each_simulation(subtests):
+def test_simu_get_results_keeps_the_key_names_of_each_simulation(subtests):
     for name, make in EVERY_SIMULATION.items():
         with subtests.test(simulation=name):
             simu = make()
@@ -802,31 +804,31 @@ ALGORITHMS: dict[str, tuple[int, Callable[[simulations._Simu], None]]] = {
 
 def _u_v_a(simu: simulations._Simu) -> dict[str, tuple[np.ndarray, ...]]:
     return {
-        problemType: (
-            simu._get_u(problemType),
-            simu._get_v(problemType),
-            simu._get_a(problemType),
+        problem_type: (
+            simu._get_u(problem_type),
+            simu._get_v(problem_type),
+            simu._get_a(problem_type),
         )
-        for problemType in simu.problem_types
+        for problem_type in simu.problem_types
     }
 
 
 def _set_u_v_a(simu: simulations._Simu, seed: int) -> dict[str, tuple[np.ndarray, ...]]:
     """Distinct random u, v, a on every problem."""
     rng = np.random.default_rng(seed)
-    for problemType in simu.problem_types:
-        n = simu._get_u(problemType).size
-        simu._set_dofs_values(problemType, *rng.standard_normal((3, n)))
+    for problem_type in simu.problem_types:
+        n = simu._get_u(problem_type).size
+        simu._set_dofs_values(problem_type, *rng.standard_normal((3, n)))
     return _u_v_a(simu)
 
 
-def test_Simu_set_iter_restores_the_roles_its_algorithm_saves(subtests):
+def test_simu_set_iter_restores_the_roles_its_algorithm_saves(subtests):
     """u always, v from parabolic on, a from hyperbolic on, as far as declared; every other role as zero."""
     for name, make in EVERY_SIMULATION.items():
-        for algo, (nRoles, setAlgo) in ALGORITHMS.items():
+        for algo, (num_roles, set_algo) in ALGORITHMS.items():
             with subtests.test(simulation=name, algo=algo):
                 simu = make()
-                setAlgo(simu)
+                set_algo(simu)
                 saved = _set_u_v_a(simu, 0)
                 simu.save_iter()
                 _set_u_v_a(simu, 1)
@@ -834,16 +836,16 @@ def test_Simu_set_iter_restores_the_roles_its_algorithm_saves(subtests):
                 simu.set_iter(0)
 
                 restored = _u_v_a(simu)
-                for problemType, names in simu.dict_dof_fields.items():
-                    kept = min(nRoles, len(names))
+                for problem_type, names in simu.dict_dof_fields.items():
+                    kept = min(num_roles, len(names))
                     for role, (value, live) in enumerate(
-                        zip(saved[problemType], restored[problemType])
+                        zip(saved[problem_type], restored[problem_type])
                     ):
                         expected = value if role < kept else np.zeros_like(value)
-                        assert np.array_equal(live, expected), (problemType, role)
+                        assert np.array_equal(live, expected), (problem_type, role)
 
 
-def test_Simu_set_iter_shares_no_array_with_the_saved_iteration():
+def test_simu_set_iter_shares_no_array_with_the_saved_iteration():
     """In memory, `set_iter` copies the saved arrays: a write into either leaves the other as it was."""
     simu = _elastic_bar(dynamic=True)
     _set_u_v_a(simu, 0)
@@ -859,34 +861,34 @@ def test_Simu_set_iter_shares_no_array_with_the_saved_iteration():
         assert np.array_equal(before, after)
 
 
-def test_Simu_results_available_include_the_displacement_matrix(subtests):
+def test_simu_results_available_include_the_displacement_matrix(subtests):
     for name, make in SIMULATIONS.items():
         with subtests.test(simulation=name):
             assert "displacement_matrix" in make().results_available()
 
 
-def test_Simu_result_computes_every_available_result(subtests):
+def test_simu_result_computes_every_available_result(subtests):
     """Per node or per element (dof vectors flattened), or a scalar."""
     for name in SIMULATIONS:
         simu = _injected(name)
         for result in simu.results_available():
             with subtests.test(simulation=name, result=result):
-                for nodeValues, N in (
+                for node_values, N in (
                     (True, simu.mesh.num_nodes),
                     (False, simu.mesh.num_elements),
                 ):
-                    values = simu.result(result, at_nodes=nodeValues)
+                    values = simu.result(result, at_nodes=node_values)
                     assert values is not None
                     assert np.isfinite(values).all()
                     assert np.ndim(values) == 0 or np.shape(values)[0] % N == 0
 
 
-def test_Simu_result_of_an_unknown_name_raises():
+def test_simu_result_of_an_unknown_name_raises():
     with pytest.raises(ValueError, match="unknown"):
         _elastic_bar().result("unknown")
 
 
-def test_Simu_result_at_an_iteration_reads_that_iteration():
+def test_simu_result_at_an_iteration_reads_that_iteration():
     simu = _thermal()
     simu.save_iter()
     _inject(simu)
@@ -904,27 +906,27 @@ def _saved_twice(name: str) -> simulations._Simu:
     return _inject(simu, 3)
 
 
-def test_Simu_result_at_an_iteration_leaves_the_simulation_where_it_is(subtests):
+def test_simu_result_at_an_iteration_leaves_the_simulation_where_it_is(subtests):
     for name in SIMULATIONS:
         with subtests.test(simulation=name):
             simu = _saved_twice(name)
-            live, liveResults = _u_v_a(simu), every_result(simu)
+            live, live_results = _u_v_a(simu), every_result(simu)
 
             read = [
-                {key: np.asarray(simu.result(*key, iter=i)) for key in liveResults}
+                {key: np.asarray(simu.result(*key, iter=i)) for key in live_results}
                 for i in range(simu.num_iterations)
             ]
 
-            for problemType, roles in live.items():
-                for before, after in zip(roles, _u_v_a(simu)[problemType]):
+            for problem_type, roles in live.items():
+                for before, after in zip(roles, _u_v_a(simu)[problem_type]):
                     assert np.array_equal(before, after)
-            assert_same_state(every_result(simu), liveResults)
+            assert_same_state(every_result(simu), live_results)
             for i, values in enumerate(read):
                 simu.set_iter(i)
                 assert_same_state(values, every_result(simu))
 
 
-def test_Simu_result_at_two_iterations_subtract():
+def test_simu_result_at_two_iterations_subtract():
     simu = _saved_twice("Elastic")
 
     difference = simu.result("ux", iter=1) - simu.result("ux", iter=0)
@@ -932,7 +934,7 @@ def test_Simu_result_at_two_iterations_subtract():
     assert np.array_equal(difference, simu.result("ux", iter=0))
 
 
-def test_Simu_results_iter_summary_is_empty_by_default():
+def test_simu_results_iter_summary_is_empty_by_default():
     assert _injected("Elastic").results_iter_summary() == ([], [])
 
 
@@ -944,20 +946,20 @@ def _solved_phasefield() -> simulations.PhaseField:
     return simu
 
 
-def test_Simu_results_iter_summary_of_PhaseField_follows_each_iteration():
+def test_simu_results_iter_summary_of_phase_field_follows_each_iteration():
     simu = _solved_phasefield()
     simu.solve()
     simu.save_iter()
 
-    iterations, labelValues = simu.results_iter_summary()
+    iterations, label_values = simu.results_iter_summary()
 
     assert iterations == [0, 1]
-    assert all(values.shape == (2,) for _, values in labelValues)
-    damage = dict(labelValues)[r"$\phi$"]
+    assert all(values.shape == (2,) for _, values in label_values)
+    damage = dict(label_values)[r"$\phi$"]
     assert damage[1] == simu.damage.max()
 
 
-def test_Simu_save_iter_of_PhaseField_stores_the_max_of_the_damage_it_saves():
+def test_simu_save_iter_of_phase_field_stores_the_max_of_the_damage_it_saves():
     simu = _phasefield()
     for _ in range(2):
         simu.solve()
@@ -971,24 +973,24 @@ def test_Simu_save_iter_of_PhaseField_stores_the_max_of_the_damage_it_saves():
         assert simu.get_results(i)["damageMax"] == d.max()
 
 
-def test_Simu_results_iter_summary_of_a_folder_run_reads_no_result_file(tmp_path):
+def test_simu_results_iter_summary_of_a_folder_run_reads_no_result_file(tmp_path):
     simu = _phasefield()
     simu.folder = str(tmp_path)
     for _ in range(2):
         simu.solve()
         simu.save_iter()
-    iterations, labelValues = simu.results_iter_summary()
+    iterations, label_values = simu.results_iter_summary()
 
     shutil.rmtree(os.path.join(simu.folder, "Results"))
 
     assert simu.results_iter_summary()[0] == iterations
     for (label, values), (_, expected) in zip(
-        simu.results_iter_summary()[1], labelValues
+        simu.results_iter_summary()[1], label_values
     ):
         assert np.array_equal(values, expected), label
 
 
-def test_Simu_results_dict_energy_per_simulation():
+def test_simu_results_dict_energy_per_simulation():
     elastic = _injected("Elastic")
     phasefield = _injected("PhaseField")
 
@@ -998,7 +1000,7 @@ def test_Simu_results_dict_energy_per_simulation():
     assert _injected("Thermal").results_dict_energy() == {}
 
 
-def test_Simu_results_displacement_matrix_pads_the_translations_to_three_columns():
+def test_simu_results_displacement_matrix_pads_the_translations_to_three_columns():
     simu = _injected("Elastic")
     nn = simu.mesh.num_nodes
 
@@ -1009,18 +1011,20 @@ def test_Simu_results_displacement_matrix_pads_the_translations_to_three_columns
     assert np.all(matrix[:, 2] == 0)
 
 
-def test_Simu_results_node_fields_element_fields_are_available_results(subtests):
+def test_simu_results_node_fields_element_fields_are_available_results(subtests):
     for name, make in SIMULATIONS.items():
         simu = make()
         for details in (False, True):
             with subtests.test(simulation=name, details=details):
-                nodesField, elementsField = simu.results_node_fields_element_fields(
+                nodes_field, elements_field = simu.results_node_fields_element_fields(
                     details
                 )
-                assert set(nodesField + elementsField) <= set(simu.results_available())
+                assert set(nodes_field + elements_field) <= set(
+                    simu.results_available()
+                )
 
 
-def test_Simu__check_dofs_rejects_an_unknown_direction():
+def test_simu__check_dofs_rejects_an_unknown_direction():
     simu = _elastic_bar()
 
     simu._check_dofs(simu.problem_type, ["x", "y"])
@@ -1028,18 +1032,18 @@ def test_Simu__check_dofs_rejects_an_unknown_direction():
         simu._check_dofs(simu.problem_type, ["z"])
 
 
-def test_Simu__check_dim_mesh_material_rejects_a_model_of_another_dimension():
+def test_simu__check_dim_mesh_material_rejects_a_model_of_another_dimension():
     with pytest.raises(AssertionError, match="same dimensions"):
         simulations.Elastic(_bar(), models.elastic.Isotropic(3))
 
 
-def test_Simu_model_is_the_given_model():
+def test_simu_model_is_the_given_model():
     material = models.elastic.Isotropic(2)
 
     assert simulations.Elastic(_bar(), material).model is material
 
 
-def test_Simu_mass_is_rho_times_the_volume():
+def test_simu_mass_is_rho_times_the_volume():
     rho, thickness = 7.8, 3.0
     plate = simulations.Elastic(
         _bar(), models.elastic.Isotropic(2, thickness=thickness)
@@ -1055,7 +1059,7 @@ def test_Simu_mass_is_rho_times_the_volume():
     assert _beam(1).mass is not None and _thermal().mass is None
 
 
-def test_Simu_center_is_the_centroid():
+def test_simu_center_is_the_centroid():
     plate = simulations.Elastic(_bar(), models.elastic.Isotropic(2))
     block = simulations.Elastic(_box(), models.elastic.Isotropic(3))
 
@@ -1065,7 +1069,7 @@ def test_Simu_center_is_the_centroid():
     assert _thermal().center is None
 
 
-def test_Simu_folder_is_created_and_can_be_unset(tmp_path):
+def test_simu_folder_is_created_and_can_be_unset(tmp_path):
     simu = _elastic_bar()
     folder = str(tmp_path / "run")
 
@@ -1080,7 +1084,7 @@ def test_Simu_folder_is_created_and_can_be_unset(tmp_path):
         simu.folder = None
 
 
-def test_Simu_num_iter_counts_the_saved_iterations():
+def test_simu_num_iter_counts_the_saved_iterations():
     simu = _thermal()
     assert simu.num_iterations == 0
 
@@ -1090,7 +1094,7 @@ def test_Simu_num_iter_counts_the_saved_iterations():
     assert simu.num_iterations == 3
 
 
-def test_Simu_get_lb_ub_bounds_only_a_bound_constrained_damage():
+def test_simu_get_lb_ub_bounds_only_a_bound_constrained_damage():
     simu = _phasefield()
     assert [b.size for b in simu.get_lb_ub(simu.D)] == [0, 0]
     simu.phase_field_model.solver = simu.phase_field_model.SolverType.BoundConstrain
@@ -1103,11 +1107,11 @@ def test_Simu_get_lb_ub_bounds_only_a_bound_constrained_damage():
     assert [b.size for b in _thermal().get_lb_ub("thermal")] == [0, 0]
 
 
-def test_Simu_problem_type_is_the_first_problem_type():
+def test_simu_problem_type_is_the_first_problem_type():
     assert _elastic_bar().problem_type == "displacement"
 
 
-def test_Simu_time_scheme_follows_the_solver_setters():
+def test_simu_time_scheme_follows_the_solver_setters():
     simu = _thermal()
     assert simu.time_scheme == time_schemes.Elliptic()
 
@@ -1119,7 +1123,7 @@ def test_Simu_time_scheme_follows_the_solver_setters():
     assert simu.time_scheme == time_schemes.Elliptic()
 
 
-def test_Simu_in_dim_is_the_space_the_unknowns_live_in():
+def test_simu_in_dim_is_the_space_the_unknowns_live_in():
     assert _thermal().in_dim == 2
     assert simulations.Thermal(_box(), models.Thermal(1)).in_dim == 3
     assert _beam(1).in_dim == 2 and _beam(3).in_dim == 3
@@ -1132,7 +1136,7 @@ TRANSFORMS = {
 }
 
 
-def test_Simu_mesh_transform_flags_reassembly(subtests):
+def test_simu_mesh_transform_flags_reassembly(subtests):
     for name, transform in TRANSFORMS.items():
         with subtests.test(transform=name):
             simu = _thermal()
@@ -1143,7 +1147,7 @@ def test_Simu_mesh_transform_flags_reassembly(subtests):
             assert simu.needs_update
 
 
-def test_Simu_mesh_change_resets_the_conditions_and_the_solution():
+def test_simu_mesh_change_resets_the_conditions_and_the_solution():
     simu = _injected("Thermal")
     simu.assembly()
 
@@ -1154,7 +1158,7 @@ def test_Simu_mesh_change_resets_the_conditions_and_the_solution():
     assert np.all(simu.thermal == 0) and simu.thermal.size == simu.mesh.num_nodes
 
 
-def test_Simu_num_meshes_counts_the_meshes_set():
+def test_simu_num_meshes_counts_the_meshes_set():
     simu = _thermal()
 
     simu.mesh = _box()
@@ -1163,11 +1167,11 @@ def test_Simu_num_meshes_counts_the_meshes_set():
     assert simu.num_meshes == 3
 
 
-def test_Simu_is_gathered_in_serial():
+def test_simu_is_gathered_in_serial():
     assert _thermal().is_gathered
 
 
-def test_Simu__gather_keeps_the_mesh_in_serial():
+def test_simu__gather_keeps_the_mesh_in_serial():
     simu = _thermal()
     mesh = simu.mesh
 
@@ -1176,51 +1180,51 @@ def test_Simu__gather_keeps_the_mesh_in_serial():
     assert simu.mesh is mesh
 
 
-def test_Simu_dim_is_the_model_dimension():
+def test_simu_dim_is_the_model_dimension():
     assert _elastic_bar().dim == 2
     assert _thermal().dim == 1
     assert _beam(3).dim == 3
 
 
-def test_Simu_thickness_scales_only_plane_problems():
+def test_simu_thickness_scales_only_plane_problems():
     plate = simulations.Elastic(_bar(), models.elastic.Isotropic(2, thickness=3.0))
     thermal = simulations.Thermal(_bar(), models.Thermal(1, thickness=3.0))
     mesh = _bar()
-    weakForms = models.WeakForms(
+    weak_forms = models.WeakForms(
         Field(mesh.group_elem, 1), laplacian_form(), thickness=3.0
     )
 
     assert plate.thickness == thermal.thickness == 3.0
-    assert simulations.WeakForms(mesh, weakForms).thickness == 3.0
+    assert simulations.WeakForms(mesh, weak_forms).thickness == 3.0
     assert simulations.Elastic(_box(), models.elastic.Isotropic(3)).thickness == 1.0
     assert _beam(2).thickness == 1.0
 
 
-def test_Simu__solver_assemble_system_subtracts_an_internal_force_assembly_leaves_out(
+def test_simu__solver_assemble_system_subtracts_an_internal_force_assembly_leaves_out(
     monkeypatch,
 ):
     domain = Domain((0, 0), (1, 1))
     mesh = domain.mesh_2d()
     simu = simulations.Thermal(mesh, models.Thermal(1, 1))
 
-    def Ones(groupElem):
+    def ones(group_elem):
         K_e = np.zeros(
             (
-                groupElem.num_elements,
-                groupElem.num_nodes_per_element,
-                groupElem.num_nodes_per_element,
+                group_elem.num_elements,
+                group_elem.num_nodes_per_element,
+                group_elem.num_nodes_per_element,
             )
         )
-        return K_e, np.ones((groupElem.num_elements, groupElem.num_nodes_per_element))
+        return K_e, np.ones((group_elem.num_elements, group_elem.num_nodes_per_element))
 
-    def F_b(slots: str) -> tuple[np.ndarray, np.ndarray]:
-        terms = [simulations.Term(slots, Ones)]
+    def f_b(slots: str) -> tuple[np.ndarray, np.ndarray]:
+        terms = [simulations.Term(slots, ones)]
         monkeypatch.setattr(simu, "get_terms", lambda x, problem_type=None: terms)
         simu.need_update()
         return simu.assembly()[3], simu._solver_assemble_system()[1]
 
     simu.solver_set_nonlinear_strategy(Newton())
-    (load, b_load), (F, b_force) = F_b("KF"), F_b("KR")
+    (load, b_load), (F, b_force) = f_b("KF"), f_b("KR")
 
     assert np.abs(load).max() > 0
     assert np.array_equal(b_load, load)
@@ -1228,12 +1232,12 @@ def test_Simu__solver_assemble_system_subtracts_an_internal_force_assembly_leave
     assert np.array_equal(b_force, -load)
 
 
-def test_Simu_assembly_over_two_fields_places_each_block_at_its_offsets():
+def test_simu_assembly_over_two_fields_places_each_block_at_its_offsets():
     U = simulations.PhaseField.U
     D = simulations.PhaseField.D
     simu = coupled_phasefield(simulations.Term("K", coupling, problem_types=((D, U),)))
     mesh = simu.mesh
-    groupElem = mesh.group_elem
+    group_elem = mesh.group_elem
     num_u_dofs, num_d_dofs = 2 * mesh.num_nodes, mesh.num_nodes
     K_u, _, _, F_u = simu.assembly(U)
     K_d, _, _, F_d = coupled_phasefield(mesh=mesh).assembly(D)
@@ -1241,9 +1245,9 @@ def test_Simu_assembly_over_two_fields_places_each_block_at_its_offsets():
     K, C, M, F = simu.assembly((U, D))
 
     K_du = scatter(
-        coupling(groupElem),
-        groupElem.get_assembly(1),
-        groupElem.get_assembly(2),
+        coupling(group_elem),
+        group_elem.get_assembly(1),
+        group_elem.get_assembly(2),
         (num_d_dofs, num_u_dofs),
     )
     dense = K.toarray()
@@ -1260,7 +1264,7 @@ def test_Simu_assembly_over_two_fields_places_each_block_at_its_offsets():
     assert np.allclose(F, np.concatenate([F_u, F_d]))
 
 
-def test_Simu_assembly_raises_on_a_block_outside_its_fields():
+def test_simu_assembly_raises_on_a_block_outside_its_fields():
     U = simulations.PhaseField.U
     D = simulations.PhaseField.D
     simu = coupled_phasefield(simulations.Term("K", coupling, problem_types=((D, U),)))
@@ -1269,7 +1273,7 @@ def test_Simu_assembly_raises_on_a_block_outside_its_fields():
         simu.assembly(D)
 
 
-def test_Simu_assembly_rejects_a_field_given_twice():
+def test_simu_assembly_rejects_a_field_given_twice():
     simu = _elastic_bar()
     pt = simu.problem_type
 
@@ -1277,7 +1281,7 @@ def test_Simu_assembly_rejects_a_field_given_twice():
         simu.assembly((pt, pt))
 
 
-def test_Simu__solver_assemble_system_takes_the_matrices_of_a_term_declaring_no_R_at_the_newton_iterate():
+def test_simu__solver_assemble_system_takes_the_matrices_of_a_term_declaring_no_r_at_the_newton_iterate():
     domain = Domain((0, 0), (1, 1))
     mesh = domain.mesh_2d()
     simu = simulations.WeakForms(mesh, laplacian(mesh), is_nonlinear=True)
@@ -1290,23 +1294,23 @@ def test_Simu__solver_assemble_system_takes_the_matrices_of_a_term_declaring_no_
     assert np.allclose(b, -K @ u)
 
 
-def test_Simu__solver_assemble_system_reads_the_newton_iterate_on_the_field_space():
+def test_simu__solver_assemble_system_reads_the_newton_iterate_on_the_field_space():
     domain = Domain((0, 0), (1, 1))
     mesh = domain.mesh_2d([], ElemType.TRI6)
-    meshP1 = mesh._with_function_space(simulations.WeakForms.problem_type, 1)
-    simu = simulations.WeakForms(meshP1, laplacian(meshP1), is_nonlinear=True)
+    mesh_p1 = mesh._with_function_space(simulations.WeakForms.problem_type, 1)
+    simu = simulations.WeakForms(mesh_p1, laplacian(mesh_p1), is_nonlinear=True)
     # the vertices only: fewer DOFs than nodes
-    u = np.arange(meshP1._get_function_space(simu.problem_type).num_nodes, dtype=float)
+    u = np.arange(mesh_p1._get_function_space(simu.problem_type).num_nodes, dtype=float)
 
     K = simu.assembly()[0]
     _, b = simu._solver_assemble_system(x={simu.problem_type: u})
 
-    assert u.size < meshP1.num_nodes
+    assert u.size < mesh_p1.num_nodes
     assert np.abs(b).max() > 0
     assert np.allclose(b, -K @ u)
 
 
-def test_Simu__solver_assemble_system_reads_a_block_term_on_its_column_field(
+def test_simu__solver_assemble_system_reads_a_block_term_on_its_column_field(
     monkeypatch,
 ):
     U = simulations.PhaseField.U
@@ -1325,7 +1329,7 @@ def test_Simu__solver_assemble_system_reads_a_block_term_on_its_column_field(
     assert np.allclose(b, F - K @ x_ud)
 
 
-def test_Simu_in_parallel_requires_petsc4py(monkeypatch: pytest.MonkeyPatch):
+def test_simu_in_parallel_requires_petsc4py(monkeypatch: pytest.MonkeyPatch):
     _simu = importlib.import_module("easyfea.simulations._simu")
     _mpi = importlib.import_module("easyfea.utilities.mpi")
     monkeypatch.setattr(_mpi, "SIZE", 2)
@@ -1356,7 +1360,7 @@ np.save(f"{sys.argv[1]}/rank{rank}.npy", simu.thermal - (rank + 1) * mesh.coord[
 """
 
 
-def test_Simu_solve_with_petsc_runs_one_simulation_per_process_under_EASYFEA_MPI_off(
+def test_simu_solve_with_petsc_runs_one_simulation_per_process_under_easyfea_mpi_off(
     tmp_path,
 ):
     pytest.importorskip("petsc4py")
@@ -1380,7 +1384,7 @@ def test_Simu_solve_with_petsc_runs_one_simulation_per_process_under_EASYFEA_MPI
         assert np.abs(np.load(tmp_path / f"rank{rank}.npy")).max() < 1e-6
 
 
-def test_Simu_solver_keeps_its_value_on_an_unknown_one():
+def test_simu_solver_keeps_its_value_on_an_unknown_one():
     simu = _thermal()
 
     simu.solver = "unknown"
@@ -1388,7 +1392,7 @@ def test_Simu_solver_keeps_its_value_on_an_unknown_one():
     assert simu.solver == SolverType.SCIPY
 
 
-def test_Simu_solver_set_elliptic_algorithm_solves_K_u_F():
+def test_simu_solver_set_elliptic_algorithm_solves_k_u_f():
     simu = _thermal(transient=True)
     simu.solver_set_elliptic_algorithm()
 
@@ -1407,7 +1411,7 @@ def _insulated_heating(alpha: float) -> simulations.Thermal:
     return simu
 
 
-def test_Simu_solver_set_parabolic_algorithm_heats_an_insulated_body_exactly(
+def test_simu_solver_set_parabolic_algorithm_heats_an_insulated_body_exactly(
     subtests,
 ):
     """From rest, c·ṫ = r gives t_n = (n - 1 + alpha)·dt·r / (rho c) under the alpha scheme."""
@@ -1422,7 +1426,7 @@ def test_Simu_solver_set_parabolic_algorithm_heats_an_insulated_body_exactly(
                 assert rel_error(simu.thermal_rate, rate) < 1e-10
 
 
-def test_Simu_solver_set_parabolic_algorithm_rejects_a_non_positive_step():
+def test_simu_solver_set_parabolic_algorithm_rejects_a_non_positive_step():
     with pytest.raises(AssertionError, match="> 0"):
         _thermal().solver_set_parabolic_algorithm(0.0)
 
@@ -1438,7 +1442,7 @@ HYPERBOLIC: dict[type[hyperbolic._Hyperbolic], dict[str, float]] = {
 """Every hyperbolic scheme, with the parameters the tests set it with."""
 
 
-def test_Simu_solver_set_hyperbolic_algorithm_keeps_an_equilibrium_at_rest(subtests):
+def test_simu_solver_set_hyperbolic_algorithm_keeps_an_equilibrium_at_rest(subtests):
     for scheme, params in HYPERBOLIC.items():
         with subtests.test(scheme=scheme.__name__):
             simu = _elastic_bar()
@@ -1462,7 +1466,7 @@ FREE_FALLS = {
 }
 
 
-def test_Simu_solver_set_hyperbolic_algorithm_free_fall_follows_the_scheme(subtests):
+def test_simu_solver_set_hyperbolic_algorithm_free_fall_follows_the_scheme(subtests):
     """An unsupported body under a uniform body force, from rest with its acceleration: second-order schemes are exact on a quadratic motion, the Euler ones follow their own recurrence."""
     mesh = _bar()
     zeros = np.zeros(mesh.num_nodes * 2)
@@ -1485,7 +1489,7 @@ def test_Simu_solver_set_hyperbolic_algorithm_free_fall_follows_the_scheme(subte
                 assert rel_error(simu.result("ay"), accel) < 1e-10
 
 
-def test_Simu_solver_set_hyperbolic_algorithm_rejects_what_its_schemes_cannot_do():
+def test_simu_solver_set_hyperbolic_algorithm_rejects_what_its_schemes_cannot_do():
     simu = _elastic_bar()
     with pytest.raises(TypeError, match="hyperbolic"):
         simu.solver_set_hyperbolic_algorithm(0.1, time_schemes.Parabolic)  # type: ignore [arg-type]
@@ -1507,7 +1511,7 @@ def _states(simu: simulations._Simu) -> tuple[np.ndarray, ...]:
     return u_n, v_n, a_n, u_np1
 
 
-def test_Simu__get_trial_fields_at_t_is_the_solution_alone_when_static():
+def test_simu__get_trial_fields_at_t_is_the_solution_alone_when_static():
     simu = _injected("Thermal")
 
     u_t, v_t, a_t = simu._get_trial_fields_at_t()
@@ -1515,7 +1519,7 @@ def test_Simu__get_trial_fields_at_t_is_the_solution_alone_when_static():
     assert np.array_equal(u_t, simu.thermal) and v_t is None and a_t is None
 
 
-def test_Simu__get_trial_fields_at_t_evaluates_the_trial_solution_at_the_scheme_point():
+def test_simu__get_trial_fields_at_t_evaluates_the_trial_solution_at_the_scheme_point():
     simu = _hyperelastic(False)
     simu.solver_set_hyperbolic_algorithm(0.1, hyperbolic.Midpoint)
     u_n, v_n, a_n, u_np1 = _states(simu)
@@ -1525,7 +1529,7 @@ def test_Simu__get_trial_fields_at_t_evaluates_the_trial_solution_at_the_scheme_
     assert rel_error(u_t, (u_n + u_np1) / 2) < 1e-15
 
 
-def test_Simu_solver_set_nonlinear_strategy_solves_a_linear_problem():
+def test_simu_solver_set_nonlinear_strategy_solves_a_linear_problem():
     linear = _elastic_bar()
     newton = _elastic_bar()
 
@@ -1535,7 +1539,7 @@ def test_Simu_solver_set_nonlinear_strategy_solves_a_linear_problem():
     assert rel_error(newton.solve(), linear.solve()) < 1e-10
 
 
-def test_Simu_is_nonlinear_per_simulation():
+def test_simu_is_nonlinear_per_simulation():
     assert not _elastic_bar().is_nonlinear
     assert _hyperelastic(False).is_nonlinear
 
@@ -1573,7 +1577,7 @@ def _second_solve(
     return simu.solve()
 
 
-def test_Simu_solver_set_nonlinear_strategy_calls_a_custom_strategy():
+def test_simu_solver_set_nonlinear_strategy_calls_a_custom_strategy():
     simu = _hyperelastic(False)
     strategy = _RecordingNewton()
 
@@ -1587,7 +1591,7 @@ def test_Simu_solver_set_nonlinear_strategy_calls_a_custom_strategy():
     assert np.array_equal(u, strategy.x)
 
 
-def test_Simu_solver_set_nonlinear_strategy_on_one_key_leaves_the_other_linear():
+def test_simu_solver_set_nonlinear_strategy_on_one_key_leaves_the_other_linear():
     U, D = simulations.PhaseField.U, simulations.PhaseField.D
     simu = _phasefield_bounded()
     strategy = _RecordingNewton()
@@ -1603,7 +1607,7 @@ def test_Simu_solver_set_nonlinear_strategy_on_one_key_leaves_the_other_linear()
     assert rel_error(d, expected_d) < 1e-10
 
 
-def test_Simu_solver_set_nonlinear_strategy_None_reverts_to_linear():
+def test_simu_solver_set_nonlinear_strategy_none_reverts_to_linear():
     simu = _hyperelastic(False)
 
     simu.solver_set_nonlinear_strategy(None)
@@ -1614,7 +1618,7 @@ def test_Simu_solver_set_nonlinear_strategy_None_reverts_to_linear():
         simu.solve()
 
 
-def test_Simu_solver_set_nonlinear_strategy_None_on_one_key_keeps_the_other():
+def test_simu_solver_set_nonlinear_strategy_none_on_one_key_keeps_the_other():
     U, D = simulations.PhaseField.U, simulations.PhaseField.D
     simu = _phasefield()
     newton = Newton()
@@ -1626,7 +1630,7 @@ def test_Simu_solver_set_nonlinear_strategy_None_on_one_key_keeps_the_other():
     assert simu._solver_get_nonlinear_strategy(D) is None
 
 
-def test_Simu_solver_set_nonlinear_strategy_is_unused_once_the_problems_regroup(
+def test_simu_solver_set_nonlinear_strategy_is_unused_once_the_problems_regroup(
     monkeypatch: pytest.MonkeyPatch,
 ):
     U, D = simulations.PhaseField.U, simulations.PhaseField.D
@@ -1643,7 +1647,7 @@ def test_Simu_solver_set_nonlinear_strategy_is_unused_once_the_problems_regroup(
     assert strategy.fields == []
 
 
-def test_Simu_solve_from_a_converged_x0_takes_one_newton_iteration():
+def test_simu_solve_from_a_converged_x0_takes_one_newton_iteration():
     converged = _hyperelastic(False)
     u = converged.solve()
     simu = _hyperelastic(False)
@@ -1655,7 +1659,7 @@ def test_Simu_solve_from_a_converged_x0_takes_one_newton_iteration():
     assert rel_error(simu.displacement, u) < 1e-12
 
 
-def test_Simu_solve_refuses_x0_on_a_linear_problem_before_any_solve():
+def test_simu_solve_refuses_x0_on_a_linear_problem_before_any_solve():
     U, D = simulations.PhaseField.U, simulations.PhaseField.D
     simu = _phasefield()
     strategy = _RecordingNewton()
@@ -1669,7 +1673,7 @@ def test_Simu_solve_refuses_x0_on_a_linear_problem_before_any_solve():
     assert not simu.displacement.any()
 
 
-def test_Simu_solve_returns_the_solution(subtests):
+def test_simu_solve_returns_the_solution(subtests):
     """On `_Simu` and on the subclasses overriding it."""
     for name in ("Elastic", "InElastic"):
         if name not in SIMULATIONS:
@@ -1691,7 +1695,7 @@ def test_Simu_solve_returns_the_solution(subtests):
         assert converged
 
 
-def test_Simu__set_dofs_values_sets_the_given_fields_only():
+def test_simu__set_dofs_values_sets_the_given_fields_only():
     simu = _elastic_bar(dynamic=True)
     u_n, v_n, a_n, _ = _states(simu)
 
@@ -1703,7 +1707,7 @@ def test_Simu__set_dofs_values_sets_the_given_fields_only():
         simu._set_dofs_values(simu.problem_type, u_n[1:])
 
 
-def test_Simu__solver_solve_problem_type_solves_one_problem():
+def test_simu__solver_solve_problem_type_solves_one_problem():
     simu = _phasefield()
 
     u = simu._solver_solve_problem_type(simu.U)
@@ -1712,7 +1716,7 @@ def test_Simu__solver_solve_problem_type_solves_one_problem():
     assert np.all(simu.damage == 0)
 
 
-def test_Simu_solve_newton_accepts_a_zero_first_residual(recwarn):
+def test_simu_solve_newton_accepts_a_zero_first_residual(recwarn):
     """An unloaded solve starts at equilibrium: the relative norm must not divide by zero."""
     mesh = _bar()
     simu = simulations.HyperElastic(mesh, models.hyperelastic.NeoHookean(2, K=1e3))
@@ -1727,7 +1731,7 @@ def test_Simu_solve_newton_accepts_a_zero_first_residual(recwarn):
     assert not [w for w in recwarn if issubclass(w.category, RuntimeWarning)]
 
 
-def test_Simu_solve_newton_raises_when_it_does_not_converge():
+def test_simu_solve_newton_raises_when_it_does_not_converge():
     simu = _hyperelastic(False)
     simu.solver_set_nonlinear_strategy(
         Newton(abs_tol=1e-14, rel_tol=1e-14, inc_tol=1e-14, max_iter=2)
@@ -1739,7 +1743,7 @@ def test_Simu_solve_newton_raises_when_it_does_not_converge():
         simu.solve()
 
 
-def test_Simu__solver_assemble_system_is_the_load_when_static():
+def test_simu__solver_assemble_system_is_the_load_when_static():
     simu = _elastic_bar()
     nodes = simu.mesh.nodes_conditions(lambda x, y, z: x == L)
     simu.add_neumann(nodes, [5.0], ["y"])
@@ -1759,7 +1763,7 @@ INVALID_PETSC = {
 }
 
 
-def test_Simu__solver_set_petsc4py_options_rejects_an_invalid_combination(subtests):
+def test_simu__solver_set_petsc4py_options_rejects_an_invalid_combination(subtests):
     simu = _thermal()
     for name, (options, match) in INVALID_PETSC.items():
         with subtests.test(options=name):
@@ -1767,7 +1771,7 @@ def test_Simu__solver_set_petsc4py_options_rejects_an_invalid_combination(subtes
                 simu._solver_set_petsc4py_options(*options)
 
 
-def test_Simu__solver_set_petsc4py_options_sets_one_or_every_problem():
+def test_simu__solver_set_petsc4py_options_sets_one_or_every_problem():
     simu = _phasefield()
 
     simu._solver_set_petsc4py_options("gmres", "bjacobi")
@@ -1781,12 +1785,12 @@ def test_Simu__solver_set_petsc4py_options_sets_one_or_every_problem():
     assert simu._solver_get_petsc4py_options("damage") == ("preonly", "lu", "petsc")
 
 
-def test_Simu__solver_get_petsc4py_options_defaults_per_problem_size():
+def test_simu__solver_get_petsc4py_options_defaults_per_problem_size():
     assert _thermal()._solver_get_petsc4py_options() == ("cg", "gamg", "petsc")
     assert _elastic_bar()._solver_get_petsc4py_options()[:2] == ("preonly", "lu")
 
 
-def test_Simu_get_dofs_are_every_dof_in_serial():
+def test_simu_get_dofs_are_every_dof_in_serial():
     simu = _phasefield()
 
     assert np.array_equal(
@@ -1816,7 +1820,7 @@ def _direct_solvers() -> list[SolverType]:
     return solvers
 
 
-def test_Simu__get_function_space_is_the_space_of_the_problem_type():
+def test_simu__get_function_space_is_the_space_of_the_problem_type():
     simu = incompressible_square()
     mesh = simu.mesh
 
@@ -1825,7 +1829,7 @@ def test_Simu__get_function_space_is_the_space_of_the_problem_type():
     assert simu._get_function_space().num_nodes == mesh.num_nodes == 25
 
 
-def test_Simu_dict_dof_fields_are_the_saved_dof_vectors(subtests):
+def test_simu_dict_dof_fields_are_the_saved_dof_vectors(subtests):
     for name, simu in (
         ("Elastic", _elastic_bar()),
         ("Thermal", _thermal()),
@@ -1836,23 +1840,23 @@ def test_Simu_dict_dof_fields_are_the_saved_dof_vectors(subtests):
             simu.save_iter()
             results = simu.get_results()
 
-            for problemType, names in simu.dict_dof_fields.items():
+            for problem_type, names in simu.dict_dof_fields.items():
                 saved = [key for key in names if key in results]
                 assert saved
-                num_dofs = simu.mesh._get_function_space(problemType).num_nodes
-                num_dofs *= simu.get_num_dofs_per_node(problemType)
+                num_dofs = simu.mesh._get_function_space(problem_type).num_nodes
+                num_dofs *= simu.get_num_dofs_per_node(problem_type)
                 for key in saved:
                     assert results[key].size == num_dofs
 
 
-def test_Simu__get_monolithic_problems_is_one_per_problem_type(subtests):
+def test_simu__get_monolithic_problems_is_one_per_problem_type(subtests):
     for name, simu in (("Elastic", _elastic_bar()), ("PhaseField", _phasefield())):
         with subtests.test(name):
-            expected = [(problemType,) for problemType in simu.problem_types]
+            expected = [(problem_type,) for problem_type in simu.problem_types]
             assert simu._get_monolithic_problems() == expected
 
 
-def test_Simu_solve_runs_one_newton_over_coupled_fields(subtests):
+def test_simu_solve_runs_one_newton_over_coupled_fields(subtests):
     # plane-strain incompressible stretch λ: u = ((λ−1)x, (1/λ−1)y); S = 2K(I − I1/3 C⁻¹) − pC⁻¹, S_yy = 0 at the free top
     stretch = 1.1
     I1 = stretch**2 + stretch**-2 + 1
@@ -1875,7 +1879,7 @@ def test_Simu_solve_runs_one_newton_over_coupled_fields(subtests):
             assert simu.assembly()[0].shape == (u.size + p.size,) * 2
 
 
-def test_Simu_solve_pins_a_field_left_free_up_to_a_constant(subtests):
+def test_simu_solve_pins_a_field_left_free_up_to_a_constant(subtests):
     # clamped boundary under the weight −g: u = 0, ∇p = f ⇒ p = g(1/2 − y) at zero mean
     g = 2.0
     for solver in _direct_solvers():
@@ -1883,12 +1887,12 @@ def test_Simu_solve_pins_a_field_left_free_up_to_a_constant(subtests):
             simu = incompressible_square()
             simu.solver = solver
             mesh = simu.mesh
-            nodesBoundary = mesh.nodes_conditions(
+            nodes_boundary = mesh.nodes_conditions(
                 lambda x, y, z: (x == 0) | (x == 1) | (y == 0) | (y == 1)
             )
-            nodesAll = mesh.nodes_conditions(lambda x, y, z: x >= 0)
-            simu.add_dirichlet(nodesBoundary, [0, 0], ["x", "y"])
-            simu.add_volume_load(nodesAll, [-g], ["y"])
+            nodes_all = mesh.nodes_conditions(lambda x, y, z: x >= 0)
+            simu.add_dirichlet(nodes_boundary, [0, 0], ["x", "y"])
+            simu.add_volume_load(nodes_all, [-g], ["y"])
 
             u = simu.solve()
 
@@ -1898,7 +1902,7 @@ def test_Simu_solve_pins_a_field_left_free_up_to_a_constant(subtests):
             assert np.abs(simu._get_u(PRESSURE) - g * (0.5 - y)).max() < 1e-12
 
 
-def test_Simu_solve_of_a_saddle_point_rejects_an_iterative_solver(subtests):
+def test_simu_solve_of_a_saddle_point_rejects_an_iterative_solver(subtests):
     iterative = [SolverType.CG, SolverType.BICG, SolverType.GMRES, SolverType.LGMRES]
     for solver in iterative:
         with subtests.test(str(solver)):
@@ -1918,7 +1922,7 @@ def test_Simu_solve_of_a_saddle_point_rejects_an_iterative_solver(subtests):
                 simu.solve()
 
 
-def test_Simu_solve_of_coupled_fields_requires_the_elliptic_algorithm():
+def test_simu_solve_of_coupled_fields_requires_the_elliptic_algorithm():
     simu = incompressible_square()
     stretch_square(simu, 1.1)
     simu.solver_set_hyperbolic_algorithm(0.1)
@@ -1927,11 +1931,11 @@ def test_Simu_solve_of_coupled_fields_requires_the_elliptic_algorithm():
         simu.solve()
 
 
-def test_Simu_solve_of_coupled_fields_rejects_lagrange_conditions():
+def test_simu_solve_of_coupled_fields_rejects_lagrange_conditions():
     simu = incompressible_square()
     stretch_square(simu, 1.1)
-    nodesTied = simu.mesh.nodes_conditions(lambda x, y, z: (y == 1) & (x != 0.5))
-    simu._bc_add_lagrange(_tie(simu, nodesTied[:2], "y"))
+    nodes_tied = simu.mesh.nodes_conditions(lambda x, y, z: (y == 1) & (x != 0.5))
+    simu._bc_add_lagrange(_tie(simu, nodes_tied[:2], "y"))
 
     with pytest.raises(NotImplementedError, match="Lagrange"):
         simu.solve()
@@ -1945,9 +1949,9 @@ def test_Simu_solve_of_coupled_fields_rejects_lagrange_conditions():
 ELASTIC = simulations.Elastic.problem_type
 
 
-def _elastic_box(elemType: ElemType, order: int | None = None) -> simulations.Elastic:
+def _elastic_box(elem_type: ElemType, order: int | None = None) -> simulations.Elastic:
     """Elastic unit box of 2 × 2 × 2 cells, P`order` u if given."""
-    mesh = element_mesh(3, elemType, layers=2)
+    mesh = element_mesh(3, elem_type, layers=2)
     if order is not None:
         mesh = mesh._with_function_space(ELASTIC, order)
     return simulations.Elastic(mesh, models.elastic.Isotropic(3))
@@ -1962,29 +1966,29 @@ def _load_vector(simu: simulations._Simu) -> np.ndarray:
     )
 
 
-def test_Simu_loads_integrate_with_the_space_of_the_field(subtests):
+def test_simu_loads_integrate_with_the_space_of_the_field(subtests):
     # P2 on TETRA4 is the straight TETRA10: same load vector, whatever the load
-    def isRight(x, y, z):
+    def is_right(x, y, z):
         return x == 1
 
-    def isAll(x, y, z):
+    def is_all(x, y, z):
         return x >= 0
 
-    def isEdge(x, y, z):
+    def is_edge(x, y, z):
         return (x == 1) & (y == 1)
 
     cases = {
         "volume": (
-            isAll,
+            is_all,
             lambda s, n: s.add_volume_load(n, [lambda x, y, z: 1 + x * y], ["z"]),
         ),
-        "surface": (isRight, lambda s, n: s.add_surf_load(n, [2.0], ["y"])),
+        "surface": (is_right, lambda s, n: s.add_surf_load(n, [2.0], ["y"])),
         "surface function": (
-            isRight,
+            is_right,
             lambda s, n: s.add_surf_load(n, [lambda x, y, z: y * z], ["y"]),
         ),
-        "line": (isEdge, lambda s, n: s.add_line_load(n, [3.0], ["x"])),
-        "pressure": (isRight, lambda s, n: s.add_pressure_load(n, 0.5)),
+        "line": (is_edge, lambda s, n: s.add_line_load(n, [3.0], ["x"])),
+        "pressure": (is_right, lambda s, n: s.add_pressure_load(n, 0.5)),
     }
     for name, (select, load) in cases.items():
         with subtests.test(name):
@@ -1999,42 +2003,42 @@ def test_Simu_loads_integrate_with_the_space_of_the_field(subtests):
             assert rel_error(F, F_iso) < 1e-12
 
 
-def test_Simu_a_node_wise_load_is_interpolated_onto_the_points_of_the_space():
-    def isRight(x, y, z):
+def test_simu_a_node_wise_load_is_interpolated_onto_the_points_of_the_space():
+    def is_right(x, y, z):
         return x == 1
 
     simu = _elastic_box(ElemType.TETRA4, 2)
     iso = _elastic_box(ElemType.TETRA10)
-    nodes = simu.mesh.nodes_conditions(isRight)
-    nodesIso = iso.mesh.nodes_conditions(isRight)
+    nodes = simu.mesh.nodes_conditions(is_right)
+    nodes_iso = iso.mesh.nodes_conditions(is_right)
 
     # linear in y: the mid-edge values on TETRA10's nodes are the means of its vertices'
     simu.add_surf_load(nodes, [1 + simu.mesh.coord[nodes, 1]], ["y"])
-    iso.add_surf_load(nodesIso, [1 + iso.mesh.coord[nodesIso, 1]], ["y"])
+    iso.add_surf_load(nodes_iso, [1 + iso.mesh.coord[nodes_iso, 1]], ["y"])
 
     F, F_iso = _load_vector(simu), _load_vector(iso)[dofs_of_iso(simu, iso)]
     assert rel_error(F, F_iso) < 1e-12
 
 
-def test_Simu_a_uniform_load_on_P2_triangles_sits_on_the_mid_edge_points():
+def test_simu_a_uniform_load_on_p2_triangles_sits_on_the_mid_edge_points():
     simu = _elastic_box(ElemType.TETRA4, 2)
-    nodesRight = simu.mesh.nodes_conditions(lambda x, y, z: x == 1)
+    nodes_right = simu.mesh.nodes_conditions(lambda x, y, z: x == 1)
 
-    simu.add_surf_load(nodesRight, [2.0], ["y"])
+    simu.add_surf_load(nodes_right, [2.0], ["y"])
 
     F = _load_vector(simu).reshape(-1, 3)
     nn = simu.mesh.num_nodes
-    assert np.abs(F[nodesRight, 1]).max() < 1e-14
+    assert np.abs(F[nodes_right, 1]).max() < 1e-14
     assert F[nn:, 1].sum() == pytest.approx(2.0)
 
 
-def test_Simu_load_on_a_rank_holding_no_element_of_the_selection_adds_nothing(
+def test_simu_load_on_a_rank_holding_no_element_of_the_selection_adds_nothing(
     monkeypatch,
 ):
     simu = _elastic_box(ElemType.TETRA4, 2)
-    groupElem = simu.mesh.get_list_group_elem(2)[0]
+    group_elem = simu.mesh.get_list_group_elem(2)[0]
     # one vertex: selected on this rank, no complete face over it
-    nodes = groupElem.connect[0, :1]
+    nodes = group_elem.connect[0, :1]
     _mpi = importlib.import_module("easyfea.utilities.mpi")
     monkeypatch.setattr(_mpi, "SIZE", 2)
 
@@ -2043,16 +2047,16 @@ def test_Simu_load_on_a_rank_holding_no_element_of_the_selection_adds_nothing(
     assert simu.bc_dofs_neumann(simu.problem_type).size == 0
 
 
-def test_Simu_loads_of_P1_on_a_straight_TETRA10_are_the_TETRA4():
-    def isRight(x, y, z):
+def test_simu_loads_of_p1_on_a_straight_tetra10_are_the_tetra4():
+    def is_right(x, y, z):
         return x == 1
 
     simu = _elastic_box(ElemType.TETRA10, 1)
     iso = _elastic_box(ElemType.TETRA4)
-    nodesRight = simu.mesh.nodes_conditions(isRight)
-    nodesRightIso = iso.mesh.nodes_conditions(isRight)
-    simu.add_surf_load(nodesRight, [2.0], ["y"])
-    iso.add_surf_load(nodesRightIso, [2.0], ["y"])
+    nodes_right = simu.mesh.nodes_conditions(is_right)
+    nodes_right_iso = iso.mesh.nodes_conditions(is_right)
+    simu.add_surf_load(nodes_right, [2.0], ["y"])
+    iso.add_surf_load(nodes_right_iso, [2.0], ["y"])
 
     F, F_iso = _load_vector(simu), _load_vector(iso)[dofs_of_iso(simu, iso)]
     assert rel_error(F, F_iso) < 1e-12
@@ -2075,12 +2079,12 @@ def _tie(simu: simulations._Simu, nodes: np.ndarray, unknown: str) -> LagrangeCo
 def _slab_corners(simu: simulations._Simu) -> np.ndarray:
     """A bottom node at x = L/4 and a top one at x = 3L/4."""
     mesh = simu.mesh
-    nodeA = mesh.nodes_point((L / 4, 0))
-    nodeB = mesh.nodes_point((3 * L / 4, H))
-    return np.concatenate([nodeA, nodeB])
+    node_a = mesh.nodes_point((L / 4, 0))
+    node_b = mesh.nodes_point((3 * L / 4, H))
+    return np.concatenate([node_a, node_b])
 
 
-def test_Simu__bc_add_lagrange_ties_two_temperatures():
+def test_simu__bc_add_lagrange_ties_two_temperatures():
     simu = _thermal()
     nodes = _slab_corners(simu)
     simu.assembly()
@@ -2093,7 +2097,7 @@ def test_Simu__bc_add_lagrange_ties_two_temperatures():
     assert 0.25 < simu.thermal[nodes[0]] < 0.75
 
 
-def test_Simu__bc_add_lagrange_takes_coefs_as_a_row():
+def test_simu__bc_add_lagrange_takes_coefs_as_a_row():
     simu = _thermal()
     nodes = _slab_corners(simu)
     dofs = simu.bc_dofs_nodes(nodes, ["t"])
@@ -2106,15 +2110,15 @@ def test_Simu__bc_add_lagrange_takes_coefs_as_a_row():
     assert rel_error(simu.thermal[nodes[0]], simu.thermal[nodes[1]]) < 1e-12
 
 
-def test_Simu_solve_with_petsc_follows_a_changed_set_of_known_dofs():
+def test_simu_solve_with_petsc_follows_a_changed_set_of_known_dofs():
     pytest.importorskip("petsc4py")
 
     def hot_corner(simu: simulations.Thermal) -> None:
         mesh = simu.mesh
-        nodesCold = mesh.nodes_conditions(lambda x, y, z: x == 0)
-        nodesHot = mesh.nodes_conditions(lambda x, y, z: (x == L) & (y == 0))
-        simu.add_dirichlet(nodesCold, [0], ["t"])
-        simu.add_dirichlet(nodesHot, [1], ["t"])
+        nodes_cold = mesh.nodes_conditions(lambda x, y, z: x == 0)
+        nodes_hot = mesh.nodes_conditions(lambda x, y, z: (x == L) & (y == 0))
+        simu.add_dirichlet(nodes_cold, [0], ["t"])
+        simu.add_dirichlet(nodes_hot, [1], ["t"])
 
     simu = _thermal()
     simu.solver = SolverType.PETSC
@@ -2131,7 +2135,7 @@ def test_Simu_solve_with_petsc_follows_a_changed_set_of_known_dofs():
     np.testing.assert_array_equal(simu.thermal, fresh.thermal)
 
 
-def test_Simu_solve_with_petsc_follows_a_changed_stiffness():
+def test_simu_solve_with_petsc_follows_a_changed_stiffness():
     pytest.importorskip("petsc4py")
 
     def heated(k: float) -> simulations.Thermal:
@@ -2139,10 +2143,10 @@ def test_Simu_solve_with_petsc_follows_a_changed_stiffness():
         simu = simulations.Thermal(mesh, models.Thermal(k, 1))
         simu.solver = SolverType.PETSC
         simu._solver_set_petsc4py_options("preonly", "lu", "petsc")
-        nodesCold = mesh.nodes_conditions(lambda x, y, z: x == 0)
-        nodesHeated = mesh.nodes_conditions(lambda x, y, z: x == L)
-        simu.add_dirichlet(nodesCold, [0], ["t"])
-        simu.add_neumann(nodesHeated, [1], ["t"])
+        nodes_cold = mesh.nodes_conditions(lambda x, y, z: x == 0)
+        nodes_heated = mesh.nodes_conditions(lambda x, y, z: x == L)
+        simu.add_dirichlet(nodes_cold, [0], ["t"])
+        simu.add_neumann(nodes_heated, [1], ["t"])
         return simu
 
     simu = heated(1.0)
@@ -2156,10 +2160,10 @@ def test_Simu_solve_with_petsc_follows_a_changed_stiffness():
     np.testing.assert_array_equal(simu.thermal, fresh.thermal)
 
 
-def test_Simu_bc_init_clears_every_condition():
+def test_simu_bc_init_clears_every_condition():
     simu = _beam(2)
-    nodesTip = simu.mesh.nodes_point((10, 0))
-    simu.add_connection(nodesTip, ["x"], "held")
+    nodes_tip = simu.mesh.nodes_point((10, 0))
+    simu.add_connection(nodes_tip, ["x"], "held")
 
     simu.bc_init()
 
@@ -2167,7 +2171,7 @@ def test_Simu_bc_init_clears_every_condition():
     assert simu.bc_display == []
 
 
-def test_Simu_bc_dirichlet_is_a_copy_of_the_conditions():
+def test_simu_bc_dirichlet_is_a_copy_of_the_conditions():
     simu = _thermal()
 
     simu.bc_dirichlet.clear()
@@ -2175,7 +2179,7 @@ def test_Simu_bc_dirichlet_is_a_copy_of_the_conditions():
     assert [bc.description for bc in simu.bc_dirichlet] == ["Dirichlet "] * 2
 
 
-def test_Simu_bc_neumann_is_a_copy_of_the_conditions():
+def test_simu_bc_neumann_is_a_copy_of_the_conditions():
     simu = _beam(2)
 
     simu.bc_neumann.clear()
@@ -2183,7 +2187,7 @@ def test_Simu_bc_neumann_is_a_copy_of_the_conditions():
     assert len(simu.bc_neumann) == 1
 
 
-def test_Simu_bc_lagrange_is_a_copy_of_the_conditions():
+def test_simu_bc_lagrange_is_a_copy_of_the_conditions():
     simu = _thermal()
     simu._bc_add_lagrange(_tie(simu, _slab_corners(simu), "t"))
 
@@ -2192,7 +2196,7 @@ def test_Simu_bc_lagrange_is_a_copy_of_the_conditions():
     assert [bc.description for bc in simu.bc_lagrange] == ["tied"]
 
 
-def test_Simu_bc_display_is_a_copy_of_the_conditions():
+def test_simu_bc_display_is_a_copy_of_the_conditions():
     simu = _thermal()
     simu._bc_add_display(simu.mesh.nodes[:2], ["t"], "shown")
 
@@ -2201,7 +2205,7 @@ def test_Simu_bc_display_is_a_copy_of_the_conditions():
     assert [bc.description for bc in simu.bc_display] == ["shown"]
 
 
-def test_Simu__bc_add_display_marks_the_nodes():
+def test_simu__bc_add_display_marks_the_nodes():
     simu = _elastic_bar()
     nodes = simu.mesh.nodes[:2]
 
@@ -2211,17 +2215,17 @@ def test_Simu__bc_add_display_marks_the_nodes():
     assert np.array_equal(bc.dofs, simu.bc_dofs_nodes(nodes, ["y"]))
 
 
-def test_Simu_bc_vector_dirichlet_spreads_the_values_over_the_dofs():
+def test_simu_bc_vector_dirichlet_spreads_the_values_over_the_dofs():
     simu = _thermal()
 
     vector = simu.bc_vector_dirichlet()
 
-    nodesHot = simu.mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_hot = simu.mesh.nodes_conditions(lambda x, y, z: x == L)
     assert vector.shape == (simu.mesh.num_nodes,)
-    assert vector.sum() == nodesHot.size and np.all(vector[nodesHot] == 1)
+    assert vector.sum() == nodes_hot.size and np.all(vector[nodes_hot] == 1)
 
 
-def test_Simu_bc_vector_neumann_spreads_the_loads_over_the_dofs():
+def test_simu_bc_vector_neumann_spreads_the_loads_over_the_dofs():
     simu = _beam(2)
 
     vector = simu.bc_vector_neumann()
@@ -2229,7 +2233,7 @@ def test_Simu_bc_vector_neumann_spreads_the_loads_over_the_dofs():
     assert vector.shape == (simu.mesh.num_nodes * 3,) and vector.sum() == -2
 
 
-def test_Simu_bc_dofs_dirichlet_are_the_constrained_dofs():
+def test_simu_bc_dofs_dirichlet_are_the_constrained_dofs():
     simu = _thermal()
 
     dofs = simu.bc_dofs_dirichlet()
@@ -2238,7 +2242,7 @@ def test_Simu_bc_dofs_dirichlet_are_the_constrained_dofs():
     assert np.array_equal(np.sort(dofs), np.sort(nodes))
 
 
-def test_Simu_bc_values_dirichlet_follow_their_dofs():
+def test_simu_bc_values_dirichlet_follow_their_dofs():
     simu = _thermal()
 
     values = simu.bc_values_dirichlet()
@@ -2247,20 +2251,20 @@ def test_Simu_bc_values_dirichlet_follow_their_dofs():
     assert np.array_equal(values, x / L)
 
 
-def test_Simu_bc_dofs_neumann_are_the_loaded_dofs():
+def test_simu_bc_dofs_neumann_are_the_loaded_dofs():
     simu = _beam(2)
 
     dofs = simu.bc_dofs_neumann()
 
-    nodesTip = simu.mesh.nodes_point((10, 0))
-    assert np.array_equal(dofs, simu.bc_dofs_nodes(nodesTip, ["x", "y"]))
+    nodes_tip = simu.mesh.nodes_point((10, 0))
+    assert np.array_equal(dofs, simu.bc_dofs_nodes(nodes_tip, ["x", "y"]))
 
 
-def test_Simu_bc_values_neumann_follow_their_dofs():
+def test_simu_bc_values_neumann_follow_their_dofs():
     assert np.array_equal(_beam(2).bc_values_neumann(), [-1.0, -1.0])
 
 
-def test_Simu_bc_dofs_known_unknown_partition_the_dofs():
+def test_simu_bc_dofs_known_unknown_partition_the_dofs():
     simu = _elastic_bar()
 
     known, unknown = simu.bc_dofs_known_unknown(simu.problem_type)
@@ -2269,7 +2273,7 @@ def test_Simu_bc_dofs_known_unknown_partition_the_dofs():
     assert np.array_equal(np.sort(np.concatenate([known, unknown])), simu.get_dofs())
 
 
-def test_Simu_bc_dofs_nodes_numbers_node_by_node():
+def test_simu_bc_dofs_nodes_numbers_node_by_node():
     simu = _beam(2)
 
     dofs = simu.bc_dofs_nodes(np.array([2, 5]), ["y", "rz"])
@@ -2287,12 +2291,12 @@ def _depth(simu: simulations._Simu) -> float:
     return THICKNESS if simu.dim == 2 else B
 
 
-def _box_simu(elemType: ElemType) -> simulations.Elastic:
+def _box_simu(elem_type: ElemType) -> simulations.Elastic:
     domain = Domain((0, 0), (L, H), H)
-    if elemType in ElemType.get_2d():
-        mesh = domain.mesh_2d([], elemType)
+    if elem_type in ElemType.get_2d():
+        mesh = domain.mesh_2d([], elem_type)
     else:
-        mesh = domain.mesh_extrude([], [0, 0, B], [2], elemType)
+        mesh = domain.mesh_extrude([], [0, 0, B], [2], elem_type)
     material = models.elastic.Isotropic(mesh.dim, E, v, thickness=THICKNESS)
     simu = simulations.Elastic(mesh, material)
     simu.solver = SolverType.SCIPY
@@ -2315,14 +2319,14 @@ DIRICHLET_VALUES = {
 }
 
 
-def test_Simu_add_dirichlet_imposes_the_value_exactly(subtests):
-    for elemType in ElemType.get_2d() + ElemType.get_3d():
-        simu = _box_simu(elemType)
+def test_simu_add_dirichlet_imposes_the_value_exactly(subtests):
+    for elem_type in ElemType.get_2d() + ElemType.get_3d():
+        simu = _box_simu(elem_type)
         nodes = _end_face(simu)
         dofs = simu.bc_dofs_nodes(nodes, ["x"])
         coord = simu.mesh.coord[nodes]
         for name, value in DIRICHLET_VALUES.items():
-            with subtests.test(elemType=str(elemType), value=name):
+            with subtests.test(elem_type=str(elem_type), value=name):
                 simu.bc_init()
 
                 simu.add_dirichlet(
@@ -2334,7 +2338,7 @@ def test_Simu_add_dirichlet_imposes_the_value_exactly(subtests):
                 assert np.array_equal(imposed, np.broadcast_to(expected, nodes.shape))
 
 
-def test_Simu_add_dirichlet_takes_one_value_per_node():
+def test_simu_add_dirichlet_takes_one_value_per_node():
     simu = _thermal()
     nodes = _end_face(simu)
     values = np.linspace(1, 2, nodes.size)
@@ -2345,7 +2349,7 @@ def test_Simu_add_dirichlet_takes_one_value_per_node():
     assert np.array_equal(simu.bc_values_dirichlet(), values)
 
 
-def test_Simu_add_dirichlet_ignores_empty_nodes_and_rejects_mismatched_values():
+def test_simu_add_dirichlet_ignores_empty_nodes_and_rejects_mismatched_values():
     simu = _elastic_bar()
     simu.bc_init()
 
@@ -2357,10 +2361,10 @@ def test_Simu_add_dirichlet_ignores_empty_nodes_and_rejects_mismatched_values():
         simu.add_dirichlet(_end_face(simu), [0], ["x"], problem_type="thermal")
 
 
-def test_Simu_add_neumann_shares_the_force_between_the_nodes(subtests):
-    for elemType in ElemType.get_2d() + ElemType.get_3d():
-        with subtests.test(elemType=str(elemType)):
-            simu = _box_simu(elemType)
+def test_simu_add_neumann_shares_the_force_between_the_nodes(subtests):
+    for elem_type in ElemType.get_2d() + ElemType.get_3d():
+        with subtests.test(elem_type=str(elem_type)):
+            simu = _box_simu(elem_type)
             nodes = _end_face(simu)
 
             simu.add_neumann(nodes, [-7.0], ["y"])
@@ -2375,13 +2379,13 @@ LINE_LOADS = {
 }
 
 
-def test_Simu_add_line_load_sums_to_the_load_times_the_length(subtests):
+def test_simu_add_line_load_sums_to_the_load_times_the_length(subtests):
     """On the edges of a 2D mesh."""
-    for elemType in ElemType.get_2d():
-        simu = _box_simu(elemType)
+    for elem_type in ElemType.get_2d():
+        simu = _box_simu(elem_type)
         nodes = _end_face(simu)
         for name, (value, total) in LINE_LOADS.items():
-            with subtests.test(elemType=str(elemType), value=name):
+            with subtests.test(elem_type=str(elem_type), value=name):
                 simu.bc_init()
 
                 simu.add_line_load(nodes, [value], ["y"])
@@ -2389,7 +2393,7 @@ def test_Simu_add_line_load_sums_to_the_load_times_the_length(subtests):
                 assert rel_error(_total(simu, "y"), total) < 1e-12
 
 
-def test_Simu_add_line_load_interpolates_nodal_values():
+def test_simu_add_line_load_interpolates_nodal_values():
     """y at the nodes, integrated along the edge: H²/2."""
     simu = _box_simu(ElemType.QUAD8)
     nodes = _end_face(simu)
@@ -2399,10 +2403,10 @@ def test_Simu_add_line_load_interpolates_nodal_values():
     assert rel_error(_total(simu, "y"), H**2 / 2) < 1e-12
 
 
-def test_Simu_add_surf_load_sums_to_the_pressure_times_the_area(subtests):
-    for elemType in ElemType.get_2d() + ElemType.get_3d():
-        with subtests.test(elemType=str(elemType)):
-            simu = _box_simu(elemType)
+def test_simu_add_surf_load_sums_to_the_pressure_times_the_area(subtests):
+    for elem_type in ElemType.get_2d() + ElemType.get_3d():
+        with subtests.test(elem_type=str(elem_type)):
+            simu = _box_simu(elem_type)
             nodes = _end_face(simu)
             area = H * _depth(simu)
 
@@ -2411,12 +2415,12 @@ def test_Simu_add_surf_load_sums_to_the_pressure_times_the_area(subtests):
             assert rel_error(_total(simu, "x"), 4.0 * area) < 1e-12
 
 
-def test_Simu_add_pressure_load_sums_to_the_pressure_times_the_area_along_the_normal(
+def test_simu_add_pressure_load_sums_to_the_pressure_times_the_area_along_the_normal(
     subtests,
 ):
-    for elemType in ElemType.get_2d() + ElemType.get_3d():
-        with subtests.test(elemType=str(elemType)):
-            simu = _box_simu(elemType)
+    for elem_type in ElemType.get_2d() + ElemType.get_3d():
+        with subtests.test(elem_type=str(elem_type)):
+            simu = _box_simu(elem_type)
             nodes = _end_face(simu)
             area = H * _depth(simu)
 
@@ -2430,7 +2434,7 @@ def test_Simu_add_pressure_load_sums_to_the_pressure_times_the_area_along_the_no
     strict=True,
     reason="pressure follows the boundary elements' own normals: inward on a counterclockwise 2D contour, outward on 3D faces",
 )
-def test_Simu_add_pressure_load_pushes_the_same_way_in_2d_and_3d():
+def test_simu_add_pressure_load_pushes_the_same_way_in_2d_and_3d():
     plate = _box_simu(ElemType.QUAD4)
     block = _box_simu(ElemType.HEXA8)
 
@@ -2440,7 +2444,7 @@ def test_Simu_add_pressure_load_pushes_the_same_way_in_2d_and_3d():
     assert np.sign(_total(plate, "x")) == np.sign(_total(block, "x"))
 
 
-def test_Simu_add_pressure_load_ignores_a_zero_pressure_and_a_1d_simulation():
+def test_simu_add_pressure_load_ignores_a_zero_pressure_and_a_1d_simulation():
     simu = _elastic_bar()
     simu.add_pressure_load(_end_face(simu), 0.0)
     beam = _beam(1)
@@ -2450,10 +2454,10 @@ def test_Simu_add_pressure_load_ignores_a_zero_pressure_and_a_1d_simulation():
     assert simu.bc_neumann == beam.bc_neumann == []
 
 
-def test_Simu_add_volume_load_sums_to_the_force_times_the_volume(subtests):
-    for elemType in ElemType.get_2d() + ElemType.get_3d():
-        with subtests.test(elemType=str(elemType)):
-            simu = _box_simu(elemType)
+def test_simu_add_volume_load_sums_to_the_force_times_the_volume(subtests):
+    for elem_type in ElemType.get_2d() + ElemType.get_3d():
+        with subtests.test(elem_type=str(elem_type)):
+            simu = _box_simu(elem_type)
             volume = L * H * _depth(simu)
 
             simu.add_volume_load(simu.mesh.nodes, [-2.0], ["y"])
@@ -2461,7 +2465,7 @@ def test_Simu_add_volume_load_sums_to_the_force_times_the_volume(subtests):
             assert rel_error(_total(simu, "y"), -2.0 * volume) < 1e-12
 
 
-def test_Simu__bc_add_neumann_adds_the_given_dofs_and_values():
+def test_simu__bc_add_neumann_adds_the_given_dofs_and_values():
     simu = _elastic_bar()
     nodes = np.array([3, 4])
     dofs = simu.bc_dofs_nodes(nodes, ["y"])
@@ -2472,7 +2476,7 @@ def test_Simu__bc_add_neumann_adds_the_given_dofs_and_values():
     assert np.array_equal(simu.bc_values_neumann(), [1.0, 2.0])
 
 
-def test_Simu_add_dirichlet_adds_the_given_dofs_and_values():
+def test_simu_add_dirichlet_adds_the_given_dofs_and_values():
     simu = _thermal()
     simu.bc_init()
     nodes = np.array([3, 4])
@@ -2488,24 +2492,24 @@ def test_Simu_add_dirichlet_adds_the_given_dofs_and_values():
 # ----------------------------------------------
 
 
-def test_Simu__results_check_available():
+def test_simu__results_check_available():
     simu = _thermal()
 
     assert simu._results_check_available("thermal")
     assert not simu._results_check_available("Svm")
 
 
-def test_Simu_results_set_iteration_summary_prints_it(capsys):
+def test_simu_results_set_iteration_summary_prints_it(capsys):
     _thermal().results_set_iteration_summary("step 1")
 
     assert "step 1" in capsys.readouterr().out
 
 
-def test_Simu_results_get_iteration_summary_is_empty_by_default():
+def test_simu_results_get_iteration_summary_is_empty_by_default():
     assert _thermal().results_get_iteration_summary() == ""
 
 
-def test_Simu_results_get_iteration_summary_of_PhaseField_reports_the_step(capsys):
+def test_simu_results_get_iteration_summary_of_phase_field_reports_the_step(capsys):
     simu = _solved_phasefield()
 
     simu.results_set_iteration_summary(0, 1.0, "mm", percentage=0.5)
@@ -2515,7 +2519,7 @@ def test_Simu_results_get_iteration_summary_of_PhaseField_reports_the_step(capsy
     assert "1: 1.000mm" in capsys.readouterr().out
 
 
-def test_Simu_results_set_bc_summary_is_kept_by_PhaseField():
+def test_simu_results_set_bc_summary_is_kept_by_phase_field():
     simu = _phasefield()
 
     simu.results_set_bc_summary("pulled")
@@ -2523,7 +2527,7 @@ def test_Simu_results_set_bc_summary_is_kept_by_PhaseField():
     assert simu.results_get_bc_summary() == "pulled"
 
 
-def test_Simu_results_get_bc_summary_is_empty_by_default():
+def test_simu_results_get_bc_summary_is_empty_by_default():
     simu = _thermal()
     simu.results_set_bc_summary()
 
@@ -2549,7 +2553,7 @@ def _hexa27() -> simulations.Elastic:
     return simulations.Elastic(mesh, models.elastic.Isotropic(3, E, v))
 
 
-def test_Simu__results_from_nodes_averages_node_values_over_each_element():
+def test_simu__results_from_nodes_averages_node_values_over_each_element():
     simu = _bar_quad4()
     mesh = simu.mesh
 
@@ -2566,7 +2570,7 @@ def test_Simu__results_from_nodes_averages_node_values_over_each_element():
         simu._results_from_nodes(np.ones(mesh.num_nodes + 1), False)
 
 
-def test_Simu__results_from_nodes_reads_node_values_when_sizes_coincide():
+def test_simu__results_from_nodes_reads_node_values_when_sizes_coincide():
     simu = _hexa27()
 
     values_e = simu._results_from_nodes(simu.mesh.coord[:, 0], False)
@@ -2574,7 +2578,7 @@ def test_Simu__results_from_nodes_reads_node_values_when_sizes_coincide():
     np.testing.assert_allclose(values_e, [0.5])
 
 
-def test_Simu__results_from_elements_averages_element_values_at_nodes():
+def test_simu__results_from_elements_averages_element_values_at_nodes():
     simu = _bar_quad4()
     mesh = simu.mesh
 
@@ -2591,7 +2595,7 @@ def test_Simu__results_from_elements_averages_element_values_at_nodes():
         simu._results_from_elements(np.ones(mesh.num_elements + 1), True)
 
 
-def test_Simu__results_from_elements_reads_element_values_when_sizes_coincide():
+def test_simu__results_from_elements_reads_element_values_when_sizes_coincide():
     simu = _hexa27()
 
     values_n = simu._results_from_elements(np.ones((1, 27)), True)
@@ -2604,7 +2608,7 @@ def test_Simu__results_from_elements_reads_element_values_when_sizes_coincide():
 # ----------------------------------------------
 
 
-def test_Simu_save_writes_the_simulation_its_meshes_and_a_summary(tmp_path):
+def test_simu_save_writes_the_simulation_its_meshes_and_a_summary(tmp_path):
     simu = _injected("Elastic")
     simu.save_iter()
     folder = str(tmp_path)
@@ -2637,35 +2641,35 @@ def test_load_simu_rejects_a_missing_simulation(tmp_path):
         simulations.load_simu(str(tmp_path))
 
 
-def test_Simu_add_pressure_load_on_a_selection_of_the_space_is_on_the_geometry():
+def test_simu_add_pressure_load_on_a_selection_of_the_space_is_on_the_geometry():
     simu = _elastic_box(ElemType.TETRA4, 2)
     nodes = simu.mesh.nodes_conditions(lambda x, y, z: x == 1)
-    nodesSpace = simu.mesh.nodes_conditions(
+    nodes_space = simu.mesh.nodes_conditions(
         lambda x, y, z: x == 1, problem_type=ELASTIC
     )
-    assert nodesSpace.size > nodes.size
+    assert nodes_space.size > nodes.size
 
     simu.add_pressure_load(nodes, 2.0)
     F = _load_vector(simu)
     simu.bc_init()
-    simu.add_pressure_load(nodesSpace, 2.0)
+    simu.add_pressure_load(nodes_space, 2.0)
 
     assert np.abs(_load_vector(simu) - F).max() < 1e-14
 
 
-def test_Simu_add_dirichlet_skips_the_nodes_another_field_s_space_adds():
+def test_simu_add_dirichlet_skips_the_nodes_another_field_s_space_adds():
     domain = Domain((0, 0), (1, 1), 0.5)
     mesh = domain.mesh_2d([], ElemType.TRI3)
-    nodesGeometry = mesh.nodes_tags("L0")
+    nodes_geometry = mesh.nodes_tags("L0")
     mesh = mesh._with_function_space(ELASTIC, 2)
     nodes = mesh.nodes_tags("L0", problem_type=ELASTIC)
-    assert nodes.size > nodesGeometry.size
+    assert nodes.size > nodes_geometry.size
 
     simu = simulations.Thermal(mesh, models.Thermal(k=1.0, c=0.0))
     simu.add_dirichlet(nodes, [1.0], ["t"])
 
     held = simu.bc_dirichlet[0].nodes
-    assert np.array_equal(np.sort(held), np.sort(nodesGeometry))
+    assert np.array_equal(np.sort(held), np.sort(nodes_geometry))
 
 
 # ----------------------------------------------
@@ -2673,13 +2677,13 @@ def test_Simu_add_dirichlet_skips_the_nodes_another_field_s_space_adds():
 # ----------------------------------------------
 
 _memory_or_folder = pytest.mark.parametrize(
-    "inFolder", [False, True], ids=["memory", "folder"]
+    "in_folder", [False, True], ids=["memory", "folder"]
 )
 
 
 @pytest.mark.mpi
 @pytest.mark.usefixtures("petsc")
-def test_Simu__gather_twice_leaves_every_rank_as_the_first_did():
+def test_simu__gather_twice_leaves_every_rank_as_the_first_did():
     simu = _ranks.elastic()
     simu._gather()
     displacement = simu.displacement.copy()
@@ -2692,7 +2696,7 @@ def test_Simu__gather_twice_leaves_every_rank_as_the_first_did():
 
 @pytest.mark.mpi
 @pytest.mark.usefixtures("petsc")
-def test_Simu__gather_refuses_a_parameter_per_node():
+def test_simu__gather_refuses_a_parameter_per_node():
     simu = _ranks.elastic()
     simu.rho = np.ones(simu.mesh.num_nodes)
 
@@ -2701,7 +2705,7 @@ def test_Simu__gather_refuses_a_parameter_per_node():
 
 
 @pytest.mark.mpi
-def test_Simu_set_iter_over_the_ranks_reads_an_earlier_mesh_of_an_order_2_space(folder):
+def test_simu_set_iter_over_the_ranks_reads_an_earlier_mesh_of_an_order_2_space(folder):
     lives: list = []
     simu = _ranks.two_meshes(folder, lives)
 
@@ -2711,7 +2715,7 @@ def test_Simu_set_iter_over_the_ranks_reads_an_earlier_mesh_of_an_order_2_space(
 
 
 @pytest.mark.mpi
-def test_Simu_set_iter_over_the_ranks_raises_on_every_rank_when_a_file_is_missing(
+def test_simu_set_iter_over_the_ranks_raises_on_every_rank_when_a_file_is_missing(
     folder,
 ):
     simu = _ranks.history("plastic", folder, steps=[1])
@@ -2727,20 +2731,20 @@ def test_Simu_set_iter_over_the_ranks_raises_on_every_rank_when_a_file_is_missin
 
 
 @pytest.mark.mpi
-def test_Simu_save_iter_over_the_ranks_never_creates_or_rewrites_a_mesh_file(folder):
+def test_simu_save_iter_over_the_ranks_never_creates_or_rewrites_a_mesh_file(folder):
     simu = _ranks.history("plastic", folder, steps=[])
-    rankFolder = os.path.join(folder, f"Rank{simu.mesh.comm.Get_rank()}")
-    written = _mesh_files(rankFolder)
+    rank_folder = os.path.join(folder, f"Rank{simu.mesh.comm.Get_rank()}")
+    written = _mesh_files(rank_folder)
 
     _ranks.load_steps(simu, "plastic", [2])
 
     assert written.keys() == {os.path.join("Meshes", "mesh0.pickle")}
-    assert _mesh_files(rankFolder) == written
+    assert _mesh_files(rank_folder) == written
     assert not Path(folder, "Meshes").exists()
 
 
 @pytest.mark.mpi
-def test_Simu_mesh_edited_over_the_ranks_after_save_iter_is_a_new_mesh_index(folder):
+def test_simu_mesh_edited_over_the_ranks_after_save_iter_is_a_new_mesh_index(folder):
     simu = _ranks.history("plastic", folder, steps=[1])
     coord = simu.mesh.coord.copy()
 
@@ -2754,7 +2758,7 @@ def test_Simu_mesh_edited_over_the_ranks_after_save_iter_is_a_new_mesh_index(fol
 
 
 @pytest.mark.mpi
-def test_Simu_set_iter_over_the_ranks_refuses_a_file_of_another_partition(folder):
+def test_simu_set_iter_over_the_ranks_refuses_a_file_of_another_partition(folder):
     simu = _ranks.history("plastic", folder, steps=[1])
     comm = simu.mesh.comm
     if comm.Get_rank() == 0:
@@ -2785,7 +2789,7 @@ def test_load_simu_over_another_rank_count_raises(folder):
 
 
 @pytest.mark.mpi
-def test_Simu_save_over_the_ranks_removes_an_earlier_serial_save(folder):
+def test_simu_save_over_the_ranks_removes_an_earlier_serial_save(folder):
     simu = _ranks.history("plastic", folder, steps=[1])
     comm = simu.mesh.comm
     if comm.Get_rank() == 0:
@@ -2814,10 +2818,10 @@ def test_load_simu_over_the_ranks_raises_on_every_rank_when_one_file_is_empty(fo
 @pytest.mark.mpi
 @pytest.mark.parametrize("case", ["plastic", "two_meshes"])
 @_memory_or_folder
-def test_Simu__gather_after_a_restart_gives_the_serial_iterations(
-    case, inFolder, folder
+def test_simu__gather_after_a_restart_gives_the_serial_iterations(
+    case, in_folder, folder
 ):
-    simu = _ranks.RUNS[case](folder if inFolder else "")
+    simu = _ranks.RUNS[case](folder if in_folder else "")
     simu.save(folder)
     simu = simulations.load_simu(folder)
     comm = simu.mesh.comm

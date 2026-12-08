@@ -60,7 +60,7 @@ def test_plot_colors_the_elements_by_the_result(bar_simu):
     assert np.allclose(grid.cell_data["Svm"], bar_simu.result("Svm", at_nodes=False))
 
 
-def test_plot_averages_the_Gauss_points_of_an_element_array(bar_simu):
+def test_plot_averages_the_gauss_points_of_an_element_array(bar_simu):
     ne = bar_simu.mesh.num_elements
     values = np.arange(ne)[:, None] + np.array([-1.0, 0.0, 0.0, 1.0])
 
@@ -122,9 +122,9 @@ def test_plot_without_result_draws_solid_edged_faces(bar_simu):
 
 def test_plot_plot_mesh_draws_each_element_outline_not_the_vtk_edges(subtests, mesh_of):
     # loops per element: 1 in 2D; in 3D, only the boundary faces
-    for elemType in (ElemType.TRI6, ElemType.QUAD8, ElemType.TETRA10, ElemType.HEXA8):
-        with subtests.test(elemType=elemType):
-            mesh = mesh_of(elemType)
+    for elem_type in (ElemType.TRI6, ElemType.QUAD8, ElemType.TETRA10, ElemType.HEXA8):
+        with subtests.test(elem_type=elem_type):
+            mesh = mesh_of(elem_type)
             group_elem = mesh.group_elem
 
             plotter = viz.pyvista.plot(mesh, plot_mesh=True)
@@ -133,10 +133,10 @@ def test_plot_plot_mesh_draws_each_element_outline_not_the_vtk_edges(subtests, m
             (edges,) = _meshes(plotter, pv.PolyData)
             assert not _actor(plotter, grid).prop.show_edges
             # every loop goes through all the nodes of its face, mid-side nodes included
-            nPoly = group_elem.surfaces.shape[1]
+            num_poly = group_elem.surfaces.shape[1]
             assert (
-                edges.lines.reshape(-1, nPoly + 2)[:, 0].tolist()
-                == [nPoly + 1] * edges.n_lines
+                edges.lines.reshape(-1, num_poly + 2)[:, 0].tolist()
+                == [num_poly + 1] * edges.n_lines
             )
             if mesh.dim == 2:
                 assert edges.n_lines == mesh.num_elements
@@ -237,7 +237,7 @@ def test_plot_forwards_other_kwargs_to_add_mesh(bar_simu):
     assert _actor(plotter, grid).prop.ambient == 0.25
 
 
-def test_plot_bounds_of_four_values_fix_a_parallel_2D_view(bar_simu):
+def test_plot_bounds_of_four_values_fix_a_parallel_2d_view(bar_simu):
     plotter = viz.pyvista.plot(bar_simu.mesh, bounds=(0, 1, 0, 0.5))
 
     assert plotter.camera.parallel_projection
@@ -248,9 +248,9 @@ def test_plot_bounds_of_four_values_fix_a_parallel_2D_view(bar_simu):
 # plot_mesh
 # ----------------------------------------------
 def test_plot_mesh_draws_one_cell_per_element(subtests, mesh_of):
-    for elemType in (ElemType.TRI3, ElemType.HEXA8):
-        with subtests.test(elemType=elemType):
-            mesh = mesh_of(elemType)
+    for elem_type in (ElemType.TRI3, ElemType.HEXA8):
+        with subtests.test(elem_type=elem_type):
+            mesh = mesh_of(elem_type)
 
             plotter = viz.pyvista.plot_mesh(mesh)
 
@@ -271,10 +271,10 @@ def test_plot_mesh_draws_the_deformed_mesh(bar_simu):
 
 
 def test_plot_mesh_view_covers_every_mesh_drawn():
-    meshBig, meshSmall = far_meshes()
+    mesh_big, mesh_small = far_meshes()
 
-    plotter = viz.pyvista.plot_mesh(meshBig)
-    viz.pyvista.plot_mesh(meshSmall, plotter=plotter)
+    plotter = viz.pyvista.plot_mesh(mesh_big)
+    viz.pyvista.plot_mesh(mesh_small, plotter=plotter)
 
     focal = np.asarray(plotter.camera.focal_point)
     assert np.allclose(focal[:2], 10.5, atol=0.5)
@@ -359,9 +359,9 @@ def test_plot_elements_dim_elem_1_draws_the_edges(bar_simu):
 
 def test_plot_elements_draws_nothing_when_no_element_is_made_of_the_nodes(bar_simu):
     mesh = bar_simu.mesh
-    nodesRight = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_right = mesh.nodes_conditions(lambda x, y, z: x == L)
 
-    plotter = viz.pyvista.plot_elements(mesh, nodesRight)
+    plotter = viz.pyvista.plot_elements(mesh, nodes_right)
 
     assert _meshes(plotter) == []
 
@@ -371,10 +371,10 @@ def test_plot_elements_draws_nothing_when_no_element_is_made_of_the_nodes(bar_si
 # ----------------------------------------------
 def test_plot_arrows_draws_each_vector_from_its_node(bar_simu):
     mesh = bar_simu.mesh
-    nodesRight = mesh.nodes_conditions(lambda x, y, z: x == L)
-    vectors = np.tile([1.0, 0, 0], (nodesRight.size, 1))
+    nodes_right = mesh.nodes_conditions(lambda x, y, z: x == L)
+    vectors = np.tile([1.0, 0, 0], (nodes_right.size, 1))
 
-    plotter = viz.pyvista.plot_arrows(mesh, nodesRight, vectors, magnitude_coef=0.2)
+    plotter = viz.pyvista.plot_arrows(mesh, nodes_right, vectors, magnitude_coef=0.2)
 
     (arrows,) = _meshes(plotter)
     magnitude = mesh._get_realistic_vector_magnitude(0.2)
@@ -394,9 +394,9 @@ def test_plot_boundary_conditions_starts_an_outward_load_arrow_on_its_nodes(bar_
     plotter = viz.pyvista.plot_boundary_conditions(bar_simu, title="bar")
 
     *_, clamp, load = _meshes(plotter, pv.PolyData)
-    nodesLeft = bar_simu.mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_left = bar_simu.mesh.nodes_conditions(lambda x, y, z: x == 0)
     assert np.allclose(
-        np.sort(clamp.points[:, 1]), np.sort(bar_simu.mesh.coord[nodesLeft, 1])
+        np.sort(clamp.points[:, 1]), np.sort(bar_simu.mesh.coord[nodes_left, 1])
     )
     assert np.isclose(load.bounds[0], L)
     assert load.bounds[1] > L
@@ -419,14 +419,14 @@ def test_plot_boundary_conditions_draws_one_arrow_for_a_load_on_every_node(bar_s
 def test_plot_boundary_conditions_marks_a_temperature_with_points(bar_simu):
     mesh = bar_simu.mesh
     simu = simulations.Thermal(mesh, models.Thermal(1.0))
-    nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    simu.add_dirichlet(nodesLeft, [1.0], ["t"])
+    nodes_left = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    simu.add_dirichlet(nodes_left, [1.0], ["t"])
 
     plotter = viz.pyvista.plot_boundary_conditions(simu)
 
     points = _meshes(plotter, pv.PolyData)[-1]
     assert np.allclose(points.points[:, 0], 0)
-    assert points.n_points == nodesLeft.size
+    assert points.n_points == nodes_left.size
 
 
 def test_plot_boundary_conditions_draws_a_moment_as_a_rotation_arrow(frame_simu):
@@ -451,9 +451,9 @@ def test_plot_boundary_conditions_needs_a_simulation(bar_simu):
 # plot_tags
 # ----------------------------------------------
 def test_plot_tags_draws_and_labels_each_tag(subtests, mesh_of):
-    for elemType in (ElemType.QUAD4, ElemType.HEXA8):
-        with subtests.test(elemType=elemType):
-            mesh = mesh_of(elemType)
+    for elem_type in (ElemType.QUAD4, ElemType.HEXA8):
+        with subtests.test(elem_type=elem_type):
+            mesh = mesh_of(elem_type)
 
             plotter = viz.pyvista.plot_tags(
                 mesh, title="tags", show_grid=True, dim_elems=list(range(mesh.dim + 1))
@@ -464,8 +464,8 @@ def test_plot_tags_draws_and_labels_each_tag(subtests, mesh_of):
             )
 
 
-def test_plot_tags_use_color_cycler_colors_each_tag_from_tab10(make_mesh_2D):
-    mesh = make_mesh_2D(elemType=ElemType.QUAD4)
+def test_plot_tags_use_color_cycler_colors_each_tag_from_tab10(make_mesh_2d):
+    mesh = make_mesh_2d(elem_type=ElemType.QUAD4)
 
     plotter = viz.pyvista.plot_tags(mesh, use_color_cycler=True, show_id=False)
 
@@ -520,7 +520,7 @@ def test_plot_geoms_draws_a_point_and_a_contour():
 # ----------------------------------------------
 # movie_simu / movie_func
 # ----------------------------------------------
-def test_movie_simu_writes_one_frame_per_iteration_up_to_N(bar_simu, tmp_path):
+def test_movie_simu_writes_one_frame_per_iteration_up_to_n(bar_simu, tmp_path):
     viz.pyvista.movie_simu(
         bar_simu, "ux", str(tmp_path), "ux.gif", num_samples=2, plot_mesh=True
     )
@@ -616,7 +616,7 @@ def test_annotate_adds_the_title_and_grid(bar_simu):
 # ----------------------------------------------
 # _set_camera_position
 # ----------------------------------------------
-def test_set_camera_position_looks_at_a_2D_scene_from_z(bar_simu):
+def test_set_camera_position_looks_at_a_2d_scene_from_z(bar_simu):
     plotter = viz.pyvista.plot(bar_simu.mesh)
 
     viz.pyvista._set_camera_position(plotter, 2)
@@ -625,8 +625,8 @@ def test_set_camera_position_looks_at_a_2D_scene_from_z(bar_simu):
     assert np.allclose(np.subtract(position, focal)[:2], 0)
 
 
-def test_set_camera_position_tilts_a_3D_scene(bar_simu_3D):
-    plotter = viz.pyvista.plot(bar_simu_3D.mesh)
+def test_set_camera_position_tilts_a_3d_scene(bar_simu_3d):
+    plotter = viz.pyvista.plot(bar_simu_3d.mesh)
 
     viz.pyvista._set_camera_position(plotter, 3, elevation=30, azimuth=0)
 
@@ -647,11 +647,11 @@ def test_set_camera_position_bounds_frame_the_camera(bar_simu):
 # ----------------------------------------------
 def test_pv_mesh_holds_the_result_on_nodes_or_elements(bar_simu):
     nodal = viz.pyvista._pv_mesh(bar_simu, "ux")
-    perElement = viz.pyvista._pv_mesh(bar_simu, "Svm", at_nodes=False)
+    per_element = viz.pyvista._pv_mesh(bar_simu, "Svm", at_nodes=False)
 
     assert np.allclose(nodal.point_data["ux"], bar_simu.result("ux"))
     assert np.allclose(
-        perElement.cell_data["Svm"], bar_simu.result("Svm", at_nodes=False)
+        per_element.cell_data["Svm"], bar_simu.result("Svm", at_nodes=False)
     )
 
 
@@ -690,12 +690,12 @@ def test_pv_edges_outlines_each_element_through_its_mid_side_nodes():
 def test_pv_edges_keeps_the_boundary_faces_of_a_volume(subtests):
     domain = Domain((0, 0), (2, 1), 1)
     hexas = domain.mesh_extrude([], (0, 0, 1), [1], ElemType.HEXA8, is_organised=True)
-    for name, mesh, nFaces in (
+    for name, mesh, num_faces in (
         ("HEXA8", hexas, 2 * 6 - 2),
         ("PRISM6+TETRA4, padded differently", _tetra_on_prism(), 5 + 4 - 2),
     ):
         with subtests.test(name):
-            assert viz.pyvista._pv_edges(mesh, mesh.coord).n_lines == nFaces
+            assert viz.pyvista._pv_edges(mesh, mesh.coord).n_lines == num_faces
 
 
 def test_pv_edges_of_a_line_mesh_is_none(mesh_of):
@@ -724,12 +724,12 @@ def test_pv_geom_turns_each_geom_into_pyvista_data(subtests):
         (corners, 2),  # open, as in Matplotlib
         (contour, 3),
     ]
-    for geom, nData in cases:
+    for geom, num_data in cases:
         with subtests.test(geom=type(geom).__name__):
             data = viz.pyvista._pv_geom(geom)
 
             data = data if isinstance(data, list) else [data]
-            assert len(data) == nData
+            assert len(data) == num_data
             assert all(isinstance(d, pv.DataSet) for d in data)
 
 

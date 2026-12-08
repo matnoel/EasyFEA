@@ -11,12 +11,12 @@ from easyfea.fem import BoundaryCondition, LagrangeCondition
 UNKNOWNS = ["x", "y", "z"]
 
 
-def _condition(problemType: str = "elastic", value: float = 1.0) -> BoundaryCondition:
+def _condition(problem_type: str = "elastic", value: float = 1.0) -> BoundaryCondition:
     """x and z of nodes 0 and 2."""
     nodes = np.array([0, 2])
     dofs = BoundaryCondition.get_dofs_nodes(UNKNOWNS, nodes, ["x", "z"])
     return BoundaryCondition(
-        problemType,
+        problem_type,
         nodes,
         dofs,
         ["x", "z"],
@@ -25,20 +25,20 @@ def _condition(problemType: str = "elastic", value: float = 1.0) -> BoundaryCond
     )
 
 
-def test_BoundaryCondition_keeps_its_description():
+def test_boundary_condition_keeps_its_description():
     assert _condition().description == "clamped"
 
 
-def test_BoundaryCondition_needs_whole_nodes_of_dofs():
+def test_boundary_condition_needs_whole_nodes_of_dofs():
     with pytest.raises(AssertionError):
         BoundaryCondition("elastic", [0, 1], [0, 1, 2], ["x"], [0, 0, 0], "")
 
 
-def test_BoundaryCondition_problem_type_is_the_given_one():
+def test_boundary_condition_problem_type_is_the_given_one():
     assert _condition("thermal").problem_type == "thermal"
 
 
-def test_BoundaryCondition_nodes_are_a_copy():
+def test_boundary_condition_nodes_are_a_copy():
     bc = _condition()
 
     bc.nodes[:] = -1
@@ -46,7 +46,7 @@ def test_BoundaryCondition_nodes_are_a_copy():
     assert np.array_equal(bc.nodes, [0, 2])
 
 
-def test_BoundaryCondition_dofs_are_a_copy():
+def test_boundary_condition_dofs_are_a_copy():
     bc = _condition()
 
     bc.dofs[:] = -1
@@ -54,7 +54,7 @@ def test_BoundaryCondition_dofs_are_a_copy():
     assert np.array_equal(bc.dofs, [0, 2, 6, 8])
 
 
-def test_BoundaryCondition_dofs_values_are_a_float_copy():
+def test_boundary_condition_dofs_values_are_a_float_copy():
     bc = _condition(value=3)
 
     bc.dofs_values[:] = -1
@@ -63,7 +63,7 @@ def test_BoundaryCondition_dofs_values_are_a_float_copy():
     assert np.array_equal(bc.dofs_values, [3, 3, 3, 3])
 
 
-def test_BoundaryCondition_unknowns_are_a_copy():
+def test_boundary_condition_unknowns_are_a_copy():
     bc = _condition()
 
     bc.unknowns.append("y")
@@ -71,14 +71,14 @@ def test_BoundaryCondition_unknowns_are_a_copy():
     assert bc.unknowns == ["x", "z"]
 
 
-def test_BoundaryCondition_get_num_bc_counts_the_conditions_of_a_problem():
+def test_boundary_condition_get_num_bc_counts_the_conditions_of_a_problem():
     conditions = [_condition("elastic"), _condition("thermal"), _condition("elastic")]
 
     assert BoundaryCondition.get_num_bc("elastic", conditions) == 2
     assert BoundaryCondition.get_num_bc("damage", conditions) == 0
 
 
-def test_BoundaryCondition_get_dofs_concatenates_the_dofs_of_a_problem():
+def test_boundary_condition_get_dofs_concatenates_the_dofs_of_a_problem():
     conditions = [_condition("elastic"), _condition("thermal"), _condition("elastic")]
 
     dofs = BoundaryCondition.get_dofs("elastic", conditions)
@@ -87,7 +87,7 @@ def test_BoundaryCondition_get_dofs_concatenates_the_dofs_of_a_problem():
     assert BoundaryCondition.get_dofs("damage", conditions).dtype == int
 
 
-def test_BoundaryCondition_get_values_concatenates_the_values_of_a_problem():
+def test_boundary_condition_get_values_concatenates_the_values_of_a_problem():
     conditions = [_condition("elastic", 1), _condition("thermal", 2)]
     conditions.append(_condition("elastic", 3))
 
@@ -96,19 +96,19 @@ def test_BoundaryCondition_get_values_concatenates_the_values_of_a_problem():
     assert np.array_equal(values, [1] * 4 + [3] * 4)
 
 
-def test_BoundaryCondition_get_dofs_nodes_numbers_node_by_node():
+def test_boundary_condition_get_dofs_nodes_numbers_node_by_node():
     """dof = node · len(available_unknowns) + index of the unknown."""
     dofs = BoundaryCondition.get_dofs_nodes(UNKNOWNS, [[1], [4]], ["z", "x"])
 
     assert np.array_equal(dofs, [5, 3, 14, 12])
 
 
-def test_BoundaryCondition_get_dofs_nodes_rejects_an_unknown_direction():
+def test_boundary_condition_get_dofs_nodes_rejects_an_unknown_direction():
     with pytest.raises(ValueError, match="rz"):
         BoundaryCondition.get_dofs_nodes(UNKNOWNS, [0, 1], ["x", "rz"])
 
 
-def test_LagrangeCondition_is_a_boundary_condition_with_coefficients():
+def test_lagrange_condition_is_a_boundary_condition_with_coefficients():
     """u0 - u1 = 0: two dofs, one value."""
     bc = LagrangeCondition("elastic", [0, 1], [0, 2], ["x"], [0.0], [1, -1])
 
@@ -117,7 +117,7 @@ def test_LagrangeCondition_is_a_boundary_condition_with_coefficients():
     assert bc.dofs.size == 2 and bc.dofs_values.size == 1
 
 
-def test_LagrangeCondition_lagrange_coefs_are_a_copy():
+def test_lagrange_condition_lagrange_coefs_are_a_copy():
     bc = LagrangeCondition("elastic", [0, 1], [0, 2], ["x"], [0.0], [1, -1])
 
     bc.lagrange_coefs[:] = 0
@@ -125,10 +125,10 @@ def test_LagrangeCondition_lagrange_coefs_are_a_copy():
     assert np.array_equal(bc.lagrange_coefs, [1, -1])
 
 
-def test_BoundaryCondition__get_components_indexes_the_unknowns():
+def test_boundary_condition__get_components_indexes_the_unknowns():
     assert BoundaryCondition._get_components(UNKNOWNS, ["z", "x"]) == [2, 0]
 
 
-def test_BoundaryCondition__get_components_rejects_an_unknown_direction():
+def test_boundary_condition__get_components_rejects_an_unknown_direction():
     with pytest.raises(ValueError, match="direction"):
         BoundaryCondition._get_components(UNKNOWNS, ["t"])

@@ -32,7 +32,7 @@ def _shape_function(field: Field) -> np.ndarray:
     return np.broadcast_to(N_q, (field.group_elem.num_elements, N_q.size))
 
 
-def test_Field_needs_a_group_and_a_Ndpn_within_its_dimension(mesh: Mesh):
+def test_field_needs_a_group_and_a_ndpn_within_its_dimension(mesh: Mesh):
     with pytest.raises(AssertionError):
         Field(mesh, 1)  # type: ignore [arg-type]
     with pytest.raises(AssertionError):
@@ -40,7 +40,7 @@ def test_Field_needs_a_group_and_a_Ndpn_within_its_dimension(mesh: Mesh):
 
 
 @pytest.mark.parametrize("dpn", [1, 2])
-def test_Field_value_is_the_active_shape_function_on_the_active_dof(
+def test_field_value_is_the_active_shape_function_on_the_active_dof(
     mesh: Mesh, dpn: int
 ):
     field = Field(mesh.group_elem, dpn)
@@ -63,7 +63,7 @@ OPERATORS = {
 
 
 @pytest.mark.parametrize("op", OPERATORS.values(), ids=OPERATORS.keys())
-def test_Field_arithmetic_acts_on_its_value_in_either_order(mesh: Mesh, op):
+def test_field_arithmetic_acts_on_its_value_in_either_order(mesh: Mesh, op):
     field = Field(mesh.group_elem, 1)
     N = np.asarray(field())
 
@@ -71,7 +71,7 @@ def test_Field_arithmetic_acts_on_its_value_in_either_order(mesh: Mesh, op):
     assert rel_error(op(2.0, field), op(2.0, N)) < 1e-12
 
 
-def test_Field_matmul_acts_on_its_value_in_either_order(mesh: Mesh):
+def test_field_matmul_acts_on_its_value_in_either_order(mesh: Mesh):
     field = Field(mesh.group_elem, 2)
     field._set_current_active_dof(1)
     A = np.array([[1.0, 2.0], [3.0, 4.0]])
@@ -81,15 +81,15 @@ def test_Field_matmul_acts_on_its_value_in_either_order(mesh: Mesh):
     assert rel_error(A @ field, value @ A.T, scale=1.0) < 1e-12
 
 
-def test_Field_group_elem_is_the_given_group(mesh: Mesh):
+def test_field_group_elem_is_the_given_group(mesh: Mesh):
     assert Field(mesh.group_elem, 1).group_elem is mesh.group_elem
 
 
-def test_Field_Ndpn_is_the_given_one(mesh: Mesh):
+def test_field_ndpn_is_the_given_one(mesh: Mesh):
     assert Field(mesh.group_elem, 2).num_dofs_per_node == 2
 
 
-def test_Field_matrix_type_sets_the_gauss_points(mesh: Mesh):
+def test_field_matrix_type_sets_the_gauss_points(mesh: Mesh):
     rigi = Field(mesh.group_elem, 1, MatrixType.RIGI)
     mass = Field(mesh.group_elem, 1)
 
@@ -97,7 +97,7 @@ def test_Field_matrix_type_sets_the_gauss_points(mesh: Mesh):
     assert rigi().shape[1] < mass().shape[1]
 
 
-def test_Field_get_coords_are_the_gauss_point_coordinates(mesh: Mesh):
+def test_field_get_coords_are_the_gauss_point_coordinates(mesh: Mesh):
     field = Field(mesh.group_elem, 1)
     expected = np.asarray(mesh.group_elem.get_quadrature_coordinates(MatrixType.MASS))
 
@@ -107,7 +107,7 @@ def test_Field_get_coords_are_the_gauss_point_coordinates(mesh: Mesh):
     assert np.array_equal(np.stack([x, y, z], -1), expected)
 
 
-def test_Field_copy_is_independent(mesh: Mesh):
+def test_field_copy_is_independent(mesh: Mesh):
     field = Field(mesh.group_elem, 1)
 
     copied = field.copy()
@@ -118,11 +118,11 @@ def test_Field_copy_is_independent(mesh: Mesh):
     assert not np.any(field._get_dofs_values())
 
 
-def test_Field__get_current_active_node_starts_at_zero(mesh: Mesh):
+def test_field__get_current_active_node_starts_at_zero(mesh: Mesh):
     assert Field(mesh.group_elem, 1)._get_current_active_node() == 0
 
 
-def test_Field__set_current_active_node_stays_within_the_element(mesh: Mesh):
+def test_field__set_current_active_node_stays_within_the_element(mesh: Mesh):
     field = Field(mesh.group_elem, 1)
 
     field._set_current_active_node(5)
@@ -132,11 +132,11 @@ def test_Field__set_current_active_node_stays_within_the_element(mesh: Mesh):
         field._set_current_active_node(6)
 
 
-def test_Field__get_current_active_dof_starts_at_zero(mesh: Mesh):
+def test_field__get_current_active_dof_starts_at_zero(mesh: Mesh):
     assert Field(mesh.group_elem, 2)._get_current_active_dof() == 0
 
 
-def test_Field__set_current_active_dof_stays_within_Ndpn(mesh: Mesh):
+def test_field__set_current_active_dof_stays_within_ndpn(mesh: Mesh):
     field = Field(mesh.group_elem, 2)
 
     field._set_current_active_dof(1)
@@ -146,13 +146,13 @@ def test_Field__set_current_active_dof_stays_within_Ndpn(mesh: Mesh):
         field._set_current_active_dof(2)
 
 
-def test_Field__get_dofs_values_starts_at_zero(mesh: Mesh):
+def test_field__get_dofs_values_starts_at_zero(mesh: Mesh):
     values = Field(mesh.group_elem, 2)._get_dofs_values()
 
     assert values.shape == (2 * mesh.num_nodes,) and not np.any(values)
 
 
-def test_Field__set_dofs_values_needs_one_value_per_dof(mesh: Mesh):
+def test_field__set_dofs_values_needs_one_value_per_dof(mesh: Mesh):
     field = Field(mesh.group_elem, 2)
 
     field._set_dofs_values(np.ones(2 * mesh.num_nodes))
@@ -162,7 +162,7 @@ def test_Field__set_dofs_values_needs_one_value_per_dof(mesh: Mesh):
         field._set_dofs_values(np.ones(mesh.num_nodes))
 
 
-def test_Field_dot_contracts_the_values(mesh: Mesh):
+def test_field_dot_contracts_the_values(mesh: Mesh):
     u, v = Field(mesh.group_elem, 2), Field(mesh.group_elem, 2)
     v._set_current_active_dof(1)
 
@@ -170,7 +170,7 @@ def test_Field_dot_contracts_the_values(mesh: Mesh):
     assert not np.any(u.dot(v))
 
 
-def test_Field_ddot_contracts_the_gradients(mesh: Mesh):
+def test_field_ddot_contracts_the_gradients(mesh: Mesh):
     u = Field(mesh.group_elem, 2)
     dN = np.asarray(mesh.group_elem.get_shape_derivatives(MatrixType.MASS, 1))[..., 0]
 
@@ -180,7 +180,7 @@ def test_Field_ddot_contracts_the_gradients(mesh: Mesh):
 
 
 @pytest.mark.parametrize("dpn", [1, 2])
-def test_Field_grad_of_the_shape_functions_reproduces_the_coordinates(
+def test_field_grad_of_the_shape_functions_reproduces_the_coordinates(
     mesh: Mesh, dpn: int
 ):
     """Σₙ xₙ ⊗ ∇Nₙ = I: the gradient of x is the identity."""
@@ -198,7 +198,7 @@ def test_Field_grad_of_the_shape_functions_reproduces_the_coordinates(
     assert rel_error(total, np.broadcast_to(np.eye(2), total.shape), scale=1.0) < 1e-10
 
 
-def test_Field_grad_while_evaluated_is_the_field_gradient(mesh: Mesh):
+def test_field_grad_while_evaluated_is_the_field_gradient(mesh: Mesh):
     field = Field(mesh.group_elem, 2)
 
     grad_e = field.evaluate_e(lambda u: u.grad, affine(mesh.coord, G))
@@ -206,7 +206,7 @@ def test_Field_grad_while_evaluated_is_the_field_gradient(mesh: Mesh):
     assert rel_error(grad_e, np.broadcast_to(G, grad_e.shape)) < 1e-10
 
 
-def test_Field_evaluate_e_gives_element_means_or_gauss_values(mesh: Mesh):
+def test_field_evaluate_e_gives_element_means_or_gauss_values(mesh: Mesh):
     field = Field(mesh.group_elem, 2)
     x_e_q = np.asarray(field.get_coords(concatenate=True))[..., :2]
 
@@ -217,14 +217,14 @@ def test_Field_evaluate_e_gives_element_means_or_gauss_values(mesh: Mesh):
     assert rel_error(values_e, (x_e_q @ G.T).mean(1)) < 1e-12
 
 
-def test_Field_evaluate_e_needs_a_FeArray(mesh: Mesh):
+def test_field_evaluate_e_needs_a_fe_array(mesh: Mesh):
     field = Field(mesh.group_elem, 1)
 
     with pytest.raises(AssertionError):
         field.evaluate_e(lambda u: 1.0, np.zeros(mesh.num_nodes))  # type: ignore [arg-type, return-value]
 
 
-def test_Field_evaluate_n_gives_nodal_values(mesh: Mesh):
+def test_field_evaluate_n_gives_nodal_values(mesh: Mesh):
     field = Field(mesh.group_elem, 2)
 
     values_n = field.evaluate_n(lambda u: trace(u.grad), affine(mesh.coord, G))
@@ -234,7 +234,7 @@ def test_Field_evaluate_n_gives_nodal_values(mesh: Mesh):
 
 
 @pytest.mark.parametrize("dpn", [1, 2])
-def test_Field_Interpolate_is_exact_on_an_affine_field(mesh: Mesh, dpn: int):
+def test_field_interpolate_is_exact_on_an_affine_field(mesh: Mesh, dpn: int):
     field = Field(mesh.group_elem, 1)
     values = affine(mesh.coord, G).reshape(-1, 2)[:, :dpn].ravel()
     x_e_q = np.asarray(field.get_coords(concatenate=True))[..., :2]

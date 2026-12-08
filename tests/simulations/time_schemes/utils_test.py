@@ -26,7 +26,7 @@ COEFS = {
 }
 
 
-def test_time_schemes_Elliptic_evaluate_t_is_the_unknown_alone():
+def test_time_schemes_elliptic_evaluate_t_is_the_unknown_alone():
     x = np.arange(3.0)
 
     assert time_schemes.Elliptic().evaluate_t(x, 0, 0, 0) == (x, None, None)
@@ -40,11 +40,11 @@ def test_time_schemes_coefs_are_the_chain_rule_factors(subtests):
             assert np.allclose(coefs, expected, rtol=1e-14)
 
 
-def test_time_schemes_Parabolic_coefs():
+def test_time_schemes_parabolic_coefs():
     assert time_schemes.Parabolic(DT, alpha=0.5).coefs == (1, 1 / (0.5 * DT), 0)
 
 
-def test_time_schemes_Elliptic_evaluate_tnp1_leaves_v_and_a():
+def test_time_schemes_elliptic_evaluate_tnp1_leaves_v_and_a():
     assert time_schemes.Elliptic().evaluate_tnp1(np.zeros(1), 0, 0, 0)[1:] == (
         None,
         None,

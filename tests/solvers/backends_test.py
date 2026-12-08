@@ -6,5 +6,5 @@
 from easyfea import SolverType
 
 
-def test_SolverType_prints_its_name():
+def test_solver_type_prints_its_name():
     assert [str(solver) for solver in SolverType] == [s.value for s in SolverType]

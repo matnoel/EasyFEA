@@ -8,7 +8,7 @@ import pytest
 from easyfea.solvers import Newton
 
 
-def test_Newton_checks_its_parameters():
+def test_newton_checks_its_parameters():
     with pytest.raises(AssertionError, match="> 1"):
         Newton(max_iter=1)
     with pytest.raises(AssertionError, match=r"\]0, 1\["):

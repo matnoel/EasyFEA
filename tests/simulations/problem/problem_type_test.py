@@ -6,8 +6,8 @@
 from easyfea.simulations import ProblemType
 
 
-def test_ProblemType_is_the_string_it_names():
-    problemType = ProblemType("elastic")
+def test_problem_type_is_the_string_it_names():
+    problem_type = ProblemType("elastic")
 
-    assert isinstance(problemType, str)
-    assert problemType == "elastic"
+    assert isinstance(problem_type, str)
+    assert problem_type == "elastic"

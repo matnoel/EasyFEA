@@ -31,8 +31,8 @@ def get_tags(mesh: Mesh) -> list[str]:
     return sorted(
         {
             tag
-            for groupElem in mesh.dict_group_elem.values()
-            for tag in groupElem.node_tags
+            for group_elem in mesh.dict_group_elem.values()
+            for tag in group_elem.node_tags
         }
     )
 

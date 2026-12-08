@@ -13,9 +13,9 @@ def _named(func) -> list[tuple[str, inspect._ParameterKind]]:
     return [(p.name, p.kind) for p in params if p.kind not in VARIADIC]
 
 
-def assert_spelled_as(protocolMethod, func) -> None:
-    """`func` takes every parameter of `protocolMethod`, positional ones at the same place; mypy checks neither positional names nor keywords a `**kwargs` would swallow."""
-    expected = _named(protocolMethod)[1:]  # without self
+def assert_spelled_as(protocol_method, func) -> None:
+    """`func` takes every parameter of `protocol_method`, positional ones at the same place; mypy checks neither positional names nor keywords a `**kwargs` would swallow."""
+    expected = _named(protocol_method)[1:]  # without self
     got = dict(_named(func))
     positional = [n for n, k in _named(func) if k != k.KEYWORD_ONLY]
     for i, (name, kind) in enumerate(expected):

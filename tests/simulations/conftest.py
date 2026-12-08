@@ -13,8 +13,8 @@ FlagsReassembly = Callable[[_Simu, Callable[[], None]], None]
 
 
 def _assert_change_flags_reassembly(simu: _Simu, change: Callable[[], None]) -> None:
-    for problemType in simu.problem_types:
-        simu.assembly(problemType)
+    for problem_type in simu.problem_types:
+        simu.assembly(problem_type)
     assert not simu.needs_update
 
     change()

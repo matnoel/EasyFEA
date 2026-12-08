@@ -35,33 +35,33 @@ def _assert_exact(points, weights, exact, order: int, dim: int) -> None:
         assert abs(np.dot(weights, monomial) - exact(*powers)) < 1e-12, powers
 
 
-def _assert_raises_unknown_nPg(rule) -> None:
+def _assert_raises_unknown_n_pg(rule) -> None:
     with pytest.raises(NotImplementedError):
         rule(2)
 
 
-def test_Gauss_weights_sum_to_the_reference_measure(subtests):
-    for elemType in [e for e in ElemType if e != ElemType.POINT]:
-        for matrixType in [MatrixType.RIGI, MatrixType.MASS]:
-            with subtests.test(elemType=str(elemType), matrixType=str(matrixType)):
-                gauss = Gauss(elemType, matrixType)
+def test_gauss_weights_sum_to_the_reference_measure(subtests):
+    for elem_type in [e for e in ElemType if e != ElemType.POINT]:
+        for matrix_type in [MatrixType.RIGI, MatrixType.MASS]:
+            with subtests.test(elem_type=str(elem_type), matrix_type=str(matrix_type)):
+                gauss = Gauss(elem_type, matrix_type)
 
-                measure = REFERENCE_MEASURES[elemType.topology]
+                measure = REFERENCE_MEASURES[elem_type.topology]
 
                 assert abs(gauss.weights.sum() - measure) / measure < 1e-14
 
 
-def test_Gauss_rejects_an_unknown_matrix_type():
+def test_gauss_rejects_an_unknown_matrix_type():
     with pytest.raises(NotImplementedError):
         Gauss(ElemType.TRI3, 1.5)  # type: ignore [arg-type]
 
 
-def test_Gauss_coord_lies_in_the_closed_reference_element(subtests):
-    for elemType in [e for e in ElemType if e != ElemType.POINT]:
-        with subtests.test(elemType=str(elemType)):
-            coord = Gauss(elemType, MatrixType.MASS).coord
+def test_gauss_coord_lies_in_the_closed_reference_element(subtests):
+    for elem_type in [e for e in ElemType if e != ElemType.POINT]:
+        with subtests.test(elem_type=str(elem_type)):
+            coord = Gauss(elem_type, MatrixType.MASS).coord
 
-            topology = elemType.topology
+            topology = elem_type.topology
             if topology in ["SEG", "QUAD", "HEXA"]:
                 assert np.all(np.abs(coord) <= 1)
             elif topology in ["TRI", "TETRA"]:
@@ -71,13 +71,13 @@ def test_Gauss_coord_lies_in_the_closed_reference_element(subtests):
                 assert np.all(np.abs(coord[:, 2]) <= 1)
 
 
-def test_Gauss_Nq_counts_the_points():
+def test_gauss_nq_counts_the_points():
     gauss = Gauss(ElemType.HEXA27, MatrixType.RIGI)
 
     assert gauss.num_quadrature_points == 27 == gauss.coord.shape[0]
 
 
-def test_Gauss__Triangle_integrates_its_order_exactly(subtests):
+def test_gauss__triangle_integrates_its_order_exactly(subtests):
     for nq, order in [(1, 1), (3, 2), (6, 3), (7, 4), (12, 5)]:
         with subtests.test(Nq=nq):
             ksis, etas, weights = Gauss._triangle(nq)
@@ -91,11 +91,11 @@ def test_Gauss__Triangle_integrates_its_order_exactly(subtests):
             )
 
 
-def test_Gauss__Triangle_rejects_an_unknown_Nq():
-    _assert_raises_unknown_nPg(Gauss._triangle)
+def test_gauss__triangle_rejects_an_unknown_nq():
+    _assert_raises_unknown_n_pg(Gauss._triangle)
 
 
-def test_Gauss__Quadrangle_integrates_its_order_exactly(subtests):
+def test_gauss__quadrangle_integrates_its_order_exactly(subtests):
     for nq, order in [(4, 3), (9, 5)]:
         with subtests.test(Nq=nq):
             ksis, etas, weights = Gauss._quadrangle(nq)
@@ -112,11 +112,11 @@ def test_Gauss__Quadrangle_integrates_its_order_exactly(subtests):
             )
 
 
-def test_Gauss__Quadrangle_rejects_an_unknown_Nq():
-    _assert_raises_unknown_nPg(Gauss._quadrangle)
+def test_gauss__quadrangle_rejects_an_unknown_nq():
+    _assert_raises_unknown_n_pg(Gauss._quadrangle)
 
 
-def test_Gauss__Tetrahedron_integrates_its_order_exactly(subtests):
+def test_gauss__tetrahedron_integrates_its_order_exactly(subtests):
     for nq, order in [(1, 1), (4, 2), (5, 3), (15, 5)]:
         with subtests.test(Nq=nq):
             x, y, z, weights = Gauss._tetrahedron(nq)
@@ -130,11 +130,11 @@ def test_Gauss__Tetrahedron_integrates_its_order_exactly(subtests):
             )
 
 
-def test_Gauss__Tetrahedron_rejects_an_unknown_Nq():
-    _assert_raises_unknown_nPg(Gauss._tetrahedron)
+def test_gauss__tetrahedron_rejects_an_unknown_nq():
+    _assert_raises_unknown_n_pg(Gauss._tetrahedron)
 
 
-def test_Gauss__Hexahedron_integrates_its_order_exactly(subtests):
+def test_gauss__hexahedron_integrates_its_order_exactly(subtests):
     for nq, order in [(8, 3), (27, 5)]:
         with subtests.test(Nq=nq):
             x, y, z, weights = Gauss._hexahedron(nq)
@@ -151,11 +151,11 @@ def test_Gauss__Hexahedron_integrates_its_order_exactly(subtests):
             )
 
 
-def test_Gauss__Hexahedron_rejects_an_unknown_Nq():
-    _assert_raises_unknown_nPg(Gauss._hexahedron)
+def test_gauss__hexahedron_rejects_an_unknown_nq():
+    _assert_raises_unknown_n_pg(Gauss._hexahedron)
 
 
-def test_Gauss__Prism_integrates_its_order_exactly(subtests):
+def test_gauss__prism_integrates_its_order_exactly(subtests):
     """Triangle in (x, y) times segment in z."""
     for nq, order in [(6, 2), (8, 3), (21, 5)]:
         with subtests.test(Nq=nq):
@@ -173,45 +173,45 @@ def test_Gauss__Prism_integrates_its_order_exactly(subtests):
             )
 
 
-def test_Gauss__Prism_rejects_an_unknown_Nq():
-    _assert_raises_unknown_nPg(Gauss._prism)
+def test_gauss__prism_rejects_an_unknown_nq():
+    _assert_raises_unknown_n_pg(Gauss._prism)
 
 
-def test_Gauss_gauss_factory_reduces_beam_shear_to_one_point_less(subtests):
+def test_gauss_gauss_factory_reduces_beam_shear_to_one_point_less(subtests):
     """SEGn: n - 1 points for the Timoshenko shear term."""
-    for elemType in ElemType.get_1d():
-        with subtests.test(elemType=str(elemType)):
-            coord, weights = Gauss.gauss_factory(elemType, MatrixType.BEAM_SHEAR)
+    for elem_type in ElemType.get_1d():
+        with subtests.test(elem_type=str(elem_type)):
+            coord, weights = Gauss.gauss_factory(elem_type, MatrixType.BEAM_SHEAR)
 
-            nNodes = int(elemType.name.removeprefix("SEG"))
-            assert weights.size == coord.shape[0] == nNodes - 1
+            nn = int(elem_type.name.removeprefix("SEG"))
+            assert weights.size == coord.shape[0] == nn - 1
 
 
-def test_Gauss_gauss_factory_segments_are_gauss_legendre(subtests):
-    for elemType in ElemType.get_1d():
-        for matrixType in MatrixType.get_types():
-            with subtests.test(elemType=str(elemType), matrixType=str(matrixType)):
-                coord, weights = Gauss.gauss_factory(elemType, matrixType)
+def test_gauss_gauss_factory_segments_are_gauss_legendre(subtests):
+    for elem_type in ElemType.get_1d():
+        for matrix_type in MatrixType.get_types():
+            with subtests.test(elem_type=str(elem_type), matrix_type=str(matrix_type)):
+                coord, weights = Gauss.gauss_factory(elem_type, matrix_type)
 
                 expected = np.polynomial.legendre.leggauss(weights.size)
                 assert np.array_equal(coord.ravel(), expected[0])
                 assert np.array_equal(weights, expected[1])
 
 
-def test_Gauss_gauss_factory_rejects_a_beam_matrix_on_a_non_beam_element(subtests):
-    for elemType in [ElemType.TRI3, ElemType.TRI6, ElemType.QUAD8, ElemType.TETRA4]:
-        with subtests.test(elemType=str(elemType)):
+def test_gauss_gauss_factory_rejects_a_beam_matrix_on_a_non_beam_element(subtests):
+    for elem_type in [ElemType.TRI3, ElemType.TRI6, ElemType.QUAD8, ElemType.TETRA4]:
+        with subtests.test(elem_type=str(elem_type)):
             with pytest.raises(ValueError):
-                Gauss.gauss_factory(elemType, MatrixType.BEAM)
+                Gauss.gauss_factory(elem_type, MatrixType.BEAM)
 
 
-def test_Gauss_gauss_factory_rejects_a_point():
+def test_gauss_gauss_factory_rejects_a_point():
     with pytest.raises(NotImplementedError):
         Gauss.gauss_factory(ElemType.POINT, MatrixType.RIGI)
 
 
-def test_Gauss_Order_takes_the_smallest_exact_rule(subtests):
-    for elemType, order, nq in [
+def test_gauss_order_takes_the_smallest_exact_rule(subtests):
+    for elem_type, order, nq in [
         (ElemType.SEG3, 13, 7),
         (ElemType.TRI6, 6, 12),
         (ElemType.QUAD4, 5, 9),
@@ -219,20 +219,20 @@ def test_Gauss_Order_takes_the_smallest_exact_rule(subtests):
         (ElemType.HEXA8, 5, 27),
         (ElemType.PRISM6, 5, 21),
     ]:
-        with subtests.test(elemType=str(elemType)):
-            gauss = Gauss(elemType, MatrixType.order(order))  # type: ignore [arg-type]
+        with subtests.test(elem_type=str(elem_type)):
+            gauss = Gauss(elem_type, MatrixType.order(order))  # type: ignore [arg-type]
 
             assert gauss.num_quadrature_points == nq == gauss.coord.shape[0]
-            measure = REFERENCE_MEASURES[elemType.topology]
+            measure = REFERENCE_MEASURES[elem_type.topology]
             assert abs(gauss.weights.sum() - measure) / measure < 1e-12
 
 
-def test_Gauss__gauss_factory_num_quadrature_points_rejects_a_point():
+def test_gauss__gauss_factory_num_quadrature_points_rejects_a_point():
     with pytest.raises(NotImplementedError):
         Gauss._gauss_factory_num_quadrature_points(ElemType.POINT, 1)
 
 
-def test_Gauss__get_num_quadrature_points_is_the_smallest_rule_exact_at_the_order(
+def test_gauss__get_num_quadrature_points_is_the_smallest_rule_exact_at_the_order(
     subtests,
 ):
     for topology, order, nq in [
@@ -248,7 +248,7 @@ def test_Gauss__get_num_quadrature_points_is_the_smallest_rule_exact_at_the_orde
             assert Gauss._get_num_quadrature_points(topology, order) == nq
 
 
-def test_Gauss__get_num_quadrature_points_raises_without_a_rule(subtests):
+def test_gauss__get_num_quadrature_points_raises_without_a_rule(subtests):
     for topology, order in [("TRI", 7), ("POINT", 1)]:
         with subtests.test(topology=topology):
             with pytest.raises(NotImplementedError, match=topology):

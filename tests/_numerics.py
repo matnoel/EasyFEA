@@ -114,28 +114,28 @@ def scatter(
     return sparse.csr_matrix((np.ravel(A_e), (rows, cols)), shape=shape)
 
 
-def element_dot(groupElem, R_e: np.ndarray, u: np.ndarray) -> float:
+def element_dot(group_elem, R_e: np.ndarray, u: np.ndarray) -> float:
     """Σₑ R_e · u_e, `u` gathered on each element: the work of element vectors against a global field."""
-    dof_n = R_e.shape[-1] // groupElem.num_nodes_per_element
-    return float(np.einsum("ei,ei->", R_e, u[groupElem.get_assembly(dof_n)]))
+    dof_n = R_e.shape[-1] // group_elem.num_nodes_per_element
+    return float(np.einsum("ei,ei->", R_e, u[group_elem.get_assembly(dof_n)]))
 
 
-def quadratic_form(groupElem, K_e: np.ndarray, u: np.ndarray) -> float:
+def quadratic_form(group_elem, K_e: np.ndarray, u: np.ndarray) -> float:
     """Σₑ u_eᵀ K_e u_e, `u` gathered on each element."""
-    dof_n = K_e.shape[-1] // groupElem.num_nodes_per_element
-    u_e = u[groupElem.get_assembly(dof_n)]
+    dof_n = K_e.shape[-1] // group_elem.num_nodes_per_element
+    u_e = u[group_elem.get_assembly(dof_n)]
     return float(np.einsum("ei,eij,ej->", u_e, K_e, u_e))
 
 
 def assert_operator_tangent_matches_fd(
     operator: Callable[[np.ndarray], tuple],
     u: np.ndarray,
-    groupElem: _GroupElem,
+    group_elem: _GroupElem,
     tol: float = FD_TOL,
 ) -> None:
     """`operator(u)` returns `(K, R, …)`: `K` is ∂R/∂u at `u`, by `assert_tangent_matches_fd`."""
     K = operator(u)[0]
-    assembly = groupElem.get_assembly(K.shape[-1] // groupElem.num_nodes_per_element)
+    assembly = group_elem.get_assembly(K.shape[-1] // group_elem.num_nodes_per_element)
     assert_tangent_matches_fd(
         lambda u_: operator(u_)[1],
         u,

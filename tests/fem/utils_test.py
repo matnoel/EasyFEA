@@ -8,13 +8,13 @@ import pytest
 from easyfea.fem import ElemType, MatrixType
 
 
-def test_ElemType_prints_its_name():
+def test_elem_type_prints_its_name():
     assert str(ElemType.HEXA27) == "HEXA27"
     assert ElemType("TRI3") is ElemType.TRI3
 
 
-def test_ElemType_topology_drops_the_node_count(subtests):
-    for elemType, topology in [
+def test_elem_type_topology_drops_the_node_count(subtests):
+    for elem_type, topology in [
         (ElemType.POINT, "POINT"),
         (ElemType.SEG5, "SEG"),
         (ElemType.TRI15, "TRI"),
@@ -23,23 +23,23 @@ def test_ElemType_topology_drops_the_node_count(subtests):
         (ElemType.HEXA27, "HEXA"),
         (ElemType.PRISM18, "PRISM"),
     ]:
-        with subtests.test(elemType=str(elemType)):
-            assert elemType.topology == topology
+        with subtests.test(elem_type=str(elem_type)):
+            assert elem_type.topology == topology
 
 
-def test_ElemType_get_1d_lists_the_segments():
+def test_elem_type_get_1d_lists_the_segments():
     assert {e.topology for e in ElemType.get_1d()} == {"SEG"}
 
 
-def test_ElemType_get_2d_lists_the_triangles_and_quadrangles():
+def test_elem_type_get_2d_lists_the_triangles_and_quadrangles():
     assert {e.topology for e in ElemType.get_2d()} == {"TRI", "QUAD"}
 
 
-def test_ElemType_get_3d_lists_the_volumes():
+def test_elem_type_get_3d_lists_the_volumes():
     assert {e.topology for e in ElemType.get_3d()} == {"TETRA", "HEXA", "PRISM"}
 
 
-def test_ElemType_get_1d_2D_3D_and_POINT_cover_every_type_once():
+def test_elem_type_get_1d_2d_3d_and_point_cover_every_type_once():
     listed = (
         [ElemType.POINT] + ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d()
     )
@@ -47,22 +47,22 @@ def test_ElemType_get_1d_2D_3D_and_POINT_cover_every_type_once():
     assert sorted(listed) == sorted(ElemType)
 
 
-def test_MatrixType_prints_its_name():
+def test_matrix_type_prints_its_name():
     assert str(MatrixType.BEAM_SHEAR) == "BEAM_SHEAR"
 
 
-def test_MatrixType_get_types_lists_every_type():
+def test_matrix_type_get_types_lists_every_type():
     assert MatrixType.get_types() == list(MatrixType)
 
 
-def test_MatrixType_Order_is_explicit_whatever_the_element():
+def test_matrix_type_order_is_explicit_whatever_the_element():
     order = MatrixType.order(5)
 
     assert order._get_order(1, "TRI") == order._get_order(2, "HEXA") == 5
 
 
-def test_MatrixType__get_order_is_the_degree_of_the_integrand(subtests):
-    for matrixType, order, topology, expected in [
+def test_matrix_type__get_order_is_the_degree_of_the_integrand(subtests):
+    for matrix_type, order, topology, expected in [
         (MatrixType.MASS, 2, "TRI", 4),
         (MatrixType.MASS, 1, "QUAD", 2),
         (MatrixType.RIGI, 2, "TRI", 2),
@@ -74,12 +74,12 @@ def test_MatrixType__get_order_is_the_degree_of_the_integrand(subtests):
         (MatrixType.BEAM, 2, "SEG", 6),
         (MatrixType.BEAM_SHEAR, 2, "SEG", 2),
     ]:
-        with subtests.test(f"{matrixType} P{order} on {topology}"):
-            assert matrixType._get_order(order, topology) == expected
+        with subtests.test(f"{matrix_type} P{order} on {topology}"):
+            assert matrix_type._get_order(order, topology) == expected
 
 
-def test_MatrixType__get_order_of_a_beam_type_needs_a_segment(subtests):
-    for matrixType in (MatrixType.BEAM, MatrixType.BEAM_SHEAR):
-        with subtests.test(str(matrixType)):
+def test_matrix_type__get_order_of_a_beam_type_needs_a_segment(subtests):
+    for matrix_type in (MatrixType.BEAM, MatrixType.BEAM_SHEAR):
+        with subtests.test(str(matrix_type)):
             with pytest.raises(ValueError, match="segments"):
-                matrixType._get_order(1, "TRI")
+                matrix_type._get_order(1, "TRI")

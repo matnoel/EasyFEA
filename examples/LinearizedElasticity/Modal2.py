@@ -86,7 +86,7 @@ if __name__ == "__main__":
 
     # outputs
     isFixed = True
-    Nmode = 3
+    num_modes = 3
 
     # ----------------------------------------------
     # Mesh
@@ -157,7 +157,7 @@ if __name__ == "__main__":
         K_t = K + K.min() * eye(K.shape[0]) * 1e-12
         M_t = M
 
-    eigenValues, eigenVectors = linalg.eigs(K_t, Nmode, M_t, sigma=0, which="LR")
+    eigenValues, eigenVectors = linalg.eigs(K_t, num_modes, M_t, sigma=0, which="LR")
 
     eigenValues = eigenValues.real
     eigenVectors = eigenVectors.real

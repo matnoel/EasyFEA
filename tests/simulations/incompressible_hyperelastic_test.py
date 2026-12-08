@@ -34,12 +34,12 @@ from . import _ranks
 U = simulations.HyperElastic.problem_type
 
 
-def _square(elemType: ElemType, layers: int = 2) -> Mesh:
-    return element_mesh(2, elemType, layers)
+def _square(elem_type: ElemType, layers: int = 2) -> Mesh:
+    return element_mesh(2, elem_type, layers)
 
 
-def _cube(elemType: ElemType, layers: int = 1) -> Mesh:
-    return element_mesh(3, elemType, layers)
+def _cube(elem_type: ElemType, layers: int = 1) -> Mesh:
+    return element_mesh(3, elem_type, layers)
 
 
 def _kuhn_cube(layers: int = 2) -> Mesh:
@@ -51,16 +51,16 @@ def _kuhn_cube(layers: int = 2) -> Mesh:
         for axes in itertools.permutations(np.eye(3, dtype=int)):
             tet = np.cumsum([np.array(cell), *axes], axis=0) @ [n * n, n, 1]
             connect.append(tet if np.linalg.det(axes) > 0 else tet[[0, 1, 3, 2]])
-    groupElem = GroupElemFactory.create(ElemType.TETRA4, np.array(connect), coord)
-    return Mesh({ElemType.TETRA4: groupElem})
+    group_elem = GroupElemFactory.create(ElemType.TETRA4, np.array(connect), coord)
+    return Mesh({ElemType.TETRA4: group_elem})
 
 
-def _kuhn_cube_P2() -> Mesh:
+def _kuhn_cube_p2() -> Mesh:
     return _kuhn_cube()._with_function_space(U, 2)
 
 
-def _kuhn_cube_TETRA10() -> Mesh:
-    return _kuhn_cube_P2()._get_function_space(U).get_mesh()
+def _kuhn_cube_tetra10() -> Mesh:
+    return _kuhn_cube_p2()._get_function_space(U).get_mesh()
 
 
 # ----------------------------------------------
@@ -68,7 +68,7 @@ def _kuhn_cube_TETRA10() -> Mesh:
 # ----------------------------------------------
 
 
-def test_IncompressibleHyperElastic_puts_p_on_the_vertices_of_u_elements(subtests):
+def test_incompressible_hyper_elastic_puts_p_on_the_vertices_of_u_elements(subtests):
     cases = (
         ("TRI6", _square(ElemType.TRI6), ElemType.TRI3),
         ("QUAD9", _square(ElemType.QUAD9), ElemType.QUAD4),
@@ -81,19 +81,19 @@ def test_IncompressibleHyperElastic_puts_p_on_the_vertices_of_u_elements(subtest
             ElemType.TETRA4,
         ),
     )
-    for name, mesh, pressureElem in cases:
+    for name, mesh, pressure_elem in cases:
         with subtests.test(name):
             simu = incompressible(mesh)
             space = simu._get_function_space(PRESSURE)
-            groupElem = simu.mesh.get_list_group_elem(simu.dim)[0]
-            vertices = groupElem.connect[:, : groupElem.num_vertices]
+            group_elem = simu.mesh.get_list_group_elem(simu.dim)[0]
+            vertices = group_elem.connect[:, : group_elem.num_vertices]
 
-            assert space.get_list_group_elem(simu.dim)[0].elem_type == pressureElem
+            assert space.get_list_group_elem(simu.dim)[0].elem_type == pressure_elem
             assert simu.pressure.shape == (np.unique(vertices).size,)
             assert simu._get_monolithic_problems() == [(U, PRESSURE)]
 
 
-def test_IncompressibleHyperElastic_leaves_the_given_mesh_on_its_spaces():
+def test_incompressible_hyper_elastic_leaves_the_given_mesh_on_its_spaces():
     mesh = _square(ElemType.TRI6)
 
     simu = incompressible(mesh)
@@ -103,7 +103,7 @@ def test_IncompressibleHyperElastic_leaves_the_given_mesh_on_its_spaces():
     assert simu._get_function_space(PRESSURE).num_nodes < mesh.num_nodes
 
 
-def test_IncompressibleHyperElastic_refuses_a_u_without_a_stable_pressure_space(
+def test_incompressible_hyper_elastic_refuses_a_u_without_a_stable_pressure_space(
     subtests,
 ):
     cases = (
@@ -122,19 +122,19 @@ def test_IncompressibleHyperElastic_refuses_a_u_without_a_stable_pressure_space(
                 incompressible(mesh)
 
 
-def test_IncompressibleHyperElastic_refuses_a_1D_mesh():
+def test_incompressible_hyper_elastic_refuses_a_1d_mesh():
     coord = np.array([[0.0, 0, 0], [1, 0, 0], [0.5, 0, 0]])
-    groupElem = GroupElemFactory.create(ElemType.SEG3, np.array([[0, 1, 2]]), coord)
-    mesh = Mesh({ElemType.SEG3: groupElem})
+    group_elem = GroupElemFactory.create(ElemType.SEG3, np.array([[0, 1, 2]]), coord)
+    mesh = Mesh({ElemType.SEG3: group_elem})
 
     with pytest.raises(ValueError, match="1D"):
         incompressible(mesh)
 
 
-def test_IncompressibleHyperElastic_refuses_a_mesh_carrying_another_p_space(subtests):
-    meshP2 = _square(ElemType.TRI3)._with_function_space(U, 2)
+def test_incompressible_hyper_elastic_refuses_a_mesh_carrying_another_p_space(subtests):
+    mesh_p2 = _square(ElemType.TRI3)._with_function_space(U, 2)
     cases = (
-        ("P2 p on TRI3", meshP2._with_function_space(PRESSURE, 2)),
+        ("P2 p on TRI3", mesh_p2._with_function_space(PRESSURE, 2)),
         ("P3 p on TRI6", _square(ElemType.TRI6)._with_function_space(PRESSURE, 3)),
     )
     for name, mesh in cases:
@@ -143,7 +143,7 @@ def test_IncompressibleHyperElastic_refuses_a_mesh_carrying_another_p_space(subt
                 incompressible(mesh)
 
 
-def test_IncompressibleHyperElastic_accepts_a_mesh_already_carrying_the_pair():
+def test_incompressible_hyper_elastic_accepts_a_mesh_already_carrying_the_pair():
     mesh = _square(ElemType.TRI6)._with_function_space(PRESSURE, 1)
 
     simu = incompressible(mesh)
@@ -151,7 +151,7 @@ def test_IncompressibleHyperElastic_accepts_a_mesh_already_carrying_the_pair():
     assert simu.pressure.size == mesh._get_function_space(PRESSURE).num_nodes
 
 
-def test_IncompressibleHyperElastic_mesh_setter_derives_p_on_the_new_mesh():
+def test_incompressible_hyper_elastic_mesh_setter_derives_p_on_the_new_mesh():
     simu = incompressible(_square(ElemType.TRI6))
     mesh = _square(ElemType.TRI6, layers=4)
 
@@ -182,7 +182,7 @@ def _holzapfel_ogden(K: float) -> models.hyperelastic.HolzapfelOgden:
     )
 
 
-def test_IncompressibleHyperElastic_refuses_a_law_with_a_bulk_term(subtests):
+def test_incompressible_hyper_elastic_refuses_a_law_with_a_bulk_term(subtests):
     mesh = _cube(ElemType.HEXA27)
     cases = (
         ("MooneyRivlin", models.hyperelastic.MooneyRivlin(3, 1.0, 1.0, K=2.0)),
@@ -203,27 +203,27 @@ def test_IncompressibleHyperElastic_refuses_a_law_with_a_bulk_term(subtests):
                 simulations.IncompressibleHyperElastic(mesh, material)
 
 
-def test_IncompressibleHyperElastic_leaves_AutoDiff_unchecked():
+def test_incompressible_hyper_elastic_leaves_auto_diff_unchecked():
     jax = pytest.importorskip("jax")
 
-    def W_with_bulk_term(C: jax.Array) -> jax.Array:
+    def w_with_bulk_term(C: jax.Array) -> jax.Array:
         return 1e3 * (jax.numpy.sqrt(jax.numpy.linalg.det(C)) - 1) ** 2
 
-    material = models.hyperelastic.AutoDiff(3, W_with_bulk_term)
+    material = models.hyperelastic.AutoDiff(3, w_with_bulk_term)
 
     simu = simulations.IncompressibleHyperElastic(_cube(ElemType.HEXA27), material)
 
     assert simu.model is material
 
 
-def test_IncompressibleHyperElastic_assembly_of_p_alone_raises():
+def test_incompressible_hyper_elastic_assembly_of_p_alone_raises():
     simu = incompressible(_square(ElemType.TRI6))
 
     with pytest.raises(ValueError, match="No term fills pressure's equation"):
         simu.assembly(PRESSURE)
 
 
-def test_IncompressibleHyperElastic_add_dirichlet_on_p_raises(subtests):
+def test_incompressible_hyper_elastic_add_dirichlet_on_p_raises(subtests):
     simu = incompressible(_square(ElemType.TRI6))
     nodes = simu.mesh.nodes_conditions(lambda x, y, z: x == 0)
 
@@ -310,7 +310,7 @@ PAIRS = {
 """The 5 Taylor–Hood pairs over their geometry, P2 u on a linear mesh, and the mixed groups."""
 
 
-def test_IncompressibleHyperElastic_mixed_pairs_hold_two_conforming_groups(subtests):
+def test_incompressible_hyper_elastic_mixed_pairs_hold_two_conforming_groups(subtests):
     for name in ("TRI6+QUAD9", "HEXA27+PRISM18", "P2 on TETRA4+PRISM6"):
         with subtests.test(name):
             mesh = PAIRS[name]()
@@ -328,8 +328,8 @@ def _uniaxial_stretch(simu: simulations.IncompressibleHyperElastic) -> None:
     """Rollers on the x, y (and z) = 0 sides, the x = max side pulled to `STRETCH` times the length, the others free."""
     mesh = simu.mesh
     length = mesh.coord[:, 0].max()
-    nodesPulled = mesh.nodes_conditions(lambda x, y, z: x == length, problem_type=U)
-    simu.add_dirichlet(nodesPulled, [(STRETCH - 1) * length], ["x"])
+    nodes_pulled = mesh.nodes_conditions(lambda x, y, z: x == length, problem_type=U)
+    simu.add_dirichlet(nodes_pulled, [(STRETCH - 1) * length], ["x"])
     for index, unknown in enumerate(simu.get_unknowns()):
         nodes = mesh.nodes_conditions(lambda *xyz: xyz[index] == 0, problem_type=U)
         simu.add_dirichlet(nodes, [0], [unknown])
@@ -352,7 +352,9 @@ def _exact_stretch_u(simu: simulations.IncompressibleHyperElastic) -> np.ndarray
     return expected.ravel()
 
 
-def test_IncompressibleHyperElastic_solve_recovers_a_uniaxial_stretch_exactly(subtests):
+def test_incompressible_hyper_elastic_solve_recovers_a_uniaxial_stretch_exactly(
+    subtests,
+):
     for name, build in PAIRS.items():
         with subtests.test(name):
             simu = incompressible(build(), K_LAW)
@@ -370,7 +372,7 @@ def test_IncompressibleHyperElastic_solve_recovers_a_uniaxial_stretch_exactly(su
             assert np.abs(simu.result("Syy", at_nodes=False)).max() < 1e-10
 
 
-def test_IncompressibleHyperElastic_accepts_a_law_without_a_bulk_term(subtests):
+def test_incompressible_hyper_elastic_accepts_a_law_without_a_bulk_term(subtests):
     cases = (
         ("NeoHookean, K = μ/2", models.hyperelastic.NeoHookean(3, 2.0)),
         ("MooneyRivlin", models.hyperelastic.MooneyRivlin(3, 1.0, 1.0)),
@@ -394,15 +396,15 @@ def test_IncompressibleHyperElastic_accepts_a_law_without_a_bulk_term(subtests):
             assert np.abs(u - _exact_stretch_u(simu)).max() < 1e-10
 
 
-def test_IncompressibleHyperElastic_result_p_lifts_p_exactly(subtests):
+def test_incompressible_hyper_elastic_result_p_lifts_p_exactly(subtests):
     # p linear in x, y, z: P1 ⊂ P2, so the lift is the same linear field at every node
     a = np.array([0.5, -2.0, 0.25])
     for name, build in PAIRS.items():
         with subtests.test(name):
             simu = incompressible(build())
-            pCoord = simu._get_function_space(PRESSURE).coord
+            p_coord = simu._get_function_space(PRESSURE).coord
             nodes = owned_nodes(simu._get_function_space(PRESSURE))
-            simu._set_dofs_values(PRESSURE, 1 + pCoord[nodes] @ a)
+            simu._set_dofs_values(PRESSURE, 1 + p_coord[nodes] @ a)
 
             values = simu.result("pressure")
 
@@ -410,7 +412,7 @@ def test_IncompressibleHyperElastic_result_p_lifts_p_exactly(subtests):
             assert np.abs(values - (1 + simu.mesh.coord @ a)).max() < 1e-14
 
 
-def test_IncompressibleHyperElastic_result_p_on_elements_is_the_vertex_mean(subtests):
+def test_incompressible_hyper_elastic_result_p_on_elements_is_the_vertex_mean(subtests):
     a = np.array([0.5, -2.0, 0.25])
     for name, build in PAIRS.items():
         with subtests.test(name):
@@ -423,16 +425,16 @@ def test_IncompressibleHyperElastic_result_p_on_elements_is_the_vertex_mean(subt
             expected = [
                 np.mean(
                     (1 + simu.mesh.coord @ a)[
-                        groupElem.connect[:, : groupElem.num_vertices]
+                        group_elem.connect[:, : group_elem.num_vertices]
                     ],
                     axis=1,
                 )
-                for groupElem in simu.mesh.get_list_group_elem(simu.dim)
+                for group_elem in simu.mesh.get_list_group_elem(simu.dim)
             ]
             assert np.abs(values - np.concatenate(expected)).max() < 1e-14
 
 
-def test_IncompressibleHyperElastic_results_list_pressure_as_a_node_field():
+def test_incompressible_hyper_elastic_results_list_pressure_as_a_node_field():
     simu = incompressible(_square(ElemType.TRI6))
 
     assert "pressure" in simu.results_available()
@@ -440,7 +442,7 @@ def test_IncompressibleHyperElastic_results_list_pressure_as_a_node_field():
     assert "pressure" in simu.results_node_fields_element_fields()[0]
 
 
-def test_IncompressibleHyperElastic_save_iter_stores_p_by_name(subtests, tmp_path):
+def test_incompressible_hyper_elastic_save_iter_stores_p_by_name(subtests, tmp_path):
     for folder in ("", str(tmp_path)):
         with subtests.test(folder=folder):
             simu = incompressible(_square(ElemType.TRI6))
@@ -463,20 +465,22 @@ def test_IncompressibleHyperElastic_save_iter_stores_p_by_name(subtests, tmp_pat
             assert np.array_equal(simu.pressure, first_p)
 
 
-def test_IncompressibleHyperElastic_P2_on_TETRA4_is_the_straight_TETRA10_under_loads(
+def test_incompressible_hyper_elastic_p2_on_tetra4_is_the_straight_tetra10_under_loads(
     subtests,
 ):
-    def prism(elemType: ElemType) -> Mesh:
+    def prism(elem_type: ElemType) -> Mesh:
         """One triangular prism, 3 tetrahedra."""
         contour = Points([(0, 0), (1, 0), (0, 1)], 2)
-        return contour.mesh_extrude([], [0, 0, 1], [1], elemType)
+        return contour.mesh_extrude([], [0, 0, 1], [1], elem_type)
 
     def solved(mesh: Mesh, load) -> simulations.IncompressibleHyperElastic:
         simu = incompressible(mesh)
-        nodesFixed = simu.mesh.nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
-        nodesLoaded = simu.mesh.nodes_conditions(lambda x, y, z: y == 0, problem_type=U)
-        simu.add_dirichlet(nodesFixed, [0, 0, 0], ["x", "y", "z"])
-        load(simu, nodesLoaded)
+        nodes_fixed = simu.mesh.nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
+        nodes_loaded = simu.mesh.nodes_conditions(
+            lambda x, y, z: y == 0, problem_type=U
+        )
+        simu.add_dirichlet(nodes_fixed, [0, 0, 0], ["x", "y", "z"])
+        load(simu, nodes_loaded)
         simu.solve()
         return simu
 
@@ -528,7 +532,7 @@ def _fd(
     return -(Fp - Fm) / (2 * eps)
 
 
-def test_IncompressibleHyperElastic_tangent_matches_fd_by_block_and_whole(subtests):
+def test_incompressible_hyper_elastic_tangent_matches_fd_by_block_and_whole(subtests):
     for name, build in PAIRS.items():
         simu = incompressible(build())
         nu, np_ = simu.displacement.size, simu.pressure.size
@@ -575,13 +579,13 @@ def _beta(
 
 def _inf_sup(
     mesh: Mesh,
-    isClamped: Callable[[np.ndarray], np.ndarray],
-    isDistorted: bool = False,
+    is_clamped: Callable[[np.ndarray], np.ndarray],
+    is_distorted: bool = False,
 ) -> tuple[float, int]:
-    """`_beta` of the assembled ``K_pu`` at u = 0, against the vector H¹ seminorm and p's mass, with u = 0 where `isClamped(coord)`."""
+    """`_beta` of the assembled ``K_pu`` at u = 0, against the vector H¹ seminorm and p's mass, with u = 0 where `is_clamped(coord)`."""
     simu = incompressible(mesh)
     mesh = simu.mesh
-    if isDistorted:
+    if is_distorted:
         mesh.coord = _smooth_map(mesh.coord)
     space_u = simu._get_function_space(U)
     space_p = simu._get_function_space(PRESSURE)
@@ -591,24 +595,24 @@ def _inf_sup(
     K_pu = _assembled(simu, np.zeros(nu + np_))[0][nu:, :nu]
     H1 = sparse.csr_matrix((nu, nu))
     M = sparse.csr_matrix((np_, np_))
-    for groupElem, uGroup, pGroup in zip(
+    for group_elem, u_group, p_group in zip(
         mesh.get_list_group_elem(dim),
         space_u.get_list_group_elem(dim),
         space_p.get_list_group_elem(dim),
     ):
-        assembly_u = space_u.get_assembly(groupElem, dim)
-        assembly_p = space_p.get_assembly(groupElem, 1)
+        assembly_u = space_u.get_assembly(group_elem, dim)
+        assembly_p = space_p.get_assembly(group_elem, 1)
         H1 = H1 + scatter(
-            operators.bilinear.grad_u_grad_v(uGroup, num_dofs_per_node=dim),
+            operators.bilinear.grad_u_grad_v(u_group, num_dofs_per_node=dim),
             assembly_u,
             assembly_u,
             (nu, nu),
         )
         M = M + scatter(
-            operators.bilinear.uv(pGroup), assembly_p, assembly_p, (np_, np_)
+            operators.bilinear.uv(p_group), assembly_p, assembly_p, (np_, np_)
         )
 
-    free = np.flatnonzero(~np.repeat(isClamped(space_u.coord), dim))
+    free = np.flatnonzero(~np.repeat(is_clamped(space_u.coord), dim))
     return _beta(K_pu, H1, M, free)
 
 
@@ -624,8 +628,8 @@ def _smooth_map(coord: np.ndarray) -> np.ndarray:
 
 
 def _whole_boundary(coord: np.ndarray) -> np.ndarray:
-    isPlanar = np.allclose(coord[:, 2], 0)
-    xyz = coord[:, :2] if isPlanar else coord
+    is_planar = np.allclose(coord[:, 2], 0)
+    xyz = coord[:, :2] if is_planar else coord
     return np.any((np.abs(xyz) < 1e-9) | (np.abs(xyz - 1) < 1e-9), axis=1)
 
 
@@ -633,15 +637,15 @@ def _left_face(coord: np.ndarray) -> np.ndarray:
     return np.abs(coord[:, 0]) < 1e-9
 
 
-def test_IncompressibleHyperElastic_pairs_are_inf_sup_stable(subtests):
+def test_incompressible_hyper_elastic_pairs_are_inf_sup_stable(subtests):
     # u = 0 on the whole boundary: only the constant p is a zero mode
     for name, build, expected in (
         ("TRI6", lambda: _square(ElemType.TRI6, 4), 0.368),
         ("QUAD9", lambda: _square(ElemType.QUAD9, 4), 0.475),
         ("HEXA27", lambda: _cube(ElemType.HEXA27, 2), 0.309),
         ("PRISM18", lambda: _cube(ElemType.PRISM18, 2), 0.208),
-        ("TETRA10", _kuhn_cube_TETRA10, 0.173),
-        ("P2 on TETRA4", _kuhn_cube_P2, 0.173),
+        ("TETRA10", _kuhn_cube_tetra10, 0.173),
+        ("P2 on TETRA4", _kuhn_cube_p2, 0.173),
         (
             "HEXA27|PRISM18",
             lambda: _hexa_beside_prism(ElemType.HEXA27, ElemType.PRISM18),
@@ -654,12 +658,12 @@ def test_IncompressibleHyperElastic_pairs_are_inf_sup_stable(subtests):
             assert abs(beta / expected - 1) < 0.03
 
 
-def test_IncompressibleHyperElastic_pairs_stay_stable_on_distorted_cells(subtests):
+def test_incompressible_hyper_elastic_pairs_stay_stable_on_distorted_cells(subtests):
     # β depends on which way the map shears a triangle's diagonal: looser where the mesh has them
     for name, build, expected, tol in (
         ("QUAD9", lambda: _square(ElemType.QUAD9, 4), 0.461, 0.03),
         ("HEXA27", lambda: _cube(ElemType.HEXA27, 2), 0.304, 0.03),
-        ("TETRA10", _kuhn_cube_TETRA10, 0.179, 0.03),
+        ("TETRA10", _kuhn_cube_tetra10, 0.179, 0.03),
         ("TRI6", lambda: _square(ElemType.TRI6, 4), 0.354, 0.10),
         ("PRISM18", lambda: _cube(ElemType.PRISM18, 2), 0.214, 0.10),
         (
@@ -670,12 +674,12 @@ def test_IncompressibleHyperElastic_pairs_stay_stable_on_distorted_cells(subtest
         ),
     ):
         with subtests.test(name):
-            beta, zeros = _inf_sup(build(), _whole_boundary, isDistorted=True)
+            beta, zeros = _inf_sup(build(), _whole_boundary, is_distorted=True)
             assert zeros == 1
             assert abs(beta / expected - 1) < tol
 
 
-def test_IncompressibleHyperElastic_tets_beside_prisms_are_stable_under_one_clamped_face(
+def test_incompressible_hyper_elastic_tets_beside_prisms_are_stable_under_one_clamped_face(
     subtests,
 ):
     # an organised cube has a tet with no interior vertex, a second zero mode when the whole boundary is clamped; one clamped face has none, on other diagonals than the expected β's
@@ -699,18 +703,18 @@ def test_IncompressibleHyperElastic_tets_beside_prisms_are_stable_under_one_clam
             assert abs(beta / expected - 1) < 0.06
 
 
-def test_IncompressibleHyperElastic_equal_order_QUAD4_is_the_inf_sup_negative_control():
+def test_incompressible_hyper_elastic_equal_order_quad4_is_the_inf_sup_negative_control():
     mesh = _square(ElemType.QUAD4, 4)
-    groupElem = mesh.group_elem
-    assembly_u = groupElem.get_assembly(2)
-    connect = groupElem.connect
+    group_elem = mesh.group_elem
+    assembly_u = group_elem.get_assembly(2)
+    connect = group_elem.connect
     u = np.zeros(mesh.num_nodes * 2)
-    kinematics = Kinematics(groupElem, u, MatrixType.order(4))
+    kinematics = Kinematics(group_elem, u, MatrixType.order(4))
     K_pu_e = operators.nonlinear.mixed_incompressibility(
-        kinematics, groupElem, np.zeros(mesh.num_nodes)
+        kinematics, group_elem, np.zeros(mesh.num_nodes)
     )[3]
-    H1_e = operators.bilinear.grad_u_grad_v(groupElem, num_dofs_per_node=2)
-    M_e = operators.bilinear.uv(groupElem)
+    H1_e = operators.bilinear.grad_u_grad_v(group_elem, num_dofs_per_node=2)
+    M_e = operators.bilinear.uv(group_elem)
     shape_u, shape_p = (
         (mesh.num_nodes * 2, mesh.num_nodes * 2),
         (mesh.num_nodes, mesh.num_nodes),
@@ -727,21 +731,21 @@ def test_IncompressibleHyperElastic_equal_order_QUAD4_is_the_inf_sup_negative_co
     assert abs(beta / 0.192 - 1) < 0.03
 
 
-def test_IncompressibleHyperElastic_keeps_the_constant_p_mode_on_curved_tets():
+def test_incompressible_hyper_elastic_keeps_the_constant_p_mode_on_curved_tets():
     # a clamped body keeps its volume whatever p: the coupling must integrate exactly, ∫ div v dΩ = 0
-    simu = incompressible(_kuhn_cube_TETRA10())
+    simu = incompressible(_kuhn_cube_tetra10())
     simu.mesh.coord = _smooth_map(simu.mesh.coord)
     nu, np_ = simu.displacement.size, simu.pressure.size
 
     K = _assembled(simu, np.zeros(nu + np_))[0]
 
-    isClamped = _whole_boundary(simu._get_function_space(U).coord)
-    free = np.flatnonzero(~np.repeat(isClamped, 3))
+    is_clamped = _whole_boundary(simu._get_function_space(U).coord)
+    free = np.flatnonzero(~np.repeat(is_clamped, 3))
     K_up = K[free][:, nu:]
     assert np.abs(K_up @ np.ones(np_)).max() <= 1e-13 * abs(K_up).max()
 
 
-def test_IncompressibleHyperElastic_stress_is_total(subtests):
+def test_incompressible_hyper_elastic_stress_is_total(subtests):
     # u = 0: S = −p I
     p = 7.0
     for name, mesh in (
@@ -755,7 +759,7 @@ def test_IncompressibleHyperElastic_stress_is_total(subtests):
             assert np.abs(Sxx + p).max() < 1e-12
 
 
-def test_IncompressibleHyperElastic_Svm_of_a_pure_pressure_is_zero():
+def test_incompressible_hyper_elastic_svm_of_a_pure_pressure_is_zero():
     simu = incompressible(_cube(ElemType.HEXA27, 2))
     simu._set_dofs_values(PRESSURE, np.full(simu.pressure.size, 7.0))
 
@@ -782,7 +786,7 @@ def _per_group(field) -> list:
     return list(field.values()) if isinstance(field, dict) else [field]
 
 
-def test_IncompressibleHyperElastic_matrix_type_defaults_to_mass_and_asks_for_an_update():
+def test_incompressible_hyper_elastic_matrix_type_defaults_to_mass_and_asks_for_an_update():
     simu = incompressible(_square(ElemType.TRI6))
     assert simu.matrix_type == MatrixType.MASS
 
@@ -794,7 +798,7 @@ def test_IncompressibleHyperElastic_matrix_type_defaults_to_mass_and_asks_for_an
     assert simu.needs_update
 
 
-def test_IncompressibleHyperElastic_material_is_the_given_law():
+def test_incompressible_hyper_elastic_material_is_the_given_law():
     material = models.hyperelastic.NeoHookean(2, K_LAW)
 
     simu = simulations.IncompressibleHyperElastic(_square(ElemType.TRI6), material)
@@ -802,14 +806,14 @@ def test_IncompressibleHyperElastic_material_is_the_given_law():
     assert simu.material is material
 
 
-def test_IncompressibleHyperElastic_displacement_is_on_u_space():
+def test_incompressible_hyper_elastic_displacement_is_on_u_space():
     simu = _at_exact_stretch(PAIRS["P2 on TETRA4"])
 
     assert simu.displacement.size == 3 * simu._get_function_space(U).coord.shape[0]
     assert np.array_equal(simu.displacement, _exact_stretch_u(simu))
 
 
-def test_IncompressibleHyperElastic_pressure_is_one_per_vertex(subtests):
+def test_incompressible_hyper_elastic_pressure_is_one_per_vertex(subtests):
     for name, build, vertices in (
         ("TRI6", PAIRS["TRI6"], 9),
         ("QUAD9", PAIRS["QUAD9"], 9),
@@ -821,7 +825,7 @@ def test_IncompressibleHyperElastic_pressure_is_one_per_vertex(subtests):
             assert np.all(simu.pressure == _exact_stretch(simu.dim)[1])
 
 
-def test_IncompressibleHyperElastic__compute_w_of_the_stretch_is_K_I1_minus_3_V(
+def test_incompressible_hyper_elastic__compute_w_of_the_stretch_is_k_i1_minus_3_v(
     subtests,
 ):
     for name in ("QUAD9", "TRI6+QUAD9", "P2 on TETRA4"):
@@ -838,7 +842,7 @@ def test_IncompressibleHyperElastic__compute_w_of_the_stretch_is_K_I1_minus_3_V(
             assert rel_error(W_e.sum(), expected) < 1e-10
 
 
-def test_IncompressibleHyperElastic__compute_j_of_the_stretch_is_one(subtests):
+def test_incompressible_hyper_elastic__compute_j_of_the_stretch_is_one(subtests):
     for name in ("QUAD9", "TRI6+QUAD9", "P2 on TETRA4"):
         with subtests.test(name):
             simu = _at_exact_stretch(PAIRS[name])
@@ -850,23 +854,23 @@ def test_IncompressibleHyperElastic__compute_j_of_the_stretch_is_one(subtests):
             assert np.abs(simu._compute_j(MatrixType.RIGI) - 1).max() < 1e-10
 
 
-def _assert_sampled_at_the_rule(calc: Callable, groupElem: _GroupElem) -> None:
+def _assert_sampled_at_the_rule(calc: Callable, group_elem: _GroupElem) -> None:
     """`calc(matrix_type)` holds one value per Gauss point of the rule."""
-    for matrixType in (MatrixType.RIGI, MatrixType.MASS):
-        nPg = groupElem.get_gauss(matrixType).num_quadrature_points
-        assert calc(matrixType).shape[1] == nPg
+    for matrix_type in (MatrixType.RIGI, MatrixType.MASS):
+        nq = group_elem.get_gauss(matrix_type).num_quadrature_points
+        assert calc(matrix_type).shape[1] == nq
 
 
-def test_IncompressibleHyperElastic__compute_green_lagrange_of_the_stretch(subtests):
+def test_incompressible_hyper_elastic__compute_green_lagrange_of_the_stretch(subtests):
     t = _exact_stretch(2)[0]
     Exx, Eyy = (STRETCH**2 - 1) / 2, (t**2 - 1) / 2
-    for name, nGroups in (("QUAD9", 1), ("TRI6+QUAD9", 2)):
+    for name, num_groups in (("QUAD9", 1), ("TRI6+QUAD9", 2)):
         with subtests.test(name):
             simu = _at_exact_stretch(PAIRS[name])
 
             fields = _per_group(simu._compute_green_lagrange())
 
-            assert len(fields) == nGroups
+            assert len(fields) == num_groups
             for E_e_pg in fields:
                 assert np.abs(E_e_pg[..., 0] - Exx).max() < 1e-10
                 assert np.abs(E_e_pg[..., 1] - Eyy).max() < 1e-10
@@ -876,19 +880,19 @@ def test_IncompressibleHyperElastic__compute_green_lagrange_of_the_stretch(subte
         _assert_sampled_at_the_rule(simu._compute_green_lagrange, simu.mesh.group_elem)
 
 
-def test_IncompressibleHyperElastic__compute_second_piola_kirchhoff_of_the_stretch(
+def test_incompressible_hyper_elastic__compute_second_piola_kirchhoff_of_the_stretch(
     subtests,
 ):
     t, p, Sxx = _exact_stretch(2)
     # plane strain, C_zz = 1
     Szz = 2 * K_LAW * (1 - (STRETCH**2 + t**2 + 1) / 3) - p
-    for name, nGroups in (("QUAD9", 1), ("TRI6+QUAD9", 2)):
+    for name, num_groups in (("QUAD9", 1), ("TRI6+QUAD9", 2)):
         with subtests.test(name):
             simu = _at_exact_stretch(PAIRS[name])
 
             fields = _per_group(simu._compute_second_piola_kirchhoff())
 
-            assert len(fields) == nGroups
+            assert len(fields) == num_groups
             for S_e_pg in fields:
                 assert S_e_pg.shape[-1] == 6
                 assert np.abs(S_e_pg[..., 0] - Sxx).max() < 1e-10
@@ -915,7 +919,7 @@ def _stretched_square() -> simulations.IncompressibleHyperElastic:
 
 
 @pytest.mark.mpi
-def test_IncompressibleHyperElastic_solve_under_mpi_is_the_exact_stretch():
+def test_incompressible_hyper_elastic_solve_under_mpi_is_the_exact_stretch():
     pytest.importorskip("petsc4py")
     simu = _stretched_square()
 
@@ -932,15 +936,15 @@ def test_IncompressibleHyperElastic_solve_under_mpi_is_the_exact_stretch():
 
 
 @pytest.mark.mpi
-def test_IncompressibleHyperElastic_gather_gives_rank_0_the_exact_stretch():
+def test_incompressible_hyper_elastic_gather_gives_rank_0_the_exact_stretch():
     pytest.importorskip("petsc4py")
     simu = _stretched_square()
     simu.solve()
-    isRoot = simu.mesh.comm.Get_rank() == 0
+    is_root = simu.mesh.comm.Get_rank() == 0
 
     simu._gather()
 
-    if not isRoot:
+    if not is_root:
         return
     _, p, _ = _exact_stretch(simu.dim)
     assert np.abs(simu.displacement - _exact_stretch_u(simu)).max() < 1e-10
@@ -955,6 +959,8 @@ def test_IncompressibleHyperElastic_gather_gives_rank_0_the_exact_stretch():
 @pytest.mark.mpi
 @pytest.mark.usefixtures("petsc")
 @pytest.mark.parametrize("case", ["monolithic", "pinned"])
-def test_IncompressibleHyperElastic_solve_over_the_ranks_matches_the_serial_solve(case):
+def test_incompressible_hyper_elastic_solve_over_the_ranks_matches_the_serial_solve(
+    case,
+):
     _ranks.check_solve(case)
     _ranks.check_gather(case)

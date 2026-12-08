@@ -15,11 +15,11 @@ from ._meshes import check_mesh, get_tags, main_group_only
 
 
 def test_save_mesh_round_trips_through_load_mesh(mesh_of, tmp_path, subtests):
-    for elemType in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
-        if elemType not in io.ensight.DICT_ELEMTYPE_TO_ENSIGHT:
+    for elem_type in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
+        if elem_type not in io.ensight.DICT_ELEMTYPE_TO_ENSIGHT:
             continue
-        with subtests.test(elemType=str(elemType)):
-            mesh = mesh_of(elemType)
+        with subtests.test(elem_type=str(elem_type)):
+            mesh = mesh_of(elem_type)
 
             path = io.ensight.save_mesh(mesh, str(tmp_path), "mesh")
 
@@ -27,37 +27,37 @@ def test_save_mesh_round_trips_through_load_mesh(mesh_of, tmp_path, subtests):
             check_mesh(mesh, io.ensight.load_mesh(path))
 
 
-def test_save_mesh_is_text_only(make_mesh_2D, tmp_path):
-    mesh = make_mesh_2D()
+def test_save_mesh_is_text_only(make_mesh_2d, tmp_path):
+    mesh = make_mesh_2d()
 
     with pytest.raises(ValueError):
         io.ensight.save_mesh(mesh, str(tmp_path), "mesh", use_binary=True)
 
 
-def test_load_mesh_names_each_tag_after_its_part_number(make_mesh_2D, tmp_path):
-    mesh = make_mesh_2D()
+def test_load_mesh_names_each_tag_after_its_part_number(make_mesh_2d, tmp_path):
+    mesh = make_mesh_2d()
     path = io.ensight.save_mesh(mesh, str(tmp_path), "mesh")
 
-    newMesh = io.ensight.load_mesh(path)
+    new_mesh = io.ensight.load_mesh(path)
 
     # the part number is all load_mesh reads of a part description: S0, L0, P0 all give 0
-    assert get_tags(newMesh) == ["0", "1", "2", "3"]
+    assert get_tags(new_mesh) == ["0", "1", "2", "3"]
     assert np.array_equal(
-        np.sort(newMesh.elements_tags("0")), np.arange(mesh.num_elements)
+        np.sort(new_mesh.elements_tags("0")), np.arange(mesh.num_elements)
     )
 
 
-def test_Ensight_to_PyVista_reads_the_mesh_and_removes_its_case_file(
-    make_mesh_2D, tmp_path
+def test_ensight_to_py_vista_reads_the_mesh_and_removes_its_case_file(
+    make_mesh_2d, tmp_path
 ):
-    mesh = main_group_only(make_mesh_2D())
+    mesh = main_group_only(make_mesh_2d())
     path = io.ensight.save_mesh(mesh, str(tmp_path), "mesh")
 
-    multiBlock = io.ensight._ensight_to_pyvista(path)
+    multi_block = io.ensight._ensight_to_pyvista(path)
 
-    assert isinstance(multiBlock, pv.MultiBlock)
-    assert multiBlock.n_blocks == 1
-    assert multiBlock.get_block(0).n_cells == mesh.num_elements
+    assert isinstance(multi_block, pv.MultiBlock)
+    assert multi_block.n_blocks == 1
+    assert multi_block.get_block(0).n_cells == mesh.num_elements
     assert sorted(os.listdir(tmp_path)) == ["mesh.geo"]
 
 
@@ -65,26 +65,28 @@ def test_Ensight_to_PyVista_reads_the_mesh_and_removes_its_case_file(
     strict=True,
     reason="save_mesh repeats a part header per element type; VTK keeps the last block",
 )
-def test_Ensight_to_PyVista_reads_every_element_of_a_tagged_mesh(
-    make_mesh_2D, tmp_path
+def test_ensight_to_py_vista_reads_every_element_of_a_tagged_mesh(
+    make_mesh_2d, tmp_path
 ):
-    mesh = make_mesh_2D()
+    mesh = make_mesh_2d()
     path = io.ensight.save_mesh(mesh, str(tmp_path), "mesh")
 
-    multiBlock = io.ensight._ensight_to_pyvista(path)
+    multi_block = io.ensight._ensight_to_pyvista(path)
 
-    nCells = sum(multiBlock.get_block(i).n_cells for i in range(multiBlock.n_blocks))
-    assert nCells == sum(
-        groupElem.num_elements for groupElem in mesh.dict_group_elem.values()
+    num_cells = sum(
+        multi_block.get_block(i).n_cells for i in range(multi_block.n_blocks)
+    )
+    assert num_cells == sum(
+        group_elem.num_elements for group_elem in mesh.dict_group_elem.values()
     )
 
 
-def test_Ensight_to_Meshio_keeps_the_points_and_cells(make_mesh_2D, tmp_path):
-    mesh = main_group_only(make_mesh_2D())
+def test_ensight_to_meshio_keeps_the_points_and_cells(make_mesh_2d, tmp_path):
+    mesh = main_group_only(make_mesh_2d())
     path = io.ensight.save_mesh(mesh, str(tmp_path), "mesh")
 
-    meshioMesh = io.ensight._ensight_to_meshio(path)
+    meshio_mesh = io.ensight._ensight_to_meshio(path)
 
     # .geo coordinates carry 6 significant digits
-    np.testing.assert_allclose(meshioMesh.points, mesh.coord, atol=1e-5)
-    assert np.array_equal(meshioMesh.cells_dict["triangle"], mesh.connect)
+    np.testing.assert_allclose(meshio_mesh.points, mesh.coord, atol=1e-5)
+    assert np.array_equal(meshio_mesh.cells_dict["triangle"], mesh.connect)

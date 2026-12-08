@@ -24,35 +24,35 @@ SURFACES = {
 """Surface subclass and its arguments after sigma_y."""
 
 
-def test_Surface_is_minus_sigma_y_minus_R_at_zero_stress(subtests):
+def test_surface_is_minus_sigma_y_minus_r_at_zero_stress(subtests):
     for name, (surface, args) in SURFACES.items():
         with subtests.test(surface=name):
             f = surface(SIGMA_Y, *args)
             assert np.isclose(f(np.zeros(6), 10.0), -SIGMA_Y - 10.0)
 
 
-def test_Surface_rejects_a_non_positive_sigma_y(subtests):
+def test_surface_rejects_a_non_positive_sigma_y(subtests):
     for name, (surface, args) in SURFACES.items():
         with subtests.test(surface=name):
             with pytest.raises(AssertionError, match="sigma_y must be > 0"):
                 surface(0.0, *args)
 
 
-def test_VonMises_yields_uniaxially_at_sigma_y():
+def test_von_mises_yields_uniaxially_at_sigma_y():
     assert np.isclose(VonMises(SIGMA_Y)(1.2 * SIGMA_Y * UNIAXIAL, 0.0), 0.2 * SIGMA_Y)
 
 
-def test_Hill_defaults_to_von_mises():
+def test_hill_defaults_to_von_mises():
     assert np.isclose(Hill(SIGMA_Y)(SIG, 10.0), VonMises(SIGMA_Y)(SIG, 10.0))
 
 
-def test_Hill_yields_uniaxially_at_sigma_y_over_sqrt_g_plus_h():
+def test_hill_yields_uniaxially_at_sigma_y_over_sqrt_g_plus_h():
     sig = 1.2 * SIGMA_Y / np.sqrt(0.4 + 0.6) * UNIAXIAL
 
     assert np.isclose(HILL(sig, 0.0), 0.2 * SIGMA_Y)
 
 
-def test_Hill_P_is_symmetric_and_deviatoric():
+def test_hill_p_is_symmetric_and_deviatoric():
     P = HILL.P
 
     assert np.array_equal(P, P.T)
@@ -60,7 +60,7 @@ def test_Hill_P_is_symmetric_and_deviatoric():
     assert np.array_equal(np.diag(P)[3:], [1.8, 1.2, 1.4])
 
 
-def test_DruckerPrager_shifts_von_mises_by_eta_trace():
+def test_drucker_prager_shifts_von_mises_by_eta_trace():
     eta = 0.2
 
     assert np.isclose(

@@ -70,7 +70,7 @@ def Compute_ukl(
         nodes = mesh.nodes
         vect = np.ones(mesh.num_nodes) * 1 / mesh.num_nodes
         for direction in directions:
-            # sum d_i / Nn = 0
+            # sum d_i / nn = 0
             dofs = simu.bc_dofs_nodes(nodes, [direction])
             condition = LagrangeCondition(
                 simu.U,
@@ -325,7 +325,7 @@ if __name__ == "__main__":
     u_e = np.stack(
         [mesh.locates_sol_e(u) for u in (u11, u22, u33, u23, u13, u12)],
         axis=-1,
-    )  # (Ne, nPe·dim, 6)
+    )  # (ne, npe·dim, 6)
 
     # ----------------------------------------------
     # Effective elasticity tensor (C_hom)
@@ -333,9 +333,9 @@ if __name__ == "__main__":
     wJ_e_pg = mesh.group_elem.get_weighted_jacobian(matrixType)
     B_e_pg = mesh.group_elem.get_strain_matrix(matrixType)
 
-    Ne, nPg, nS, _ = B_e_pg.shape
+    ne, nPg, nS, _ = B_e_pg.shape
     u_e_pg = FeArray.from_e(u_e, nPg)
-    C_Mat = FeArray.broadcast(material.C, Ne, nPg, tensor_shape=(nS, nS))
+    C_Mat = FeArray.broadcast(material.C, ne, nPg, tensor_shape=(nS, nS))
 
     xMin, yMin, zMin = mesh.coord.min(axis=0)
     xMax, yMax, zMax = mesh.coord.max(axis=0)

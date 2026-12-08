@@ -63,49 +63,49 @@ MakeMesh2D = Callable[..., Mesh]
 MakeMesh3D = Callable[..., Mesh]
 
 
-def _make_mesh_2D(
+def _make_mesh_2d(
     L: float = L,
     H: float = H,
-    elemType: ElemType = ElemType.TRI3,
-    meshSize: float | None = None,
-    isOrganised: bool = False,
+    elem_type: ElemType = ElemType.TRI3,
+    mesh_size: float | None = None,
+    is_organised: bool = False,
 ) -> Mesh:
-    meshSize = meshSize or H / 3
-    contour = Points([(0, 0), (L, 0), (L, H), (0, H)], meshSize)
-    return contour.mesh_2d([], elemType, is_organised=isOrganised)
+    mesh_size = mesh_size or H / 3
+    contour = Points([(0, 0), (L, 0), (L, H), (0, H)], mesh_size)
+    return contour.mesh_2d([], elem_type, is_organised=is_organised)
 
 
-def _make_mesh_3D(
+def _make_mesh_3d(
     L: float = L,
     H: float = H,
     B: float = B,
-    elemType: ElemType = ElemType.TETRA4,
-    isOrganised: bool = False,
+    elem_type: ElemType = ElemType.TETRA4,
+    is_organised: bool = False,
 ) -> Mesh:
     contour = Points([(0, 0), (L, 0), (L, H), (0, H)], H / 3)
     return contour.mesh_extrude(
         [],
         [0, 0, -B],
         [3],
-        elemType,
-        is_organised=isOrganised,
+        elem_type,
+        is_organised=is_organised,
     )
 
 
 @pytest.fixture
-def make_mesh_2D() -> MakeMesh2D:
+def make_mesh_2d() -> MakeMesh2D:
     """Factory: build a rectangular 2D mesh."""
-    return _make_mesh_2D
+    return _make_mesh_2d
 
 
 def _unit_square(
-    meshSize: float = 1 / 3,
-    elemType: ElemType = ElemType.QUAD4,
-    isOrganised: bool = True,
+    mesh_size: float = 1 / 3,
+    elem_type: ElemType = ElemType.QUAD4,
+    is_organised: bool = True,
     x0: float = 0.0,
 ) -> Mesh:
-    contour = Points([(x0, 0), (x0 + 1, 0), (x0 + 1, 1), (x0, 1)], meshSize)
-    return contour.mesh_2d([], elemType, is_organised=isOrganised)
+    contour = Points([(x0, 0), (x0 + 1, 0), (x0 + 1, 1), (x0, 1)], mesh_size)
+    return contour.mesh_2d([], elem_type, is_organised=is_organised)
 
 
 @pytest.fixture(scope="session")
@@ -114,13 +114,13 @@ def unit_square() -> MakeMesh2D:
     return _unit_square
 
 
-def _unit_box(elemType: ElemType, z0: float = 0.0) -> Mesh:
+def _unit_box(elem_type: ElemType, z0: float = 0.0) -> Mesh:
     contour = Domain((0, 0, z0), (1, 1, z0), 0.5)
     return contour.mesh_extrude(
         [],
         (0, 0, 1),
         [2],
-        elemType,
+        elem_type,
         is_organised=True,
     )
 
@@ -132,22 +132,22 @@ def unit_box() -> MakeMesh3D:
 
 
 @pytest.fixture
-def make_mesh_3D() -> MakeMesh3D:
+def make_mesh_3d() -> MakeMesh3D:
     """Factory: build an extruded 3D mesh."""
-    return _make_mesh_3D
+    return _make_mesh_3d
 
 
-def elemType_mesh_of(elemType: ElemType) -> Mesh:
-    """Organised unit line, L×H rectangle or L×H×L box of `elemType`."""
-    if elemType in ElemType.get_1d():
+def elem_type_mesh_of(elem_type: ElemType) -> Mesh:
+    """Organised unit line, L×H rectangle or L×H×L box of `elem_type`."""
+    if elem_type in ElemType.get_1d():
         line = Line((0, 0), (1, 0), H / 3)
-        return line.mesh_1d(elemType)
-    if elemType in ElemType.get_2d():
-        return _make_mesh_2D(elemType=elemType, isOrganised=True)
-    return _make_mesh_3D(elemType=elemType, B=L, isOrganised=True)
+        return line.mesh_1d(elem_type)
+    if elem_type in ElemType.get_2d():
+        return _make_mesh_2d(elem_type=elem_type, is_organised=True)
+    return _make_mesh_3d(elem_type=elem_type, B=L, is_organised=True)
 
 
 @pytest.fixture(scope="session")
 def mesh_of() -> Callable[[ElemType], Mesh]:
-    """`elemType_mesh_of`, built once per element type. Session-scoped: mutate only a `mesh.copy()`."""
-    return functools.cache(elemType_mesh_of)
+    """`elem_type_mesh_of`, built once per element type. Session-scoped: mutate only a `mesh.copy()`."""
+    return functools.cache(elem_type_mesh_of)

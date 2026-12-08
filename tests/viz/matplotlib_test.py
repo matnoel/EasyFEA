@@ -54,9 +54,9 @@ def _texts(ax) -> list[str]:
 # _node_to_element_values
 # ----------------------------------------------
 def test_node_to_element_values_gives_the_centroid_value_of_an_affine_field(
-    make_mesh_2D,
+    make_mesh_2d,
 ):
-    mesh = make_mesh_2D(elemType=ElemType.TRI3)
+    mesh = make_mesh_2d(elem_type=ElemType.TRI3)
     x = mesh.coord[:, 0]
 
     values = viz.matplotlib._node_to_element_values(mesh, 2 * x + 1, 2)
@@ -112,7 +112,7 @@ def test_plot_clim_fixes_the_color_range(bar_simu):
     assert pc.colorbar.ax.get_ylim() == (0, 100)
 
 
-def test_plot_averages_the_Gauss_points_of_an_element_array(bar_simu):
+def test_plot_averages_the_gauss_points_of_an_element_array(bar_simu):
     ne = bar_simu.mesh.num_elements
     values = np.arange(ne)[:, None] + np.array([-1.0, 0.0, 0.0, 1.0])
 
@@ -131,11 +131,11 @@ def test_plot_spreads_a_per_group_value_over_its_elements(bar_simu):
     assert np.allclose(pc.get_array(), 3.0)
 
 
-def test_plot_colors_the_faces_of_a_3D_mesh_with_their_nodal_mean(bar_simu_3D):
-    mesh = bar_simu_3D.mesh
-    ux = bar_simu_3D.result("ux")
+def test_plot_colors_the_faces_of_a_3d_mesh_with_their_nodal_mean(bar_simu_3d):
+    mesh = bar_simu_3d.mesh
+    ux = bar_simu_3d.result("ux")
 
-    ax = viz.matplotlib.plot(bar_simu_3D, "ux", plot_mesh=True)
+    ax = viz.matplotlib.plot(bar_simu_3d, "ux", plot_mesh=True)
 
     (pc,) = _drawn(ax, Poly3DCollection)
     assert pc.get_array().size == sum(
@@ -146,8 +146,8 @@ def test_plot_colors_the_faces_of_a_3D_mesh_with_their_nodal_mean(bar_simu_3D):
     )
 
 
-def test_plot_colors_an_inclined_2D_mesh_with_element_values(make_mesh_2D):
-    mesh = make_mesh_2D(elemType=ElemType.QUAD4)
+def test_plot_colors_an_inclined_2d_mesh_with_element_values(make_mesh_2d):
+    mesh = make_mesh_2d(elem_type=ElemType.QUAD4)
     mesh.rotate(30, direction=(1, 0, 0))
 
     ax = viz.matplotlib.plot(
@@ -174,8 +174,8 @@ def test_plot_alpha_fades_the_faces_but_not_the_edges(bar_simu):
     assert np.allclose(pc.get_edgecolor()[:, 3], 1.0)
 
 
-def test_plot_without_result_draws_solid_faces_in_3D(bar_simu_3D):
-    ax = viz.matplotlib.plot(bar_simu_3D.mesh, color="red")
+def test_plot_without_result_draws_solid_faces_in_3d(bar_simu_3d):
+    ax = viz.matplotlib.plot(bar_simu_3d.mesh, color="red")
 
     (pc,) = _drawn(ax, Poly3DCollection)
     assert pc.get_array() is None
@@ -197,10 +197,10 @@ def test_plot_plot_nodes_marks_every_node(bar_simu):
     assert np.allclose(_line_points(line), mesh.coord[:, :2])
 
 
-def test_plot_colors_each_segment_of_a_1D_mesh(subtests, mesh_of):
-    for elemType in ElemType.get_1d():
-        with subtests.test(elemType=elemType):
-            mesh = mesh_of(elemType)
+def test_plot_colors_each_segment_of_a_1d_mesh(subtests, mesh_of):
+    for elem_type in ElemType.get_1d():
+        with subtests.test(elem_type=elem_type):
+            mesh = mesh_of(elem_type)
 
             ax = viz.matplotlib.plot(
                 mesh, np.arange(mesh.num_elements, dtype=float), plot_mesh=True
@@ -211,7 +211,7 @@ def test_plot_colors_each_segment_of_a_1D_mesh(subtests, mesh_of):
             assert len(ax.lines[0].get_xdata()) == mesh.num_nodes
 
 
-def test_plot_marks_the_nodes_of_a_1D_mesh_lying_in_3D():
+def test_plot_marks_the_nodes_of_a_1d_mesh_lying_in_3d():
     line = Line((0, 0), (1, 1, 1), 0.25)
     mesh = line.mesh_1d(ElemType.SEG2)
 
@@ -274,7 +274,7 @@ def test_plot_show_grid_shows_the_grid(bar_simu):
     assert all(line.get_visible() for line in ax.get_xgridlines())
 
 
-def test_plot_on_3D_axes_draws_a_2D_mesh_in_3D(bar_simu):
+def test_plot_on_3d_axes_draws_a_2d_mesh_in_3d(bar_simu):
     ax = viz.matplotlib.init_axes(3)
 
     viz.matplotlib.plot(bar_simu.mesh, ax=ax)
@@ -320,7 +320,7 @@ def test_plot_forwards_other_kwargs_to_matplotlib(bar_simu):
     assert ax.collections[0].get_hatch() == "/"
 
 
-def test_plot_bounds_of_four_values_fix_a_2D_view(bar_simu):
+def test_plot_bounds_of_four_values_fix_a_2d_view(bar_simu):
     ax = viz.matplotlib.plot(bar_simu.mesh, bounds=(0, 1, 0, 0.5))
 
     assert ax.get_xlim() == (0, 1)
@@ -336,9 +336,9 @@ def test_plot_bounds_of_five_values_are_refused(bar_simu):
 # plot_mesh
 # ----------------------------------------------
 def test_plot_mesh_draws_one_shape_per_element(subtests, mesh_of):
-    for elemType in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
-        with subtests.test(elemType=elemType):
-            mesh = mesh_of(elemType)
+    for elem_type in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
+        with subtests.test(elem_type=elem_type):
+            mesh = mesh_of(elem_type)
             dim = 2 if mesh.dim == 3 else mesh.dim
             ne = sum(g.num_elements for g in mesh.get_list_group_elem(dim))
 
@@ -355,7 +355,7 @@ def test_plot_mesh_titles_the_figure_with_the_mesh(bar_simu):
     assert ax.get_title() == str(mesh).replace("\n", ", ")
 
 
-def test_plot_mesh_marks_the_nodes_of_a_1D_mesh():
+def test_plot_mesh_marks_the_nodes_of_a_1d_mesh():
     line = Line((0, 0), (1, 0), 0.25)
     mesh = line.mesh_1d(ElemType.SEG2)
 
@@ -371,16 +371,16 @@ def test_plot_mesh_draws_the_deformed_mesh_in_red_over_the_undeformed(bar_simu):
 
     deformed, undeformed = _drawn(ax, LineCollection)
     assert np.allclose(deformed.get_color(), colors.to_rgba("red"))
-    xDef = np.concatenate(deformed.get_segments())[:, 0]
+    x_def = np.concatenate(deformed.get_segments())[:, 0]
     x = np.concatenate(undeformed.get_segments())[:, 0]
     assert np.isclose(x.max(), L)
-    assert np.isclose(xDef.max(), L + 10 * ux.max())
-    nodes, nodesDef = ax.lines
-    assert np.isclose(nodesDef.get_xdata().max(), L + 10 * ux.max())
+    assert np.isclose(x_def.max(), L + 10 * ux.max())
+    nodes, nodes_def = ax.lines
+    assert np.isclose(nodes_def.get_xdata().max(), L + 10 * ux.max())
 
 
-def test_plot_mesh_draws_a_deformed_3D_mesh_in_3D(bar_simu_3D):
-    ax = viz.matplotlib.plot_mesh(bar_simu_3D, deform_factor=10)
+def test_plot_mesh_draws_a_deformed_3d_mesh_in_3d(bar_simu_3d):
+    ax = viz.matplotlib.plot_mesh(bar_simu_3d, deform_factor=10)
 
     assert ax.name == "3d"
     assert len(ax.collections) == 2
@@ -394,23 +394,23 @@ def test_plot_mesh_folder_saves_mesh_pdf(bar_simu, tmp_path):
 
 def _assert_view_covers_both(draw: Callable) -> None:
     """`draw` on the axes of a far mesh widens the view to both."""
-    meshBig, meshSmall = far_meshes()
+    mesh_big, mesh_small = far_meshes()
 
-    ax = viz.matplotlib.plot_mesh(meshBig)
-    draw(meshSmall, ax=ax)
+    ax = viz.matplotlib.plot_mesh(mesh_big)
+    draw(mesh_small, ax=ax)
 
     xmin, xmax = ax.get_xlim()
     assert xmin <= 0 and xmax >= 21
 
 
-def test_plot_mesh_3D_view_covers_every_mesh_drawn():
+def test_plot_mesh_3d_view_covers_every_mesh_drawn():
     _assert_view_covers_both(viz.matplotlib.plot_mesh)
 
 
-def test_plot_mesh_bounds_fix_the_3D_view():
-    meshBig, _ = far_meshes()
+def test_plot_mesh_bounds_fix_the_3d_view():
+    mesh_big, _ = far_meshes()
 
-    ax = viz.matplotlib.plot_mesh(meshBig, bounds=(0, 5, 0, 5, 0, 5))
+    ax = viz.matplotlib.plot_mesh(mesh_big, bounds=(0, 5, 0, 5, 0, 5))
 
     assert ax.get_xlim() == (0, 5)
     assert ax.get_zlim() == (0, 5)
@@ -470,7 +470,7 @@ def test_plot_nodes_draws_nothing_for_no_node(bar_simu):
     assert len(ax.lines) == 0
 
 
-def test_plot_nodes_on_3D_axes_marks_the_nodes_in_3D(bar_simu):
+def test_plot_nodes_on_3d_axes_marks_the_nodes_in_3d(bar_simu):
     ax = viz.matplotlib.init_axes(3)
 
     viz.matplotlib.plot_nodes(bar_simu.mesh, ax=ax)
@@ -478,7 +478,7 @@ def test_plot_nodes_on_3D_axes_marks_the_nodes_in_3D(bar_simu):
     assert np.allclose(np.column_stack(ax.lines[0].get_data_3d()), bar_simu.mesh.coord)
 
 
-def test_plot_nodes_3D_view_covers_every_mesh_drawn():
+def test_plot_nodes_3d_view_covers_every_mesh_drawn():
     _assert_view_covers_both(viz.matplotlib.plot_nodes)
 
 
@@ -513,14 +513,14 @@ def test_plot_elements_returns_none_without_elements_of_that_dimension(bar_simu)
 
 def test_plot_elements_draws_nothing_when_no_element_is_made_of_the_nodes(bar_simu):
     mesh = bar_simu.mesh
-    nodesRight = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_right = mesh.nodes_conditions(lambda x, y, z: x == L)
 
-    ax = viz.matplotlib.plot_elements(mesh, nodesRight)
+    ax = viz.matplotlib.plot_elements(mesh, nodes_right)
 
     assert len(ax.collections) == 0
 
 
-def test_plot_elements_3D_view_covers_every_mesh_drawn():
+def test_plot_elements_3d_view_covers_every_mesh_drawn():
     _assert_view_covers_both(viz.matplotlib.plot_elements)
 
 
@@ -546,10 +546,10 @@ def test_plot_boundary_conditions_draws_the_nodes_a_space_adds():
         U, 2
     )
     simu = simulations.Elastic(mesh, models.elastic.Isotropic(2))
-    nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
-    nodesRight = mesh.nodes_conditions(lambda x, y, z: x == 1, problem_type=U)
-    simu.add_dirichlet(nodesLeft, [0.1, 0], ["x", "y"])
-    simu.add_dirichlet(nodesRight, [0, 0], ["x", "y"])
+    nodes_left = mesh.nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
+    nodes_right = mesh.nodes_conditions(lambda x, y, z: x == 1, problem_type=U)
+    simu.add_dirichlet(nodes_left, [0.1, 0], ["x", "y"])
+    simu.add_dirichlet(nodes_right, [0, 0], ["x", "y"])
     space = mesh._get_function_space(U)
     u_n = np.zeros((space.num_nodes, 2))
     u_n[:, 0] = 0.1 * (1 - space.coord[:, 0])
@@ -569,16 +569,16 @@ def test_plot_boundary_conditions_draws_the_nodes_a_space_adds():
 
 def test_plot_boundary_conditions_marks_each_condition_by_its_direction(bar_simu):
     mesh = bar_simu.mesh
-    nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodesRight = mesh.nodes_conditions(lambda x, y, z: x == L)
-    nodesTop = mesh.nodes_conditions(lambda x, y, z: y == H)
-    nodesBottom = mesh.nodes_conditions(lambda x, y, z: y == 0)
+    nodes_left = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_right = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_top = mesh.nodes_conditions(lambda x, y, z: y == H)
+    nodes_bottom = mesh.nodes_conditions(lambda x, y, z: y == 0)
     bar_simu.bc_init()
-    bar_simu.add_dirichlet(nodesLeft, [0, 0], ["x", "y"], description="clamp")
-    bar_simu.add_neumann(nodesRight, [-1], ["x"], description="left")
-    bar_simu.add_neumann(nodesRight, [1], ["x"], description="right")
-    bar_simu.add_neumann(nodesTop, [-1], ["y"], description="down")
-    bar_simu.add_neumann(nodesBottom, [1], ["y"], description="up")
+    bar_simu.add_dirichlet(nodes_left, [0, 0], ["x", "y"], description="clamp")
+    bar_simu.add_neumann(nodes_right, [-1], ["x"], description="left")
+    bar_simu.add_neumann(nodes_right, [1], ["x"], description="right")
+    bar_simu.add_neumann(nodes_top, [-1], ["y"], description="down")
+    bar_simu.add_neumann(nodes_bottom, [1], ["y"], description="up")
 
     ax = viz.matplotlib.plot_boundary_conditions(bar_simu)
 
@@ -592,15 +592,15 @@ def test_plot_boundary_conditions_marks_each_condition_by_its_direction(bar_simu
     assert [t.get_text() for t in ax.get_legend().get_texts()] == list(_markers(ax))
 
 
-def test_plot_boundary_conditions_marks_z_and_3D_conditions(bar_simu_3D):
-    mesh = bar_simu_3D.mesh
-    nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodesRight = mesh.nodes_conditions(lambda x, y, z: x == L)
-    bar_simu_3D.bc_init()
-    bar_simu_3D.add_dirichlet(nodesLeft, [0, 0, 0], ["x", "y", "z"], description="a")
-    bar_simu_3D.add_neumann(nodesRight, [1], ["z"], description="b")
+def test_plot_boundary_conditions_marks_z_and_3d_conditions(bar_simu_3d):
+    mesh = bar_simu_3d.mesh
+    nodes_left = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_right = mesh.nodes_conditions(lambda x, y, z: x == L)
+    bar_simu_3d.bc_init()
+    bar_simu_3d.add_dirichlet(nodes_left, [0, 0, 0], ["x", "y", "z"], description="a")
+    bar_simu_3d.add_neumann(nodes_right, [1], ["z"], description="b")
 
-    ax = viz.matplotlib.plot_boundary_conditions(bar_simu_3D)
+    ax = viz.matplotlib.plot_boundary_conditions(bar_simu_3d)
 
     assert _markers(ax) == {"Dirichlet a [x, y, z]": "s", "Neumann b [z]": "d"}
 
@@ -622,8 +622,8 @@ def test_plot_boundary_conditions_draws_one_arrow_for_a_load_on_every_node(
 def test_plot_boundary_conditions_marks_a_temperature_with_a_dot(bar_simu):
     mesh = bar_simu.mesh
     simu = simulations.Thermal(mesh, models.Thermal(1.0))
-    nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    simu.add_dirichlet(nodesLeft, [1.0], ["t"], description="hot")
+    nodes_left = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    simu.add_dirichlet(nodes_left, [1.0], ["t"], description="hot")
 
     ax = viz.matplotlib.plot_boundary_conditions(simu)
 
@@ -637,7 +637,7 @@ def test_plot_boundary_conditions_marks_a_beam_connection_with_a_dot(frame_simu)
     assert markers["Connection Hinged [x, y]"] == "o"
 
 
-def test_plot_boundary_conditions_draws_the_z_load_of_a_3D_beam_in_a_plane():
+def test_plot_boundary_conditions_draws_the_z_load_of_a_3d_beam_in_a_plane():
     # planar geometry, 3D axes
     domain = Domain((-0.1, -0.1), (0.1, 0.1))
     section = domain.mesh_2d([], ElemType.TRI3)
@@ -667,11 +667,11 @@ def test_plot_geoms_draws_on_the_given_axes(subtests):
     for geom in (line, domain, circle, arc, corners, contour):
         with subtests.test(geom=type(geom).__name__):
             ax = viz.matplotlib.plot_geoms(geom)
-            nLines = len(ax.lines)
+            num_lines = len(ax.lines)
 
             moved = geom.translate(10, copy=True)
             assert viz.matplotlib.plot_geoms(moved, ax=ax) is ax
-            assert len(ax.lines) > nLines
+            assert len(ax.lines) > num_lines
 
 
 def test_plot_geoms_label_replaces_each_name():
@@ -692,7 +692,7 @@ def test_plot_geoms_skips_points():
     assert len(ax.lines) == 0
 
 
-def test_plot_geoms_out_of_plane_opens_3D_axes():
+def test_plot_geoms_out_of_plane_opens_3d_axes():
     line = Line((0, 0), (1, 1, 1))
 
     ax = viz.matplotlib.plot_geoms(line)
@@ -704,17 +704,17 @@ def test_plot_geoms_out_of_plane_opens_3D_axes():
 # plot_tags
 # ----------------------------------------------
 def test_plot_tags_writes_each_tag(subtests, mesh_of):
-    for elemType in (ElemType.QUAD4, ElemType.HEXA8):
-        with subtests.test(elemType=elemType):
-            mesh = mesh_of(elemType)
+    for elem_type in (ElemType.QUAD4, ElemType.HEXA8):
+        with subtests.test(elem_type=elem_type):
+            mesh = mesh_of(elem_type)
 
             ax = viz.matplotlib.plot_tags(mesh, dim_elems=list(range(mesh.dim + 1)))
 
             assert sorted(_texts(ax)) == sorted(element_tags(mesh))
 
 
-def test_plot_tags_use_color_cycler_colors_the_surfaces_from_tab10(make_mesh_2D):
-    mesh = make_mesh_2D(elemType=ElemType.QUAD4)
+def test_plot_tags_use_color_cycler_colors_the_surfaces_from_tab10(make_mesh_2d):
+    mesh = make_mesh_2d(elem_type=ElemType.QUAD4)
 
     ax = viz.matplotlib.plot_tags(mesh, use_color_cycler=True, show_id=False)
 
@@ -756,7 +756,7 @@ def test_plot_energy_draws_the_energy_of_each_saved_iteration(bar_simu):
     assert ax.get_xlabel() == "iter"
 
 
-def test_plot_energy_N_caps_the_iterations_drawn(bar_simu):
+def test_plot_energy_n_caps_the_iterations_drawn(bar_simu):
     viz.matplotlib.plot_energy(bar_simu, plot_sol_max=False, num_samples=2)
 
     (ax,) = plt.gcf().axes
@@ -769,9 +769,9 @@ def test_plot_energy_adds_the_max_solution_and_the_load(bar_simu, tmp_path):
 
     viz.matplotlib.plot_energy(bar_simu, load, displacement, folder=str(tmp_path))
 
-    axEnergy, axSolMax, axLoad = plt.gcf().axes
-    assert np.allclose(axEnergy.lines[0].get_xdata(), displacement)
-    assert np.allclose(axLoad.lines[0].get_ydata(), load * 1e-3)
+    ax_energy, ax_sol_max, ax_load = plt.gcf().axes
+    assert np.allclose(ax_energy.lines[0].get_xdata(), displacement)
+    assert np.allclose(ax_load.lines[0].get_ydata(), load * 1e-3)
     assert (tmp_path / "Energy.pdf").is_file()
 
 
@@ -863,7 +863,7 @@ def test_plot_tic_history_draws_nothing_without_history():
 # ----------------------------------------------
 # _plot_bar
 # ----------------------------------------------
-def test_plot_Bar_writes_each_time_in_or_beside_its_bar():
+def test_plot_bar_writes_each_time_in_or_beside_its_bar():
     ax = plt.subplots()[1]
 
     viz.matplotlib._plot_bar(ax, ["long", "short"], [1.0, 0.1], [2, 1], "times")
@@ -879,7 +879,7 @@ def test_plot_Bar_writes_each_time_in_or_beside_its_bar():
 # movie_simu / movie_func
 # ----------------------------------------------
 @pytest.mark.filterwarnings("ignore:FigureCanvasAgg is non-interactive")
-def test_movie_simu_writes_one_frame_per_iteration_up_to_N(bar_simu, tmp_path):
+def test_movie_simu_writes_one_frame_per_iteration_up_to_n(bar_simu, tmp_path):
     viz.matplotlib.movie_simu(
         bar_simu, "ux", str(tmp_path), "ux.gif", num_samples=2, plot_mesh=True
     )
@@ -941,8 +941,8 @@ def test_save_fig_without_folder_saves_nothing(tmp_path, monkeypatch):
 # ----------------------------------------------
 # _get_list_surfaces
 # ----------------------------------------------
-def test_get_list_surfaces_pads_every_group_to_the_same_length(make_mesh_3D):
-    mesh = make_mesh_3D(elemType=ElemType.PRISM6)
+def test_get_list_surfaces_pads_every_group_to_the_same_length(make_mesh_3d):
+    mesh = make_mesh_3d(elem_type=ElemType.PRISM6)
 
     list_surfaces = viz.matplotlib._get_list_surfaces(mesh, 2)
 
@@ -972,7 +972,7 @@ def test_init_axes_opens_axes_of_the_dimension():
     assert names == ["rectilinear", "rectilinear", "3d"]
 
 
-def test_init_axes_orients_3D_axes():
+def test_init_axes_orients_3d_axes():
     ax = viz.matplotlib.init_axes(3, elev=30, azim=45)
 
     assert (ax.elev, ax.azim) == (30, 45)
@@ -1001,7 +1001,7 @@ def test_axis_equal_3d_centers_equal_ranges_on_the_points():
 # ----------------------------------------------
 # _fit_view
 # ----------------------------------------------
-def test_fit_view_keeps_every_3D_point_drawn_in_view():
+def test_fit_view_keeps_every_3d_point_drawn_in_view():
     ax = viz.matplotlib.init_axes(3)
 
     viz.matplotlib._fit_view(ax, np.array([[0.0, 0, 0], [1, 1, 1]]))
@@ -1019,7 +1019,7 @@ def test_fit_view_bounds_fix_the_view():
     assert ax.get_xlim() == (-1, 1) and ax.get_ylim() == (-2, 2)
 
 
-def test_fit_view_frames_2D_axes_on_what_they_hold():
+def test_fit_view_frames_2d_axes_on_what_they_hold():
     ax = viz.matplotlib.init_axes(2)
     ax.plot([0, 4], [0, 1])
 

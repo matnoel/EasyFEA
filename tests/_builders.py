@@ -9,24 +9,24 @@ from easyfea import ElemType, Mesh
 from easyfea.geoms import Domain
 
 
-def element_mesh(dim: int, elemType: ElemType, layers: int = 1) -> Mesh:
+def element_mesh(dim: int, elem_type: ElemType, layers: int = 1) -> Mesh:
     """Organised unit square or cube in `layers`² or `layers`³ cells, few elements to keep finite differences cheap."""
     contour = Domain((0, 0), (1, 1), 1 / layers)
     if dim == 2:
-        return contour.mesh_2d([], elemType, is_organised=True)
+        return contour.mesh_2d([], elem_type, is_organised=True)
     return contour.mesh_extrude(
         [],
         [0, 0, 1],
         [layers],
-        elemType,
+        elem_type,
         is_organised=True,
     )
 
 
-def grid_mesh(elemType: ElemType = ElemType.QUAD4) -> Mesh:
+def grid_mesh(elem_type: ElemType = ElemType.QUAD4) -> Mesh:
     """4 × 3 rectangle of unit cells."""
     contour = Domain((0, 0), (4, 3), 1.0)
-    return contour.mesh_2d([], elemType, is_organised=True)
+    return contour.mesh_2d([], elem_type, is_organised=True)
 
 
 def slab_mesh() -> Mesh:

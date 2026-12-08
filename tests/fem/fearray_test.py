@@ -62,7 +62,7 @@ def _padded(value, rank: int) -> np.ndarray:
 # ----------------------------------------------------------------------------
 
 
-def test_FeArray_needs_the_two_fe_axes():
+def test_fe_array_needs_the_two_fe_axes():
     assert FeArray(np.ones((2, 3))).shape == (2, 3)
     for value in [0, [0], np.ones(3)]:
         with pytest.raises(ValueError):
@@ -77,7 +77,7 @@ OPERATORS = {
 }
 
 
-def test_FeArray_elementwise_operators_pad_the_field_ranks(subtests):
+def test_fe_array_elementwise_operators_pad_the_field_ranks(subtests):
     """A field is padded to the widest rank and a plain array is a constant tensor: tensor axes right-aligned."""
     for symbol, op in OPERATORS.items():
         for left in TENSOR_SHAPES:
@@ -94,7 +94,7 @@ def test_FeArray_elementwise_operators_pad_the_field_ranks(subtests):
                         assert rel_error(res, expected) < 1e-12
 
 
-def test_FeArray_a_plain_array_is_always_a_constant_tensor():
+def test_fe_array_a_plain_array_is_always_a_constant_tensor():
     """A plain array shaped like the field is still a constant tensor: code that means a field says so with asfearray."""
     scalar_field = FeArray.asfearray(np.ones((4, 3)))
     plain = np.full((4, 3), 2.0)
@@ -107,7 +107,7 @@ def test_FeArray_a_plain_array_is_always_a_constant_tensor():
     assert (scalar_field * 2.0).shape == (4, 3)
 
 
-def test_FeArray_a_field_is_never_re_read_from_a_shape_coincidence():
+def test_fe_array_a_field_is_never_re_read_from_a_shape_coincidence():
     """A (ne, nq) FeArray is a scalar field even where its dimensions match a tensor's."""
     scalar, _, matrix = _fields()
 
@@ -123,7 +123,7 @@ def test_FeArray_a_field_is_never_re_read_from_a_shape_coincidence():
     )
 
 
-def test_FeArray_the_rank_rule_holds_even_when_every_dimension_collides():
+def test_fe_array_the_rank_rule_holds_even_when_every_dimension_collides():
     """ne == nq == N, so nothing can be told apart by shape; the rule decides regardless."""
     scalar, vector, _ = _fields()
 
@@ -142,7 +142,7 @@ def test_FeArray_the_rank_rule_holds_even_when_every_dimension_collides():
     assert (vector * FeArray.asfearray(np.asarray(vector))).shape == vector.shape
 
 
-def test_FeArray_dispatched_reductions_read_the_axis_too():
+def test_fe_array_dispatched_reductions_read_the_axis_too():
     """np.mean(x, 1) reduces a Gauss-point axis; the result is not a field however it is shaped."""
     _, vector, matrix = _fields()
 
@@ -151,7 +151,7 @@ def test_FeArray_dispatched_reductions_read_the_axis_too():
     assert isinstance(np.sum(matrix, axis=-1), FeArray)
 
 
-def test_FeArray_the_type_survives_exactly_where_the_fe_axes_do():
+def test_fe_array_the_type_survives_exactly_where_the_fe_axes_do():
     scalar, vector, matrix = _fields()
 
     for kept in [
@@ -173,7 +173,7 @@ def test_FeArray_the_type_survives_exactly_where_the_fe_axes_do():
         assert not isinstance(dropped, FeArray), np.shape(dropped)
 
 
-def test_FeArray_a_broadcast_constant_keeps_its_type_against_a_mesh_field():
+def test_fe_array_a_broadcast_constant_keeps_its_type_against_a_mesh_field():
     const = FeArray.broadcast(np.eye(3), 7, 2, tensor_shape=(3, 3))
     mesh = FeArray.asfearray(np.ones((7, 2, 3, 3)))
 
@@ -183,7 +183,7 @@ def test_FeArray_a_broadcast_constant_keeps_its_type_against_a_mesh_field():
     assert not isinstance(np.reshape(const, (14, 3, 3)), FeArray)
 
 
-def test_FeArray_out_and_where_do_not_recurse():
+def test_fe_array_out_and_where_do_not_recurse():
     scalar, _, matrix = _fields()
 
     got = np.zeros_like(matrix)
@@ -195,14 +195,14 @@ def test_FeArray_out_and_where_do_not_recurse():
     assert isinstance(safe, FeArray) and safe.shape == (N, N)
 
 
-def test_FeArray_reflected_operands_agree():
+def test_fe_array_reflected_operands_agree():
     scalar, _, matrix = _fields()
 
     assert rel_error(np.eye(N) * matrix, matrix * np.eye(N)) < 1e-12
     assert rel_error(2.0 * scalar, scalar * 2.0) < 1e-12
 
 
-def test_FeArray_an_integer_on_a_fe_axis_gives_a_plain_array():
+def test_fe_array_an_integer_on_a_fe_axis_gives_a_plain_array():
     """``sig[:, 0]`` or ``sig[e, 0]`` is no longer laid out ``(ne, nq, ...)``."""
     sig = FeArray.asfearray(np.arange(48.0).reshape(4, 3, 2, 2))
     mask = np.asarray(sig[:, :, 0, 0]) > 20
@@ -234,7 +234,7 @@ MATMUL = {
 }
 
 
-def test_FeArray_matmul_contracts_the_inner_index(subtests):
+def test_fe_array_matmul_contracts_the_inner_index(subtests):
     for name, (left, right, subscripts) in MATMUL.items():
         with subtests.test(subscripts=name):
             a, b = _field(left), _field(right)
@@ -245,7 +245,7 @@ def test_FeArray_matmul_contracts_the_inner_index(subtests):
             assert rel_error(res, np.einsum(subscripts, a, b)) < 1e-12
 
 
-def test_FeArray_matmul_applies_a_plain_matrix_at_every_point(subtests):
+def test_fe_array_matmul_applies_a_plain_matrix_at_every_point(subtests):
     """``R @ u`` with a plain ``R``: a constant tensor, never summed over Gauss points."""
     for nq in [4, 3]:
         with subtests.test(Nq=nq):
@@ -263,26 +263,26 @@ def test_FeArray_matmul_applies_a_plain_matrix_at_every_point(subtests):
             assert rel_error(u @ R, np.einsum("eqi,ij->eqj", np.asarray(u), R)) < 1e-12
 
 
-def test_FeArray_matmul_rejects_a_non_array():
+def test_fe_array_matmul_rejects_a_non_array():
     with pytest.raises(TypeError):
         _field("vector") @ [1.0, 2.0, 3.0]
 
 
-def test_FeArray__shape_is_the_tensor_shape():
+def test_fe_array__shape_is_the_tensor_shape():
     assert _field("scalar")._shape == ()
     assert _field("matrix")._shape == (3, 3)
 
 
-def test_FeArray__ndim_is_the_tensor_rank():
+def test_fe_array__ndim_is_the_tensor_rank():
     assert [_field(t)._ndim for t in TENSOR_SHAPES] == [0, 1, 2, 4]
 
 
-def test_FeArray__ndim_reports_a_view_that_lost_the_fe_axes():
+def test_fe_array__ndim_reports_a_view_that_lost_the_fe_axes():
     with pytest.raises(ValueError, match="lost the leading"):
         np.ones(3).view(FeArray)._ndim
 
 
-def test_FeArray__align_pads_field_ranks_and_right_aligns_constants():
+def test_fe_array__align_pads_field_ranks_and_right_aligns_constants():
     scalar, vector, matrix = _fields()
 
     assert FeArray._align((matrix, matrix)) == (matrix, matrix)
@@ -301,7 +301,7 @@ def test_FeArray__align_pads_field_ranks_and_right_aligns_constants():
     )
 
 
-def test_FeArray__lift_plain_holds_plain_operands_at_every_point():
+def test_fe_array__lift_plain_holds_plain_operands_at_every_point():
     vector = _field("vector")
     plain = _plain("matrix")
 
@@ -314,7 +314,7 @@ def test_FeArray__lift_plain_holds_plain_operands_at_every_point():
     assert np.array_equal(np.asarray(lifted)[2, 1], plain)
 
 
-def test_FeArray_T_reverses_the_tensor_axes():
+def test_fe_array_t_reverses_the_tensor_axes():
     scalar, vector, matrix, tensor = (_field(t) for t in TENSOR_SHAPES)
 
     assert np.array_equal(scalar.T, scalar)
@@ -323,19 +323,19 @@ def test_FeArray_T_reverses_the_tensor_axes():
     assert np.array_equal(tensor.T, np.asarray(tensor).transpose((0, 1, 5, 4, 3, 2)))
 
 
-def test_FeArray__dot_subscript_contracts_the_last_index_with_the_first():
+def test_fe_array__dot_subscript_contracts_the_last_index_with_the_first():
     assert FeArray._dot_subscript(1, 1) == "...i,...i->..."
     assert FeArray._dot_subscript(2, 2) == "...ij,...jk->...ik"
     assert FeArray._dot_subscript(4, 1) == "...ijkl,...l->...ijk"
 
 
-def test_FeArray__ddot_subscript_contracts_the_last_two_indices():
+def test_fe_array__ddot_subscript_contracts_the_last_two_indices():
     assert FeArray._ddot_subscript(2, 2) == "...ij,...ij->..."
     assert FeArray._ddot_subscript(2, 4) == "...ij,...ijkl->...kl"
     assert FeArray._ddot_subscript(4, 2) == "...ijkl,...kl->...ij"
 
 
-def test_FeArray_dot_contracts_the_inner_index(subtests):
+def test_fe_array_dot_contracts_the_inner_index(subtests):
     for name, (left, right, subscripts) in MATMUL.items():
         with subtests.test(subscripts=name):
             a, b = _field(left), _field(right)
@@ -343,7 +343,7 @@ def test_FeArray_dot_contracts_the_inner_index(subtests):
             assert rel_error(a.dot(b), np.einsum(subscripts, a, b)) < 1e-12
 
 
-def test_FeArray_dot_holds_a_plain_operand_constant(subtests):
+def test_fe_array_dot_holds_a_plain_operand_constant(subtests):
     for name, (left, right, subscripts) in MATMUL.items():
         with subtests.test(subscripts=name):
             a, b = _field(left), _plain(right)
@@ -352,7 +352,7 @@ def test_FeArray_dot_holds_a_plain_operand_constant(subtests):
             assert rel_error(a.dot(b), expected) < 1e-12
 
 
-def test_FeArray_dot_needs_two_tensors():
+def test_fe_array_dot_needs_two_tensors():
     for a, b in [
         (_field("scalar"), _field("vector")),
         (_field("vector"), _field("scalar")),
@@ -371,7 +371,7 @@ DDOT = {
 }
 
 
-def test_FeArray_ddot_contracts_the_two_inner_indices(subtests):
+def test_fe_array_ddot_contracts_the_two_inner_indices(subtests):
     for name, (left, right, subscripts) in DDOT.items():
         with subtests.test(subscripts=name):
             a, b = _field(left), _field(right)
@@ -383,7 +383,7 @@ def test_FeArray_ddot_contracts_the_two_inner_indices(subtests):
             assert rel_error(a.ddot(plain), expected) < 1e-12
 
 
-def test_FeArray_ddot_needs_two_matrices_at_least(subtests):
+def test_fe_array_ddot_needs_two_matrices_at_least(subtests):
     for left, right in [
         ("vector", "matrix"),
         ("matrix", "vector"),
@@ -394,7 +394,7 @@ def test_FeArray_ddot_needs_two_matrices_at_least(subtests):
                 _field(left).ddot(_field(right))
 
 
-def test_FeArray__make_reducer_keeps_the_type_over_tensor_axes_only():
+def test_fe_array__make_reducer_keeps_the_type_over_tensor_axes_only():
     """With ne == nq == tensor width every reduction looks like a field: only the axis says."""
     _, vector, matrix = _fields()
 
@@ -406,14 +406,14 @@ def test_FeArray__make_reducer_keeps_the_type_over_tensor_axes_only():
     assert not isinstance(vector.ravel(), FeArray)
 
 
-def test_FeArray_reshape_keeps_the_type_with_the_fe_axes():
+def test_fe_array_reshape_keeps_the_type_with_the_fe_axes():
     matrix = _field("matrix")
 
     assert isinstance(matrix.reshape(5, 4, 9), FeArray)
     assert not isinstance(matrix.reshape(20, 3, 3), FeArray)
 
 
-def test_FeArray_integrate_sums_over_the_gauss_points():
+def test_fe_array_integrate_sums_over_the_gauss_points():
     values = FeArray.asfearray(np.arange(24.0).reshape(2, 3, 4))
 
     res = values.integrate()
@@ -422,7 +422,7 @@ def test_FeArray_integrate_sums_over_the_gauss_points():
     assert np.array_equal(res, np.asarray(values).sum(axis=1))
 
 
-def test_FeArray__get_idx_spans_elements_points_and_the_given_tensor_indices():
+def test_fe_array__get_idx_spans_elements_points_and_the_given_tensor_indices():
     matrix = FeArray.zeros(5, 4, 3, 3)
 
     idx = matrix._get_idx(np.array([0, 2]), np.array([1]))
@@ -435,7 +435,7 @@ def test_FeArray__get_idx_spans_elements_points_and_the_given_tensor_indices():
     ]
 
 
-def test_FeArray__assemble_writes_the_block_at_every_point():
+def test_fe_array__assemble_writes_the_block_at_every_point():
     matrix = FeArray.zeros(5, 4, 3, 3)
 
     matrix._assemble(np.array([0, 2]), np.array([1, 2]), value=1.0)
@@ -445,7 +445,7 @@ def test_FeArray__assemble_writes_the_block_at_every_point():
     assert np.array_equal(np.asarray(matrix), np.broadcast_to(expected, (5, 4, 3, 3)))
 
 
-def test_FeArray_asfearray_views_without_copying():
+def test_fe_array_asfearray_views_without_copying():
     values = np.ones((2, 3, 3))
 
     res = FeArray.asfearray(values)
@@ -454,12 +454,12 @@ def test_FeArray_asfearray_views_without_copying():
     assert isinstance(FeArray.asfearray([[1.0, 2.0]]), FeArray)
 
 
-def test_FeArray_asfearray_rejects_an_array_without_fe_axes():
+def test_fe_array_asfearray_rejects_an_array_without_fe_axes():
     with pytest.raises(ValueError, match="no \\(ne, nq\\) axes"):
         FeArray.asfearray(np.ones(N))
 
 
-def test_FeArray_from_q_repeats_the_reference_values_over_the_elements():
+def test_fe_array_from_q_repeats_the_reference_values_over_the_elements():
     value_q = np.arange(6.0).reshape(3, 2)
 
     res = FeArray.from_q(value_q, 4)
@@ -468,7 +468,7 @@ def test_FeArray_from_q_repeats_the_reference_values_over_the_elements():
     assert all(np.array_equal(res[e], value_q) for e in range(4))
 
 
-def test_FeArray_from_e_repeats_the_element_values_over_the_points():
+def test_fe_array_from_e_repeats_the_element_values_over_the_points():
     value_e = np.arange(6.0).reshape(3, 2)
 
     res = FeArray.from_e(value_e, 4)
@@ -528,11 +528,11 @@ def _shape(spec: str, ne: int, nq: int, n: int) -> tuple:
     return eval(f"({spec},)", {}, dict(Ne=ne, Nq=nq, n=n)) if spec else ()
 
 
-def test_FeArray_broadcast_is_right_or_raises(subtests):
+def test_fe_array_broadcast_is_right_or_raises(subtests):
     """A rejected value may become valid where sizes coincide; it must then be right."""
     for spec, tensor, accepted, meaning in CASES:
-        for sizeName, sizes in SIZES.items():
-            with subtests.test(value=f"{spec}|{tensor}", sizes=sizeName):
+        for size_name, sizes in SIZES.items():
+            with subtests.test(value=f"{spec}|{tensor}", sizes=size_name):
                 ne, nq, n = sizes
                 if meaning == "q" and ne == nq:
                     pytest.skip(
@@ -573,19 +573,19 @@ def test_FeArray_broadcast_is_right_or_raises(subtests):
                     )
 
 
-def test_FeArray_broadcast_holds_a_constant_as_a_read_only_view():
+def test_fe_array_broadcast_holds_a_constant_as_a_read_only_view():
     C = np.eye(3)
     C_e_q = FeArray.broadcast(C, 5, 4, tensor_shape=(3, 3))
     assert not C_e_q.flags.writeable
     assert np.shares_memory(C_e_q, C)
 
 
-def test_FeArray_broadcast_requires_the_tensor_shape():
+def test_fe_array_broadcast_requires_the_tensor_shape():
     with pytest.raises(TypeError):
         FeArray.broadcast(np.ones(5), 5, 4)  # type: ignore [call-arg]
 
 
-def test_FeArray_zeros_and_ones_take_the_shape_either_way(subtests):
+def test_fe_array_zeros_and_ones_take_the_shape_either_way(subtests):
     for make in [FeArray.zeros, FeArray.ones]:
         with subtests.test(make=make.__name__):
             a, b = make(2, 3, 4), make((2, 3, 4))
@@ -594,11 +594,11 @@ def test_FeArray_zeros_and_ones_take_the_shape_either_way(subtests):
             assert make(2, 3, dtype=int).dtype.kind == "i"
 
 
-def test_FeArray_zeros_is_zero():
+def test_fe_array_zeros_is_zero():
     assert not np.any(FeArray.zeros(2, 3))
 
 
-def test_FeArray_ones_is_one():
+def test_fe_array_ones_is_one():
     assert np.all(FeArray.ones(2, 3) == 1)
 
 
@@ -617,7 +617,7 @@ MATRICES = {
 }
 
 
-def test_Transpose_swaps_the_last_two_axes(subtests):
+def test_transpose_swaps_the_last_two_axes(subtests):
     for name, mat in MATRICES.items():
         with subtests.test(mat=name):
             res = transpose(mat)
@@ -626,7 +626,7 @@ def test_Transpose_swaps_the_last_two_axes(subtests):
             assert isinstance(res, FeArray) == isinstance(mat, FeArray)
 
 
-def test_Trace_sums_the_diagonal(subtests):
+def test_trace_sums_the_diagonal(subtests):
     for name, mat in MATRICES.items():
         with subtests.test(mat=name):
             res = trace(mat)
@@ -635,7 +635,7 @@ def test_Trace_sums_the_diagonal(subtests):
             assert isinstance(res, FeArray) == isinstance(mat, FeArray)
 
 
-def test_Det_matches_numpy(subtests):
+def test_det_matches_numpy(subtests):
     for name, mat in MATRICES.items():
         with subtests.test(mat=name):
             res = det(mat)
@@ -644,7 +644,7 @@ def test_Det_matches_numpy(subtests):
             assert isinstance(res, FeArray) == isinstance(mat, FeArray)
 
 
-def test_Inv_times_the_matrix_is_the_identity(subtests):
+def test_inv_times_the_matrix_is_the_identity(subtests):
     for name, mat in MATRICES.items():
         with subtests.test(mat=name):
             res = inv(mat)
@@ -654,7 +654,7 @@ def test_Inv_times_the_matrix_is_the_identity(subtests):
             assert isinstance(res, FeArray) == isinstance(mat, FeArray)
 
 
-def test_Inv_rejects_a_non_square_matrix():
+def test_inv_rejects_a_non_square_matrix():
     with pytest.raises(AssertionError):
         inv(np.ones((2, 3)))
 
@@ -715,7 +715,7 @@ def test_tensor_prod_rejects_mismatched_operands():
         tensor_prod(_field("tensor"), _field("tensor"))
 
 
-def test_Norm_reduces_over_tensor_axes_only():
+def test_norm_reduces_over_tensor_axes_only():
     rng = np.random.default_rng(0)
     for t in [(), (3,), (3, 3), (2, 2, 2, 2)]:
         x = FeArray.asfearray(rng.random((5, 4, *t)))
@@ -727,7 +727,7 @@ def test_Norm_reduces_over_tensor_axes_only():
     assert rel_error(norm(scalar, ord=2), np.abs(np.asarray(scalar))) < 1e-12
 
 
-def test_Norm_passes_ord_and_axis_to_numpy():
+def test_norm_passes_ord_and_axis_to_numpy():
     vector, matrix = _field("vector"), _field("matrix")
 
     assert rel_error(norm(vector, ord=1), np.abs(np.asarray(vector)).sum(-1)) < 1e-12
@@ -747,7 +747,7 @@ def test_Norm_passes_ord_and_axis_to_numpy():
     )
 
 
-def test_Normalize_gives_unit_slices_and_leaves_zeros():
+def test_normalize_gives_unit_slices_and_leaves_zeros():
     vector = _field("vector")
     vector[0, 0] = 0.0
 

@@ -243,7 +243,7 @@ if __name__ == "__main__":
     u_e = np.stack(
         [mesh.locates_sol_e(u) for u in (u11, u22, u12)],
         axis=-1,
-    )  # (Ne, nPe·dim, 3)
+    )  # (ne, npe·dim, 3)
 
     # ----------------------------------------------
     # Effective elasticity tensor (C_hom)
@@ -251,9 +251,9 @@ if __name__ == "__main__":
     wJ_e_pg = mesh.group_elem.get_weighted_jacobian(matrixType)
     B_e_pg = mesh.group_elem.get_strain_matrix(matrixType)
 
-    Ne, nPg, nS, _ = B_e_pg.shape
+    ne, nPg, nS, _ = B_e_pg.shape
     u_e_pg = FeArray.from_e(u_e, nPg)
-    C_Mat = FeArray.broadcast(material.C, Ne, nPg, tensor_shape=(nS, nS))
+    C_Mat = FeArray.broadcast(material.C, ne, nPg, tensor_shape=(nS, nS))
 
     C_hom = (wJ_e_pg * C_Mat @ B_e_pg @ u_e_pg).sum((0, 1)) / area
 

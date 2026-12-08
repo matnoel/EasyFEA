@@ -9,23 +9,23 @@ from easyfea.models import heterogeneous_array, Thermal
 from easyfea.models.elastic import Isotropic
 
 
-def test_IModel_dim_is_the_model_dimension():
+def test_i_model_dim_is_the_model_dimension():
     assert Thermal(1.0).dim == 1
     assert Isotropic(2).dim == 2
     assert Isotropic(3).dim == 3
 
 
-def test_IModel_thickness_is_the_given_one():
+def test_i_model_thickness_is_the_given_one():
     assert Isotropic(2, thickness=5.0).thickness == 5.0
     assert Thermal(1.0, thickness=2.0).thickness == 2.0
 
 
-def test_IModel_is_heterogeneous_when_a_parameter_is_a_field():
+def test_i_model_is_heterogeneous_when_a_parameter_is_a_field():
     assert Isotropic(3).is_heterogeneous is False
     assert Isotropic(3, E=np.full(4, 210e3)).is_heterogeneous is True
 
 
-def test_IModel__get_parameters_in_declaration_order():
+def test_i_model__get_parameters_in_declaration_order():
     material = Isotropic(
         2,
         E=1.0,
@@ -44,11 +44,11 @@ def test_IModel__get_parameters_in_declaration_order():
     }
 
 
-def test_IModel__get_parameters_drops_the_2d_ones_in_3d():
+def test_i_model__get_parameters_drops_the_2d_ones_in_3d():
     assert list(Isotropic(3)._get_parameters()) == ["dim", "E", "v"]
 
 
-def test_IModel_need_update_clears_what_was_cached():
+def test_i_model_need_update_clears_what_was_cached():
     material = Isotropic(3)
     C = material.C
     material.__dict__["E"] *= 2  # bypasses the setter, so only need_update refreshes C

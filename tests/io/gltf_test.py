@@ -25,15 +25,15 @@ pytestmark = pytest.mark.filterwarnings(
 
 def read_accessor(gltf: GLTF2, index: int) -> np.ndarray:
     accessor = gltf.accessors[index]
-    bufferView = gltf.bufferViews[accessor.bufferView]
+    buffer_view = gltf.bufferViews[accessor.bufferView]
     data = gltf.binary_blob()[
-        bufferView.byteOffset : bufferView.byteOffset + bufferView.byteLength
+        buffer_view.byteOffset : buffer_view.byteOffset + buffer_view.byteLength
     ]
     dtype = np.float32 if accessor.componentType == Component.FLOAT else np.uint32
     return np.frombuffer(data, dtype=dtype).reshape(accessor.count, -1)
 
 
-def test_Type_spells_the_gltf_accessor_types():
+def test_type_spells_the_gltf_accessor_types():
     assert [t.value for t in Type] == [
         "SCALAR",
         "VEC2",
@@ -45,24 +45,24 @@ def test_Type_spells_the_gltf_accessor_types():
     ]
 
 
-def test_Component_holds_the_gltf_component_type_codes():
+def test_component_holds_the_gltf_component_type_codes():
     assert Component.FLOAT == 5126
     assert Component.UNSIGNED_INT == 5125
     assert Component.SIGNED_BYTE == 5120
 
 
-def test_StructFormat_packs_each_component_to_its_gltf_byte_size():
+def test_struct_format_packs_each_component_to_its_gltf_byte_size():
     assert struct.calcsize(StructFormat.SIGNED_SHORT.value) == 2
     assert struct.calcsize(StructFormat.UNSIGNED_INT.value) == 4
     assert struct.calcsize(StructFormat.FLOAT.value) == 4
 
 
-def test_Target_holds_the_gltf_buffer_targets():
+def test_target_holds_the_gltf_buffer_targets():
     assert Target.ARRAY_BUFFER == 34962
     assert Target.ELEMENT_ARRAY_BUFFER == 34963
 
 
-def test_get_list_nodesValues_keeps_scalars_and_takes_the_norm_of_vectors():
+def test_get_list_nodes_values_keeps_scalars_and_takes_the_norm_of_vectors():
     vectors = [np.array([[3.0, 4.0], [0.0, 1.0]])]
     scalars = [np.array([1.0, 2.0])]
 
@@ -72,7 +72,7 @@ def test_get_list_nodesValues_keeps_scalars_and_takes_the_norm_of_vectors():
         io.gltf._get_list_nodes_values([np.zeros((2, 2, 2))])
 
 
-def test_Data_packs_consecutive_buffer_views():
+def test_data_packs_consecutive_buffer_views():
     Data._clear_all()
 
     first = Data(np.arange(3.0), 3, Type.SCALAR, Component.FLOAT)
@@ -85,7 +85,7 @@ def test_Data_packs_consecutive_buffer_views():
     assert second._accessors[0].max == [1.0, 1.0, 1.0]
 
 
-def test_Data_gives_a_list_one_buffer_view_per_array():
+def test_data_gives_a_list_one_buffer_view_per_array():
     Data._clear_all()
 
     frames = Data([np.arange(3.0), np.arange(3.0) + 1], 3, Type.SCALAR, Component.FLOAT)
@@ -100,7 +100,7 @@ def test_Data_gives_a_list_one_buffer_view_per_array():
     assert after._buffer_views_index == [2]
 
 
-def test_Data__get_list_data_lists_every_data_since_the_last_clear():
+def test_data__get_list_data_lists_every_data_since_the_last_clear():
     Data._clear_all()
 
     first = Data(np.arange(3.0), 3, Type.SCALAR, Component.FLOAT)
@@ -109,7 +109,7 @@ def test_Data__get_list_data_lists_every_data_since_the_last_clear():
     assert Data._get_list_data() == [first, second]
 
 
-def test_Data__clear_all_restarts_offsets_and_indices():
+def test_data__clear_all_restarts_offsets_and_indices():
     Data(np.arange(3.0), 3, Type.SCALAR, Component.FLOAT)
 
     Data._clear_all()
@@ -121,27 +121,27 @@ def test_Data__clear_all_restarts_offsets_and_indices():
 
 
 def test_save_mesh_writes_a_valid_glb_with_the_mesh_nodes(mesh_of, tmp_path, subtests):
-    for elemType in ElemType.get_2d() + ElemType.get_3d():
-        mesh = mesh_of(elemType)
-        for plotMesh in (False, True):
-            with subtests.test(elemType=str(elemType), plotMesh=plotMesh):
+    for elem_type in ElemType.get_2d() + ElemType.get_3d():
+        mesh = mesh_of(elem_type)
+        for plot_mesh in (False, True):
+            with subtests.test(elem_type=str(elem_type), plotMesh=plot_mesh):
                 path = io.gltf.save_mesh(
-                    mesh, str(tmp_path), "mesh", plot_mesh=plotMesh
+                    mesh, str(tmp_path), "mesh", plot_mesh=plot_mesh
                 )
 
                 gltf = GLTF2().load(path)
                 validate(gltf)
                 primitives = gltf.meshes[0].primitives
-                assert len(primitives) == (2 if plotMesh else 1)
+                assert len(primitives) == (2 if plot_mesh else 1)
                 positions = read_accessor(gltf, primitives[0].attributes.POSITION)
                 np.testing.assert_allclose(positions, mesh.coord, rtol=1e-6)
                 assert gltf.animations == []
 
 
 def test_save_mesh_animates_one_node_per_frame_at_its_displaced_position(
-    make_mesh_2D, tmp_path
+    make_mesh_2d, tmp_path
 ):
-    mesh = make_mesh_2D()
+    mesh = make_mesh_2d()
     frames = frames_of(mesh)
 
     path = io.gltf.save_mesh(
@@ -156,27 +156,27 @@ def test_save_mesh_animates_one_node_per_frame_at_its_displaced_position(
     validate(gltf)
     assert len(gltf.nodes) == len(frames)
     assert len(gltf.animations[0].channels) == len(frames)
-    for gltfMesh, frame in zip(gltf.meshes, frames):
-        positions = read_accessor(gltf, gltfMesh.primitives[0].attributes.POSITION)
+    for gltf_mesh, frame in zip(gltf.meshes, frames):
+        positions = read_accessor(gltf, gltf_mesh.primitives[0].attributes.POSITION)
         np.testing.assert_allclose(positions, mesh.coord + frame, rtol=1e-6)
     assert (tmp_path / "colorbar_mesh.png").exists()
 
 
-def test_save_mesh_takes_one_mesh_per_frame(make_mesh_2D, tmp_path):
-    meshes = [make_mesh_2D(meshSize=meshSize) for meshSize in (1 / 2, 1 / 3)]
+def test_save_mesh_takes_one_mesh_per_frame(make_mesh_2d, tmp_path):
+    meshes = [make_mesh_2d(mesh_size=mesh_size) for mesh_size in (1 / 2, 1 / 3)]
     values = [mesh.coord[:, 0] for mesh in meshes]
 
     path = io.gltf.save_mesh(meshes, str(tmp_path), "mesh", list_nodes_values_n=values)
 
     gltf = GLTF2().load(path)
     validate(gltf)
-    for gltfMesh, mesh in zip(gltf.meshes, meshes):
-        positions = read_accessor(gltf, gltfMesh.primitives[0].attributes.POSITION)
+    for gltf_mesh, mesh in zip(gltf.meshes, meshes):
+        positions = read_accessor(gltf, gltf_mesh.primitives[0].attributes.POSITION)
         np.testing.assert_allclose(positions, mesh.coord, rtol=1e-6)
 
 
-def test_save_mesh_is_binary_only(make_mesh_2D, tmp_path):
-    mesh = make_mesh_2D()
+def test_save_mesh_is_binary_only(make_mesh_2d, tmp_path):
+    mesh = make_mesh_2d()
 
     with pytest.raises(ValueError):
         io.gltf.save_mesh(mesh, str(tmp_path), "text", use_binary=False)
@@ -193,8 +193,8 @@ def test_save_simu_writes_one_glb_per_component_and_the_norm(
 
             assert saved == str(folder)
             components = [f"displacement_{d}" for d in range(simu.mesh.dim)]
-            glbFiles = sorted(f for f in os.listdir(folder) if f.endswith(".glb"))
-            assert glbFiles == sorted(
+            glb_files = sorted(f for f in os.listdir(folder) if f.endswith(".glb"))
+            assert glb_files == sorted(
                 f"{name}.glb" for name in ["uy", *components, "displacement_norm"]
             )
             gltf = GLTF2().load(str(folder / "uy.glb"))
@@ -210,8 +210,8 @@ def test_save_simu_writes_one_glb_per_component_and_the_norm(
                 np.testing.assert_allclose(positions, expected, rtol=1e-6, atol=1e-9)
 
 
-def test_save_simu_needs_a_simulation(make_mesh_2D, tmp_path):
-    mesh = make_mesh_2D()
+def test_save_simu_needs_a_simulation(make_mesh_2d, tmp_path):
+    mesh = make_mesh_2d()
 
     assert io.gltf.save_simu(mesh, str(tmp_path), results=["uy"]) is None  # type: ignore [arg-type]
 
@@ -224,7 +224,7 @@ def test_write_file_dedents_and_strips(tmp_path):
         assert file.read() == "a\n  b"
 
 
-def test_Create_modelViewer_folder_writes_the_files_of_each_option(tmp_path, subtests):
+def test_create_model_viewer_folder_writes_the_files_of_each_option(tmp_path, subtests):
     cases = {
         "base": ({}, []),
         "animation": ({"use_animation": True}, ["animation.css", "animation.js"]),
@@ -258,17 +258,19 @@ def save_two_results(mesh: Mesh, folder: str) -> None:
         )
 
 
-def test_create_html_on_a_folder_selects_between_its_glb_files(make_mesh_2D, tmp_path):
-    save_two_results(make_mesh_2D(), str(tmp_path))
+def test_create_html_on_a_folder_selects_between_its_glb_files(make_mesh_2d, tmp_path):
+    save_two_results(make_mesh_2d(), str(tmp_path))
 
-    htmlFile, modelViewerDir = io.gltf.create_html(str(tmp_path), default_result="uy")
+    html_file, model_viewer_dir = io.gltf.create_html(
+        str(tmp_path), default_result="uy"
+    )
 
-    with open(htmlFile, encoding="utf-8") as file:
+    with open(html_file, encoding="utf-8") as file:
         html = file.read()
-    assert htmlFile == str(tmp_path / f"{tmp_path.name}.html")
+    assert html_file == str(tmp_path / f"{tmp_path.name}.html")
     assert 'src="uy.glb"' in html
     assert '<option value="ux.glb" data-colorbar="colorbar_ux.png" >' in html
-    assert sorted(os.listdir(modelViewerDir)) == sorted(
+    assert sorted(os.listdir(model_viewer_dir)) == sorted(
         [
             "reset.css",
             "model-viewer.css",
@@ -281,16 +283,16 @@ def test_create_html_on_a_folder_selects_between_its_glb_files(make_mesh_2D, tmp
     )
 
 
-def test_create_html_on_a_file_shows_that_file_alone(make_mesh_2D, tmp_path):
-    mesh = make_mesh_2D()
+def test_create_html_on_a_file_shows_that_file_alone(make_mesh_2d, tmp_path):
+    mesh = make_mesh_2d()
     io.gltf.save_mesh(mesh, str(tmp_path), "a")
     path = io.gltf.save_mesh(mesh, str(tmp_path), "b")
 
-    htmlFile, _ = io.gltf.create_html(path)
+    html_file, _ = io.gltf.create_html(path)
 
-    with open(htmlFile, encoding="utf-8") as file:
+    with open(html_file, encoding="utf-8") as file:
         html = file.read()
-    assert htmlFile == str(tmp_path / "b.html")
+    assert html_file == str(tmp_path / "b.html")
     assert 'src="b.glb"' in html
     assert "model-selector" not in html
     assert "animation.js" not in html
@@ -301,10 +303,10 @@ def test_create_html_needs_a_glb_file(tmp_path):
         io.gltf.create_html(str(tmp_path))
 
 
-def test_Open_serves_the_html_and_opens_it_in_the_browser(
-    make_mesh_2D, tmp_path, monkeypatch
+def test_open_serves_the_html_and_opens_it_in_the_browser(
+    make_mesh_2d, tmp_path, monkeypatch
 ):
-    path = io.gltf.save_mesh(make_mesh_2D(), str(tmp_path), "mesh")
+    path = io.gltf.save_mesh(make_mesh_2d(), str(tmp_path), "mesh")
     opened: list[str] = []
 
     class Server:

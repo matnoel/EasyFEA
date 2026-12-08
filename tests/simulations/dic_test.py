@@ -46,7 +46,7 @@ def _uniform(mesh: Mesh, ux: float, uy: float) -> np.ndarray:
     return np.tile([ux, uy], mesh.num_nodes)
 
 
-def test_DIC_rejects_a_3d_mesh():
+def test_dic_rejects_a_3d_mesh():
     domain = Domain((8, 8), (56, 56), MESH_SIZE)
     mesh = domain.mesh_extrude([], [0, 0, 8], [1], ElemType.HEXA8)
 
@@ -54,7 +54,7 @@ def test_DIC_rejects_a_3d_mesh():
         simulations.DIC(mesh, _images()[0])
 
 
-def test_DIC_rejects_a_mesh_change():
+def test_dic_rejects_a_mesh_change():
     dic = _dic()
 
     with pytest.raises(Exception, match="modifications to the mesh"):
@@ -62,7 +62,7 @@ def test_DIC_rejects_a_mesh_change():
 
 
 @pytest.mark.mpi
-def test_DIC_refuses_a_mesh_shared_by_the_ranks():
+def test_dic_refuses_a_mesh_shared_by_the_ranks():
     domain = Domain((0, 0), (20, 10), 2)
     mesh = domain.mesh_2d([], ElemType.TRI3, is_organised=True)
     image = np.zeros((11, 21))
@@ -71,17 +71,17 @@ def test_DIC_refuses_a_mesh_shared_by_the_ranks():
         simulations.DIC(mesh, image)
 
 
-def test_DIC_mesh_is_the_given_mesh():
+def test_dic_mesh_is_the_given_mesh():
     mesh = _mesh()
 
     assert simulations.DIC(mesh, _images()[0]).mesh is mesh
 
 
-def test_DIC_ldic_is_eight_mean_element_sizes():
+def test_dic_ldic_is_eight_mean_element_sizes():
     assert _dic().ldic == 8 * MESH_SIZE
 
 
-def test_DIC__get_ldic_scales_the_mean_element_size():
+def test_dic__get_ldic_scales_the_mean_element_size():
     dic = _dic()
 
     assert dic._get_ldic(2.0) == 2 * MESH_SIZE
@@ -89,7 +89,7 @@ def test_DIC__get_ldic_scales_the_mean_element_size():
         dic._get_ldic(0.0)
 
 
-def test_DIC_get_scaled_mesh_scales_a_free_copy():
+def test_dic_get_scaled_mesh_scales_a_free_copy():
     dic = _dic()
 
     scaled = dic.get_scaled_mesh(0.5)
@@ -99,27 +99,27 @@ def test_DIC_get_scaled_mesh_scales_a_free_copy():
     assert dic.mesh.coord[:, 0].min() == 8
 
 
-def test_DIC__img_ref_is_a_copy_of_the_reference_image():
+def test_dic__img_ref_is_a_copy_of_the_reference_image():
     dic = _dic()
 
-    imgRef = dic._img_ref
-    imgRef[:] = 0
+    img_ref = dic._img_ref
+    img_ref[:] = 0
 
     assert np.array_equal(dic._img_ref, _images()[0])
 
 
-def test_DIC__img_ref_rejects_what_is_not_an_array():
+def test_dic__img_ref_rejects_what_is_not_an_array():
     dic = _dic()
 
     with pytest.raises(AssertionError, match="numpy"):
         dic._img_ref = [[0.0]]
 
 
-def test_DIC_shape_is_the_reference_image_shape():
+def test_dic_shape_is_the_reference_image_shape():
     assert _dic().shape == (N, N)
 
 
-def test_DIC__lr_sets_alpha_and_the_regularized_operator():
+def test_dic__lr_sets_alpha_and_the_regularized_operator():
     dic = _dic()
     M_dic = dic._M_dic.toarray()
 
@@ -133,11 +133,11 @@ def test_DIC__lr_sets_alpha_and_the_regularized_operator():
         dic._lr = -1.0
 
 
-def test_DIC_alpha_is_zero_without_regularization():
+def test_dic_alpha_is_zero_without_regularization():
     assert _dic().alpha == 0.0
 
 
-def test_DIC__get_coords_lists_the_pixels_row_by_row():
+def test_dic__get_coords_lists_the_pixels_row_by_row():
     img = np.zeros((2, 3))
 
     coords = simulations.DIC._get_coords(img)
@@ -152,7 +152,7 @@ def test_DIC__get_coords_lists_the_pixels_row_by_row():
     ]
 
 
-def test_DIC_roi_flags_the_pixels_inside_the_mesh():
+def test_dic_roi_flags_the_pixels_inside_the_mesh():
     """An element holds its pixels on [min, max) along each axis."""
     dic = _dic()
     coords = simulations.DIC._get_coords(_images()[0])
@@ -161,14 +161,14 @@ def test_DIC_roi_flags_the_pixels_inside_the_mesh():
     assert np.array_equal(dic.roi, inside)
 
 
-def test_DIC_ROI_is_the_roi_as_an_image():
+def test_dic_roi_is_the_roi_as_an_image():
     dic = _dic()
 
     assert np.array_equal(dic.roi_matrix, dic.roi.reshape(N, N))
     assert dic.roi_matrix[8:56, 8:56].all() and dic.roi_matrix.sum() == 48**2
 
 
-def test_DIC__get_weights_is_a_plane_wave_on_both_components():
+def test_dic__get_weights_is_a_plane_wave_on_both_components():
     dic = _dic()
     x, y = dic.mesh.coord[:, 0], dic.mesh.coord[:, 1]
 
@@ -178,21 +178,21 @@ def test_DIC__get_weights_is_a_plane_wave_on_both_components():
     assert np.array_equal(w, expected.repeat(2))
 
 
-def test_DIC__compute_l_m_projects_the_image_gradient():
+def test_dic__compute_l_m_projects_the_image_gradient():
     """For a uniform nodal field, L·u is the image gradient along u summed over the roi."""
     dic = _dic()
     f = _images()[0]
 
     dic._compute_l_m(f)
 
-    gradY, gradX = np.gradient(f)
+    grad_y, grad_x = np.gradient(f)
     u = _uniform(dic.mesh, 1.0, 0.0)
-    assert rel_error(u @ dic._L, np.where(dic.roi, gradX.ravel(), 0)) < 1e-12
+    assert rel_error(u @ dic._L, np.where(dic.roi, grad_x.ravel(), 0)) < 1e-12
     M = dic._M_dic.toarray()
     assert rel_error(M, M.T) < 1e-15
 
 
-def test_DIC_compute_pixel_displacement_of_a_uniform_field_is_uniform():
+def test_dic_compute_pixel_displacement_of_a_uniform_field_is_uniform():
     dic = _dic()
 
     ux_p, uy_p = dic.compute_pixel_displacement(_uniform(dic.mesh, UX, UY))
@@ -202,14 +202,14 @@ def test_DIC_compute_pixel_displacement_of_a_uniform_field_is_uniform():
     assert np.all(ux_p[~dic.roi] == 0)
 
 
-def test_DIC_compute_pixel_displacement_rejects_a_wrong_size():
+def test_dic_compute_pixel_displacement_rejects_a_wrong_size():
     dic = _dic()
 
     with pytest.raises(AssertionError, match="wrong size"):
         dic.compute_pixel_displacement(np.zeros(3))
 
 
-def test_DIC_compute_dic_residual_vanishes_at_the_translation():
+def test_dic_compute_dic_residual_vanishes_at_the_translation():
     """Only the spline interpolation of g is left."""
     dic = _dic()
     f, g = _images()
@@ -224,7 +224,7 @@ def test_DIC_compute_dic_residual_vanishes_at_the_translation():
     )
 
 
-def test_DIC_solve_recovers_the_rigid_translation(subtests):
+def test_dic_solve_recovers_the_rigid_translation(subtests):
     """A rigid field has no Laplacian, so the regularization leaves it alone."""
     g = _images()[1]
     for lr in (0.0, 16.0):
@@ -236,7 +236,7 @@ def test_DIC_solve_recovers_the_rigid_translation(subtests):
             assert rel_error(u, _uniform(dic.mesh, UX, UY)) < TOL
 
 
-def test_DIC_solve_from_zero_without_opencv():
+def test_dic_solve_from_zero_without_opencv():
     dic = _dic()
     g = _images()[1]
     if simulations._dic.CAN_USE_CV2:
@@ -247,14 +247,14 @@ def test_DIC_solve_from_zero_without_opencv():
     assert rel_error(u, _uniform(dic.mesh, UX, UY)) < TOL
 
 
-def test_DIC_solve_rejects_identical_images():
+def test_dic_solve_rejects_identical_images():
     dic = _dic()
 
     with pytest.raises(AssertionError, match="identical"):
         dic.solve(_images()[0], verbosity=False)
 
 
-def test_DIC_solve_rejects_a_wrong_u0_or_image():
+def test_dic_solve_rejects_a_wrong_u0_or_image():
     dic = _dic()
     g = _images()[1]
 
@@ -266,7 +266,7 @@ def test_DIC_solve_rejects_a_wrong_u0_or_image():
         dic.solve(g, img_ref=g[1:], verbosity=False)
 
 
-def test_DIC_solve_raises_when_it_does_not_converge():
+def test_dic_solve_raises_when_it_does_not_converge():
     dic = _dic()
 
     with pytest.raises(Exception, match="did not converge"):
@@ -275,7 +275,7 @@ def test_DIC_solve_raises_when_it_does_not_converge():
         )
 
 
-def test_DIC__get_displacement_from_images_projects_the_optical_flow():
+def test_dic__get_displacement_from_images_projects_the_optical_flow():
     pytest.importorskip("cv2")
     dic = _dic()
     f, g = _images()
@@ -285,7 +285,7 @@ def test_DIC__get_displacement_from_images_projects_the_optical_flow():
     assert rel_error(u0, _uniform(dic.mesh, UX, UY)) < 0.5
 
 
-def test_DIC_save_keeps_the_analysis_usable(tmp_path):
+def test_dic_save_keeps_the_analysis_usable(tmp_path):
     dic = _dic()
     g = _images()[1]
 
@@ -317,14 +317,14 @@ def _disk(xc: float, yc: float, radius: float) -> np.ndarray:
     return np.where((x - xc) ** 2 + (y - yc) ** 2 <= radius**2, 0.0, 255.0)
 
 
-def test_DIC_get_circle_finds_a_dark_disk():
+def test_dic_get_circle_finds_a_dark_disk():
     XC, YC, radius = simulations.DIC.get_circle(_disk(30, 20, 8), threshold=100)
 
     assert (XC, YC) == (30, 20)
     assert radius == 8
 
 
-def test_DIC_get_circle_looks_only_within_the_boundary():
+def test_dic_get_circle_looks_only_within_the_boundary():
     img = np.minimum(_disk(15, 15, 5), _disk(45, 45, 6))
 
     XC, YC, radius = simulations.DIC.get_circle(

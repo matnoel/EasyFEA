@@ -22,6 +22,6 @@ def test_expand_vector_is_the_inverse_of_reduce_vector(dim: int):
     assert not np.any(np.delete(x6, idx, axis=-1))
 
 
-def test_expand_vector_keeps_a_FeArray():
+def test_expand_vector_keeps_a_fe_array():
     x = FeArray.asfearray(np.ones((4, 3, 3)))
     assert isinstance(_kelvin_mandel.expand_vector(x, 2), FeArray)

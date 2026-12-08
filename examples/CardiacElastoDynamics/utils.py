@@ -64,12 +64,12 @@ def __Compute_transmural_distance(
     endoNodes: IntArray,
     epiNodes: IntArray,
 ) -> FloatArray:
-    """Solve the transmural Laplace problem `-div(grad t) = 0` with `t = 0` on the endocardium and `t = 1` on the epicardium. Returns the nodal field `t in [0, 1]` (shape `(Nn,)`), the normalised wall coordinate that drives the fibre rotation. Posed as a steady heat-conduction problem (`k = 1`, `c = 0`, no source), so it reduces to the same Laplace operator as `transmural_distance_problem` in cardiac_benchmark_toolkit."""
+    """Solve the transmural Laplace problem `-div(grad t) = 0` with `t = 0` on the endocardium and `t = 1` on the epicardium. Returns the nodal field `t in [0, 1]` (shape `(nn,)`), the normalised wall coordinate that drives the fibre rotation. Posed as a steady heat-conduction problem (`k = 1`, `c = 0`, no source), so it reduces to the same Laplace operator as `transmural_distance_problem` in cardiac_benchmark_toolkit."""
     thermalModel = models.Thermal(k=1.0, c=0.0)
     simu = simulations.Thermal(mesh, thermalModel)
     simu.add_dirichlet(endoNodes, [0.0], ["t"])
     simu.add_dirichlet(epiNodes, [1.0], ["t"])
-    return simu.solve()  # (Nn,)
+    return simu.solve()  # (nn,)
 
 
 def __Compute_fiber_directions(
@@ -79,7 +79,7 @@ def __Compute_fiber_directions(
 ) -> tuple[FloatArray, FloatArray, FloatArray]:
     """Analytic fibre / sheet / sheet-normal triad at each node, vectorised over all nodes. Ported from the per-point `FiberExpression` / `SheetNormalExpression` / `SheetExpression` of cardiac_benchmark_toolkit; the local (e_u, e_v) frame comes from the derivative of the prolate-spheroidal parametrisation, the fibre is that frame rotated by the transmural-interpolated helix angle, the sheet-normal is `e_u x e_v`, and the sheet is `f0 x n0`.
 
-    Works for any leading shape: pass nodal coordinates `(Nn, 3)` with `td (Nn,)`, or Gauss-point coordinates `(Ne, nPg, 3)` with `td (Ne, nPg)`.
+    Works for any leading shape: pass nodal coordinates `(nn, 3)` with `td (nn,)`, or Gauss-point coordinates `(ne, nq, 3)` with `td (ne, nq)`.
 
     Parameters
     ----------
@@ -166,8 +166,8 @@ def _fibers_analytic(
 
     coord_e_pg = np.asarray(
         mesh.group_elem.get_quadrature_coordinates(matrixType)
-    )  # (Ne, nPg, 3)
-    td_e_pg = np.asarray(mesh.group_elem.interpolate_e_q(td_n, matrixType))  # (Ne, nPg)
+    )  # (ne, nq, 3)
+    td_e_pg = np.asarray(mesh.group_elem.interpolate_e_q(td_n, matrixType))  # (ne, nq)
 
     fibers_e_pg, sheets_e_pg, _ = __Compute_fiber_directions(coord_e_pg, td_e_pg)
 
@@ -313,7 +313,7 @@ def Get_biventricular(
 
             dataVtk = viz.pyvista.pv.read(dataFile)
 
-            # idx: (Nn,), maps vtk-index to mesh-node
+            # idx: (nn,), maps vtk-index to mesh-node
             _, idx = KDTree(dataVtk.points).query(meshioMesh.points)
             fiber_n = dataVtk["f0"][idx]
             sheet_n = dataVtk["s0"][idx]
@@ -520,7 +520,7 @@ def Get_material(
     Parameters
     ----------
     fibers_e_pg, sheets_e_pg : FeArray
-        fiber and sheet directions at the Gauss points, ``(Ne, nPg, 3)``
+        fiber and sheet directions at the Gauss points, ``(ne, nq, 3)``
     a, a_f, a_fs, a_s : float
         isotropic, fiber, fiber-sheet and sheet moduli, in Pa
     eta : float, optional

@@ -12,15 +12,15 @@ from ._meshes import L, H
 
 
 @pytest.fixture
-def bar_simu(make_mesh_2D) -> simulations.Elastic:
+def bar_simu(make_mesh_2d) -> simulations.Elastic:
     """2D QUAD4 bar, one saved iteration per load."""
-    mesh = make_mesh_2D(L=L, H=H, elemType=ElemType.QUAD4, isOrganised=True)
+    mesh = make_mesh_2d(L=L, H=H, elem_type=ElemType.QUAD4, is_organised=True)
     return pulled_bar(mesh)
 
 
 @pytest.fixture
-def bar_simus(make_mesh_2D, make_mesh_3D) -> list[simulations.Elastic]:
+def bar_simus(make_mesh_2d, make_mesh_3d) -> list[simulations.Elastic]:
     """`bar_simu` on a QUAD4 rectangle and on a HEXA8 box."""
-    rectangle = make_mesh_2D(L=L, H=H, elemType=ElemType.QUAD4, isOrganised=True)
-    box = make_mesh_3D(L=L, H=H, elemType=ElemType.HEXA8, isOrganised=True)
+    rectangle = make_mesh_2d(L=L, H=H, elem_type=ElemType.QUAD4, is_organised=True)
+    box = make_mesh_3d(L=L, H=H, elem_type=ElemType.HEXA8, is_organised=True)
     return [pulled_bar(rectangle), pulled_bar(box)]

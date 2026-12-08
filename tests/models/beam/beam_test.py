@@ -72,7 +72,7 @@ def _axial(structure, x, a: float) -> np.ndarray:
 # ----------------------------------------------
 
 
-def test_Beam_prints_its_name_and_section_properties():
+def test_beam_prints_its_name_and_section_properties():
     beam = _beam()
     text = str(beam)
 
@@ -80,75 +80,75 @@ def test_Beam_prints_its_name_and_section_properties():
     assert all(f"\n{name} = " in text for name in ("area", "Iz", "Iy", "J"))
 
 
-def test_Beam_area_is_B_H():
+def test_beam_area_is_b_h():
     assert np.isclose(_beam().area, B * H)
 
 
-def test_Beam_Iy_is_H_B3_over_12():
+def test_beam_iy_is_h_b3_over_12():
     assert np.isclose(_beam().Iy, H * B**3 / 12)
 
 
-def test_Beam_Iz_is_B_H3_over_12():
+def test_beam_iz_is_b_h3_over_12():
     assert np.isclose(_beam().Iz, B * H**3 / 12)
 
 
-def test_Beam_J_is_Iy_plus_Iz():
+def test_beam_j_is_iy_plus_iz():
     beam = _beam()
 
     assert np.isclose(beam.J, beam.Iy + beam.Iz)
 
 
-def test_Beam_volume_is_B_H_L():
+def test_beam_volume_is_b_h_l():
     inclined = Line((0, 0), (0.6 * L, 0.8 * L), L / 4)
 
     assert np.isclose(_beam(line=inclined).volume, B * H * L)
 
 
-def test_Beam_line_is_the_neutral_fiber():
+def test_beam_line_is_the_neutral_fiber():
     line = Line((0, 0), (L, 0), L / 4)
 
     assert _beam(line=line).line is line
 
 
-def test_Beam_section_is_centered_on_its_centroid():
+def test_beam_section_is_centered_on_its_centroid():
     beam = _beam(section=_rectangle(x0=5.0))
 
     assert np.allclose(beam.section.center, 0.0)
     assert np.isclose(beam.Iy, H * B**3 / 12)
 
 
-def test_Beam_section_must_lie_in_the_xy_plane():
+def test_beam_section_must_lie_in_the_xy_plane():
     rectangle = Domain((0, 0), (B, H), B / 2)
     section = rectangle.mesh_extrude([], [0, 0, B], [1], ElemType.HEXA8)
     with pytest.raises(AssertionError, match="plane"):
         _beam(section=section)
 
 
-def test_Beam_refuses_a_partitioned_section():
+def test_beam_refuses_a_partitioned_section():
     section = _partitioned_section()
 
     with pytest.raises(NotImplementedError, match="serial-only"):
         _beam(section=section)
 
 
-def test_Beam_x_axis_is_the_line_direction():
+def test_beam_x_axis_is_the_line_direction():
     diagonal = Line((0, 0), (1, 1), 0.5)
     beam = _beam(line=diagonal)
 
     assert np.allclose(beam.x_axis, np.array([1, 1, 0]) / np.sqrt(2))
 
 
-def test_Beam_y_axis_is_made_unit_and_orthogonal_to_the_fiber():
+def test_beam_y_axis_is_made_unit_and_orthogonal_to_the_fiber():
     assert np.allclose(_beam(y_axis=(0, 1, 0)).y_axis, (0, 1, 0))
     assert np.allclose(_beam(y_axis=(1, 1, 0)).y_axis, (0, 1, 0))
     assert np.allclose(_beam(y_axis=(0, 0, 3)).y_axis, (0, 0, 1))
 
 
-def test_Beam_y_axis_along_the_fiber_falls_back_to_z_cross_x():
+def test_beam_y_axis_along_the_fiber_falls_back_to_z_cross_x():
     assert np.allclose(_beam(y_axis=(1, 0, 0)).y_axis, (0, 1, 0))
 
 
-def test_Beam_formulation_must_be_a_BeamFormulation(subtests):
+def test_beam_formulation_must_be_a_beam_formulation(subtests):
     beam = _beam()
     for value in ("Timoshenko", type(Timoshenko), None):
         with subtests.test(value=value):
@@ -156,7 +156,7 @@ def test_Beam_formulation_must_be_a_BeamFormulation(subtests):
                 beam.formulation = value
 
 
-def test_Beam_name_is_unique():
+def test_beam_name_is_unique():
     first, second = _beam(), _beam()
 
     assert first.name.startswith("beam") and first.name != second.name
@@ -166,11 +166,11 @@ DOF_N = {1: 1, 2: 3, 3: 6}
 """Beam dofs per node, per dimension."""
 
 
-def test_Beam_dof_n_per_dimension():
+def test_beam_dof_n_per_dimension():
     assert {dim: _beam(dim).num_dofs_per_node for dim in DOF_N} == DOF_N
 
 
-def _D(dim: int) -> list[float]:
+def _d(dim: int) -> list[float]:
     A, Iy, Iz = B * H, H * B**3 / 12, B * H**3 / 12
     mu = E / (2 * (1 + v))
     return {
@@ -197,15 +197,15 @@ BEAMS = [
 """(dim, formulation) of every beam kinematics."""
 
 
-def test_Beam_get_stiffness_matrix_is_the_section_stiffness(subtests):
+def test_beam_get_stiffness_matrix_is_the_section_stiffness(subtests):
     for dim in (1, 2, 3):
         with subtests.test(dim=dim):
             beam = _beam(dim)
             beam.ky = beam.kz = 5 / 6
-            assert rel_error(beam.get_stiffness_matrix(), np.diag(_D(dim))) < TOL
+            assert rel_error(beam.get_stiffness_matrix(), np.diag(_d(dim))) < TOL
 
 
-def test_Beam_get_mass_matrix_is_the_section_area_on_translations(subtests):
+def test_beam_get_mass_matrix_is_the_section_area_on_translations(subtests):
     for dim, diagonal in [(1, [1]), (2, [1, 1, 0]), (3, [1, 1, 1, 0, 0, 0])]:
         with subtests.test(dim=dim):
             assert (
@@ -213,7 +213,7 @@ def test_Beam_get_mass_matrix_is_the_section_area_on_translations(subtests):
             )
 
 
-def test_BeamStructure_get_frame_has_the_beam_axes_as_columns():
+def test_beam_structure_get_frame_has_the_beam_axes_as_columns():
     diagonal = Line((0, 0), (1, 1), 0.5)
     beam = _beam(line=diagonal, y_axis=(0, 0, 1))
     list_beam = [beam]
@@ -229,7 +229,7 @@ def _circle():
     return circle.mesh_2d([], ElemType.TRI6)
 
 
-def test_Beam_ky_kz_of_a_rectangle_are_5_6(subtests):
+def test_beam_ky_kz_of_a_rectangle_are_5_6(subtests):
     rectangle = Domain((0, 0), (B, H), B / 10)
     section = rectangle.mesh_2d([], ElemType.QUAD8, is_organised=True)
     beam = _beam(section=section)
@@ -238,14 +238,14 @@ def test_Beam_ky_kz_of_a_rectangle_are_5_6(subtests):
             assert abs(getattr(beam, name) - 5 / 6) < 1e-2
 
 
-def test_Beam_ky_kz_of_a_circle_are_6_7(subtests):
+def test_beam_ky_kz_of_a_circle_are_6_7(subtests):
     beam = _beam(section=_circle())
     for name in ("ky", "kz"):
         with subtests.test(factor=name):
             assert abs(getattr(beam, name) - 6 / 7) < 1e-2
 
 
-def test_Beam_a_new_section_recomputes_ky_kz(subtests):
+def test_beam_a_new_section_recomputes_ky_kz(subtests):
     beam = _beam()
     beam.ky = beam.kz = 0.49
 
@@ -256,7 +256,7 @@ def test_Beam_a_new_section_recomputes_ky_kz(subtests):
             assert abs(getattr(beam, name) - 6 / 7) < 1e-2
 
 
-def test_Beam_ky_kz_of_a_section_of_two_element_types_are_5_6(subtests):
+def test_beam_ky_kz_of_a_section_of_two_element_types_are_5_6(subtests):
     left = Domain((0, 0), (B / 2, H), B / 10)
     right = Domain((B / 2, 0), (B, H), B / 10)
     halves = [
@@ -274,11 +274,11 @@ def test_Beam_ky_kz_of_a_section_of_two_element_types_are_5_6(subtests):
 # ----------------------------------------------
 
 
-def test_Isotropic_mu_is_E_over_2_1_plus_v():
+def test_isotropic_mu_is_e_over_2_1_plus_v():
     assert np.isclose(_beam().mu, E / (2 * (1 + v)))
 
 
-def test_Isotropic_rejects_unphysical_moduli(subtests):
+def test_isotropic_rejects_unphysical_moduli(subtests):
     line = Line((0, 0), (L, 0), L / 4)
     section = _rectangle()
     for E_, v_ in [(-1.0, 0.3), (1.0, 0.5), (1.0, -1.0)]:
@@ -293,7 +293,7 @@ def test_Isotropic_rejects_unphysical_moduli(subtests):
                 )
 
 
-def test_Isotropic_rejects_heterogeneous_moduli(subtests):
+def test_isotropic_rejects_heterogeneous_moduli(subtests):
     line = Line((0, 0), (L, 0), L / 4)
     section = _rectangle()
     for name, E_, v_ in [("E", np.full(3, E), v), ("v", E, np.full(3, v))]:
@@ -315,38 +315,38 @@ def test_Isotropic_rejects_heterogeneous_moduli(subtests):
 
 def _two_beams(dim: int) -> list[Isotropic]:
     """Two beams in a row along x, the second twice as wide."""
-    wideRectangle = Domain((0, 0), (2 * B, H), B / 4)
-    wide = wideRectangle.mesh_2d([], ElemType.QUAD4, is_organised=True)
-    firstLine = Line((0, 0), (L, 0), L / 4)
-    secondLine = Line((L, 0), (2 * L, 0), L / 4)
-    return [_beam(dim, line=firstLine), _beam(dim, line=secondLine, section=wide)]
+    wide_rectangle = Domain((0, 0), (2 * B, H), B / 4)
+    wide = wide_rectangle.mesh_2d([], ElemType.QUAD4, is_organised=True)
+    first_line = Line((0, 0), (L, 0), L / 4)
+    second_line = Line((L, 0), (2 * L, 0), L / 4)
+    return [_beam(dim, line=first_line), _beam(dim, line=second_line, section=wide)]
 
 
-def test_BeamStructure_list_beam_is_the_given_one():
+def test_beam_structure_list_beam_is_the_given_one():
     list_beam = _two_beams(2)
 
     assert _BeamStructure(list_beam).list_beam == list_beam
 
 
-def test_BeamStructure_num_beams_counts_them():
+def test_beam_structure_num_beams_counts_them():
     assert _BeamStructure(_two_beams(2)).num_beams == 2
 
 
-def test_BeamStructure_areas_per_beam():
+def test_beam_structure_areas_per_beam():
     assert np.allclose(_BeamStructure(_two_beams(2)).areas, [B * H, 2 * B * H])
 
 
-def test_BeamStructure_dof_n_is_the_beams_one():
+def test_beam_structure_dof_n_is_the_beams_one():
     dof_n = {dim: _BeamStructure([_beam(dim)]).num_dofs_per_node for dim in DOF_N}
     assert dof_n == DOF_N
 
 
-def test_BeamStructure_rejects_mixed_dimensions():
+def test_beam_structure_rejects_mixed_dimensions():
     with pytest.raises(AssertionError, match="identical beams dimensions"):
         _BeamStructure([_beam(2), _beam(3)])
 
 
-def test_BeamStructure_get_element_stiffness_matrices_gives_each_element_its_beam_D(
+def test_beam_structure_get_element_stiffness_matrices_gives_each_element_its_beam_d(
     subtests,
 ):
     list_beam = _two_beams(2)
@@ -368,7 +368,7 @@ def _stretched(dim: int, formulation):
     return structure, kinematics
 
 
-def test_BeamStructure_compute_epsilon_of_a_stretch_is_axial(subtests):
+def test_beam_structure_compute_epsilon_of_a_stretch_is_axial(subtests):
     for dim, formulation in BEAMS:
         with subtests.test(dim=dim, formulation=formulation):
             structure, kinematics = _stretched(dim, formulation)
@@ -379,7 +379,7 @@ def test_BeamStructure_compute_epsilon_of_a_stretch_is_axial(subtests):
             assert rel_error(eps, np.broadcast_to(expected, eps.shape), AXIAL) < 1e-10
 
 
-def test_BeamStructure_compute_internal_forces_of_a_stretch_is_E_A_eps(subtests):
+def test_beam_structure_compute_internal_forces_of_a_stretch_is_e_a_eps(subtests):
     for dim, formulation in BEAMS:
         with subtests.test(dim=dim, formulation=formulation):
             structure, kinematics = _stretched(dim, formulation)
@@ -391,7 +391,7 @@ def test_BeamStructure_compute_internal_forces_of_a_stretch_is_E_A_eps(subtests)
             assert rel_error(forces, expected, E * B * H * AXIAL) < 1e-10
 
 
-def test_BeamStructure_compute_sigma_of_a_stretch_is_E_eps(subtests):
+def test_beam_structure_compute_sigma_of_a_stretch_is_e_eps(subtests):
     for dim, num_strains in [(1, 1), (2, 3), (3, 6)]:
         with subtests.test(dim=dim):
             structure, kinematics = _stretched(dim, EulerBernoulli)
@@ -403,7 +403,7 @@ def test_BeamStructure_compute_sigma_of_a_stretch_is_E_eps(subtests):
             assert rel_error(sigma, expected, E * AXIAL) < 1e-10
 
 
-def test_BeamStructure_get_axis_gives_each_element_its_beam_axes(subtests):
+def test_beam_structure_get_axis_gives_each_element_its_beam_axes(subtests):
     horizontal = Line((0, 0), (L, 0), L / 4)
     vertical = Line((L, 0), (L, L), L / 4)
     list_beam = [_beam(3, line=horizontal), _beam(3, line=vertical, y_axis=(-1, 0, 0))]
@@ -416,5 +416,5 @@ def test_BeamStructure_get_axis_gives_each_element_its_beam_axes(subtests):
             assert np.allclose(y_axis_e[elems], beam.y_axis)
 
 
-def test_BeamStructure_get_axis_is_none_off_a_line_mesh():
+def test_beam_structure_get_axis_is_none_off_a_line_mesh():
     assert _BeamStructure([_beam(3)]).get_axis(_rectangle().group_elem) is None

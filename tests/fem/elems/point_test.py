@@ -8,12 +8,12 @@ import numpy as np
 from easyfea.fem import ElemType, MatrixType, GroupElemFactory
 
 
-def test_POINT_has_no_shape_functions():
-    groupElem = GroupElemFactory.create(
+def test_point_has_no_shape_functions():
+    group_elem = GroupElemFactory.create(
         ElemType.POINT, np.array([[0], [1]]), np.array([[0.0, 0, 0], [1, 0, 0]])
     )
 
-    assert groupElem.dim == 0
-    assert groupElem._shape_functions() is None
-    assert groupElem.get_shape_functions_ref(MatrixType.RIGI) is None
-    assert groupElem.get_shape_derivatives_ref(MatrixType.RIGI, 1) is None
+    assert group_elem.dim == 0
+    assert group_elem._shape_functions() is None
+    assert group_elem.get_shape_functions_ref(MatrixType.RIGI) is None
+    assert group_elem.get_shape_derivatives_ref(MatrixType.RIGI, 1) is None

@@ -30,7 +30,7 @@ BAR_MESHES = ["TRI3", "QUAD4+TRI3", "HEXA8+PRISM6"]
 
 
 def component(
-    field, mesh: Mesh, index: int, matrixType: MatrixType = MatrixType.RIGI
+    field, mesh: Mesh, index: int, matrix_type: MatrixType = MatrixType.RIGI
 ) -> np.ndarray:
     """Component `index` at every Gauss point, after checking `field` is an FeArray on one group and {group_elem: FeArray} on several."""
     groups = mesh.get_list_group_elem()
@@ -38,10 +38,10 @@ def component(
         assert isinstance(field, FeArray)
         field = {groups[0]: field}
     assert isinstance(field, dict) and list(field) == groups
-    for groupElem, field_e_pg in field.items():
+    for group_elem, field_e_pg in field.items():
         assert isinstance(field_e_pg, FeArray)
-        nPg = groupElem.get_gauss(matrixType).num_quadrature_points
-        assert field_e_pg.shape[:2] == (groupElem.num_elements, nPg)
+        nq = group_elem.get_gauss(matrix_type).num_quadrature_points
+        assert field_e_pg.shape[:2] == (group_elem.num_elements, nq)
     return np.concatenate([np.ravel(f[..., index]) for f in field.values()])
 
 
@@ -81,19 +81,19 @@ def affine_u(coord: np.ndarray, dim: int, grad: np.ndarray = GRAD) -> np.ndarray
     return affine(coord, grad3[:dim, :dim])
 
 
-def inject_affine(simu, problemType, grad: np.ndarray = GRAD) -> None:
+def inject_affine(simu, problem_type, grad: np.ndarray = GRAD) -> None:
     """`affine_u` set as the `problem_type` solution, never solved."""
-    coord = simu.mesh._get_function_space(problemType).get_mesh().coord
-    simu._set_dofs_values(problemType, affine_u(coord, simu.dim, grad))
+    coord = simu.mesh._get_function_space(problem_type).get_mesh().coord
+    simu._set_dofs_values(problem_type, affine_u(coord, simu.dim, grad))
 
 
 def result_e(simu, result: str) -> np.ndarray:
     return np.asarray(simu.result(result, at_nodes=False))
 
 
-def assert_same_results(simu2D, simu3D, names, rtol: float = 1e-10) -> None:
+def assert_same_results(simu_2d, simu_3d, names, rtol: float = 1e-10) -> None:
     """``names[0]`` the whole tensor, which scales the tolerance."""
-    scale = np.abs(result_e(simu3D, names[0])).max()
+    scale = np.abs(result_e(simu_3d, names[0])).max()
     for name in names:
-        error = np.abs(result_e(simu2D, name) - result_e(simu3D, name)).max()
+        error = np.abs(result_e(simu_2d, name) - result_e(simu_3d, name)).max()
         assert error <= rtol * scale, name

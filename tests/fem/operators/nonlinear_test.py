@@ -39,29 +39,29 @@ NonLinear = operators.nonlinear
 TYPES = {2: ElemType.TRI3, 3: ElemType.TETRA4}
 
 
-def _fields(dim: int, elemType: ElemType, seed: int = 0, layers: int = 1):
+def _fields(dim: int, elem_type: ElemType, seed: int = 0, layers: int = 1):
     """(group_elem, u_n, u_{n+1}): two random configurations a small step apart."""
-    mesh = element_mesh(dim, elemType, layers)
+    mesh = element_mesh(dim, elem_type, layers)
     rng = np.random.default_rng(seed)
     u_n = rng.standard_normal(mesh.num_nodes * dim) * 0.02
     u_np1 = u_n + rng.standard_normal(mesh.num_nodes * dim) * 0.02
     return mesh.group_elem, u_n, u_np1
 
 
-def _kinematics(groupElem, u) -> Kinematics:
-    return Kinematics(groupElem, u, MatrixType.RIGI)
+def _kinematics(group_elem, u) -> Kinematics:
+    return Kinematics(group_elem, u, MatrixType.RIGI)
 
 
 FIBER = (1.0, 2.0, 2.0)
 
 
-def _material(groupElem, eta: float = 0.0, tau: float = 0.0) -> NeoHookean:
+def _material(group_elem, eta: float = 0.0, tau: float = 0.0) -> NeoHookean:
     """Neo-Hookean, viscous under `eta`, active along `FIBER` under `tau`."""
-    material = NeoHookean(groupElem.dim, K=1.0)
+    material = NeoHookean(group_elem.dim, K=1.0)
     material.eta = eta
     if tau:
-        nq = groupElem.get_gauss(MatrixType.RIGI).num_quadrature_points
-        fiber_e_q = np.broadcast_to(FIBER, (groupElem.num_elements, nq, 3))
+        nq = group_elem.get_gauss(MatrixType.RIGI).num_quadrature_points
+        fiber_e_q = np.broadcast_to(FIBER, (group_elem.num_elements, nq, 3))
         material.set_active_stress_vec(FeArray.asfearray(fiber_e_q))
         material.active_stress = tau
     return material
@@ -75,41 +75,43 @@ def _material(groupElem, eta: float = 0.0, tau: float = 0.0) -> NeoHookean:
 def test_second_piola_kirchhoff_stress_tensor_tangent_matches_finite_differences(
     subtests,
 ):
-    for dim, elemType in TYPES.items():
-        with subtests.test(elemType=str(elemType)):
-            groupElem, u, _ = _fields(dim, elemType)
-            mat = _material(groupElem)
+    for dim, elem_type in TYPES.items():
+        with subtests.test(elem_type=str(elem_type)):
+            group_elem, u, _ = _fields(dim, elem_type)
+            mat = _material(group_elem)
 
             def spk(u_):
                 return NonLinear.second_piola_kirchhoff_stress_tensor(
-                    mat, _kinematics(groupElem, u_)
+                    mat, _kinematics(group_elem, u_)
                 )
 
-            assert_operator_tangent_matches_fd(spk, u, groupElem)
+            assert_operator_tangent_matches_fd(spk, u, group_elem)
 
 
 def test_second_piola_kirchhoff_stress_tensor_tangent_is_symmetric(subtests):
     """A hyperelastic tangent without follower loads is symmetric."""
-    for dim, elemType in TYPES.items():
-        with subtests.test(elemType=str(elemType)):
-            groupElem, u, _ = _fields(dim, elemType)
+    for dim, elem_type in TYPES.items():
+        with subtests.test(elem_type=str(elem_type)):
+            group_elem, u, _ = _fields(dim, elem_type)
 
             K, _ = NonLinear.second_piola_kirchhoff_stress_tensor(
-                _material(groupElem), _kinematics(groupElem, u)
+                _material(group_elem), _kinematics(group_elem, u)
             )
 
             assert rel_error(K, K.transpose(0, 2, 1)) < 1e-10
 
 
-def test_second_piola_kirchhoff_stress_tensor_residual_does_the_virtual_work_of_S(
+def test_second_piola_kirchhoff_stress_tensor_residual_does_the_virtual_work_of_s(
     subtests,
 ):
     """u = G x: R · δu = area · S : sym(Fᵀ H) for δu = H x."""
-    for dim, elemType in TYPES.items():
-        with subtests.test(elemType=str(elemType)):
-            groupElem = element_mesh(dim, elemType).group_elem
-            kinematics = _kinematics(groupElem, affine(groupElem.coord, G3[:dim, :dim]))
-            mat = _material(groupElem)
+    for dim, elem_type in TYPES.items():
+        with subtests.test(elem_type=str(elem_type)):
+            group_elem = element_mesh(dim, elem_type).group_elem
+            kinematics = _kinematics(
+                group_elem, affine(group_elem.coord, G3[:dim, :dim])
+            )
+            mat = _material(group_elem)
 
             _, R = NonLinear.second_piola_kirchhoff_stress_tensor(mat, kinematics)
 
@@ -121,7 +123,9 @@ def test_second_piola_kirchhoff_stress_tensor_residual_does_the_virtual_work_of_
             S = np.asarray(mat.compute_dw_de(kinematics))[0, 0]
             assert (
                 rel_error(
-                    element_dot(groupElem, R, affine(groupElem.coord, H3[:dim, :dim])),
+                    element_dot(
+                        group_elem, R, affine(group_elem.coord, H3[:dim, :dim])
+                    ),
                     S @ np.asarray(dE),
                 )
                 < 1e-10
@@ -134,27 +138,27 @@ def test_second_piola_kirchhoff_stress_tensor_residual_does_the_virtual_work_of_
 
 
 def test_active_stress_tensor_tangent_matches_finite_differences(subtests):
-    for dim, elemType in TYPES.items():
-        with subtests.test(elemType=str(elemType)):
-            groupElem, u, _ = _fields(dim, elemType, seed=6)
-            mat = _material(groupElem, tau=0.5)
+    for dim, elem_type in TYPES.items():
+        with subtests.test(elem_type=str(elem_type)):
+            group_elem, u, _ = _fields(dim, elem_type, seed=6)
+            mat = _material(group_elem, tau=0.5)
 
             def active(u_):
-                return NonLinear.active_stress_tensor(mat, _kinematics(groupElem, u_))
+                return NonLinear.active_stress_tensor(mat, _kinematics(group_elem, u_))
 
-            assert_operator_tangent_matches_fd(active, u, groupElem)
+            assert_operator_tangent_matches_fd(active, u, group_elem)
 
 
 def test_active_stress_tensor_residual_at_rest_does_the_fiber_work(subtests):
     """u = 0: R · δu = area · τ T̂ · sym(H) T̂ for δu = H x."""
-    for dim, elemType in TYPES.items():
-        with subtests.test(elemType=str(elemType)):
-            groupElem = element_mesh(dim, elemType).group_elem
+    for dim, elem_type in TYPES.items():
+        with subtests.test(elem_type=str(elem_type)):
+            group_elem = element_mesh(dim, elem_type).group_elem
             tau = 0.5
-            mat = _material(groupElem, tau=tau)
+            mat = _material(group_elem, tau=tau)
 
             _, R = NonLinear.active_stress_tensor(
-                mat, _kinematics(groupElem, np.zeros(groupElem.num_nodes * dim))
+                mat, _kinematics(group_elem, np.zeros(group_elem.num_nodes * dim))
             )
 
             T = np.array(FIBER) / 3
@@ -163,7 +167,9 @@ def test_active_stress_tensor_residual_at_rest_does_the_fiber_work(subtests):
             H[:dim, :dim] = H3[:dim, :dim]
             assert (
                 rel_error(
-                    element_dot(groupElem, R, affine(groupElem.coord, H3[:dim, :dim])),
+                    element_dot(
+                        group_elem, R, affine(group_elem.coord, H3[:dim, :dim])
+                    ),
                     tau * T @ H @ T,
                 )
                 < 1e-12
@@ -171,10 +177,10 @@ def test_active_stress_tensor_residual_at_rest_does_the_fiber_work(subtests):
 
 
 def test_active_stress_tensor_without_active_stress_returns_nothing():
-    groupElem = element_mesh(3, ElemType.HEXA8).group_elem
-    kinematics = _kinematics(groupElem, np.zeros(groupElem.num_nodes * 3))
+    group_elem = element_mesh(3, ElemType.HEXA8).group_elem
+    kinematics = _kinematics(group_elem, np.zeros(group_elem.num_nodes * 3))
 
-    assert NonLinear.active_stress_tensor(_material(groupElem), kinematics) == (
+    assert NonLinear.active_stress_tensor(_material(group_elem), kinematics) == (
         None,
         None,
     )
@@ -187,27 +193,27 @@ def test_active_stress_tensor_without_active_stress_returns_nothing():
 
 def test_kelvin_voigt_damping_tangent_matches_finite_differences(subtests):
     """Kgeo = ∂R/∂u at fixed velocity."""
-    for dim, elemType in TYPES.items():
-        with subtests.test(elemType=str(elemType)):
-            groupElem, u, v = _fields(dim, elemType, seed=0)
-            mat = _material(groupElem, eta=0.7)
+    for dim, elem_type in TYPES.items():
+        with subtests.test(elem_type=str(elem_type)):
+            group_elem, u, v = _fields(dim, elem_type, seed=0)
+            mat = _material(group_elem, eta=0.7)
 
             def damping(u_):
                 return NonLinear.kelvin_voigt_damping(
-                    mat, _kinematics(groupElem, u_), v
+                    mat, _kinematics(group_elem, u_), v
                 )
 
-            assert_operator_tangent_matches_fd(damping, u, groupElem)
+            assert_operator_tangent_matches_fd(damping, u, group_elem)
 
 
 def test_kelvin_voigt_damping_damping_matrix_is_symmetric_positive(subtests):
     """C = η ∫ BᵀB."""
-    for dim, elemType in TYPES.items():
-        with subtests.test(elemType=str(elemType)):
-            groupElem, u, v = _fields(dim, elemType, seed=6)
+    for dim, elem_type in TYPES.items():
+        with subtests.test(elem_type=str(elem_type)):
+            group_elem, u, v = _fields(dim, elem_type, seed=6)
 
             _, _, C = NonLinear.kelvin_voigt_damping(
-                _material(groupElem, eta=0.7), _kinematics(groupElem, u), v
+                _material(group_elem, eta=0.7), _kinematics(group_elem, u), v
             )
 
             assert rel_error(C, C.transpose(0, 2, 1)) < 1e-12
@@ -215,12 +221,12 @@ def test_kelvin_voigt_damping_damping_matrix_is_symmetric_positive(subtests):
 
 
 def test_kelvin_voigt_damping_inactive_returns_nothing(subtests):
-    groupElem = element_mesh(2, ElemType.QUAD4).group_elem
-    u = np.zeros(groupElem.num_nodes * 2)
-    kinematics = _kinematics(groupElem, u)
+    group_elem = element_mesh(2, ElemType.QUAD4).group_elem
+    u = np.zeros(group_elem.num_nodes * 2)
+    kinematics = _kinematics(group_elem, u)
     for name, eta, v in [("no viscosity", 0.0, u.copy()), ("no velocity", 0.7, None)]:
         with subtests.test(name):
-            mat = _material(groupElem, eta=eta)
+            mat = _material(group_elem, eta=eta)
 
             assert NonLinear.kelvin_voigt_damping(mat, kinematics, v) == (None,) * 3
 
@@ -234,94 +240,94 @@ def test_kelvin_voigt_damping_inactive_returns_nothing(subtests):
 def faces():
     """Surface group of a unit cube, its displacement, and its z = 1 face elements."""
     mesh = element_mesh(3, ElemType.TETRA4, layers=2)
-    groupElem = mesh.get_list_group_elem(2)[0]
-    top = groupElem.get_elements_nodes(mesh.nodes_conditions(lambda x, y, z: z == 1))
+    group_elem = mesh.get_list_group_elem(2)[0]
+    top = group_elem.get_elements_nodes(mesh.nodes_conditions(lambda x, y, z: z == 1))
     u = np.random.default_rng(4).standard_normal(mesh.num_nodes * 3) * 0.02
-    return groupElem, u, top
+    return group_elem, u, top
 
 
 def test_following_pressure_tangent_matches_finite_differences(faces):
-    groupElem, u, _ = faces
+    group_elem, u, _ = faces
 
     def pressure(u_):
-        return NonLinear.following_pressure(groupElem, u_, 2.0)
+        return NonLinear.following_pressure(group_elem, u_, 2.0)
 
-    assert_operator_tangent_matches_fd(pressure, u, groupElem)
+    assert_operator_tangent_matches_fd(pressure, u, group_elem)
 
 
 def test_following_pressure_on_a_closed_surface_has_no_resultant(faces):
-    groupElem, u, _ = faces
+    group_elem, u, _ = faces
 
-    _, R = NonLinear.following_pressure(groupElem, u, 2.0)
+    _, R = NonLinear.following_pressure(group_elem, u, 2.0)
 
-    assert np.abs(R.reshape(groupElem.num_elements, -1, 3).sum((0, 1))).max() < 1e-12
+    assert np.abs(R.reshape(group_elem.num_elements, -1, 3).sum((0, 1))).max() < 1e-12
 
 
 def test_following_pressure_on_a_face_pushes_pressure_times_area(faces):
-    groupElem, _, top = faces
-    u = np.zeros(groupElem.num_nodes * 3)
+    group_elem, _, top = faces
+    u = np.zeros(group_elem.num_nodes * 3)
 
-    _, R = NonLinear.following_pressure(groupElem, u, 2.0, top)
+    _, R = NonLinear.following_pressure(group_elem, u, 2.0, top)
 
-    resultant = R.reshape(groupElem.num_elements, -1, 3).sum((0, 1))
+    resultant = R.reshape(group_elem.num_elements, -1, 3).sum((0, 1))
     assert rel_error(np.abs(resultant), np.array([0, 0, 2.0])) < 1e-12
-    others = np.setdiff1d(np.arange(groupElem.num_elements), top)
+    others = np.setdiff1d(np.arange(group_elem.num_elements), top)
     assert not np.any(R[others])
 
 
 def test_following_pressure_without_pressure_or_elements_is_zero(faces):
-    groupElem, u, _ = faces
+    group_elem, u, _ = faces
 
     for K, R in [
-        NonLinear.following_pressure(groupElem, u, 0.0),
-        NonLinear.following_pressure(groupElem, u, 2.0, np.array([], dtype=int)),
+        NonLinear.following_pressure(group_elem, u, 0.0),
+        NonLinear.following_pressure(group_elem, u, 2.0, np.array([], dtype=int)),
     ]:
         assert not np.any(K) and not np.any(R)
 
 
-def test_following_pressure_with_P2_u_on_TRI3_tangent_matches_finite_differences():
-    groupElem, _, _ = p2_faces()
-    u = np.random.default_rng(4).standard_normal(groupElem.num_nodes * 3) * 0.02
+def test_following_pressure_with_p2_u_on_tri3_tangent_matches_finite_differences():
+    group_elem, _, _ = p2_faces()
+    u = np.random.default_rng(4).standard_normal(group_elem.num_nodes * 3) * 0.02
 
     def pressure(u_):
-        return NonLinear.following_pressure(groupElem, u_, 2.0)
+        return NonLinear.following_pressure(group_elem, u_, 2.0)
 
-    assert_operator_tangent_matches_fd(pressure, u, groupElem, tol=1e-7)
+    assert_operator_tangent_matches_fd(pressure, u, group_elem, tol=1e-7)
 
 
-def test_following_pressure_on_a_curved_TRI6_tangent_matches_finite_differences():
+def test_following_pressure_on_a_curved_tri6_tangent_matches_finite_differences():
     circle = Circle((0, 0), 2.0, 0.6)
     mesh = circle.mesh_extrude([], (0, 0, 0.5), [2], ElemType.TETRA10)
-    groupElem = mesh.get_list_group_elem(2)[0]
+    group_elem = mesh.get_list_group_elem(2)[0]
     u = np.random.default_rng(4).standard_normal(mesh.num_nodes * 3) * 0.02
 
     def pressure(u_):
-        return NonLinear.following_pressure(groupElem, u_, 2.0)
+        return NonLinear.following_pressure(group_elem, u_, 2.0)
 
-    assert_operator_tangent_matches_fd(pressure, u, groupElem, tol=1e-7)
-
-
-def test_following_pressure_with_P2_u_on_a_closed_surface_has_no_resultant():
-    groupElem, _, _ = p2_faces()
-    u = np.random.default_rng(4).standard_normal(groupElem.num_nodes * 3) * 0.02
-
-    _, R = NonLinear.following_pressure(groupElem, u, 2.0)
-
-    assert np.abs(R.reshape(groupElem.num_elements, -1, 3).sum((0, 1))).max() < 1e-12
+    assert_operator_tangent_matches_fd(pressure, u, group_elem, tol=1e-7)
 
 
-def test_following_pressure_with_P2_u_on_TRI3_is_the_straight_TRI6():
-    groupElem, isoElem, dofs = p2_faces()
-    u_iso = np.random.default_rng(4).standard_normal(isoElem.num_nodes * 3) * 0.02
-    size = isoElem.num_nodes * 3
+def test_following_pressure_with_p2_u_on_a_closed_surface_has_no_resultant():
+    group_elem, _, _ = p2_faces()
+    u = np.random.default_rng(4).standard_normal(group_elem.num_nodes * 3) * 0.02
 
-    K, R = NonLinear.following_pressure(groupElem, u_iso[dofs], 2.0)
-    K_iso, R_iso = NonLinear.following_pressure(isoElem, u_iso, 2.0)
+    _, R = NonLinear.following_pressure(group_elem, u, 2.0)
 
-    R_iso = assembled(isoElem, R_iso, size)[dofs]
-    K_iso = assembled(isoElem, K_iso, size)[dofs][:, dofs]
-    assert rel_error(assembled(groupElem, R, size), R_iso) < 1e-12
-    assert rel_error(assembled(groupElem, K, size), K_iso) < 1e-12
+    assert np.abs(R.reshape(group_elem.num_elements, -1, 3).sum((0, 1))).max() < 1e-12
+
+
+def test_following_pressure_with_p2_u_on_tri3_is_the_straight_tri6():
+    group_elem, iso_elem, dofs = p2_faces()
+    u_iso = np.random.default_rng(4).standard_normal(iso_elem.num_nodes * 3) * 0.02
+    size = iso_elem.num_nodes * 3
+
+    K, R = NonLinear.following_pressure(group_elem, u_iso[dofs], 2.0)
+    K_iso, R_iso = NonLinear.following_pressure(iso_elem, u_iso, 2.0)
+
+    R_iso = assembled(iso_elem, R_iso, size)[dofs]
+    K_iso = assembled(iso_elem, K_iso, size)[dofs][:, dofs]
+    assert rel_error(assembled(group_elem, R, size), R_iso) < 1e-12
+    assert rel_error(assembled(group_elem, K, size), K_iso) < 1e-12
 
 
 # ----------------------------------------------------------------------------
@@ -336,62 +342,66 @@ OBSTACLE = np.array([0.0, 0.05, 0.0])
 @pytest.fixture
 def edges():
     mesh = element_mesh(2, ElemType.TRI3, layers=2)
-    groupElem = mesh.get_list_group_elem(1)[0]
+    group_elem = mesh.get_list_group_elem(1)[0]
     u = np.random.default_rng(8).standard_normal(mesh.num_nodes * 2) * 1e-3
-    return groupElem, u
+    return group_elem, u
 
 
-def _gap(groupElem, u) -> tuple[FeArray, FeArray]:
+def _gap(group_elem, u) -> tuple[FeArray, FeArray]:
     """Signed distance of the displaced Gauss points to the plane, and its normal."""
-    x_e_q = np.asarray(groupElem.get_quadrature_coordinates(MatrixType.MASS))
-    u_e_q = np.asarray(groupElem.interpolate_e_q(u, MatrixType.MASS))
+    x_e_q = np.asarray(group_elem.get_quadrature_coordinates(MatrixType.MASS))
+    u_e_q = np.asarray(group_elem.interpolate_e_q(u, MatrixType.MASS))
     x_e_q[..., :2] += u_e_q
     gap_e_q = (x_e_q - OBSTACLE) @ NORMAL
     normal_e_q = np.broadcast_to(NORMAL, x_e_q.shape)
     return FeArray.asfearray(gap_e_q), FeArray.asfearray(normal_e_q)
 
 
-def _contact(groupElem, u, penalty=100.0, elements=None):
-    return NonLinear.penalty_contact(groupElem, penalty, *_gap(groupElem, u), elements)
+def _contact(group_elem, u, penalty=100.0, elements=None):
+    return NonLinear.penalty_contact(
+        group_elem, penalty, *_gap(group_elem, u), elements
+    )
 
 
 def test_penalty_contact_tangent_matches_finite_differences(edges):
-    groupElem, u = edges
+    group_elem, u = edges
 
-    assert_operator_tangent_matches_fd(lambda u_: _contact(groupElem, u_), u, groupElem)
+    assert_operator_tangent_matches_fd(
+        lambda u_: _contact(group_elem, u_), u, group_elem
+    )
 
 
 def test_penalty_contact_pushes_only_where_it_penetrates(edges):
-    groupElem, u = edges
-    gap_e_q, _ = _gap(groupElem, u)
+    group_elem, u = edges
+    gap_e_q, _ = _gap(group_elem, u)
     penetrating = np.any(np.asarray(gap_e_q) < 0, axis=1)
 
-    _, R = _contact(groupElem, u)
+    _, R = _contact(group_elem, u)
 
     assert penetrating.any() and not penetrating.all()
     assert not np.any(R[~penetrating])
     # internal force against the outward push: each element's resultant R · n < 0
-    resultants = R[penetrating].reshape(-1, groupElem.num_nodes_per_element, 2).sum(1)
+    resultants = R[penetrating].reshape(-1, group_elem.num_nodes_per_element, 2).sum(1)
     assert np.all(resultants @ NORMAL[:2] < 0)
 
 
 def test_penalty_contact_without_penalty_or_elements_is_zero(edges):
-    groupElem, u = edges
+    group_elem, u = edges
 
     for K, R in [
-        _contact(groupElem, u, penalty=0.0),
-        _contact(groupElem, u, elements=np.array([], dtype=int)),
+        _contact(group_elem, u, penalty=0.0),
+        _contact(group_elem, u, elements=np.array([], dtype=int)),
     ]:
         assert not np.any(K) and not np.any(R)
 
 
 def test_penalty_contact_restricted_to_elements(edges):
-    groupElem, u = edges
-    _, R = _contact(groupElem, u)
+    group_elem, u = edges
+    _, R = _contact(group_elem, u)
     hit = np.flatnonzero(np.any(R, axis=1))
 
     assert_restricts(
-        lambda elements: _contact(groupElem, u, elements=elements)[1], hit[:1]
+        lambda elements: _contact(group_elem, u, elements=elements)[1], hit[:1]
     )
 
 
@@ -412,23 +422,25 @@ UP_PAIRS = {
 UP_RULE = MatrixType.order(4)
 
 
-def _incompressibility(uGroup, pGroup, assembly_p, u, p):
-    p_n = np.zeros(pGroup.num_nodes)
-    p_n[pGroup.connect] = p[assembly_p]
+def _incompressibility(u_group, p_group, assembly_p, u, p):
+    p_n = np.zeros(p_group.num_nodes)
+    p_n[p_group.connect] = p[assembly_p]
     return NonLinear.mixed_incompressibility(
-        Kinematics(uGroup, u, UP_RULE), pGroup, p_n
+        Kinematics(u_group, u, UP_RULE), p_group, p_n
     )
 
 
 def test_mixed_incompressibility_blocks_match_fd(subtests):
-    for name, (dim, elemType, order) in UP_PAIRS.items():
+    for name, (dim, elem_type, order) in UP_PAIRS.items():
         with subtests.test(name):
-            uGroup, pGroup, assembly_u, assembly_p = up_groups(dim, elemType, order)
+            u_group, p_group, assembly_u, assembly_p = up_groups(dim, elem_type, order)
             rng = np.random.default_rng(0)
             u = rng.standard_normal(assembly_u.max() + 1) * 0.02
             p = rng.standard_normal(assembly_p.max() + 1)
 
-            evaluate = functools.partial(_incompressibility, uGroup, pGroup, assembly_p)
+            evaluate = functools.partial(
+                _incompressibility, u_group, p_group, assembly_p
+            )
             K_uu, _, K_up, K_pu, _ = evaluate(u, p)
 
             assert_tangent_matches_fd(
@@ -457,31 +469,31 @@ def test_mixed_incompressibility_blocks_match_fd(subtests):
 
 def test_mixed_incompressibility_of_a_uniform_pressure_resists_a_dilation():
     # at u = 0, S_p = −p I: p > 0 does −p·tr(G)·volume of work on u = G x
-    uGroup, pGroup, assembly_u, assembly_p = up_groups(3, ElemType.TETRA10)
+    u_group, p_group, assembly_u, assembly_p = up_groups(3, ElemType.TETRA10)
     u = np.zeros(assembly_u.max() + 1)
     p = np.full(assembly_p.max() + 1, 2.0)
 
     R_u = _incompressibility(
-        uGroup,
-        pGroup,
+        u_group,
+        p_group,
         assembly_p,
         u,
         p,
     )[1]
 
-    work = element_dot(uGroup, R_u, affine(uGroup.coord, G3))
+    work = element_dot(u_group, R_u, affine(u_group.coord, G3))
     assert rel_error(work, -2.0 * np.trace(G3)) < 1e-12
 
 
 def test_mixed_incompressibility_residual_is_the_volume_lost():
-    uGroup, pGroup, assembly_u, assembly_p = up_groups(3, ElemType.HEXA27)
+    u_group, p_group, assembly_u, assembly_p = up_groups(3, ElemType.HEXA27)
     eps = 0.01
-    u = affine(uGroup.coord, eps * np.eye(3))
+    u = affine(u_group.coord, eps * np.eye(3))
     p = np.zeros(assembly_p.max() + 1)
 
     R_p = _incompressibility(
-        uGroup,
-        pGroup,
+        u_group,
+        p_group,
         assembly_p,
         u,
         p,
@@ -491,10 +503,10 @@ def test_mixed_incompressibility_residual_is_the_volume_lost():
 
 
 def test_mixed_incompressibility_rejects_a_rule_p_does_not_share():
-    uGroup, pGroup, assembly_u, _ = up_groups(3, ElemType.TETRA10)
-    kinematics = Kinematics(uGroup, np.zeros(assembly_u.max() + 1), MatrixType.RIGI)
+    u_group, p_group, assembly_u, _ = up_groups(3, ElemType.TETRA10)
+    kinematics = Kinematics(u_group, np.zeros(assembly_u.max() + 1), MatrixType.RIGI)
 
     with pytest.raises(ValueError, match="order"):
         NonLinear.mixed_incompressibility(
-            kinematics, pGroup, np.zeros(pGroup.num_nodes)
+            kinematics, p_group, np.zeros(p_group.num_nodes)
         )

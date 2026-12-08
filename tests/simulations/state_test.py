@@ -42,7 +42,7 @@ def test_with_solved_dofs_values_checks_the_size():
         initial().with_solved_dofs_values({elastic: slice(0, 5)}, np.ones(9))
 
 
-def test_None_v_and_a_are_kept_and_given_ones_replaced():
+def test_none_v_and_a_are_kept_and_given_ones_replaced():
     state = initial().with_solved_dofs_values(slices, np.ones(9), v=np.full(9, 2.0))
     state = state.with_solved_dofs_values(slices, np.full(9, 3.0))
 
@@ -51,7 +51,7 @@ def test_None_v_and_a_are_kept_and_given_ones_replaced():
     assert not state.get_dofs_values("a", elastic).any()
 
 
-def test_load_given_is_split_and_None_is_forgotten():
+def test_load_given_is_split_and_none_is_forgotten():
     state = initial().with_solved_dofs_values(slices, np.ones(9), load=np.arange(9.0))
     assert np.array_equal(state.get_solved_load((elastic, thermal)), np.arange(9.0))
 
@@ -61,7 +61,7 @@ def test_load_given_is_split_and_None_is_forgotten():
     assert state.get_solved_load((elastic, thermal)) is None
 
 
-def test_Get_returns_copies_and_the_caller_vector_is_not_aliased():
+def test_get_returns_copies_and_the_caller_vector_is_not_aliased():
     u = np.ones(9)
     state = initial().with_solved_dofs_values(slices, u)
     u[:] = 5
@@ -102,8 +102,8 @@ def test_solved_externals_falls_back_on_the_next_ones():
 
 
 def test_saved_keeps_the_scheme_roles_and_drops_loads_next_and_record():
-    dofFields = {elastic: ("ux", "vx"), thermal: ("t",)}
-    saved = full().saved(dofFields, ("u", "v", "a"), ("T",))
+    dof_fields = {elastic: ("ux", "vx"), thermal: ("t",)}
+    saved = full().saved(dof_fields, ("u", "v", "a"), ("T",))
 
     assert set(saved.dict_dofs_values) == {"u", "v"}
     assert set(saved.dict_dofs_values["v"]) == {elastic}
@@ -119,8 +119,8 @@ def test_saved_keeps_the_scheme_roles_and_drops_loads_next_and_record():
 
 
 def test_restored_zeros_a_missing_role_forgets_loads_and_sets_next():
-    dofFields = {elastic: ("ux", "vx"), thermal: ("t", "tp")}
-    restored = full().saved(dofFields, ("u",), ("T",)).restored({"newtonIter": 1})
+    dof_fields = {elastic: ("ux", "vx"), thermal: ("t", "tp")}
+    restored = full().saved(dof_fields, ("u",), ("T",)).restored({"newtonIter": 1})
 
     assert not restored.get_dofs_values("v", (elastic, thermal)).any()
     assert restored.get_dofs_values("a", elastic).shape == (6,)
@@ -132,8 +132,8 @@ def test_restored_zeros_a_missing_role_forgets_loads_and_sets_next():
 
 
 def test_results_names():
-    dofFields = {elastic: ("ux", "vx"), thermal: ("t", "tp")}
-    results = full().results(dofFields, ("u", "v"))
+    dof_fields = {elastic: ("ux", "vx"), thermal: ("t", "tp")}
+    results = full().results(dof_fields, ("u", "v"))
 
     assert set(results) == {
         "ux",
@@ -165,10 +165,10 @@ def _rank_state(mesh: Mesh) -> SimuState:
     T = mesh.coord[:, 0].copy()
     T[ghost] = np.nan
     internals = {}
-    for groupElem in mesh.get_list_group_elem():
-        H = np.repeat(groupElem._global_elements[:, None], 3, 1).astype(float)
-        H[groupElem._element_owners != groupElem.rank] = np.nan
-        internals[groupElem.elem_type] = {"H": FeArray.asfearray(H)}
+    for group_elem in mesh.get_list_group_elem():
+        H = np.repeat(group_elem._global_elements[:, None], 3, 1).astype(float)
+        H[group_elem._element_owners != group_elem.rank] = np.nan
+        internals[group_elem.elem_type] = {"H": FeArray.asfearray(H)}
     return SimuState(
         {"u": {elastic: u.ravel()}},
         dict_internals=internals,
@@ -189,10 +189,10 @@ def test_assembled_places_the_owned_rows_of_every_rank_at_their_global_ids():
     )
     np.testing.assert_array_equal(state.dict_solved_externals["T"], whole.coord[:, 0])
     np.testing.assert_array_equal(state.dict_next_externals["T"], 2 * whole.coord[:, 0])
-    for groupElem in whole.get_list_group_elem():
-        H = state.dict_internals[groupElem.elem_type]["H"]
+    for group_elem in whole.get_list_group_elem():
+        H = state.dict_internals[group_elem.elem_type]["H"]
         assert isinstance(H, FeArray)
-        np.testing.assert_array_equal(H[:, 0], np.arange(groupElem.num_elements))
+        np.testing.assert_array_equal(H[:, 0], np.arange(group_elem.num_elements))
 
 
 def test_assembled_of_a_whole_mesh_is_its_state():

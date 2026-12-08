@@ -150,7 +150,7 @@ if __name__ == "__main__":
     matrixType = MatrixType.MASS
     u_e = np.stack(
         [mesh_RVE.locates_sol_e(u) for u in (u11, u22, u12)], axis=-1
-    )  # (Ne, nPe·dim, 3)
+    )  # (ne, npe·dim, 3)
 
     groupElem = mesh_RVE.group_elem
     wJ_e_pg = groupElem.get_weighted_jacobian(matrixType)

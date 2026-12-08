@@ -16,7 +16,7 @@ def _square(r: float = 0.0, corner: int = 2) -> Points:
     return Points(corners, mesh_size=0.2)
 
 
-def test_Points_takes_points_or_coordinates():
+def test_points_takes_points_or_coordinates():
     points = Points([Point(1, 2), (3, 4), [5, 6, 7]], mesh_size=0.5, is_open=True)
 
     assert np.array_equal(points.coord, [(1, 2, 0), (3, 4, 0), (5, 6, 7)])
@@ -24,20 +24,20 @@ def test_Points_takes_points_or_coordinates():
     assert points.mesh_size == 0.5
 
 
-def test_Points_rejects_a_non_iterable():
+def test_points_rejects_a_non_iterable():
     with pytest.raises(AssertionError):
         Points(Point())  # type: ignore [arg-type]
 
 
-def test_Points_pt1_is_the_first_point():
+def test_points_pt1_is_the_first_point():
     assert _square().pt1.check((0, 0))
 
 
-def test_Points_pt2_is_the_last_point():
+def test_points_pt2_is_the_last_point():
     assert _square().pt2.check((0, 2))
 
 
-def test_Points_get_contour_of_sharp_corners_is_lines():
+def test_points_get_contour_of_sharp_corners_is_lines():
     contour = _square().get_contour()
 
     assert [type(geom) for geom in contour.geoms] == [Line] * 4
@@ -45,7 +45,7 @@ def test_Points_get_contour_of_sharp_corners_is_lines():
 
 
 @pytest.mark.parametrize("corner", [0, 2, 3], ids=["first", "inner", "last"])
-def test_Points_get_contour_rounds_a_corner_with_its_radius(corner: int):
+def test_points_get_contour_rounds_a_corner_with_its_radius(corner: int):
     contour = _square(r=0.5, corner=corner).get_contour()
 
     assert sum(isinstance(geom, CircleArc) for geom in contour.geoms) == 1
@@ -55,7 +55,7 @@ def test_Points_get_contour_rounds_a_corner_with_its_radius(corner: int):
 @pytest.mark.parametrize(
     "r, enclosed", [(1, [True, True, False]), (-1, [True, False, False])]
 )
-def test_Points_get_contour_rounds_outward_or_inward_with_the_radius_sign(
+def test_points_get_contour_rounds_outward_or_inward_with_the_radius_sign(
     r: float, enclosed
 ):
     """r > 0 rounds the corner (center inside), r < 0 cuts it with an arc centered on the corner."""
@@ -66,7 +66,7 @@ def test_Points_get_contour_rounds_outward_or_inward_with_the_radius_sign(
     assert contour.encloses(probes).tolist() == enclosed
 
 
-def test_Points_get_contour_is_a_named_copy():
+def test_points_get_contour_is_a_named_copy():
     points = _square(r=0.5)
     contour = points.get_contour()
     contour.translate(10)
@@ -75,5 +75,5 @@ def test_Points_get_contour_is_a_named_copy():
     assert points.pt1.check((0, 0))
 
 
-def test_Points_length_follows_the_open_polyline():
+def test_points_length_follows_the_open_polyline():
     assert _square().length == pytest.approx(6)

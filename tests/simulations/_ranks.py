@@ -26,12 +26,12 @@ from tests._owned import owned_nodes
 from tests.simulations._simus import incompressible
 
 
-def _cracked_plate(elemType: ElemType):
+def _cracked_plate(elem_type: ElemType):
     """Plate with an off-centre edge crack, so that no symmetry hides a partition."""
     # a handful of elements, 8 of TRI3
     domain = Domain((0, 0), (2, 1), 1.5)
     crack = Line((0.7, 0), (0.7, 0.5), 1.5, is_open=True)
-    return domain.mesh_2d([], elemType, cracks=[crack])
+    return domain.mesh_2d([], elem_type, cracks=[crack])
 
 
 def order_mesh(order: int) -> Mesh:
@@ -52,10 +52,10 @@ def _clamped_and_pulled(simu, pull: list[float], unknowns: list[str]):
     """Replaces the BCs: clamped at x = 0, `unknowns` set to `pull` at x = 2."""
     simu.bc_init()
     mesh = simu.mesh
-    nodesClamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodesPulled = mesh.nodes_conditions(lambda x, y, z: x == 2)
-    simu.add_dirichlet(nodesClamped, [0, 0], ["x", "y"])
-    simu.add_dirichlet(nodesPulled, pull, unknowns)
+    nodes_clamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_pulled = mesh.nodes_conditions(lambda x, y, z: x == 2)
+    simu.add_dirichlet(nodes_clamped, [0, 0], ["x", "y"])
+    simu.add_dirichlet(nodes_pulled, pull, unknowns)
 
 
 def elastic() -> simulations.Elastic:
@@ -109,11 +109,11 @@ def _pinned() -> simulations.IncompressibleHyperElastic:
     """u prescribed on the whole boundary, so that p is free up to a constant, pinned at one node."""
     mesh = _cracked_plate(ElemType.TRI6)
     simu = incompressible(mesh)
-    nodesBoundary = mesh.nodes_conditions(
+    nodes_boundary = mesh.nodes_conditions(
         lambda x, y, z: (x == 0) | (x == 2) | (y == 0) | (y == 1)
     )
     simu.add_dirichlet(
-        nodesBoundary,
+        nodes_boundary,
         [lambda x, y, z: 0.02 * y**2, lambda x, y, z: 0.02 * x**2],
         ["x", "y"],
     )
@@ -153,11 +153,11 @@ def _thermal(folder: str = "") -> simulations.Thermal:
     _exact(simu)
     simu.rho = 1.5
     simu.solver_set_parabolic_algorithm(0.05)
-    nodesCooled = mesh.nodes_conditions(lambda x, y, z: x == 2)
-    nodesHeated = mesh.nodes_conditions(lambda x, y, z: x < 1.1)
+    nodes_cooled = mesh.nodes_conditions(lambda x, y, z: x == 2)
+    nodes_heated = mesh.nodes_conditions(lambda x, y, z: x < 1.1)
     simu.bc_init()
-    simu.add_dirichlet(nodesCooled, [0], ["t"])
-    simu.add_volume_load(nodesHeated, [lambda x, y, z: 10 * y], ["t"])
+    simu.add_dirichlet(nodes_cooled, [0], ["t"])
+    simu.add_volume_load(nodes_heated, [lambda x, y, z: 10 * y], ["t"])
     simu.solve()
     simu.save_iter()
     return simu
@@ -178,13 +178,13 @@ def _source(v: Field):
 def _weakforms(folder: str = "") -> simulations.WeakForms:
     """A Poisson problem written as forms, ∫ ∇u·∇v = ∫ f v, u = 0 at x = 0."""
     mesh = _cracked_plate(ElemType.TRI3)
-    weakForms = models.WeakForms(
+    weak_forms = models.WeakForms(
         Field(mesh.group_elem, 1), _laplacian, compute_f=_source
     )
-    simu = simulations.WeakForms(mesh, weakForms, folder)
+    simu = simulations.WeakForms(mesh, weak_forms, folder)
     _exact(simu)
-    nodesClamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    simu.add_dirichlet(nodesClamped, [0], ["u"])
+    nodes_clamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    simu.add_dirichlet(nodes_clamped, [0], ["u"])
     simu.solve()
     simu.save_iter()
     return simu
@@ -297,13 +297,13 @@ def scalars_of(simu) -> np.ndarray:
     ):
         return np.array([*scalars, simu.result("W")])
     mesh = simu.mesh
-    nodesClamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    scalars += _resultants(simu, nodesClamped)
+    nodes_clamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    scalars += _resultants(simu, nodes_clamped)
     if isinstance(simu, simulations.PhaseField):
         scalars.append(simu.get_results()["damageMax"])
     if isinstance(simu, simulations.Elastic):
-        nodesPulled = mesh.nodes_conditions(lambda x, y, z: x == 2)
-        scalars += _resultants(simu, nodesPulled)
+        nodes_pulled = mesh.nodes_conditions(lambda x, y, z: x == 2)
+        scalars += _resultants(simu, nodes_pulled)
         scalars.append(simu.compute_energy("K", simu.displacement))
         scalars.append(simu.result("Wdef"))
     return np.array(scalars, dtype=float)
@@ -311,8 +311,8 @@ def scalars_of(simu) -> np.ndarray:
 
 def global_elements(mesh) -> np.ndarray:
     """Global id of each of the rank's elements, in `Result(..., at_nodes=False)` order."""
-    (groupElem,) = mesh.get_list_group_elem(mesh.dim)
-    return groupElem._global_elements
+    (group_elem,) = mesh.get_list_group_elem(mesh.dim)
+    return group_elem._global_elements
 
 
 def _child_solve(case: str) -> dict[str, np.ndarray]:
@@ -320,9 +320,9 @@ def _child_solve(case: str) -> dict[str, np.ndarray]:
     simu = CASES[case].solve()
     nodes = np.hstack([simu.mesh.coord[:, :2], fields_of(simu)])
     results = results_of(simu, case)
-    (groupElem,) = simu.mesh.get_list_group_elem(simu.mesh.dim)
+    (group_elem,) = simu.mesh.get_list_group_elem(simu.mesh.dim)
     return dict(
-        nodes=nodes, scalars=scalars_of(simu), connect=groupElem.connect, **results
+        nodes=nodes, scalars=scalars_of(simu), connect=group_elem.connect, **results
     )
 
 
@@ -404,8 +404,8 @@ def check_solve(case: str) -> None:
     np.testing.assert_array_equal(rows[:, :2], mesh.coord[nodes, :2])
     scale = np.abs(serial["nodes"][:, 2:]).max()
     assert np.abs(fields[nodes] - rows[:, 2:]).max(initial=0.0) < 1e-6 * scale
-    for scalarsRank in mpi.allgather(scalars, mesh.comm):
-        np.testing.assert_array_equal(scalarsRank, scalars)
+    for scalars_rank in mpi.allgather(scalars, mesh.comm):
+        np.testing.assert_array_equal(scalars_rank, scalars)
     # a vanishing resultant is round-off of the largest scalar
     atol = 1e-12 * np.abs(serial["scalars"]).max(initial=1.0)
     np.testing.assert_allclose(scalars, serial["scalars"], rtol=1e-6, atol=atol)
@@ -429,20 +429,20 @@ def check_gather(case: str) -> None:
 
 
 def _ghost_rows_differ(
-    comm, globalIds: np.ndarray, owners: np.ndarray, values: np.ndarray
+    comm, global_ids: np.ndarray, owners: np.ndarray, values: np.ndarray
 ) -> list[int]:
     """Global ids of the rows this rank holds that differ from their owner's row; rows nobody owns (-1) are skipped."""
-    gathered = comm.allgather((comm.Get_rank(), globalIds, owners, values))
-    ownerRows = {
+    gathered = comm.allgather((comm.Get_rank(), global_ids, owners, values))
+    owner_rows = {
         int(i): row
-        for rank, ids, rowOwners, rows in gathered
-        for i, owner, row in zip(ids, rowOwners, rows)
+        for rank, ids, row_owners, rows in gathered
+        for i, owner, row in zip(ids, row_owners, rows)
         if owner == rank
     }
     return [
         int(i)
-        for i, owner, row in zip(globalIds, owners, values)
-        if owner >= 0 and not np.array_equal(row, ownerRows[int(i)])
+        for i, owner, row in zip(global_ids, owners, values)
+        if owner >= 0 and not np.array_equal(row, owner_rows[int(i)])
     ]
 
 
@@ -452,33 +452,33 @@ def check_ghost_rows(case: str) -> None:
     mesh = simu.mesh
     comm = mesh.comm
     assert comm is not None
-    groupMain = mesh.group_elem
-    nodeIds, nodeOwners = mesh.global_nodes, groupMain._node_owners
-    assert (nodeOwners != comm.Get_rank()).any(), "no ghost node on this rank"
+    group_main = mesh.group_elem
+    node_ids, node_owners = mesh.global_nodes, group_main._node_owners
+    assert (node_owners != comm.Get_rank()).any(), "no ghost node on this rank"
 
     differ = {}
-    for problemType in simu.problem_types:
+    for problem_type in simu.problem_types:
         for name, get in (
             ("u", simu._get_u),
             ("v", simu._get_v),
             ("a", simu._get_a),
         ):
-            rows = get(problemType).reshape(mesh.num_nodes, -1)
-            differ[f"{name}/{problemType}"] = _ghost_rows_differ(
-                comm, nodeIds, nodeOwners, rows
+            rows = get(problem_type).reshape(mesh.num_nodes, -1)
+            differ[f"{name}/{problem_type}"] = _ghost_rows_differ(
+                comm, node_ids, node_owners, rows
             )
     groups = {
-        groupElem.elem_type: groupElem
-        for groupElem in simu._get_function_space().get_list_group_elem(mesh.dim)
+        group_elem.elem_type: group_elem
+        for group_elem in simu._get_function_space().get_list_group_elem(mesh.dim)
     }
-    for elemType, fields in simu._state.dict_internals.items():
-        groupElem = groups[elemType]
+    for elem_type, fields in simu._state.dict_internals.items():
+        group_elem = groups[elem_type]
         for name, array in fields.items():
-            rows = np.asarray(array).reshape(groupElem.num_elements, -1)
-            differ[f"internal/{groupElem.elem_type.name}/{name}"] = _ghost_rows_differ(
+            rows = np.asarray(array).reshape(group_elem.num_elements, -1)
+            differ[f"internal/{group_elem.elem_type.name}/{name}"] = _ghost_rows_differ(
                 comm,
-                groupElem._global_elements,
-                groupElem._element_owners,
+                group_elem._global_elements,
+                group_elem._element_owners,
                 rows,
             )
     differ = {k: v for k, v in differ.items() if v}

@@ -48,7 +48,7 @@ TRACE_BASED = [
 """Isotropic-only splits, branching on the sign of a trace."""
 
 
-def _Cases():
+def _cases():
     """(name, phase-field model, scale) per material × applicable split; `-u` too on trace-based splits."""
     for name, material in MATERIALS.items():
         isotropic = isinstance(material(), Isotropic)
@@ -66,8 +66,8 @@ def _Cases():
                 yield f"{name}-{split}", pfm, scale
 
 
-def test_PhaseField__split_c_sums_to_C(subtests):
-    for name, pfm, scale in _Cases():
+def test_phase_field__split_c_sums_to_c(subtests):
+    for name, pfm, scale in _cases():
         with subtests.test(case=name, scale=scale):
             kinematics = affine_kinematics(pfm.dim, scale=scale).kinematics
             cP, cM = pfm._split_c(kinematics, verif=True)
@@ -77,8 +77,8 @@ def test_PhaseField__split_c_sums_to_C(subtests):
             assert rel_error(cP + cM, C) < TOL
 
 
-def test_PhaseField_compute_psi_sums_to_the_elastic_energy(subtests):
-    for name, pfm, scale in _Cases():
+def test_phase_field_compute_psi_sums_to_the_elastic_energy(subtests):
+    for name, pfm, scale in _cases():
         with subtests.test(case=name, scale=scale):
             affine = affine_kinematics(pfm.dim, scale=scale)
             psiP, psiM = pfm.compute_psi(affine.kinematics)
@@ -96,16 +96,16 @@ def _isotropic(regularization=AT2, split=PhaseField.SplitType.Miehe) -> PhaseFie
     return PhaseField(Isotropic(2, plane_stress=False), split, regularization, GC, L0)
 
 
-def test_PhaseField_get_regularizations_are_AT1_and_AT2():
+def test_phase_field_get_regularizations_are_at1_and_at2():
     assert PhaseField.get_regularizations() == [AT1, AT2]
 
 
-def test_PhaseField_get_splits_lists_every_split():
+def test_phase_field_get_splits_lists_every_split():
     assert PhaseField.get_splits() == list(PhaseField.SplitType)
     assert len(PhaseField.get_splits()) == 14
 
 
-def test_PhaseField_get_solvers_lists_every_solver():
+def test_phase_field_get_solvers_lists_every_solver():
     assert [str(s) for s in PhaseField.get_solvers()] == [
         "History",
         "HistoryDamage",
@@ -113,7 +113,7 @@ def test_PhaseField_get_solvers_lists_every_solver():
     ]
 
 
-def test_PhaseField_rejects_an_isotropic_split_on_an_anisotropic_material():
+def test_phase_field_rejects_an_isotropic_split_on_an_anisotropic_material():
     with pytest.raises(AssertionError, match="only implemented"):
         PhaseField(
             MATERIALS["Anisot-2D-coupled"](),
@@ -124,7 +124,7 @@ def test_PhaseField_rejects_an_isotropic_split_on_an_anisotropic_material():
         )
 
 
-def test_PhaseField_material_is_the_given_one():
+def test_phase_field_material_is_the_given_one():
     material = Isotropic(2)
 
     assert (
@@ -133,22 +133,22 @@ def test_PhaseField_material_is_the_given_one():
     )
 
 
-def test_PhaseField_k_is_the_diffusion_of_its_regularization():
+def test_phase_field_k_is_the_diffusion_of_its_regularization():
     assert np.isclose(_isotropic(AT1).k, 3 / 4 * GC * L0)
     assert np.isclose(_isotropic(AT2).k, GC * L0)
 
 
-def test_PhaseField_c_w_is_the_dissipation_scale():
+def test_phase_field_c_w_is_the_dissipation_scale():
     assert _isotropic(AT1).c_w == 8 / 3
     assert _isotropic(AT2).c_w == 2
 
 
-def test_PhaseField_get_reaction_is_the_reaction():
+def test_phase_field_get_reaction_is_the_reaction():
     assert rel_error(_isotropic(AT1).get_reaction(PSI), 2 * PSI) < TOL
     assert rel_error(_isotropic(AT2).get_reaction(PSI), 2 * PSI + GC / L0) < TOL
 
 
-def test_PhaseField_get_source_is_the_source():
+def test_phase_field_get_source_is_the_source():
     f_AT1 = np.maximum(2 * PSI - 3 * GC / (8 * L0), 0.0)
     assert rel_error(_isotropic(AT1).get_source(PSI), f_AT1) < TOL
     assert rel_error(_isotropic(AT2).get_source(PSI), 2 * PSI) < TOL
@@ -157,7 +157,7 @@ def test_PhaseField_get_source_is_the_source():
 DAMAGES = (0.0, 0.5, 1.0)
 
 
-def test_PhaseField_get_degradation_is_the_quadratic_degradation(subtests):
+def test_phase_field_get_degradation_is_the_quadratic_degradation(subtests):
     kinematics = affine_kinematics(2).kinematics
     for d in DAMAGES:
         with subtests.test(d=d):
@@ -166,7 +166,7 @@ def test_PhaseField_get_degradation_is_the_quadratic_degradation(subtests):
             assert rel_error(g, np.full(g.shape, (1 - d) ** 2 + 1e-6)) < TOL
 
 
-def test_PhaseField_compute_sigma_degrades_only_the_tensile_part(subtests):
+def test_phase_field_compute_sigma_degrades_only_the_tensile_part(subtests):
     kinematics = affine_kinematics(2).kinematics
     pfm = _isotropic()
     sigP, sigM = pfm._split_sigma(kinematics)
@@ -177,7 +177,7 @@ def test_PhaseField_compute_sigma_degrades_only_the_tensile_part(subtests):
             assert rel_error(pfm.compute_sigma(kinematics, d_n), expected) < TOL
 
 
-def test_PhaseField_compute_c_degrades_only_the_tensile_part(subtests):
+def test_phase_field_compute_c_degrades_only_the_tensile_part(subtests):
     kinematics = affine_kinematics(2).kinematics
     pfm = _isotropic()
     cP, cM = pfm._split_c(kinematics)
@@ -188,8 +188,8 @@ def test_PhaseField_compute_c_degrades_only_the_tensile_part(subtests):
             assert rel_error(pfm.compute_c(kinematics, d_n), expected) < TOL
 
 
-def test_PhaseField__split_sigma_sums_to_C_epsilon(subtests):
-    for name, pfm, scale in _Cases():
+def test_phase_field__split_sigma_sums_to_c_epsilon(subtests):
+    for name, pfm, scale in _cases():
         with subtests.test(case=name, scale=scale):
             affine = affine_kinematics(pfm.dim, scale=scale)
             sigP, sigM = pfm._split_sigma(affine.kinematics)
@@ -197,7 +197,7 @@ def test_PhaseField__split_sigma_sums_to_C_epsilon(subtests):
             assert rel_error(sigP + sigM, np.broadcast_to(sigma, sigP.shape)) < TOL
 
 
-def test_PhaseField__eigen_values_vectors_projectors_rebuild_the_tensor(subtests):
+def test_phase_field__eigen_values_vectors_projectors_rebuild_the_tensor(subtests):
     for dim in (2, 3):
         with subtests.test(dim=dim):
             affine = affine_kinematics(dim)
@@ -255,7 +255,7 @@ EPSILON_ZZ = [SPLIT.Bourdin, SPLIT.Zhang]
 """Splits with a plane stress εzz."""
 
 
-def _Cases_3D():
+def _cases_3d():
     """(name, phase-field model, scale) per `MATERIALS_3D` × applicable split, ±u."""
     for name, material in MATERIALS_3D.items():
         isotropic = isinstance(material(), Isotropic)
@@ -267,37 +267,37 @@ def _Cases_3D():
                 yield f"{name}-{split}", pfm, scale
 
 
-def _Damage(kinematics, d: float) -> np.ndarray:
+def _damage(kinematics, d: float) -> np.ndarray:
     return np.full(kinematics.group_elem.num_nodes, d)
 
 
-def _Offered(name: str, pfm: PhaseField) -> tuple[bool, bool]:
+def _offered(name: str, pfm: PhaseField) -> tuple[bool, bool]:
     """Expected (has_sigma3d, has_epsilon3d) from the README table."""
     if pfm.dim == 3:
         return True, True
     plane_stress = pfm.material.plane_stress
-    zSymmetric = "tilted" not in name
+    z_symmetric = "tilted" not in name
     sigma = plane_stress or (
         "Anisot-2D" not in name
         and pfm.split in SIGMA_ZZ
-        and (pfm.split != SPLIT.Zhang or zSymmetric)
+        and (pfm.split != SPLIT.Zhang or z_symmetric)
     )
     epsilon = not plane_stress or (
-        pfm.split in EPSILON_ZZ and (pfm.split != SPLIT.Zhang or zSymmetric)
+        pfm.split in EPSILON_ZZ and (pfm.split != SPLIT.Zhang or z_symmetric)
     )
     return sigma, epsilon
 
 
-def test_PhaseField_has_3D_follows_the_split_table(subtests):
-    for name, pfm, _ in _Cases_3D():
+def test_phase_field_has_3d_follows_the_split_table(subtests):
+    for name, pfm, _ in _cases_3d():
         with subtests.test(case=name):
-            assert (pfm.has_sigma3d, pfm.has_epsilon3d) == _Offered(name, pfm)
+            assert (pfm.has_sigma3d, pfm.has_epsilon3d) == _offered(name, pfm)
 
 
-def test_PhaseField_Compute_3D_not_offered_raises(subtests):
-    for name, pfm, _ in _Cases_3D():
+def test_phase_field_compute_3d_not_offered_raises(subtests):
+    for name, pfm, _ in _cases_3d():
         kinematics = affine_kinematics(pfm.dim).kinematics
-        d_n = _Damage(kinematics, 0.5)
+        d_n = _damage(kinematics, 0.5)
         with subtests.test(case=name):
             if not pfm.has_sigma3d:
                 with pytest.raises(ValueError, match="σzz"):
@@ -307,11 +307,11 @@ def test_PhaseField_Compute_3D_not_offered_raises(subtests):
                     pfm.compute_epsilon_3d(kinematics)
 
 
-def test_PhaseField_Compute_3D_in_plane_parts_are_the_2D_fields(subtests):
-    for name, pfm, scale in _Cases_3D():
+def test_phase_field_compute_3d_in_plane_parts_are_the_2d_fields(subtests):
+    for name, pfm, scale in _cases_3d():
         kinematics = affine_kinematics(pfm.dim, scale=scale).kinematics
         for d in DAMAGES:
-            d_n = _Damage(kinematics, d)
+            d_n = _damage(kinematics, d)
             with subtests.test(case=name, scale=scale, d=d):
                 if pfm.has_sigma3d:
                     sigma = pfm.compute_sigma_3d(kinematics, d_n)
@@ -336,24 +336,24 @@ IN_PLANE_GRAD_U = np.pad(GRAD_U[:2, :2], ((0, 1), (0, 1)))
 """`GRAD_U` with εzz = γyz = γxz = 0: the 3D state of the 2D plane strain one."""
 
 
-def test_PhaseField_plane_strain_compute_sigma_3d_is_the_3D_split(subtests):
+def test_phase_field_plane_strain_compute_sigma_3d_is_the_3d_split(subtests):
     """σ6 of the 2D model = σ of the same split in 3D at εzz = 0."""
-    for case, pfm, scale in _Cases_3D():
+    for case, pfm, scale in _cases_3d():
         if pfm.dim != 2 or pfm.material.plane_stress or not pfm.has_sigma3d:
             continue
         name = case.removesuffix(f"-{pfm.split}")
-        pfm3D = PhaseField(MATERIALS_3D[THREE_D[name]](), pfm.split, AT2, GC, L0)
+        pfm_3d = PhaseField(MATERIALS_3D[THREE_D[name]](), pfm.split, AT2, GC, L0)
         kinematics = affine_kinematics(2, scale=scale).kinematics
-        kinematics3D = affine_kinematics(3, scale=scale, gradU=IN_PLANE_GRAD_U)
+        kinematics_3d = affine_kinematics(3, scale=scale, grad_u=IN_PLANE_GRAD_U)
         for d in DAMAGES:
             with subtests.test(case=case, scale=scale, d=d):
-                sigma = pfm.compute_sigma_3d(kinematics, _Damage(kinematics, d))
-                d3D = _Damage(kinematics3D.kinematics, d)
-                expected = pfm3D.compute_sigma(kinematics3D.kinematics, d3D)
+                sigma = pfm.compute_sigma_3d(kinematics, _damage(kinematics, d))
+                d_3d = _damage(kinematics_3d.kinematics, d)
+                expected = pfm_3d.compute_sigma(kinematics_3d.kinematics, d_3d)
                 assert rel_error(np.asarray(sigma)[0, 0], expected[0, 0]) < 1e-10
 
 
-def test_PhaseField_Miehe_plane_strain_sigma_zz_is_lambda_degraded_trace(subtests):
+def test_phase_field_miehe_plane_strain_sigma_zz_is_lambda_degraded_trace(subtests):
     pfm = _isotropic(split=SPLIT.Miehe)
     lamb = pfm.material.get_lambda()
     for scale in (1.0, -1.0):
@@ -361,16 +361,16 @@ def test_PhaseField_Miehe_plane_strain_sigma_zz_is_lambda_degraded_trace(subtest
         trace = affine.epsilon[0] + affine.epsilon[1]
         for d in DAMAGES:
             with subtests.test(scale=scale, d=d):
-                d_n = _Damage(affine.kinematics, d)
+                d_n = _damage(affine.kinematics, d)
                 sigma = np.asarray(pfm.compute_sigma_3d(affine.kinematics, d_n))
                 g = (1 - d) ** 2 + 1e-12
                 expected = lamb * (g * max(trace, 0) + min(trace, 0))
                 assert at_every_point(sigma[..., 2], np.array(expected)) < TOL
 
 
-def test_PhaseField_plane_stress_compute_epsilon_3d_frees_sigma_zz(subtests):
+def test_phase_field_plane_stress_compute_epsilon_3d_frees_sigma_zz(subtests):
     """Bourdin, Zhang: the elastic εzz gives C3 : ε6 no out-of-plane stress."""
-    for name, pfm, scale in _Cases_3D():
+    for name, pfm, scale in _cases_3d():
         if pfm.dim != 2 or not pfm.material.plane_stress or not pfm.has_epsilon3d:
             continue
         kinematics = affine_kinematics(2, scale=scale).kinematics
@@ -379,5 +379,5 @@ def test_PhaseField_plane_stress_compute_epsilon_3d_frees_sigma_zz(subtests):
                 g = (1 - d) ** 2 + 1e-12
                 epsilon = pfm.compute_epsilon_3d(kinematics)
                 sigma = g * np.asarray(epsilon) @ pfm.material._get_stiffness_3d()
-                scaleSigma = np.abs(sigma).max()
-                assert np.abs(sigma[..., OUT_OF_PLANE]).max() <= TOL * scaleSigma
+                scale_sigma = np.abs(sigma).max()
+                assert np.abs(sigma[..., OUT_OF_PLANE]).max() <= TOL * scale_sigma

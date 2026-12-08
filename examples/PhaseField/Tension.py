@@ -159,10 +159,10 @@ if __name__ == "__main__":
         # Boundary conditions
         # ----------------------------------------------
         uinc0 = 1e-7 if meshTest else 1e-8
-        N0 = 40 if meshTest else 400
+        num_increments = 40 if meshTest else 400
         uinc1 = 1e-8 if meshTest else 1e-9
         N1 = 400 if meshTest else 4000
-        threshold = uinc0 * N0
+        threshold = uinc0 * num_increments
         dep0 = threshold
         dep1 = dep0 + uinc1 * N1
         config = f"""
@@ -268,8 +268,8 @@ if __name__ == "__main__":
         simu.set_iter(-1)
         deformFactor = L * 0.05 / simu.result("displacement_norm").max()
 
-        Niter = simu.num_iterations
-        iterations = np.arange(0, Niter, Niter // 20)
+        num_iterations = simu.num_iterations
+        iterations = np.arange(0, num_iterations, num_iterations // 20)
 
         def Func(plotter, iter):
             simu.set_iter(iterations[iter])

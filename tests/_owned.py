@@ -9,10 +9,10 @@ import numpy as np
 from easyfea.utilities import mpi
 
 
-def owned_elements(groupElem) -> np.ndarray:
+def owned_elements(group_elem) -> np.ndarray:
     """Rows of the elements this rank owns."""
-    return np.arange(groupElem.num_elements)[
-        mpi._owned(groupElem._element_owners, groupElem.rank)
+    return np.arange(group_elem.num_elements)[
+        mpi._owned(group_elem._element_owners, group_elem.rank)
     ]
 
 

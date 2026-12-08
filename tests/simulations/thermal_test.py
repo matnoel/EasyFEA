@@ -28,10 +28,10 @@ def _held_slab(k: float = 1.0, thickness: float = 1.0) -> simulations.Thermal:
     """Held at T0 on x=0 and TL on x=L, its steady temperature injected: never solved."""
     mesh = _slab_mesh()
     simu = simulations.Thermal(mesh, models.Thermal(k, 1.0, thickness=thickness))
-    nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
-    simu.add_dirichlet(nodesX0, [T0], ["t"])
-    simu.add_dirichlet(nodesXL, [TL], ["t"])
+    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_xl = mesh.nodes_conditions(lambda x, y, z: x == L)
+    simu.add_dirichlet(nodes_x0, [T0], ["t"])
+    simu.add_dirichlet(nodes_xl, [TL], ["t"])
     t = _reference.slab_temperature(mesh.coord[:, 0], L, T0, TL)
     simu._set_dofs_values(simu.problem_type, t, np.zeros_like(t))
     return simu
@@ -41,7 +41,7 @@ def _free(simu: simulations.Thermal) -> np.ndarray:
     return simu.bc_dofs_known_unknown(simu.problem_type)[1]
 
 
-def test_Thermal_conduction_of_a_slab_stores_half_k_gradient2_V():
+def test_thermal_conduction_of_a_slab_stores_half_k_gradient2_v():
     k = 3.0
     simu = _held_slab(k)
     t = simu.thermal
@@ -53,18 +53,18 @@ def test_Thermal_conduction_of_a_slab_stores_half_k_gradient2_V():
     assert rel_error(energy, k * ((TL - T0) / L) ** 2 / 2 * L * H) < 1e-12
 
 
-def test_Thermal_flux_through_a_slab_does_not_depend_on_the_thickness(subtests):
+def test_thermal_flux_through_a_slab_does_not_depend_on_the_thickness(subtests):
     """Held at 0 on x=0, a flux q enters at x=L: t = q x / k balances K t = q, whatever the thickness."""
     k, q = 3.0, 5.0
     mesh = _slab_mesh()
     t = q * mesh.coord[:, 0] / k
-    nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_xl = mesh.nodes_conditions(lambda x, y, z: x == L)
     for thickness in (1.0, 2.5):
         with subtests.test(thickness=thickness):
             simu = simulations.Thermal(mesh, models.Thermal(k, thickness=thickness))
-            simu.add_dirichlet(nodesX0, [0], ["t"])
-            simu.add_surf_load(nodesXL, [q], ["t"])
+            simu.add_dirichlet(nodes_x0, [0], ["t"])
+            simu.add_surf_load(nodes_xl, [q], ["t"])
             K = simu.assembly()[0]
 
             residual = K @ t - simu.bc_vector_neumann()
@@ -73,7 +73,7 @@ def test_Thermal_flux_through_a_slab_does_not_depend_on_the_thickness(subtests):
             assert rel_error(residual[free], 0.0, scale=q * H * thickness) < 1e-12
 
 
-def test_Thermal_thermal_of_the_held_slab_is_its_result():
+def test_thermal_thermal_of_the_held_slab_is_its_result():
     simu = _held_slab()
 
     expected = _reference.slab_temperature(simu.mesh.coord[:, 0], L, T0, TL)
@@ -82,7 +82,7 @@ def test_Thermal_thermal_of_the_held_slab_is_its_result():
     assert np.array_equal(simu.thermal, expected)
 
 
-def test_Thermal_thermal_rate_vanishes_on_a_steady_slab():
+def test_thermal_thermal_rate_vanishes_on_a_steady_slab():
     """The steady temperature balances the parabolic system with a zero rate."""
     simu = _held_slab()
     simu.solver_set_parabolic_algorithm(dt=0.1)
@@ -94,7 +94,7 @@ def test_Thermal_thermal_rate_vanishes_on_a_steady_slab():
     assert rel_error(residual[_free(simu)], 0.0, scale=TL - T0) < 1e-12
 
 
-def test_Thermal_thermal_rate_of_an_insulated_heated_body_is_r_over_rho_c():
+def test_thermal_thermal_rate_of_an_insulated_heated_body_is_r_over_rho_c():
     """c·ṫ = r: a uniform rate r / (rho c) balances the source."""
     rho, c, r = 2.0, 3.0, 12.0
     mesh = _slab_mesh()
@@ -109,7 +109,7 @@ def test_Thermal_thermal_rate_of_an_insulated_heated_body_is_r_over_rho_c():
     assert rel_error(C @ simu.thermal_rate, simu.bc_vector_neumann()) < 1e-12
 
 
-def test_Thermal_thermal_model_is_the_given_model():
+def test_thermal_thermal_model_is_the_given_model():
     domain = Domain((0, 0), (1, 1))
     model = models.Thermal(1, 1)
 
@@ -118,10 +118,10 @@ def test_Thermal_thermal_model_is_the_given_model():
     assert simu.thermal_model is model
 
 
-def test_Thermal_thermal_model_change_flags_reassembly(
-    subtests, make_mesh_2D, assert_change_flags_reassembly
+def test_thermal_thermal_model_change_flags_reassembly(
+    subtests, make_mesh_2d, assert_change_flags_reassembly
 ):
-    mesh = make_mesh_2D()
+    mesh = make_mesh_2d()
     for name, factor in (("k", 2.0), ("c", 0.2)):
         with subtests.test(change=name):
             model = models.Thermal(1, 1)
@@ -132,12 +132,12 @@ def test_Thermal_thermal_model_change_flags_reassembly(
             )
 
 
-def test_Thermal_every_solver_gives_the_slab_temperature(subtests):
+def test_thermal_every_solver_gives_the_slab_temperature(subtests):
     """Direct solvers to round-off, iterative ones to their default tolerance. On 2 QUAD4."""
     domain = Domain((0, 0), (L, H), H)
     mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
-    nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_xl = mesh.nodes_conditions(lambda x, y, z: x == L)
     expected = _reference.slab_temperature(mesh.coord[:, 0], L, T0, TL)
     solvers = {
         SolverType.PETSC: (1e-4, "petsc4py"),
@@ -154,8 +154,8 @@ def test_Thermal_every_solver_gives_the_slab_temperature(subtests):
                 pytest.skip(f"{module} not installed")
             simu = simulations.Thermal(mesh, models.Thermal(1.0, 1.0))
             simu.solver = solver
-            simu.add_dirichlet(nodesX0, [T0], ["t"])
-            simu.add_dirichlet(nodesXL, [TL], ["t"])
+            simu.add_dirichlet(nodes_x0, [T0], ["t"])
+            simu.add_dirichlet(nodes_xl, [TL], ["t"])
 
             simu.solve()
 
@@ -169,6 +169,6 @@ def test_Thermal_every_solver_gives_the_slab_temperature(subtests):
 
 @pytest.mark.mpi
 @pytest.mark.usefixtures("petsc")
-def test_Thermal_solve_over_the_ranks_matches_the_serial_solve():
+def test_thermal_solve_over_the_ranks_matches_the_serial_solve():
     _ranks.check_solve("thermal")
     _ranks.check_gather("thermal")

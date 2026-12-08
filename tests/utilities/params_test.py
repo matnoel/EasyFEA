@@ -85,12 +85,12 @@ class Model(_params.Updatable):
         super().need_update(value)
 
 
-def test_Updatable_cannot_be_instantiated_without_need_update():
+def test_updatable_cannot_be_instantiated_without_need_update():
     with pytest.raises(TypeError):
         _params.Updatable()  # type: ignore[abstract]
 
 
-def test_Updatable_need_update_sets_needUpdate():
+def test_updatable_need_update_sets_need_update():
     model = Model()
     model.need_update(False)
     assert model.needs_update is False
@@ -98,5 +98,5 @@ def test_Updatable_need_update_sets_needUpdate():
     assert model.needs_update is True
 
 
-def test_Updatable_needUpdate_is_true_on_a_new_object():
+def test_updatable_need_update_is_true_on_a_new_object():
     assert Model().needs_update is True

@@ -239,8 +239,8 @@ if __name__ == "__main__":
         simu.set_iter(-1)
         deformFactor = L * 0.05 / simu.result("displacement_norm").max()
 
-        Niter = simu.num_iterations
-        iterations = np.arange(0, Niter, Niter // 20)
+        num_iterations = simu.num_iterations
+        iterations = np.arange(0, num_iterations, num_iterations // 20)
 
         def Func(plotter, iter):
             simu.set_iter(iterations[iter])

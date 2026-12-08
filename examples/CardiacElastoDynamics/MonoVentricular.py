@@ -75,9 +75,9 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # time-history needed for plotting in both doSimu / load_simu flows
 
-    Nt = 80 if useCoarseConfig else 1000
+    num_times = 80 if useCoarseConfig else 1000
 
-    times = np.linspace(0, 1, Nt + 1)
+    times = np.linspace(0, 1, num_times + 1)
     dt = times[1] - times[0]
 
     stresses = Get_stresses(times)
@@ -169,15 +169,15 @@ if __name__ == "__main__":
         coords = [(0.025, 0.03, 0), (0, 0.03, 0)]
         evalCoords = np.array(coords)
 
-        Niter = simu.num_iterations
-        values = np.empty((Niter, len(coords), 3))
-        for i in range(Niter):
+        num_iterations = simu.num_iterations
+        values = np.empty((num_iterations, len(coords), 3))
+        for i in range(num_iterations):
             simu.set_iter(i)
             values[i] = simu.mesh.evaluate_dofs_values_at_coordinates(
                 evalCoords, simu.displacement, simu.problem_type
             )
 
-        times = times[:Niter]
+        times = times[:num_iterations]
         axs = viz.matplotlib.plt.subplots(3, 2, sharex=True)[1]
 
         for p, (particle, coord) in enumerate(zip(["p0", "p1"], coords)):
@@ -203,8 +203,8 @@ if __name__ == "__main__":
         # per-iteration deformed volume, on the displacement's own elements (TETRA10 cells for P2)
         deformed = simu.mesh._get_function_space(simu.problem_type).get_mesh()
         coord = deformed.coord
-        volumes = np.empty(Niter)
-        for i in range(Niter):
+        volumes = np.empty(num_iterations)
+        for i in range(num_iterations):
             simu.set_iter(i)
             deformed.coord = coord + simu.displacement.reshape(-1, 3)
             volumes[i] = deformed.volume

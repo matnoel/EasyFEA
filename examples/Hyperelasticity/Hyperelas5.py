@@ -31,7 +31,7 @@ if __name__ == "__main__":
 
     # load
     uyMax = -0.25 * L
-    Nstep = 8
+    num_steps = 8
 
     # ----------------------------------------------
     # Mesh
@@ -62,10 +62,10 @@ if __name__ == "__main__":
     simu = simulations.IncompressibleHyperElastic(mesh, mat)
     unknowns = ["x", "y", "z"]
 
-    for step in range(1, Nstep + 1):
+    for step in range(1, num_steps + 1):
         simu.bc_init()
         simu.add_dirichlet(nodesLeft, [0, 0, 0], unknowns)
-        simu.add_dirichlet(nodesRight, [0, uyMax * step / Nstep, 0], unknowns)
+        simu.add_dirichlet(nodesRight, [0, uyMax * step / num_steps, 0], unknowns)
 
         simu.solve()
         simu.save_iter()

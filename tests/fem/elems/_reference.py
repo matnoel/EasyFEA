@@ -55,7 +55,7 @@ def _derivative_label(d: int, k: int) -> str:
     return f"∂{_power('', k)}/∂{_power('ξηζ'[d], k)}" if k else "value"
 
 
-def assert_spans(elemType: ElemType, space: list[tuple]) -> None:
+def assert_spans(elem_type: ElemType, space: list[tuple]) -> None:
     """The shape functions of `elem_type` span exactly `space`.
 
     Interpolating a monomial p from its nodal values, Σᵢ p(ξᵢ) Nᵢ, must give p back, and
@@ -63,21 +63,21 @@ def assert_spans(elemType: ElemType, space: list[tuple]) -> None:
     monomials as nodes, no other basis passes: one wrong term of N or dN fails. Partition
     of unity, zero-sum derivatives and Nᵢ(ξⱼ) = δᵢⱼ all follow.
     """
-    groupElem = reference_element(elemType)
-    assert len(space) == groupElem.num_nodes_per_element, (
-        f"{len(space)} monomials, {groupElem.num_nodes_per_element} nodes"
+    group_elem = reference_element(elem_type)
+    assert len(space) == group_elem.num_nodes_per_element, (
+        f"{len(space)} monomials, {group_elem.num_nodes_per_element} nodes"
     )
 
-    matrixType = MatrixType.MASS
-    xi_n = groupElem.get_local_coords()
-    xi_q = groupElem.get_gauss(matrixType).coord
+    matrix_type = MatrixType.MASS
+    xi_n = group_elem.get_local_coords()
+    xi_q = group_elem.get_gauss(matrix_type).coord
     # k-th pure derivatives of the shape functions at the Gauss points, (nq, dim, npe); k = 0 has dim 1
     derivatives = [
-        groupElem.get_shape_functions_ref(matrixType),
-        groupElem.get_shape_derivatives_ref(matrixType, 1),
-        groupElem.get_shape_derivatives_ref(matrixType, 2),
-        groupElem.get_shape_derivatives_ref(matrixType, 3),
-        groupElem.get_shape_derivatives_ref(matrixType, 4),
+        group_elem.get_shape_functions_ref(matrix_type),
+        group_elem.get_shape_derivatives_ref(matrix_type, 1),
+        group_elem.get_shape_derivatives_ref(matrix_type, 2),
+        group_elem.get_shape_derivatives_ref(matrix_type, 3),
+        group_elem.get_shape_derivatives_ref(matrix_type, 4),
     ]
 
     for powers in space:

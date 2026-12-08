@@ -13,7 +13,7 @@ from .._reference import DT
 hyperbolic = time_schemes.hyperbolic
 
 
-def test_time_schemes_HHT_evaluate_t_shifts_the_displacement_only():
+def test_time_schemes_hht_evaluate_t_shifts_the_displacement_only():
     alpha = 0.2
     scheme = hyperbolic.HHT(DT, alpha=alpha)
     u_tn, v_tn, a_tn, u_tnp1 = np.random.default_rng(0).standard_normal((4, 6))
@@ -41,7 +41,7 @@ def _spectral_radius(scheme: hyperbolic._Hyperbolic, omega: float) -> float:
     return float(np.abs(np.linalg.eigvals(amplification)).max())
 
 
-def test_time_schemes_HHT_damps_the_high_frequencies():
+def test_time_schemes_hht_damps_the_high_frequencies():
     omega = 1000 / DT
 
     assert _spectral_radius(hyperbolic.Newmark(DT), omega) > 1 - 1e-9

@@ -20,18 +20,18 @@ LOADS = (10.0, 20.0, 30.0)
 """σxx of the saved `pulled_bar` states."""
 
 
-def pulled_bar(mesh: Mesh, loads=LOADS, withBCs: bool = False) -> simulations.Elastic:
-    """Isotropic bar (E = 210000, v = 0.3, plane stress) under uniaxial σxx = `load`, its exact displacement injected and saved once per load; `withBCs` also declares the clamp and pull, never solved."""
+def pulled_bar(mesh: Mesh, loads=LOADS, with_b_cs: bool = False) -> simulations.Elastic:
+    """Isotropic bar (E = 210000, v = 0.3, plane stress) under uniaxial σxx = `load`, its exact displacement injected and saved once per load; `with_b_cs` also declares the clamp and pull, never solved."""
     material = models.elastic.Isotropic(mesh.dim)
     simu = simulations.Elastic(mesh, material)
     length = mesh.coord[:, 0].max()
-    nodesClamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodesPulled = mesh.nodes_conditions(lambda x, y, z: x == length)
+    nodes_clamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_pulled = mesh.nodes_conditions(lambda x, y, z: x == length)
     for load in loads:
-        if withBCs:
+        if with_b_cs:
             simu.bc_init()
-            simu.add_dirichlet(nodesClamped, [0] * mesh.dim, simu.get_unknowns())
-            simu.add_surf_load(nodesPulled, [load], ["x"])
+            simu.add_dirichlet(nodes_clamped, [0] * mesh.dim, simu.get_unknowns())
+            simu.add_surf_load(nodes_pulled, [load], ["x"])
         ud = load / material.E * length
         u = _reference.bar_displacement(mesh.coord, length, ud, material.v, mesh.dim)
         simu._set_dofs_values(simu.problem_type, u.ravel())
@@ -71,15 +71,15 @@ def he_at1_model() -> models.PhaseField:
 
 
 def coupled_phasefield(
-    *damageTerms: simulations.Term, mesh: Mesh | None = None
+    *damage_terms: simulations.Term, mesh: Mesh | None = None
 ) -> simulations.PhaseField:
-    """PhaseField whose damage equation also integrates `damageTerms`: two fields of different dpn, so a block between them is rectangular."""
+    """PhaseField whose damage equation also integrates `damage_terms`: two fields of different dpn, so a block between them is rectangular."""
 
     class Coupled(simulations.PhaseField):
         def get_terms(self, x, problem_type=None):
             terms = super().get_terms(x, problem_type)
             if problem_type == self.D:
-                terms = terms + list(damageTerms)
+                terms = terms + list(damage_terms)
             return terms
 
     if mesh is None:
@@ -88,10 +88,10 @@ def coupled_phasefield(
     return Coupled(mesh, he_at1_model())
 
 
-def coupling(groupElem, *fieldGroups) -> np.ndarray:
+def coupling(group_elem, *field_groups) -> np.ndarray:
     """A (damage, elastic) block on an isoparametric 2D group: npe rows, 2·npe columns, each entry distinct."""
-    ne, nPe = groupElem.num_elements, groupElem.num_nodes_per_element
-    return np.arange(ne * nPe * 2 * nPe, dtype=float).reshape(ne, nPe, 2 * nPe)
+    ne, npe = group_elem.num_elements, group_elem.num_nodes_per_element
+    return np.arange(ne * npe * 2 * npe, dtype=float).reshape(ne, npe, 2 * npe)
 
 
 PRESSURE = simulations.IncompressibleHyperElastic.P
@@ -106,21 +106,21 @@ def incompressible(
 
 
 def incompressible_square(
-    elemType: ElemType = ElemType.QUAD9,
+    elem_type: ElemType = ElemType.QUAD9,
 ) -> simulations.IncompressibleHyperElastic:
     """`incompressible` on a 2 × 2 organised unit square."""
-    return incompressible(element_mesh(2, elemType, layers=2))
+    return incompressible(element_mesh(2, elem_type, layers=2))
 
 
 def stretch_square(simu: simulations._Simu, stretch: float) -> None:
     """Rollers on the left and bottom, the right side pulled to x = `stretch`, the top free."""
     mesh = simu.mesh
-    nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodesBottom = mesh.nodes_conditions(lambda x, y, z: y == 0)
-    nodesRight = mesh.nodes_conditions(lambda x, y, z: x == 1)
-    simu.add_dirichlet(nodesLeft, [0], ["x"])
-    simu.add_dirichlet(nodesBottom, [0], ["y"])
-    simu.add_dirichlet(nodesRight, [stretch - 1], ["x"])
+    nodes_left = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_bottom = mesh.nodes_conditions(lambda x, y, z: y == 0)
+    nodes_right = mesh.nodes_conditions(lambda x, y, z: x == 1)
+    simu.add_dirichlet(nodes_left, [0], ["x"])
+    simu.add_dirichlet(nodes_bottom, [0], ["y"])
+    simu.add_dirichlet(nodes_right, [stretch - 1], ["x"])
 
 
 def inject_uneven_stretch(simu: simulations._Simu, amplitude: float) -> None:
@@ -148,8 +148,8 @@ def moved_on(simu: simulations._Simu) -> simulations._Simu:
 def live_state(simu: simulations._Simu) -> dict[tuple, np.ndarray]:
     """u, v, a of every problem and every result, at nodes and elements."""
     state = {
-        (problemType, role): np.copy(get(problemType))
-        for problemType in simu.problem_types
+        (problem_type, role): np.copy(get(problem_type))
+        for problem_type in simu.problem_types
         for role, get in (
             ("u", simu._get_u),
             ("v", simu._get_v),
@@ -163,9 +163,9 @@ def live_state(simu: simulations._Simu) -> dict[tuple, np.ndarray]:
 def every_result(simu: simulations._Simu) -> dict[tuple[str, bool], np.ndarray]:
     """Every available result, at nodes and elements."""
     return {
-        (result, nodeValues): np.asarray(simu.result(result, nodeValues))
+        (result, node_values): np.asarray(simu.result(result, node_values))
         for result in simu.results_available()
-        for nodeValues in (True, False)
+        for node_values in (True, False)
     }
 
 

@@ -22,23 +22,23 @@ def close_figures():
 
 
 @pytest.fixture
-def bar_simu(make_mesh_2D) -> simulations.Elastic:
+def bar_simu(make_mesh_2d) -> simulations.Elastic:
     """2D QUAD4 bar (6 × 3 elements), one saved iteration per load."""
-    mesh = make_mesh_2D(L=L, H=H, elemType=ElemType.QUAD4, isOrganised=True)
-    return pulled_bar(mesh, withBCs=True)
+    mesh = make_mesh_2d(L=L, H=H, elem_type=ElemType.QUAD4, is_organised=True)
+    return pulled_bar(mesh, with_b_cs=True)
 
 
 @pytest.fixture
-def bar_simu_3D(make_mesh_3D) -> simulations.Elastic:
+def bar_simu_3d(make_mesh_3d) -> simulations.Elastic:
     """`bar_simu` on a HEXA8 box."""
-    mesh = make_mesh_3D(L=L, H=H, elemType=ElemType.HEXA8, isOrganised=True)
-    return pulled_bar(mesh, withBCs=True)
+    mesh = make_mesh_3d(L=L, H=H, elem_type=ElemType.HEXA8, is_organised=True)
+    return pulled_bar(mesh, with_b_cs=True)
 
 
 @pytest.fixture
-def phasefield_simu(make_mesh_2D) -> simulations.PhaseField:
+def phasefield_simu(make_mesh_2d) -> simulations.PhaseField:
     """QUAD4 bar, its damage injected twice: half-way, then broken at x=L."""
-    mesh = make_mesh_2D(L=L, H=H, elemType=ElemType.QUAD4, isOrganised=True)
+    mesh = make_mesh_2d(L=L, H=H, elem_type=ElemType.QUAD4, is_organised=True)
     material = models.elastic.Isotropic(2, 210e3, 0.3, plane_stress=True)
     pfm = models.PhaseField(material, "Bourdin", "AT2", 2.7, 0.1)
     simu = simulations.PhaseField(mesh, pfm)
@@ -65,10 +65,10 @@ def frame_simu() -> simulations.Beam:
     ]
     mesh = Mesher().mesh_beams(list_beam)
     simu = simulations.Beam(mesh, list_beam)
-    nodesClamped = mesh.nodes_point(origin)
-    nodesCorner = mesh.nodes_point(corner)
-    nodesTip = mesh.nodes_point(tip)
-    simu.add_dirichlet(nodesClamped, [0, 0, 0], ["x", "y", "rz"])
-    simu.add_connection_hinged(nodesCorner)
-    simu.add_neumann(nodesTip, [1.0], ["rz"])
+    nodes_clamped = mesh.nodes_point(origin)
+    nodes_corner = mesh.nodes_point(corner)
+    nodes_tip = mesh.nodes_point(tip)
+    simu.add_dirichlet(nodes_clamped, [0, 0, 0], ["x", "y", "rz"])
+    simu.add_connection_hinged(nodes_corner)
+    simu.add_neumann(nodes_tip, [1.0], ["rz"])
     return simu

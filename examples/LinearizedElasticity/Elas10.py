@@ -47,8 +47,8 @@ if __name__ == "__main__":
 
     # Time parameters
     tMax = 1e-6
-    Nt = 10
-    dt = tMax / Nt
+    num_times = 10
+    dt = tMax / num_times
 
     # Load parameters
     load = 1e-3

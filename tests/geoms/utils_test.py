@@ -52,7 +52,7 @@ SYMMETRIES = [
 ]
 
 
-def test_Point_defaults_to_the_origin_closed_and_sharp():
+def test_point_defaults_to_the_origin_closed_and_sharp():
     point = Point()
 
     assert point.check((0, 0, 0))
@@ -61,13 +61,13 @@ def test_Point_defaults_to_the_origin_closed_and_sharp():
 
 
 @pytest.mark.parametrize("value", ONES)
-def test_Point_adds_a_scalar_or_vector_to_every_component(value):
+def test_point_adds_a_scalar_or_vector_to_every_component(value):
     assert (Point(0, 0, 0) + value).check((1, 1, 1))
     assert (value + Point(0, 0, 0)).check((1, 1, 1))
 
 
 @pytest.mark.parametrize("value", ONES)
-def test_Point_subtracts_a_scalar_or_vector_from_every_component(value):
+def test_point_subtracts_a_scalar_or_vector_from_every_component(value):
     assert (Point(1, 1, 1) - value).check((0, 0, 0))
 
 
@@ -82,11 +82,11 @@ def test_Point_subtracts_a_scalar_or_vector_from_every_component(value):
     ],
     ids=["times scalar", "scalar times", "times vector", "divide", "floor divide"],
 )
-def test_Point_arithmetic_is_componentwise(operation, expected):
+def test_point_arithmetic_is_componentwise(operation, expected):
     assert operation(Point(2, 4, 6)).check(expected)
 
 
-def test_Point_x_sets_only_the_first_component():
+def test_point_x_sets_only_the_first_component():
     point = Point(1, 2, 3)
     point.x = 7
 
@@ -94,7 +94,7 @@ def test_Point_x_sets_only_the_first_component():
     assert point.check((7, 2, 3))
 
 
-def test_Point_y_sets_only_the_second_component():
+def test_point_y_sets_only_the_second_component():
     point = Point(1, 2, 3)
     point.y = 7
 
@@ -102,7 +102,7 @@ def test_Point_y_sets_only_the_second_component():
     assert point.check((1, 7, 3))
 
 
-def test_Point_z_sets_only_the_third_component():
+def test_point_z_sets_only_the_third_component():
     point = Point(1, 2, 3)
     point.z = 7
 
@@ -110,14 +110,14 @@ def test_Point_z_sets_only_the_third_component():
     assert point.check((1, 2, 7))
 
 
-def test_Point_x_rejects_a_non_scalar():
+def test_point_x_rejects_a_non_scalar():
     point = Point()
 
     with pytest.raises(AssertionError):
         point.x = (1, 2)  # type: ignore [assignment]
 
 
-def test_Point_coord_is_a_copy():
+def test_point_coord_is_a_copy():
     point = Point(1, 2, 3)
     coord = point.coord
     coord[0] = 9
@@ -125,7 +125,7 @@ def test_Point_coord_is_a_copy():
     assert point.check((1, 2, 3))
 
 
-def test_Point_coord_setter_keeps_is_open_and_r():
+def test_point_coord_setter_keeps_is_open_and_r():
     point = Point(
         1,
         1,
@@ -151,11 +151,11 @@ def test_Point_coord_setter_keeps_is_open_and_r():
     ],
     ids=["same", "different", "relative to the norm", "origin", "origin, off"],
 )
-def test_Point_check_compares_within_a_relative_tolerance(point, other, expected):
+def test_point_check_compares_within_a_relative_tolerance(point, other, expected):
     assert point.check(other) == expected
 
 
-def test_Point_translate_shifts_by_the_offset():
+def test_point_translate_shifts_by_the_offset():
     point = Point()
     point.translate(-1, 2)
 
@@ -163,7 +163,7 @@ def test_Point_translate_shifts_by_the_offset():
 
 
 @pytest.mark.parametrize("start, theta, center, direction, expected", ROTATIONS)
-def test_Point_rotate_about_an_axis(start, theta: float, center, direction, expected):
+def test_point_rotate_about_an_axis(start, theta: float, center, direction, expected):
     point = Point(*start)
     point.rotate(theta, center, direction)
 
@@ -171,14 +171,14 @@ def test_Point_rotate_about_an_axis(start, theta: float, center, direction, expe
 
 
 @pytest.mark.parametrize("start, plane, n, expected", SYMMETRIES)
-def test_Point_symmetry_through_a_plane(start, plane, n, expected):
+def test_point_symmetry_through_a_plane(start, plane, n, expected):
     point = Point(*start)
     point.symmetry(plane, n)
 
     assert point.check(expected)
 
 
-def test_Point_copy_is_a_new_point_with_the_same_attributes():
+def test_point_copy_is_a_new_point_with_the_same_attributes():
     point = Point(
         1,
         3,
@@ -195,7 +195,7 @@ def test_Point_copy_is_a_new_point_with_the_same_attributes():
     assert copy.r == 2
 
 
-def test_as_point_returns_a_Point_as_is():
+def test_as_point_returns_a_point_as_is():
     point = Point(1, 2)
 
     assert as_point(point) is point
@@ -370,7 +370,7 @@ def test_points_intersect_circles_tangent_circles_meet_once():
     [((5, 0), 2), ((0.2, 0), 0.5), ((0, 0), 2)],
     ids=["separated", "nested", "same"],
 )
-def test_points_intersect_circles_without_crossing_is_None(center2, diam2):
+def test_points_intersect_circles_without_crossing_is_none(center2, diam2):
     circle1 = Circle((0, 0), 2)
     circle2 = Circle(center2, diam2)
 

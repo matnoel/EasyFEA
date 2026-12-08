@@ -15,44 +15,44 @@ from ._meshes import L, H, check_mesh, check_tags, get_tags
 def test_save_mesh_round_trips_through_load_mesh_with_its_tags(
     mesh_of, tmp_path, subtests
 ):
-    for elemType in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
-        with subtests.test(elemType=str(elemType)):
-            mesh = mesh_of(elemType)
+    for elem_type in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
+        with subtests.test(elem_type=str(elem_type)):
+            mesh = mesh_of(elem_type)
 
             path = io.gmsh.save_mesh(mesh, str(tmp_path), "mesh")
-            newMesh = io.gmsh.load_mesh(path)
+            new_mesh = io.gmsh.load_mesh(path)
 
             assert path.endswith(".msh")
-            check_mesh(mesh, newMesh)
+            check_mesh(mesh, new_mesh)
             # Mesher's tags claim disjoint elements, so each fits in the one reference gmsh stores
-            check_tags(mesh, newMesh)
+            check_tags(mesh, new_mesh)
 
 
 def test_save_mesh_keeps_a_named_tag(mesh_of, tmp_path, subtests):
-    for elemType in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
-        with subtests.test(elemType=str(elemType)):
-            mesh = mesh_of(elemType).copy()  # session-scoped mesh
+    for elem_type in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
+        with subtests.test(elem_type=str(elem_type)):
+            mesh = mesh_of(elem_type).copy()  # session-scoped mesh
             nodes = mesh.nodes_conditions(lambda x, y, z: x == 0)
-            for groupElem in mesh.get_list_group_elem(max(mesh.dim - 1, 0)):
-                groupElem.set_tag(nodes, "endocardium")
+            for group_elem in mesh.get_list_group_elem(max(mesh.dim - 1, 0)):
+                group_elem.set_tag(nodes, "endocardium")
 
             path = io.gmsh.save_mesh(mesh, str(tmp_path), "mesh")
 
-            newMesh = io.gmsh.load_mesh(path)
-            assert "endocardium" in get_tags(newMesh)
-            tagged = np.sort(newMesh.nodes_tags("endocardium"))
+            new_mesh = io.gmsh.load_mesh(path)
+            assert "endocardium" in get_tags(new_mesh)
+            tagged = np.sort(new_mesh.nodes_tags("endocardium"))
             assert np.array_equal(tagged, np.sort(nodes))
 
 
-def test_save_mesh_binary_round_trips(make_mesh_2D, tmp_path):
-    mesh = make_mesh_2D()
+def test_save_mesh_binary_round_trips(make_mesh_2d, tmp_path):
+    mesh = make_mesh_2d()
 
     path = io.gmsh.save_mesh(mesh, str(tmp_path), "mesh", use_binary=True)
 
     check_mesh(mesh, io.gmsh.load_mesh(path))
 
 
-def test_load_mesh_returns_None_for_a_file_without_elements(tmp_path):
+def test_load_mesh_returns_none_for_a_file_without_elements(tmp_path):
     path = tmp_path / "empty.msh"
     path.write_text(
         "$MeshFormat\n2.2 0 8\n$EndMeshFormat\n$Nodes\n1\n1 0 0 0\n$EndNodes\n"
@@ -68,21 +68,21 @@ def read_views(path: str) -> tuple[list[int], dict[str, np.ndarray]]:
     gmsh.initialize()
     gmsh.option.setNumber("General.Verbosity", 0)
     gmsh.open(path)
-    elementTypes = list(gmsh.model.mesh.getElementTypes())
+    element_types = list(gmsh.model.mesh.getElementTypes())
     views = {}
     for tag in gmsh.view.getTags():
         index = gmsh.view.getIndex(tag)
         name = gmsh.option.getString(f"View[{index}].Name")
-        nSteps = int(gmsh.option.getNumber(f"View[{index}].NbTimeStep"))
+        num_steps = int(gmsh.option.getNumber(f"View[{index}].NbTimeStep"))
         steps = []
-        for step in range(nSteps):
-            _, nodeTags, data, _, _ = gmsh.view.getHomogeneousModelData(tag, step)
-            values = np.empty(len(nodeTags))
-            values[np.asarray(nodeTags) - 1] = data
+        for step in range(num_steps):
+            _, node_tags, data, _, _ = gmsh.view.getHomogeneousModelData(tag, step)
+            values = np.empty(len(node_tags))
+            values[np.asarray(node_tags) - 1] = data
             steps.append(values)
         views[name] = np.asarray(steps)
     gmsh.finalize()
-    return elementTypes, views
+    return element_types, views
 
 
 def test_save_simu_writes_one_view_per_component_and_default_field(
@@ -118,22 +118,22 @@ def test_save_simu_stores_the_nodal_values_of_every_iteration(
         np.testing.assert_allclose(views["ux"][i], bar_simu.result("ux"))
 
 
-def test_save_simu_keeps_every_node_of_a_high_order_mesh(make_mesh_2D, tmp_path):
-    mesh = make_mesh_2D(L=L, H=H, elemType=ElemType.QUAD9, isOrganised=True)
+def test_save_simu_keeps_every_node_of_a_high_order_mesh(make_mesh_2d, tmp_path):
+    mesh = make_mesh_2d(L=L, H=H, elem_type=ElemType.QUAD9, is_organised=True)
     simu = pulled_bar(mesh)
 
     path = io.gmsh.save_simu(simu, str(tmp_path), results=["ux"])
 
-    elementTypes, views = read_views(path)
-    assert elementTypes == [mesh.group_elem.gmsh_id]
+    element_types, views = read_views(path)
+    assert element_types == [mesh.group_elem.gmsh_id]
     simu.set_iter(len(LOADS) - 1)
     np.testing.assert_allclose(views["ux"][-1], simu.result("ux"))
 
 
 def test_save_simu_reopens_with_curved_edges_and_high_order_views(
-    make_mesh_2D, tmp_path
+    make_mesh_2d, tmp_path
 ):
-    mesh = make_mesh_2D(L=L, H=H, elemType=ElemType.QUAD9, isOrganised=True)
+    mesh = make_mesh_2d(L=L, H=H, elem_type=ElemType.QUAD9, is_organised=True)
 
     path = io.gmsh.save_simu(pulled_bar(mesh), str(tmp_path), results=["ux"])
 
@@ -147,7 +147,7 @@ def test_save_simu_reopens_with_curved_edges_and_high_order_views(
     gmsh.finalize()
 
 
-def test_save_simu_samples_at_most_N_iterations(
+def test_save_simu_samples_at_most_n_iterations(
     bar_simu: simulations.Elastic, tmp_path
 ):
     path = io.gmsh.save_simu(bar_simu, str(tmp_path), num_samples=2, results=["ux"])

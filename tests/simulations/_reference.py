@@ -43,8 +43,8 @@ def add_bar_supports(simu) -> None:
     """Rollers on the x=0, y=0 (and z=0) planes: the bar expands freely, so any homogeneous state is exact."""
     mesh = simu.mesh
     for unknown in ("x", "y", "z")[: mesh.dim]:
-        nodesSymmetry = mesh.nodes_conditions(SYMMETRY_PLANES[unknown])
-        simu.add_dirichlet(nodesSymmetry, [0], [unknown])
+        nodes_symmetry = mesh.nodes_conditions(SYMMETRY_PLANES[unknown])
+        simu.add_dirichlet(nodes_symmetry, [0], [unknown])
 
 
 def pull_bar(simu, ud: float) -> None:
@@ -52,8 +52,8 @@ def pull_bar(simu, ud: float) -> None:
     mesh = simu.mesh
     L = mesh.coord[:, 0].max()
     add_bar_supports(simu)
-    nodesPulled = mesh.nodes_conditions(lambda x, y, z: x == L)
-    simu.add_dirichlet(nodesPulled, [ud], ["x"])
+    nodes_pulled = mesh.nodes_conditions(lambda x, y, z: x == L)
+    simu.add_dirichlet(nodes_pulled, [ud], ["x"])
 
 
 def slab_temperature(x: np.ndarray, L: float, T0: float, TL: float) -> np.ndarray:
@@ -61,7 +61,7 @@ def slab_temperature(x: np.ndarray, L: float, T0: float, TL: float) -> np.ndarra
     return T0 + (TL - T0) * x / L
 
 
-def rect_Iz(b: float, h: float) -> float:
+def rect_iz(b: float, h: float) -> float:
     """Second moment of a b×h rectangle about its z axis."""
     return b * h**3 / 12
 

@@ -15,11 +15,11 @@ SERENDIPITY = (ElemType.QUAD8, ElemType.HEXA20, ElemType.PRISM15)
 
 
 def test_save_mesh_round_trips_through_load_mesh(mesh_of, tmp_path, subtests):
-    for elemType in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
-        if elemType in SERENDIPITY:
+    for elem_type in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
+        if elem_type in SERENDIPITY:
             continue
-        with subtests.test(elemType=str(elemType)):
-            mesh = mesh_of(elemType)
+        with subtests.test(elem_type=str(elem_type)):
+            mesh = mesh_of(elem_type)
 
             path = io.medit.save_mesh(mesh, str(tmp_path), "mesh")
 
@@ -27,8 +27,8 @@ def test_save_mesh_round_trips_through_load_mesh(mesh_of, tmp_path, subtests):
             check_mesh(mesh, io.medit.load_mesh(path))
 
 
-def test_save_mesh_binary_writes_a_meshb_that_round_trips(make_mesh_2D, tmp_path):
-    mesh = make_mesh_2D()
+def test_save_mesh_binary_writes_a_meshb_that_round_trips(make_mesh_2d, tmp_path):
+    mesh = make_mesh_2d()
 
     path = io.medit.save_mesh(mesh, str(tmp_path), "mesh", use_binary=True)
 
@@ -36,8 +36,8 @@ def test_save_mesh_binary_writes_a_meshb_that_round_trips(make_mesh_2D, tmp_path
     check_mesh(mesh, io.medit.load_mesh(path))
 
 
-def test_save_mesh_writes_no_reference_without_a_converter(make_mesh_2D, tmp_path):
-    mesh = make_mesh_2D()
+def test_save_mesh_writes_no_reference_without_a_converter(make_mesh_2d, tmp_path):
+    mesh = make_mesh_2d()
     assert get_tags(mesh) != []
 
     path = io.medit.save_mesh(mesh, str(tmp_path), "mesh")
@@ -45,17 +45,17 @@ def test_save_mesh_writes_no_reference_without_a_converter(make_mesh_2D, tmp_pat
     assert get_tags(io.medit.load_mesh(path)) == []
 
 
-def test_save_mesh_writes_the_converted_tags_as_references(make_mesh_2D, tmp_path):
-    mesh = make_mesh_2D()
+def test_save_mesh_writes_the_converted_tags_as_references(make_mesh_2d, tmp_path):
+    mesh = make_mesh_2d()
 
     path = io.medit.save_mesh(
         mesh, str(tmp_path), "mesh", dict_tags_converter={"S0": 7}
     )
-    newMesh = io.medit.load_mesh(path)
+    new_mesh = io.medit.load_mesh(path)
 
-    assert get_tags(newMesh) == ["S7"]
+    assert get_tags(new_mesh) == ["S7"]
     assert np.array_equal(
-        np.sort(newMesh.elements_tags("S7")), np.arange(mesh.num_elements)
+        np.sort(new_mesh.elements_tags("S7")), np.arange(mesh.num_elements)
     )
 
 
@@ -68,11 +68,11 @@ def test_load_mesh_keeps_each_reference_on_its_own_elements(tmp_path):
     points = np.array([[0, 0], [1, -1], [2, 0], [3, -1], [4, 0]], dtype=float)
     triangles = np.array([[0, 1, 2], [1, 3, 2], [2, 3, 4]])
     refs = np.array([1, 2, 1])
-    meshioMesh = meshio.Mesh(
+    meshio_mesh = meshio.Mesh(
         points, [("triangle", triangles)], cell_data={"medit:ref": [refs]}
     )
     path = str(tmp_path / "refs.mesh")
-    meshio.medit.write(path, meshioMesh)
+    meshio.medit.write(path, meshio_mesh)
 
     mesh = io.medit.load_mesh(path)
 
@@ -80,7 +80,7 @@ def test_load_mesh_keeps_each_reference_on_its_own_elements(tmp_path):
     assert np.array_equal(mesh.elements_tags("S2"), [1])
 
 
-def test_load_mesh_returns_None_for_a_file_without_elements(tmp_path):
+def test_load_mesh_returns_none_for_a_file_without_elements(tmp_path):
     path = tmp_path / "empty.mesh"
     path.write_text(
         "MeshVersionFormatted 2\nDimension 3\nVertices\n0\nEnd\n", encoding="utf-8"

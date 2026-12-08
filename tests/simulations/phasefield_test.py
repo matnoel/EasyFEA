@@ -68,8 +68,8 @@ def _simu(
     return simu
 
 
-def test_PhaseField_bounded_damage_refuses_a_nonlinear_strategy(make_mesh_2D):
-    mesh = _quad4(make_mesh_2D)
+def test_phase_field_bounded_damage_refuses_a_nonlinear_strategy(make_mesh_2d):
+    mesh = _quad4(make_mesh_2d)
     simu = _simu(mesh)
     simu.phase_field_model.solver = models.PhaseField.SolverType.BoundConstrain
     simu.solver_set_nonlinear_strategy(Newton())
@@ -79,25 +79,25 @@ def test_PhaseField_bounded_damage_refuses_a_nonlinear_strategy(make_mesh_2D):
 
 
 @pytest.mark.mpi
-def test_PhaseField_refuses_BoundConstrain_over_the_ranks(make_mesh_2D):
+def test_phase_field_refuses_bound_constrain_over_the_ranks(make_mesh_2d):
     pytest.importorskip("petsc4py")
-    mesh = _quad4(make_mesh_2D)
+    mesh = _quad4(make_mesh_2d)
     simu = _simu(mesh)
     simu.phase_field_model.solver = models.PhaseField.SolverType.BoundConstrain
-    nodesClamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    simu.add_dirichlet(nodesClamped, [0, 0], ["x", "y"])
+    nodes_clamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    simu.add_dirichlet(nodes_clamped, [0, 0], ["x", "y"])
 
     with pytest.raises(NotImplementedError, match="BoundConstrain"):
         simu.solve()
 
 
-def _quad4(make_mesh_2D) -> Mesh:
-    return make_mesh_2D(elemType=ElemType.QUAD4, isOrganised=True)
+def _quad4(make_mesh_2d) -> Mesh:
+    return make_mesh_2d(elem_type=ElemType.QUAD4, is_organised=True)
 
 
-def test_PhaseField_uniform_history_drives_a_uniform_damage(subtests, make_mesh_2D):
+def test_phase_field_uniform_history_drives_a_uniform_damage(subtests, make_mesh_2d):
     """Unsplit, the history is E·eps²/2; d = f / r then balances the damage system, its gradient term vanishing."""
-    mesh = _quad4(make_mesh_2D)
+    mesh = _quad4(make_mesh_2d)
     psiP = E * STRAIN**2 / 2
     for regularization in models.PhaseField.ReguType:
         with subtests.test(regularization=str(regularization)):
@@ -112,13 +112,13 @@ def test_PhaseField_uniform_history_drives_a_uniform_damage(subtests, make_mesh_
             assert rel_error(residual, 0.0, scale=np.abs(Fd).max()) < 1e-12
 
 
-def test_PhaseField_rejects_a_model_that_is_not_a_phase_field(make_mesh_2D):
+def test_phase_field_rejects_a_model_that_is_not_a_phase_field(make_mesh_2d):
     with pytest.raises(AssertionError, match="phase field"):
-        simulations.PhaseField(make_mesh_2D(), models.elastic.Isotropic(2))
+        simulations.PhaseField(make_mesh_2d(), models.elastic.Isotropic(2))
 
 
-def test_PhaseField_uz_is_the_z_displacement(make_mesh_3D):
-    mesh = make_mesh_3D(elemType=ElemType.HEXA8, isOrganised=True)
+def test_phase_field_uz_is_the_z_displacement(make_mesh_3d):
+    mesh = make_mesh_3d(elem_type=ElemType.HEXA8, is_organised=True)
     simu = _simu(mesh, strain=1e-4)
 
     uz = simu.result("uz")
@@ -126,8 +126,8 @@ def test_PhaseField_uz_is_the_z_displacement(make_mesh_3D):
     assert rel_error(uz, -v * 1e-4 * mesh.coord[:, 2]) < 1e-12
 
 
-def test_PhaseField_displacement_is_the_elastic_dof_vector(make_mesh_2D):
-    mesh = _quad4(make_mesh_2D)
+def test_phase_field_displacement_is_the_elastic_dof_vector(make_mesh_2d):
+    mesh = _quad4(make_mesh_2d)
     simu = _simu(mesh)
 
     ux = simu.displacement.reshape(mesh.num_nodes, 2)[:, 0]
@@ -136,16 +136,16 @@ def test_PhaseField_displacement_is_the_elastic_dof_vector(make_mesh_2D):
     assert np.array_equal(simu.result("ux"), ux)
 
 
-def test_PhaseField_damage_is_the_nodal_damage(make_mesh_2D):
-    simu = _simu(_quad4(make_mesh_2D), d=0.3)
+def test_phase_field_damage_is_the_nodal_damage(make_mesh_2d):
+    simu = _simu(_quad4(make_mesh_2d), d=0.3)
 
     assert simu.damage.shape == (simu.mesh.num_nodes,)
     assert np.all(simu.damage == 0.3)
     assert np.array_equal(simu.result("damage"), simu.damage)
 
 
-def test_PhaseField_save_iter_before_any_solve_saves_no_convergence(make_mesh_2D):
-    simu = _simu(_quad4(make_mesh_2D), d=0.3)
+def test_phase_field_save_iter_before_any_solve_saves_no_convergence(make_mesh_2d):
+    simu = _simu(_quad4(make_mesh_2d), d=0.3)
 
     simu.save_iter()
 
@@ -154,10 +154,10 @@ def test_PhaseField_save_iter_before_any_solve_saves_no_convergence(make_mesh_2D
     assert (results["Niter"], results["convIter"], results["timeIter"]) == (0, 0, 0)
 
 
-def test_PhaseField_phase_field_model_is_the_given_model(make_mesh_2D):
+def test_phase_field_phase_field_model_is_the_given_model(make_mesh_2d):
     pfm = he_at1_model()
 
-    assert simulations.PhaseField(make_mesh_2D(), pfm).phase_field_model is pfm
+    assert simulations.PhaseField(make_mesh_2d(), pfm).phase_field_model is pfm
 
 
 CHANGES = {
@@ -172,10 +172,10 @@ CHANGES = {
 }
 
 
-def test_PhaseField_phase_field_model_change_flags_reassembly(
-    subtests, make_mesh_2D, assert_change_flags_reassembly
+def test_phase_field_phase_field_model_change_flags_reassembly(
+    subtests, make_mesh_2d, assert_change_flags_reassembly
 ):
-    mesh = make_mesh_2D()
+    mesh = make_mesh_2d()
     for name, change in CHANGES.items():
         with subtests.test(change=name):
             pfm = he_at1_model()
@@ -184,8 +184,8 @@ def test_PhaseField_phase_field_model_change_flags_reassembly(
             assert_change_flags_reassembly(simu, lambda: change(pfm))
 
 
-def test_PhaseField_needs_update_until_both_problems_are_assembled(make_mesh_2D):
-    simu = simulations.PhaseField(make_mesh_2D(), he_at1_model())
+def test_phase_field_needs_update_until_both_problems_are_assembled(make_mesh_2d):
+    simu = simulations.PhaseField(make_mesh_2d(), he_at1_model())
 
     simu.assembly("displacement")
     assert simu.needs_update
@@ -193,8 +193,8 @@ def test_PhaseField_needs_update_until_both_problems_are_assembled(make_mesh_2D)
     assert not simu.needs_update
 
 
-def test_PhaseField_detect_damage_compares_the_nodes_to_the_threshold(make_mesh_2D):
-    simu = _simu(_quad4(make_mesh_2D), d=0.4)
+def test_phase_field_detect_damage_compares_the_nodes_to_the_threshold(make_mesh_2d):
+    simu = _simu(_quad4(make_mesh_2d), d=0.4)
     nodes = simu.mesh.nodes[:3]
 
     assert simu.detect_damage(nodes, threshold=0.2)
@@ -202,10 +202,10 @@ def test_PhaseField_detect_damage_compares_the_nodes_to_the_threshold(make_mesh_
     assert not simu.detect_damage(np.array([], dtype=int), threshold=0.0)
 
 
-def test_PhaseField__compute_psi_elas_of_an_unsplit_bar_is_the_degraded_energy(
-    make_mesh_2D,
+def test_phase_field__compute_psi_elas_of_an_unsplit_bar_is_the_degraded_energy(
+    make_mesh_2d,
 ):
-    mesh = _quad4(make_mesh_2D)
+    mesh = _quad4(make_mesh_2d)
     d = 0.3
     simu = _simu(mesh, d=d)
     psi = E * STRAIN**2 / 2
@@ -215,11 +215,11 @@ def test_PhaseField__compute_psi_elas_of_an_unsplit_bar_is_the_degraded_energy(
     )
 
 
-def test_PhaseField__compute_psi_crack_of_a_uniform_damage_has_no_gradient_term(
-    make_mesh_2D,
+def test_phase_field__compute_psi_crack_of_a_uniform_damage_has_no_gradient_term(
+    make_mesh_2d,
 ):
     """1/2 dᵀ Kd d, whose reaction is Gc/l0 + 2 psi+ for AT2."""
-    mesh = _quad4(make_mesh_2D)
+    mesh = _quad4(make_mesh_2d)
     d = 0.3
     simu = _simu(mesh, d=d)
     r = GC / L0 + E * STRAIN**2
@@ -233,16 +233,16 @@ def _one_order(mesh: Mesh, order: int) -> Mesh:
     return mesh._with_function_space(U, order)._with_function_space(D, order)
 
 
-def test_PhaseField_on_spaces_of_one_order_matches_the_bar(subtests, make_mesh_2D):
+def test_phase_field_on_spaces_of_one_order_matches_the_bar(subtests, make_mesh_2d):
     d = 0.3
     psi = E * STRAIN**2 / 2
     r = GC / L0 + E * STRAIN**2
-    for name, elemType, order in (
+    for name, elem_type, order in (
         ("Q2 on QUAD4", ElemType.QUAD4, 2),
         ("Q1 on QUAD9", ElemType.QUAD9, 1),
     ):
         with subtests.test(name):
-            mesh = make_mesh_2D(elemType=elemType, isOrganised=True)
+            mesh = make_mesh_2d(elem_type=elem_type, is_organised=True)
             mesh = _one_order(mesh, order)
             simu = _simu(mesh, d=d)
             area = measure(mesh)
@@ -258,7 +258,7 @@ def test_PhaseField_on_spaces_of_one_order_matches_the_bar(subtests, make_mesh_2
             assert simu.detect_damage(mesh.nodes, threshold=0.2)
 
 
-def test_PhaseField_Q2_on_QUAD4_is_the_straight_QUAD9(make_mesh_2D):
+def test_phase_field_q2_on_quad4_is_the_straight_quad9(make_mesh_2d):
     """u and d varying in space: the damage system matches node by node."""
 
     def varying(mesh: Mesh) -> simulations.PhaseField:
@@ -270,8 +270,8 @@ def test_PhaseField_Q2_on_QUAD4_is_the_straight_QUAD9(make_mesh_2D):
         simu._set_dofs_values(simu.D, 0.3 * X)
         return simu
 
-    simu = varying(_one_order(_quad4(make_mesh_2D), 2))
-    iso = varying(make_mesh_2D(elemType=ElemType.QUAD9, isOrganised=True))
+    simu = varying(_one_order(_quad4(make_mesh_2d), 2))
+    iso = varying(make_mesh_2d(elem_type=ElemType.QUAD9, is_organised=True))
     coord = simu.mesh._get_function_space(simu.D).get_mesh().coord
     rows = nearest_rows(coord, iso.mesh.coord)
 
@@ -286,16 +286,16 @@ def test_PhaseField_Q2_on_QUAD4_is_the_straight_QUAD9(make_mesh_2D):
     assert rel_error(Sxx, Sxx_iso) < 1e-12
 
 
-def test_PhaseField_solve_raises_when_u_and_d_differ_in_order(make_mesh_2D):
-    mesh = _quad4(make_mesh_2D)._with_function_space(simulations.PhaseField.U, 2)
+def test_phase_field_solve_raises_when_u_and_d_differ_in_order(make_mesh_2d):
+    mesh = _quad4(make_mesh_2d)._with_function_space(simulations.PhaseField.U, 2)
     simu = _simu(mesh)
 
     with pytest.raises(ValueError, match="one order"):
         simu.solve()
 
 
-def test_PhaseField__compute_psi_ext_is_the_work_of_the_given_forces(make_mesh_2D):
-    simu = _simu(_quad4(make_mesh_2D))
+def test_phase_field__compute_psi_ext_is_the_work_of_the_given_forces(make_mesh_2d):
+    simu = _simu(_quad4(make_mesh_2d))
     f = np.linspace(-1, 1, simu.displacement.size)
 
     assert np.isclose(simu._compute_psi_ext(f), simu.displacement @ f, rtol=1e-14)
@@ -304,7 +304,7 @@ def test_PhaseField__compute_psi_ext_is_the_work_of_the_given_forces(make_mesh_2
         simu._compute_psi_ext(f[:-1])
 
 
-def test_PhaseField__compute_epsilon_is_per_group_and_matches_the_bar():
+def test_phase_field__compute_epsilon_is_per_group_and_matches_the_bar():
     mesh = bar_mesh("QUAD4+TRI3")
     simu = _simu(mesh, "Amor", strain=1e-4)
 
@@ -313,7 +313,7 @@ def test_PhaseField__compute_epsilon_is_per_group_and_matches_the_bar():
     assert rel_error(Exx, 1e-4) < 1e-10
 
 
-def test_PhaseField__compute_sigma_is_per_group_and_uniaxial():
+def test_phase_field__compute_sigma_is_per_group_and_uniaxial():
     mesh = bar_mesh("QUAD4+TRI3")
     simu = _simu(mesh, "Amor", strain=1e-4)
 
@@ -323,16 +323,16 @@ def test_PhaseField__compute_sigma_is_per_group_and_uniaxial():
     assert rel_error(component(stress, mesh, 1), 0.0, scale=E * 1e-4) < 1e-10
 
 
-def test_PhaseField__compute_sigma_of_a_uniaxial_3d_strain_is_finite_with_miehe(
-    make_mesh_3D,
+def test_phase_field__compute_sigma_of_a_uniaxial_3d_strain_is_finite_with_miehe(
+    make_mesh_3d,
 ):
-    mesh = make_mesh_3D(elemType=ElemType.HEXA8, isOrganised=True)
+    mesh = make_mesh_3d(elem_type=ElemType.HEXA8, is_organised=True)
     simu = _simu(mesh, "Miehe", d=0.3)
 
     assert np.isfinite(np.asarray(simu._compute_sigma())).all()
 
 
-def test_PhaseField_folder_names_the_run_after_its_options(tmp_path):
+def test_phase_field_folder_names_the_run_after_its_options(tmp_path):
     folder = str(tmp_path / "PhaseField")
 
     path = simulations.PhaseField.folder(
@@ -355,7 +355,7 @@ def test_PhaseField_folder_names_the_run_after_its_options(tmp_path):
     assert os.path.isdir(folder)
 
 
-def test_PhaseField_folder_omits_the_defaults(tmp_path):
+def test_phase_field_folder_omits_the_defaults(tmp_path):
     path = simulations.PhaseField.folder(
         str(tmp_path),
         "",
@@ -384,12 +384,12 @@ def _pulled_steps(
     """Pulls the bar end to each of `loads`, twice as far at its top, converged on d alone; calls `between` after each solve and saves the steps `save` picks."""
     mesh = simu.mesh
     length, height = mesh.coord[:, :2].max(0)
-    nodesPulled = mesh.nodes_conditions(lambda x, y, z: x == length)
+    nodes_pulled = mesh.nodes_conditions(lambda x, y, z: x == length)
     for step, ud in enumerate(loads):
         simu.bc_init()
         _reference.add_bar_supports(simu)
         simu.add_dirichlet(
-            nodesPulled, [lambda x, y, z: ud * L0 * (1 + y / height)], ["x"]
+            nodes_pulled, [lambda x, y, z: ud * L0 * (1 + y / height)], ["x"]
         )
         simu.solve(tol_conv=1e-6, conv_option=0)
         between(simu)
@@ -403,7 +403,7 @@ def _two_groups() -> simulations.PhaseField:
     return simulations.PhaseField(bar_mesh("QUAD4+TRI3"), pfm)
 
 
-def test_PhaseField_history_of_every_group_survives_unloading_and_set_iter():
+def test_phase_field_history_of_every_group_survives_unloading_and_set_iter():
     simu = _two_groups()
     _pulled_steps(simu, UNLOADED)
     history = [simu.result("psiP", at_nodes=False, iter=i) for i in range(4)]
@@ -415,16 +415,16 @@ def test_PhaseField_history_of_every_group_survives_unloading_and_set_iter():
     assert np.array_equal(history[3], history[1])
 
 
-def test_PhaseField_saving_every_step_or_once_gives_the_same_damage():
-    everyStep, once = _two_groups(), _two_groups()
+def test_phase_field_saving_every_step_or_once_gives_the_same_damage():
+    every_step, once = _two_groups(), _two_groups()
 
-    _pulled_steps(everyStep, UNLOADED)
+    _pulled_steps(every_step, UNLOADED)
     _pulled_steps(once, UNLOADED, save=lambda step: step == len(UNLOADED) - 1)
 
-    assert np.array_equal(once.damage, everyStep.damage)
+    assert np.array_equal(once.damage, every_step.damage)
 
 
-def test_PhaseField_result_psiP_between_steps_leaves_the_next_step_alone():
+def test_phase_field_result_psi_p_between_steps_leaves_the_next_step_alone():
     looked, unlooked = _two_groups(), _two_groups()
 
     _pulled_steps(looked, UNLOADED, between=lambda simu: simu.result("psiP"))
@@ -457,17 +457,17 @@ def _affine_phasefield(
     return simu
 
 
-def test_PhaseField_2D_plane_strain_results_are_the_3D_ones(subtests):
+def test_phase_field_2d_plane_strain_results_are_the_3d_ones(subtests):
     for split in ("Bourdin", "Miehe", "Zhang", "Stress"):
         with subtests.test(split):
-            simu2D = _affine_phasefield(unit_square(), split)
-            simu3D = _affine_phasefield(unit_slab(), split)
+            simu_2d = _affine_phasefield(unit_square(), split)
+            simu_3d = _affine_phasefield(unit_slab(), split)
 
-            assert_same_results(simu2D, simu3D, ("Stress", *STRESS_NAMES))
-            assert_same_results(simu2D, simu3D, ("Strain", *STRAIN_NAMES))
+            assert_same_results(simu_2d, simu_3d, ("Stress", *STRESS_NAMES))
+            assert_same_results(simu_2d, simu_3d, ("Strain", *STRAIN_NAMES))
 
 
-def test_PhaseField_Miehe_plane_strain_Szz_degrades_the_positive_trace():
+def test_phase_field_miehe_plane_strain_szz_degrades_the_positive_trace():
     simu = _affine_phasefield(unit_square(), "Miehe")
     lmbda = simu.phase_field_model.material.get_lambda()
     g = (1 - DAMAGE) ** 2
@@ -478,7 +478,7 @@ def test_PhaseField_Miehe_plane_strain_Szz_degrades_the_positive_trace():
     assert np.allclose(result_e(simu, "Szz"), expected, rtol=1e-12)
 
 
-def test_PhaseField_plane_stress_Ezz_is_the_undamaged_poisson_contraction(subtests):
+def test_phase_field_plane_stress_ezz_is_the_undamaged_poisson_contraction(subtests):
     for split in ("Bourdin", "Zhang"):
         with subtests.test(split):
             simu = _affine_phasefield(unit_square(), split)
@@ -489,7 +489,7 @@ def test_PhaseField_plane_stress_Ezz_is_the_undamaged_poisson_contraction(subtes
             assert np.allclose(result_e(simu, "Ezz"), -v / (1 - v) * trace, rtol=1e-12)
 
 
-def test_PhaseField_offers_zz_only_where_the_split_defines_it(subtests):
+def test_phase_field_offers_zz_only_where_the_split_defines_it(subtests):
     cases = {
         ("Amor", False): ("Svm", "Szz", "Stress"),
         ("He", False): ("Svm", "Szz", "Stress"),
@@ -498,10 +498,10 @@ def test_PhaseField_offers_zz_only_where_the_split_defines_it(subtests):
         ("Miehe", True): ("Evm", "Ezz", "Strain"),
         ("Stress", True): ("Evm", "Ezz", "Strain"),
     }
-    for (split, planeStress), missing in cases.items():
-        with subtests.test(split=split, planeStress=planeStress):
+    for (split, plane_stress), missing in cases.items():
+        with subtests.test(split=split, plane_stress=plane_stress):
             simu = _affine_phasefield(unit_square(), split)
-            simu.phase_field_model.material.plane_stress = planeStress
+            simu.phase_field_model.material.plane_stress = plane_stress
 
             available = simu.results_available()
 
@@ -510,8 +510,8 @@ def test_PhaseField_offers_zz_only_where_the_split_defines_it(subtests):
             assert np.isfinite(result_e(simu, "Sxx")).all()
             with pytest.raises(ValueError, match="is not a result"):
                 simu.result(missing[0])
-            elementFields = simu.results_node_fields_element_fields(True)[1]
-            assert set(missing).isdisjoint(elementFields)
+            element_fields = simu.results_node_fields_element_fields(True)[1]
+            assert set(missing).isdisjoint(element_fields)
 
 
 # ----------------------------------------------
@@ -521,12 +521,12 @@ def test_PhaseField_offers_zz_only_where_the_split_defines_it(subtests):
 
 @pytest.mark.mpi
 @pytest.mark.usefixtures("petsc")
-def test_PhaseField_solve_over_the_ranks_matches_the_serial_solve():
+def test_phase_field_solve_over_the_ranks_matches_the_serial_solve():
     _ranks.check_solve("phasefield")
     _ranks.check_gather("phasefield")
 
 
 @pytest.mark.mpi
 @pytest.mark.usefixtures("petsc")
-def test_PhaseField_solve_over_the_ranks_leaves_the_ghost_rows_equal_to_their_owners():
+def test_phase_field_solve_over_the_ranks_leaves_the_ghost_rows_equal_to_their_owners():
     _ranks.check_ghost_rows("phasefield")

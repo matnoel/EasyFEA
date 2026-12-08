@@ -53,7 +53,7 @@ def test_get_pmat_mandel_is_orthogonal(dim: int):
 
 
 @pytest.mark.parametrize("dim", [2, 3])
-def test_get_pmat_voigt_inverse_of_Ps_is_Pe_transposed(dim: int):
+def test_get_pmat_voigt_inverse_of_ps_is_pe_transposed(dim: int):
     _, axis_1, axis_2 = _frame(dim, ())
 
     Ps, Pe = get_pmat(axis_1, axis_2, use_mandel=False)

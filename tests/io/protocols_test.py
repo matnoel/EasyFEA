@@ -15,43 +15,43 @@ LOADERS = [io.gmsh, io.medit, io.ensight]
 SIMU_SAVERS = [io.gmsh, io.paraview, io.vizir, io.usd, io.gltf]
 
 
-def test_MeshSaver_is_implemented_by_every_saving_format(subtests):
+def test_mesh_saver_is_implemented_by_every_saving_format(subtests):
     for module in SAVERS:
         with subtests.test(module=module.__name__):
             assert callable(module.save_mesh)
 
 
-def test_MeshLoader_is_implemented_by_every_loading_format(subtests):
+def test_mesh_loader_is_implemented_by_every_loading_format(subtests):
     for module in LOADERS:
         with subtests.test(module=module.__name__):
             assert callable(module.load_mesh)
 
 
-def test_SimuSaver_is_implemented_by_every_simulation_format(subtests):
+def test_simu_saver_is_implemented_by_every_simulation_format(subtests):
     for module in SIMU_SAVERS:
         with subtests.test(module=module.__name__):
             assert callable(module.save_simu)
 
 
-def test_MeshSaver_save_mesh_is_spelled_alike_by_every_format(subtests):
+def test_mesh_saver_save_mesh_is_spelled_alike_by_every_format(subtests):
     for module in SAVERS:
         with subtests.test(module=module.__name__):
             assert_spelled_as(io.MeshSaver.save_mesh, module.save_mesh)
 
 
-def test_MeshLoader_load_mesh_is_spelled_alike_by_every_format(subtests):
+def test_mesh_loader_load_mesh_is_spelled_alike_by_every_format(subtests):
     for module in LOADERS:
         with subtests.test(module=module.__name__):
             assert_spelled_as(io.MeshLoader.load_mesh, module.load_mesh)
 
 
-def test_SimuSaver_save_simu_is_spelled_alike_by_every_format(subtests):
+def test_simu_saver_save_simu_is_spelled_alike_by_every_format(subtests):
     for module in SIMU_SAVERS:
         with subtests.test(module=module.__name__):
             assert_spelled_as(io.SimuSaver.save_simu, module.save_simu)
 
 
-def test_SimuSaver_save_simu_leaves_the_simulation_where_it_is(
+def test_simu_saver_save_simu_leaves_the_simulation_where_it_is(
     bar_simu: simulations.Elastic, tmp_path, subtests
 ):
     simu = moved_on(bar_simu)
@@ -66,7 +66,7 @@ def test_SimuSaver_save_simu_leaves_the_simulation_where_it_is(
             assert_same_state(live_state(simu), live)
 
 
-def test_SimuSaver_rank0_only_needs_the_gathered_simulation(
+def test_simu_saver_rank0_only_needs_the_gathered_simulation(
     bar_simu, monkeypatch, subtests, tmp_path
 ):
     """Rank 0 alone reading a partitioned simulation's results would hang on their collectives."""
