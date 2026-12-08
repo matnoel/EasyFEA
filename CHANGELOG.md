@@ -4,6 +4,46 @@ This document describes the changes made to the project.
 
 ## 9.0.0 (unreleased):
 
+### PEP 8 naming (issue #80)
+
+- **Breaking:** every name follows PEP 8, with no deprecation alias and no shim:
+  `PascalCase` classes, `snake_case` everything else. Methods are verbs (`get_`,
+  `compute_`, `assemble_`, `add_`...), properties are nouns, booleans start with `is_`
+  or `has_`.
+  - Methods and properties: `Simulations.Elastic.Solve()` is `solve()`, `Calc_Energy` is
+    `compute_energy`, `Bc_Neuman` is `bc_neumann` (typo fixed), `isNonLinear` is
+    `is_nonlinear`.
+  - Keywords: `planeStress` is `plane_stress`, `nodeValues` is `at_nodes`, `tolConv` is
+    `tol_conv`, `useBinary` is `use_binary`, `N` of `save_simu` is `num_samples`. A
+    plotting option under its old name raises `ValueError`.
+  - Counts are `num_*`: `Ne`, `Nn`, `nPg`, `nPe`, `Ndof`, `Niter` are `num_elements`,
+    `num_nodes`, `num_quadrature_points`, `num_nodes_per_element`, `num_dofs`,
+    `num_iterations`. A local is `ne`, `nn`, `nq`, `dpn`, `npe`.
+  - The Gauss-point suffix `_pg` is `_q` (`B_e_pg` is `B_e_q`, `from_pg` is `from_q`).
+  - Getters are named in words: `Get_B_e_pg` is `get_strain_matrix`, `Get_jacobian_e_pg`
+    is `get_jacobian`, the derivatives are `get_shape_derivatives(matrix_type, order)`.
+    `get_jacobian` is the determinant, `_get_jacobian_matrix` the matrix.
+  - Math symbols keep their notation (`C`, `S`, `Iy`, `Iz`, `Gc`, `Sxx`, `dN`...).
+- **Breaking:** modules and packages are lower case, in a `src` layout:
+  `from easyfea import fem, simulations, io, viz`, `viz.matplotlib.plot(...)`,
+  `io.gmsh.save_mesh(...)`. `Folder` is `paths`, `Terminal` is `terminal`, `_mpi` is the
+  public `utilities.mpi` (the only module that imports `mpi4py`, checked by
+  import-linter). Reinstall with `pip install -e .` after pulling.
+- **Breaking:** enum members are upper case: `MatrixType.RIGI`, `SolverType.PETSC`,
+  `PhaseField.SplitType.BOURDIN`. A lookup by the old string no longer works, and `str`
+  of a member is upper case.
+- **Breaking:** result strings are lower case: `"stress"`, `"strain"`,
+  `"strain_energy"`, `"psip"`, `"thermal_rate"`. Symbols keep their notation (`"Svm"`,
+  `"ux"`). There is no case-insensitive fallback.
+- **Breaking:** simulation record keys are snake_case (`index_mesh`,
+  `dict_dofs_values`), so a pickle or results folder saved before this change no longer
+  loads. v8 saves stay readable with EasyFEA 8.
+- **Breaking:** `get_shape_derivatives_ref` and `get_shape_derivatives` take an `order`
+  in place of one getter per order. `_Simu.Get_u_v_a` and `Results_Reshape_*` are
+  private. `Niter` is `num_iterations`, the number of saved iterations.
+- Ruff `N` (pep8-naming) is on; `import-linter` forbids `mpi4py` outside
+  `utilities.mpi`.
+
 ### Simulation state (issue #79)
 
 - **Breaking:** a simulation's state is one `SimuState` per simulation, local to each
