@@ -318,12 +318,12 @@ class PhaseField(_IModel):
 
         tic = Tic()
 
-        psiP_e_q = 0.5 * epsilon_e_q @ sigmap_e_q
-        psiM_e_q = 0.5 * epsilon_e_q @ sigmam_e_q
+        psip_e_q = 0.5 * epsilon_e_q @ sigmap_e_q
+        psim_e_q = 0.5 * epsilon_e_q @ sigmam_e_q
 
-        tic.tac("Matrix", "psiP_e_q and psiM_e_q", False)
+        tic.tac("Matrix", "psip_e_q and psim_e_q", False)
 
-        return psiP_e_q, psiM_e_q
+        return psip_e_q, psim_e_q
 
     def compute_sigma(
         self, kinematics: "Kinematics", d: _types.FloatArray

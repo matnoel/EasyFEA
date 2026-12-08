@@ -17,7 +17,7 @@ slices = {elastic: slice(0, 6), thermal: slice(6, 9)}
 
 
 def initial() -> SimuState:
-    return SimuState.initial({elastic: 6, thermal: 3}, {"newtonIter": 0})
+    return SimuState.initial({elastic: 6, thermal: 3}, {"num_newton_iterations": 0})
 
 
 def test_initial_is_zero_and_composes_problem_types():
@@ -26,7 +26,7 @@ def test_initial_is_zero_and_composes_problem_types():
     assert state.get_dofs_values("u", (elastic, thermal)).shape == (9,)
     assert not state.get_dofs_values("a", elastic).any()
     assert state.get_solved_load(elastic) is None
-    assert state.dict_iter_record == {"newtonIter": 0}
+    assert state.dict_iter_record == {"num_newton_iterations": 0}
 
 
 def test_with_solved_dofs_values_splits_by_slices():
@@ -81,7 +81,9 @@ def full() -> SimuState:
     state = initial().with_solved_dofs_values(
         slices, np.ones(9), v=np.full(9, 2.0), load=np.ones(9)
     )
-    state = state.with_next_externals(T=np.arange(4.0)).with_iter_record(newtonIter=3)
+    state = state.with_next_externals(T=np.arange(4.0)).with_iter_record(
+        num_newton_iterations=3
+    )
     return state.with_committed_state(internal, ("T",))
 
 
@@ -120,7 +122,9 @@ def test_saved_keeps_the_scheme_roles_and_drops_loads_next_and_record():
 
 def test_restored_zeros_a_missing_role_forgets_loads_and_sets_next():
     dof_fields = {elastic: ("ux", "vx"), thermal: ("t", "tp")}
-    restored = full().saved(dof_fields, ("u",), ("T",)).restored({"newtonIter": 1})
+    restored = (
+        full().saved(dof_fields, ("u",), ("T",)).restored({"num_newton_iterations": 1})
+    )
 
     assert not restored.get_dofs_values("v", (elastic, thermal)).any()
     assert restored.get_dofs_values("a", elastic).shape == (6,)
@@ -128,7 +132,7 @@ def test_restored_zeros_a_missing_role_forgets_loads_and_sets_next():
     assert restored.get_solved_load(elastic) is None
     assert np.array_equal(restored.dict_next_externals["T"], np.arange(4.0))
     assert restored.dict_next_externals["T"] is not restored.dict_solved_externals["T"]
-    assert restored.dict_iter_record == {"newtonIter": 1}
+    assert restored.dict_iter_record == {"num_newton_iterations": 1}
 
 
 def test_results_names():

@@ -53,15 +53,15 @@ def test_save_simu_keeps_the_default_fields_alongside_requested_ones(
     vtu = read_steps(pvd_file)[-1]
 
     assert set(vtu.point_data.keys()) == {"displacement", "ux"}
-    assert set(vtu.cell_data.keys()) == {"Svm", "Stress", "Exx"}
+    assert set(vtu.cell_data.keys()) == {"Svm", "stress", "Exx"}
 
 
 def test_save_simu_writes_a_2d_tensor_with_its_6_components_in_vtk_order(
     bar_simu: simulations.Elastic, tmp_path
 ):
-    pvd_file = io.paraview.save_simu(bar_simu, str(tmp_path), element_fields=["Strain"])
+    pvd_file = io.paraview.save_simu(bar_simu, str(tmp_path), element_fields=["strain"])
 
-    strain = read_steps(pvd_file)[-1].cell_data["Strain"]
+    strain = read_steps(pvd_file)[-1].cell_data["strain"]
 
     assert strain.shape == (bar_simu.mesh.num_elements, 6)
     for i, name in enumerate(("Exx", "Eyy", "Ezz", "Exy", "Eyz", "Exz")):
@@ -141,7 +141,7 @@ def test_save_simu_exports_the_pressure_on_the_cells_of_a_compact_space(tmp_path
     vtu = read_steps(pvd_file)[0]
     assert vtu.point_data["pressure"].shape == (simu.mesh.num_nodes,)
     np.testing.assert_allclose(vtu.point_data["pressure"], simu.result("pressure"))
-    assert np.isfinite(vtu.cell_data["Piola-Kirchhoff"]).all()
+    assert np.isfinite(vtu.cell_data["piola_kirchhoff"]).all()
 
 
 @pytest.mark.mpi

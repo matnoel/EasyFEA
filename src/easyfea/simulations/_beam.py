@@ -457,7 +457,7 @@ class Beam(_Simu):
             options.extend(["N", "Ty", "Tz", "Mx", "My", "Mz"])
             options.extend(["Sxx", "Syy", "Szz", "Syz", "Sxz", "Sxy"])
 
-        options.extend(["Strain", "Stress"])
+        options.extend(["strain", "stress"])
 
         return options
 
@@ -496,7 +496,7 @@ class Beam(_Simu):
             values_e = sigma_e[:, _STRESSES[dpn].index(result)]
             return self._results_from_elements(values_e, at_nodes)
 
-        elif result == "Stress":
+        elif result == "stress":
             values_e = np.asarray(self._compute_sigma()).mean(1)
             return self._results_from_elements(values_e, at_nodes)
 
@@ -505,7 +505,7 @@ class Beam(_Simu):
             values_e = epsilon_e[:, _STRAINS[self._structure.dim].index(result)]
             return self._results_from_elements(values_e, at_nodes)
 
-        elif result == "Strain":
+        elif result == "strain":
             values_e = np.asarray(self._compute_epsilon()).mean(1)
             return self._results_from_elements(values_e, at_nodes)
 

@@ -89,7 +89,7 @@ class Elastic(_Simu):
         self, details=False
     ) -> tuple[list[str], list[str]]:
         nodes_field = ["displacement"]
-        elements_field = ["Svm", "Stress", "Strain"] if details else ["Svm", "Stress"]
+        elements_field = ["Svm", "stress", "strain"] if details else ["Svm", "stress"]
         available = self.results_available()
         elements_field = [f for f in elements_field if f in available]
         if isinstance(self.time_scheme, hyperbolic._Hyperbolic):
@@ -162,8 +162,8 @@ class Elastic(_Simu):
             *super().results_available(),
             *stress_names(self.material),
             *strain_names(self.material),
-            "Wdef",
-            "Wdef_e",
+            "strain_energy",
+            "strain_energy_e",
         ]
 
     def _result(self, result: str, at_nodes: bool = True) -> _types.FloatArray | float:
@@ -171,11 +171,11 @@ class Elastic(_Simu):
             values_e = result_strain_or_stress_field_e(self._compute_sigma(), result)
         elif result in strain_names(self.material):
             values_e = result_strain_or_stress_field_e(self._compute_epsilon(), result)
-        elif result == "Wdef":
+        elif result == "strain_energy":
             return float(
                 self.mesh._sum_on_owned_elements_e(self._compute_element_psi_elas())
             )
-        elif result == "Wdef_e":
+        elif result == "strain_energy_e":
             values_e = np.concatenate(self._compute_element_psi_elas())
         else:
             return super()._result(result, at_nodes)
@@ -191,7 +191,7 @@ class Elastic(_Simu):
 
         space = self._get_function_space()
         u = space.get_node_values(self.displacement, self.dim)
-        list_Wdef_e = [
+        list_strain_energy_e = [
             (
                 thickness
                 * group_elem.get_weighted_jacobian(matrix_type)
@@ -202,7 +202,7 @@ class Elastic(_Simu):
 
         tic.tac("PostProcessing", "Calc Psi Elas", False)
 
-        return list_Wdef_e
+        return list_strain_energy_e
 
     def _compute_epsilon(
         self, matrix_type: MatrixType = MatrixType.RIGI
@@ -233,17 +233,17 @@ class Elastic(_Simu):
         return _field_per_group_elem(sigma_e_q, space.get_list_group_elem())
 
     def results_dict_energy(self) -> dict[str, float]:
-        dict_energy = {r"$\Psi_{elas}$": float(self._result("Wdef"))}
+        dict_energy = {r"$\Psi_{elas}$": float(self._result("strain_energy"))}
         return dict_energy
 
     def results_get_iteration_summary(self) -> str:
         summary = ""
 
-        if not self._results_check_available("Wdef"):
+        if not self._results_check_available("strain_energy"):
             return None  # type: ignore [return-value]
 
         # this rank's elements alone: the summary is printed by rank 0 only
-        wdef = self.result("Wdef_e", at_nodes=False).sum()  # type: ignore [union-attr]
+        wdef = self.result("strain_energy_e", at_nodes=False).sum()  # type: ignore [union-attr]
         summary += f"\nW def = {wdef:.2f}"
 
         if self.material.has_sigma3d:

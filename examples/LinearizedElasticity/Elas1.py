@@ -74,7 +74,7 @@ if __name__ == "__main__":
     simu.save_iter()
 
     uy_num = -simu.result("uy").min()
-    W_num = simu.result("Wdef")
+    W_num = simu.result("strain_energy")
 
     # ----------------------------------------------
     # Results

@@ -237,8 +237,8 @@ CASES = {
     "inelastic": _Case(_inelastic, ["displacement", "Svm", "p"]),
     "monolithic": _Case(_monolithic, ["displacement", "pressure", "Svm"]),
     "pinned": _Case(_pinned, ["displacement", "pressure"]),
-    "phasefield": _Case(_phasefield, ["displacement", "damage", "Svm", "psiP"]),
-    "thermal": _Case(_thermal, ["thermal", "thermalDot"]),
+    "phasefield": _Case(_phasefield, ["displacement", "damage", "Svm", "psip"]),
+    "thermal": _Case(_thermal, ["thermal", "thermal_rate"]),
     "weakforms": _Case(_weakforms, ["u"]),
 }
 
@@ -295,17 +295,17 @@ def scalars_of(simu) -> np.ndarray:
     if isinstance(
         simu, (simulations.HyperElastic, simulations.IncompressibleHyperElastic)
     ):
-        return np.array([*scalars, simu.result("W")])
+        return np.array([*scalars, simu.result("strain_energy")])
     mesh = simu.mesh
     nodes_clamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
     scalars += _resultants(simu, nodes_clamped)
     if isinstance(simu, simulations.PhaseField):
-        scalars.append(simu.get_results()["damageMax"])
+        scalars.append(simu.get_results()["damage_max"])
     if isinstance(simu, simulations.Elastic):
         nodes_pulled = mesh.nodes_conditions(lambda x, y, z: x == 2)
         scalars += _resultants(simu, nodes_pulled)
         scalars.append(simu.compute_energy("K", simu.displacement))
-        scalars.append(simu.result("Wdef"))
+        scalars.append(simu.result("strain_energy"))
     return np.array(scalars, dtype=float)
 
 

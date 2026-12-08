@@ -643,7 +643,7 @@ def test_simu_save_iter_records_the_newton_convergence():
     simu.save_iter()
 
     results = simu.get_results()
-    assert results["newtonIter"] == len(results["list_norm_r"]) > 0
+    assert results["num_newton_iterations"] == len(results["list_residual_norms"]) > 0
 
 
 def test_simu_set_iter_restores_what_its_iteration_recorded():
@@ -656,9 +656,9 @@ def test_simu_set_iter_restores_what_its_iteration_recorded():
     simu.save_iter()
 
     first, second, restored = (simu.get_results(i) for i in range(3))
-    assert second["newtonIter"] != first["newtonIter"]
-    assert restored["newtonIter"] == first["newtonIter"]
-    assert restored["list_norm_r"] == first["list_norm_r"]
+    assert second["num_newton_iterations"] != first["num_newton_iterations"]
+    assert restored["num_newton_iterations"] == first["num_newton_iterations"]
+    assert restored["list_residual_norms"] == first["list_residual_norms"]
 
 
 def test_simu_get_results_is_a_copy_of_a_saved_iteration():
@@ -743,7 +743,7 @@ def test_simu_solve_reads_the_external_load_at_the_evaluation_point(subtests):
             assert rel_error(jumped, blended) < 1e-10
 
 
-NEWTON_KEYS = {"newtonIter", "timeIter", "list_norm_r"}
+NEWTON_KEYS = {"num_newton_iterations", "time_iter", "list_residual_norms"}
 
 SAVED_KEYS = {
     "Elastic": {"displacement"},
@@ -751,14 +751,14 @@ SAVED_KEYS = {
     "HyperElastic": {"displacement"} | NEWTON_KEYS,
     "HyperElastic hyperbolic": {"displacement", "speed", "accel"} | NEWTON_KEYS,
     "Thermal": {"thermal"},
-    "Thermal parabolic": {"thermal", "thermalDot"},
+    "Thermal parabolic": {"thermal", "thermal_rate"},
     "PhaseField": {
         "displacement",
         "damage",
-        "Niter",
-        "timeIter",
-        "convIter",
-        "damageMax",
+        "num_staggered_iterations",
+        "time_iter",
+        "conv_iter",
+        "damage_max",
     },
     "Beam 1D": {"displacement"},
     "Beam 2D": {"displacement"},
@@ -970,7 +970,7 @@ def test_simu_save_iter_of_phase_field_stores_the_max_of_the_damage_it_saves():
     damage = [simu.get_results(i)["damage"] for i in range(simu.num_iterations)]
     assert damage[1].max() != damage[0].max()
     for i, d in enumerate(damage):
-        assert simu.get_results(i)["damageMax"] == d.max()
+        assert simu.get_results(i)["damage_max"] == d.max()
 
 
 def test_simu_results_iter_summary_of_a_folder_run_reads_no_result_file(tmp_path):
@@ -994,7 +994,9 @@ def test_simu_results_dict_energy_per_simulation():
     elastic = _injected("Elastic")
     phasefield = _injected("PhaseField")
 
-    assert elastic.results_dict_energy() == {r"$\Psi_{elas}$": elastic.result("Wdef")}
+    assert elastic.results_dict_energy() == {
+        r"$\Psi_{elas}$": elastic.result("strain_energy")
+    }
     energies = list(phasefield.results_dict_energy().values())
     assert energies[2] == energies[0] + energies[1]
     assert _injected("Thermal").results_dict_energy() == {}
@@ -1586,8 +1588,8 @@ def test_simu_solver_set_nonlinear_strategy_calls_a_custom_strategy():
 
     record = simu._state.dict_iter_record
     assert strategy.fields == [(simu.problem_type,)]
-    assert record["newtonIter"] == len(strategy.norms) > 1
-    assert record["list_norm_r"] == strategy.norms
+    assert record["num_newton_iterations"] == len(strategy.norms) > 1
+    assert record["list_residual_norms"] == strategy.norms
     assert np.array_equal(u, strategy.x)
 
 
@@ -1654,8 +1656,8 @@ def test_simu_solve_from_a_converged_x0_takes_one_newton_iteration():
 
     simu.solve(x0={simu.problem_type: u})
 
-    assert converged._state.dict_iter_record["newtonIter"] > 1
-    assert simu._state.dict_iter_record["newtonIter"] == 1
+    assert converged._state.dict_iter_record["num_newton_iterations"] > 1
+    assert simu._state.dict_iter_record["num_newton_iterations"] == 1
     assert rel_error(simu.displacement, u) < 1e-12
 
 
@@ -1726,8 +1728,8 @@ def test_simu_solve_newton_accepts_a_zero_first_residual(recwarn):
     u = simu.solve()
     record = simu._state.dict_iter_record
 
-    assert np.all(u == 0) and record["newtonIter"] == 1
-    assert record["list_norm_r"] == [0.0]
+    assert np.all(u == 0) and record["num_newton_iterations"] == 1
+    assert record["list_residual_norms"] == [0.0]
     assert not [w for w in recwarn if issubclass(w.category, RuntimeWarning)]
 
 

@@ -82,11 +82,11 @@ def __result_e_q(field_e_q: FeArray.FeArrayALike, result: str) -> _types.FloatAr
     if result in _TENSORS:
         return np.stack(list(values.values()), -1)
     raise ValueError(
-        f"result must be in [{', '.join(values)}, vm, Strain, Stress, Green-Lagrange, Piola-Kirchhoff]"
+        f"result must be in [{', '.join(values)}, vm, strain, stress, green_lagrange, piola_kirchhoff]"
     )
 
 
-_TENSORS = ("Strain", "Stress", "Green-Lagrange", "Piola-Kirchhoff")
+_TENSORS = ("strain", "stress", "green_lagrange", "piola_kirchhoff")
 
 
 class _HasZz(Protocol):
@@ -111,12 +111,12 @@ def __names(prefix: str, dim: int, tensor: str, has_zz: bool) -> list[str]:
     return [*(prefix + c for c in components), f"{prefix}vm", tensor]
 
 
-def stress_names(model: _HasZz, tensor: str = "Stress") -> list[str]:
+def stress_names(model: _HasZz, tensor: str = "stress") -> list[str]:
     """Stress results of ``model``: the components ``Sxx``…, ``Svm`` and the whole 6-component ``tensor``; in 2D without ``has_sigma3d``, only ``Sxx``, ``Syy``, ``Sxy``."""
     return __names("S", model.dim, tensor, model.has_sigma3d)
 
 
-def strain_names(model: _HasZz, tensor: str = "Strain") -> list[str]:
+def strain_names(model: _HasZz, tensor: str = "strain") -> list[str]:
     """Strain results of ``model``, as `stress_names`; ``Evm`` is the von Mises formula on ε, √(3/2 e:e), not the equivalent strain √(2/3 e:e)."""
     return __names("E", model.dim, tensor, model.has_epsilon3d)
 

@@ -216,8 +216,8 @@ The per-iteration norms are saved with the step, so the *shape* of the convergen
 be inspected afterwards:
 
 ```python
-simu.get_results(-1)["newtonIter"]    # 4
-simu.get_results(-1)["list_norm_r"]   # [3.67e+04, 1.85e+02, 2.72e-01, 6.13e-07]
+simu.get_results(-1)["num_newton_iterations"]    # 4
+simu.get_results(-1)["list_residual_norms"]   # [3.67e+04, 1.85e+02, 2.72e-01, 6.13e-07]
 ```
 
 That shape is a diagnostic. Newton is quadratic only if the tangent is exactly

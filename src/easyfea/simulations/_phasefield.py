@@ -115,7 +115,9 @@ class PhaseField(_Simu):
 
         self.__resume_loading = ""
         self.__resume_iter = ""
-        self._iter_record(Niter=0, timeIter=0.0, convIter=0.0, damageMax=0.0)
+        self._iter_record(
+            num_staggered_iterations=0, time_iter=0.0, conv_iter=0.0, damage_max=0.0
+        )
 
         self._solver_set_petsc4py_options(
             "cg",
@@ -129,9 +131,9 @@ class PhaseField(_Simu):
     ) -> tuple[list[str], list[str]]:
         nodes_field = ["displacement", "damage"]
         if details:
-            elements_field = ["Svm", "Stress", "Strain", "psiP"]
+            elements_field = ["Svm", "stress", "strain", "psip"]
         else:
-            elements_field = ["Svm", "Stress"]
+            elements_field = ["Svm", "stress"]
         available = self.results_available()
         elements_field = [f for f in elements_field if f in available]
         return nodes_field, elements_field
@@ -328,10 +330,10 @@ class PhaseField(_Simu):
         self.__conv_option = conv_option
         self.__max_iter = max_iter
         self._iter_record(
-            Niter=num_staggered_iterations,
-            timeIter=time_iter,
-            convIter=conv_iter,
-            damageMax=mpi.reduce_max(
+            num_staggered_iterations=num_staggered_iterations,
+            time_iter=time_iter,
+            conv_iter=conv_iter,
+            damage_max=mpi.reduce_max(
                 float(self.damage[owned_d].max(initial=0.0)), comm
             ),
         )
@@ -406,20 +408,20 @@ class PhaseField(_Simu):
         )
 
         # Compute the elastic energy densities.
-        psiP_e_q, _ = phase_field_model.compute_psi(kinematics)
+        psip_e_q, _ = phase_field_model.compute_psi(kinematics)
 
-        return psiP_e_q
+        return psip_e_q
 
     def __compute_driving_energy(self, group_elem: _GroupElem) -> FeArray:
         """Damage driving energy on `group_elem` of the displacement's space: psi^+, with the History solver its running max with the committed history field H."""
-        psiP_e_q = self.__compute_psi_plus(group_elem)
+        psip_e_q = self.__compute_psi_plus(group_elem)
         if self.phase_field_model.solver != models.PhaseField.SolverType.History:
-            return psiP_e_q
+            return psip_e_q
         # none before the first solve, nor on a new mesh's groups
         H_e_q = self._state.dict_internals.get(group_elem.elem_type, {}).get("H")
         if H_e_q is None:
-            return psiP_e_q
-        return np.maximum(psiP_e_q, H_e_q)  # type: ignore [return-value]
+            return psip_e_q
+        return np.maximum(psip_e_q, H_e_q)  # type: ignore [return-value]
 
     def __displacement_groups(self) -> list[_GroupElem]:
         return self._get_function_space(self.U).get_list_group_elem()
@@ -512,21 +514,21 @@ class PhaseField(_Simu):
             *super().results_available(),
             *stress_names(self.phase_field_model),
             *strain_names(self.phase_field_model),
-            "psiP",
-            "Psi_Crack",
-            "Wdef",
+            "psip",
+            "psi_crack",
+            "strain_energy",
         ]
 
     def _result(
         self, result: str, at_nodes: bool = True
     ) -> _types.FloatArray | float | None:
-        if result in ["Wdef"]:
+        if result in ["strain_energy"]:
             return self._compute_psi_elas()
 
-        elif result == "Psi_Crack":
+        elif result == "psi_crack":
             return self._compute_psi_crack()
 
-        elif result == "psiP":
+        elif result == "psip":
             # group by group, in Get_list_groupElem order, so the (ne,) result lines up with
             # Get_Node_Values on meshes carrying several element groups
             values_e = np.concatenate(
@@ -662,9 +664,9 @@ class PhaseField(_Simu):
         d = self.damage
 
         convergence = self._state.dict_iter_record
-        num_staggered_iterations = convergence["Niter"]
-        dinc_max = convergence["convIter"]
-        time_iter = convergence["timeIter"]
+        num_staggered_iterations = convergence["num_staggered_iterations"]
+        dinc_max = convergence["conv_iter"]
+        time_iter = convergence["time_iter"]
 
         min_d = d.min()
         max_d = d.max()
@@ -717,10 +719,10 @@ class PhaseField(_Simu):
         damage_max_iter, conv_iter, num_staggered_iterations, time_iter = zip(
             *(
                 (
-                    scalar["damageMax"],
-                    scalar["convIter"],
-                    scalar["Niter"],
-                    scalar["timeIter"],
+                    scalar["damage_max"],
+                    scalar["conv_iter"],
+                    scalar["num_staggered_iterations"],
+                    scalar["time_iter"],
                 )
                 for scalar in scalars
             )
@@ -728,8 +730,8 @@ class PhaseField(_Simu):
 
         list_label_values = [
             (r"$\phi$", np.array(damage_max_iter)),
-            ("convIter", np.array(conv_iter)),
-            ("Niter", np.array(num_staggered_iterations)),
+            ("conv_iter", np.array(conv_iter)),
+            ("num_staggered_iterations", np.array(num_staggered_iterations)),
             ("time", np.array(time_iter)),
         ]
 

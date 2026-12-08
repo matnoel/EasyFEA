@@ -52,7 +52,7 @@ class Thermal(_Simu):
     """the temperature problem"""
 
     problem_types = (T,)
-    dict_dof_fields = {T: ("thermal", "thermalDot")}
+    dict_dof_fields = {T: ("thermal", "thermal_rate")}
 
     def __init__(
         self, mesh: "Mesh", model: models.Thermal, folder: str = "", verbosity=False

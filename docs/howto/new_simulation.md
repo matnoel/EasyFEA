@@ -314,7 +314,7 @@ calls `_commit_internal_and_external_states()` once converged.
 
 The scalars of a saved iteration (the record, `index_mesh`) are written with it and kept
 in memory too: `results_iter_summary` reads them with `_get_results_scalars(i)`, which
-opens no result file; PhaseField records `damageMax` for its summary.
+opens no result file; PhaseField records `damage_max` for its summary.
 
 ### Reading a past iteration
 

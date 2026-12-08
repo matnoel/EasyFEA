@@ -107,7 +107,7 @@ def test_phase_field_uniform_history_drives_a_uniform_damage(subtests, make_mesh
             d = _reference.homogeneous_damage(psip, GC, L0, regularization)
             residual = Kd @ np.full(mesh.num_nodes, d) - Fd
 
-            history = simu.result("psiP", at_nodes=False)
+            history = simu.result("psip", at_nodes=False)
             assert rel_error(history, psip) < 1e-12
             assert rel_error(residual, 0.0, scale=np.abs(Fd).max()) < 1e-12
 
@@ -151,7 +151,11 @@ def test_phase_field_save_iter_before_any_solve_saves_no_convergence(make_mesh_2
 
     results = simu.get_results(0)
     assert np.all(results["damage"] == 0.3)
-    assert (results["Niter"], results["convIter"], results["timeIter"]) == (0, 0, 0)
+    assert (
+        results["num_staggered_iterations"],
+        results["conv_iter"],
+        results["time_iter"],
+    ) == (0, 0, 0)
 
 
 def test_phase_field_phase_field_model_is_the_given_model(make_mesh_2d):
@@ -406,7 +410,7 @@ def _two_groups() -> simulations.PhaseField:
 def test_phase_field_history_of_every_group_survives_unloading_and_set_iter():
     simu = _two_groups()
     _pulled_steps(simu, UNLOADED)
-    history = [simu.result("psiP", at_nodes=False, iter=i) for i in range(4)]
+    history = [simu.result("psip", at_nodes=False, iter=i) for i in range(4)]
 
     assert len(simu.mesh.get_list_group_elem()) == 2
     assert np.all(history[0] > 0)
@@ -427,7 +431,7 @@ def test_phase_field_saving_every_step_or_once_gives_the_same_damage():
 def test_phase_field_result_psip_between_steps_leaves_the_next_step_alone():
     looked, unlooked = _two_groups(), _two_groups()
 
-    _pulled_steps(looked, UNLOADED, between=lambda simu: simu.result("psiP"))
+    _pulled_steps(looked, UNLOADED, between=lambda simu: simu.result("psip"))
     _pulled_steps(unlooked, UNLOADED)
 
     assert np.array_equal(looked.damage, unlooked.damage)
@@ -463,8 +467,8 @@ def test_phase_field_2d_plane_strain_results_are_the_3d_ones(subtests):
             simu_2d = _affine_phasefield(unit_square(), split)
             simu_3d = _affine_phasefield(unit_slab(), split)
 
-            assert_same_results(simu_2d, simu_3d, ("Stress", *STRESS_NAMES))
-            assert_same_results(simu_2d, simu_3d, ("Strain", *STRAIN_NAMES))
+            assert_same_results(simu_2d, simu_3d, ("stress", *STRESS_NAMES))
+            assert_same_results(simu_2d, simu_3d, ("strain", *STRAIN_NAMES))
 
 
 def test_phase_field_miehe_plane_strain_szz_degrades_the_positive_trace():
@@ -491,12 +495,12 @@ def test_phase_field_plane_stress_ezz_is_the_undamaged_poisson_contraction(subte
 
 def test_phase_field_offers_zz_only_where_the_split_defines_it(subtests):
     cases = {
-        ("Amor", False): ("Svm", "Szz", "Stress"),
-        ("He", False): ("Svm", "Szz", "Stress"),
-        ("AnisotStrain", False): ("Svm", "Szz", "Stress"),
-        ("AnisotStress", False): ("Svm", "Szz", "Stress"),
-        ("Miehe", True): ("Evm", "Ezz", "Strain"),
-        ("Stress", True): ("Evm", "Ezz", "Strain"),
+        ("Amor", False): ("Svm", "Szz", "stress"),
+        ("He", False): ("Svm", "Szz", "stress"),
+        ("AnisotStrain", False): ("Svm", "Szz", "stress"),
+        ("AnisotStress", False): ("Svm", "Szz", "stress"),
+        ("Miehe", True): ("Evm", "Ezz", "strain"),
+        ("Stress", True): ("Evm", "Ezz", "strain"),
     }
     for (split, plane_stress), missing in cases.items():
         with subtests.test(split=split, plane_stress=plane_stress):

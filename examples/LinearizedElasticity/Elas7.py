@@ -155,5 +155,5 @@ if __name__ == "__main__":
 
     if make_paraview:
         io.paraview.save_simu(
-            simu, folder, element_fields=["Svm", "Stress", "Strain", "Wdef_e"]
+            simu, folder, element_fields=["Svm", "stress", "strain", "strain_energy_e"]
         )

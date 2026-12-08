@@ -117,7 +117,7 @@ tangent whatever the roundoff in $f$.
 
 A converged {py:func}`~easyfea.simulations._Simu.solve` is a step: it commits the
 internal variables, which the next step integrates from and results read, the stress
-being `Stress` at the committed ones. {py:func}`~easyfea.simulations._Simu.save_iter`
+being `stress` at the committed ones. {py:func}`~easyfea.simulations._Simu.save_iter`
 only records them, so it can be skipped on some steps;
 {py:func}`~easyfea.simulations._Simu.set_iter` restarts from a saved one. The kernel is
 compiled on the first step, which costs about a second.

@@ -88,7 +88,7 @@ class InElastic(_Simu):
     def results_node_fields_element_fields(
         self, details=False
     ) -> tuple[list[str], list[str]]:
-        elements_field = ["Svm", "Stress", "Strain"] if details else ["Svm", "Stress"]
+        elements_field = ["Svm", "stress", "strain"] if details else ["Svm", "stress"]
         available = self.results_available()
         elements_field = [f for f in elements_field if f in available]
         return ["displacement", *self.material.external_names], elements_field

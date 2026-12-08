@@ -236,7 +236,7 @@ def test_beam_timoshenko_shear_strain_is_the_shear_force_over_kga(subtests):
                 simu.add_line_load(nodes_loaded, [Q], ["y"])
                 simu.solve()
 
-                strain_e = simu.result("Strain", at_nodes=False)
+                strain_e = simu.result("strain", at_nodes=False)
                 gy = {2: 2, 3: 4}[beam_dim]
                 expected = simu.result("Ty", at_nodes=False) / KGA
                 assert rel_error(strain_e[:, gy], expected) < TOL
@@ -279,7 +279,7 @@ def test_beam_strain_has_every_generalized_strain_whatever_the_formulations(
                 simu.add_connection_fixed(nodes_joint)
                 _load_the_joint(simu, nodes_joint)
 
-                strain_e = simu.result("Strain", at_nodes=False)
+                strain_e = simu.result("strain", at_nodes=False)
 
                 assert strain_e.shape == (simu.mesh.num_elements, len(strains))
                 for s, strain in enumerate(strains):

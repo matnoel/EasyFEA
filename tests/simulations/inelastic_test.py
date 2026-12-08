@@ -723,8 +723,8 @@ def test_inelastic_plane_strain_plasticity_is_the_3d_one_and_szz_tends_to_the_me
         if step == 0:
             trace = result_e(simu_2d, "Sxx") + result_e(simu_2d, "Syy")
             assert np.allclose(result_e(simu_2d, "Szz"), nu * trace, rtol=1e-10)
-        assert_same_results(simu_2d, simu_3d, ("Stress", *STRESS_NAMES), rtol=1e-8)
-        assert_same_results(simu_2d, simu_3d, ("Strain", *STRAIN_NAMES), rtol=1e-8)
+        assert_same_results(simu_2d, simu_3d, ("stress", *STRESS_NAMES), rtol=1e-8)
+        assert_same_results(simu_2d, simu_3d, ("strain", *STRAIN_NAMES), rtol=1e-8)
 
     mean = (result_e(simu_2d, "Sxx") + result_e(simu_2d, "Syy")) / 2
     assert (
@@ -748,8 +748,8 @@ def test_inelastic_plane_stress_plasticity_is_the_3d_one_and_szz_stays_0():
             trace = result_e(simu_2d, "Exx") + result_e(simu_2d, "Eyy")
             expected = -nu / (1 - nu) * trace
             assert np.allclose(result_e(simu_2d, "Ezz"), expected, rtol=1e-10)
-        assert_same_results(simu_2d, simu_3d, ("Stress", *STRESS_NAMES), rtol=1e-6)
-        assert_same_results(simu_2d, simu_3d, ("Strain", *STRAIN_NAMES), rtol=1e-6)
+        assert_same_results(simu_2d, simu_3d, ("stress", *STRESS_NAMES), rtol=1e-6)
+        assert_same_results(simu_2d, simu_3d, ("strain", *STRAIN_NAMES), rtol=1e-6)
 
     Szz = np.abs(result_e(simu_2d, "Szz")).max()
     assert Szz < 1e-12 * result_e(simu_2d, "Svm").max()

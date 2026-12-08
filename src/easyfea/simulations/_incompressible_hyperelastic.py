@@ -241,23 +241,23 @@ class IncompressibleHyperElastic(_Simu):
     def results_available(self) -> list[str]:
         return [
             *super().results_available(),
-            *stress_names(self.material, "Piola-Kirchhoff"),
-            *strain_names(self.material, "Green-Lagrange"),
-            "W",
-            "W_e",
+            *stress_names(self.material, "piola_kirchhoff"),
+            *strain_names(self.material, "green_lagrange"),
+            "strain_energy",
+            "strain_energy_e",
             "J",
         ]
 
     def _result(self, result: str, at_nodes: bool = True) -> _types.FloatArray | float:
-        if result in stress_names(self.material, "Piola-Kirchhoff"):
+        if result in stress_names(self.material, "piola_kirchhoff"):
             field = self._compute_second_piola_kirchhoff()
             values_e = result_strain_or_stress_field_e(field, result)
-        elif result in strain_names(self.material, "Green-Lagrange"):
+        elif result in strain_names(self.material, "green_lagrange"):
             field = self._compute_green_lagrange()
             values_e = result_strain_or_stress_field_e(field, result)
-        elif result == "W":
+        elif result == "strain_energy":
             return self._compute_w()
-        elif result == "W_e":
+        elif result == "strain_energy_e":
             values_e = np.asarray(self._compute_w(False))
         elif result == "J":
             values_e = self._compute_j()
@@ -339,5 +339,5 @@ class IncompressibleHyperElastic(_Simu):
     def results_node_fields_element_fields(
         self, details: bool = False
     ) -> tuple[list[str], list[str]]:
-        elements_field = ["Green-Lagrange"] if details else []
-        return ["displacement", "pressure"], [*elements_field, "Piola-Kirchhoff"]
+        elements_field = ["green_lagrange"] if details else []
+        return ["displacement", "pressure"], [*elements_field, "piola_kirchhoff"]

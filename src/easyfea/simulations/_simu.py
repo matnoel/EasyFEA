@@ -1342,7 +1342,9 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         }
         if strategy is not None:
             dict_strategy.update(dict.fromkeys(list_problem_types, strategy))
-            self._iter_record(newtonIter=None, timeIter=None, list_norm_r=None)
+            self._iter_record(
+                num_newton_iterations=None, time_iter=None, list_residual_norms=None
+            )
         self.__dict_strategy = dict_strategy
 
     def _solver_get_nonlinear_strategy(
@@ -1515,7 +1517,11 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         tic = Tic()
         x, norms = strategy(problem, backend, start)
         time_iter = tic.tac(f"Resolution {name}", "Newton iterations", False)
-        self._iter_record(newtonIter=len(norms), timeIter=time_iter, list_norm_r=norms)
+        self._iter_record(
+            num_newton_iterations=len(norms),
+            time_iter=time_iter,
+            list_residual_norms=norms,
+        )
         return x
 
     def __get_backend(self, problem: Problem) -> Backend:

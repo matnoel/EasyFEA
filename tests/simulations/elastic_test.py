@@ -237,9 +237,9 @@ def test_elastic__compute_element_psi_elas_of_a_pulled_bar_is_half_e_eps2_v(
     length = mesh.coord[:, 0].max()
     expected = E * (UD / length) ** 2 / 2 * measure(mesh)
 
-    W_e = simu.result("Wdef_e", at_nodes=False)
+    W_e = simu.result("strain_energy_e", at_nodes=False)
 
-    assert rel_error(simu.result("Wdef"), expected) < 1e-10
+    assert rel_error(simu.result("strain_energy"), expected) < 1e-10
     assert W_e.shape == (mesh.num_elements,)
     assert rel_error(W_e.sum(), expected) < 1e-10
 
@@ -277,7 +277,7 @@ def test_elastic_results_get_iteration_summary_reports_the_energy_and_extremes(
 
     summary = simu.results_get_iteration_summary()
 
-    assert f"W def = {simu.result('Wdef'):.2f}" in summary
+    assert f"W def = {simu.result('strain_energy'):.2f}" in summary
     assert f"Ux max = {UD:.2e}" in summary
     assert "Uz max" in summary
 
@@ -290,7 +290,7 @@ def test_elastic_results_node_fields_element_fields_adds_speed_and_accel_when_dy
 
     simu.solver_set_hyperbolic_algorithm(0.1, time_schemes.hyperbolic.Midpoint)
 
-    assert static == (["displacement"], ["Svm", "Stress", "Strain"])
+    assert static == (["displacement"], ["Svm", "stress", "strain"])
     assert simu.results_node_fields_element_fields()[0] == [
         "displacement",
         "speed",
@@ -415,8 +415,8 @@ def test_elastic_2d_plane_strain_results_are_the_3d_ones(subtests):
             simu_2d = _affine_elastic(unit_square(), material(2))
             simu_3d = _affine_elastic(unit_slab(), material(3))
 
-            assert_same_results(simu_2d, simu_3d, ("Stress", *STRESS_NAMES))
-            assert_same_results(simu_2d, simu_3d, ("Strain", *STRAIN_NAMES))
+            assert_same_results(simu_2d, simu_3d, ("stress", *STRESS_NAMES))
+            assert_same_results(simu_2d, simu_3d, ("strain", *STRAIN_NAMES))
 
 
 def test_elastic_isotropic_plane_strain_szz_is_v_times_the_in_plane_trace():
@@ -449,7 +449,7 @@ def test_elastic_rotated_orthotropic_plane_stress_has_no_out_of_plane_stress():
         unit_square(), _rotated_transversely_isotropic(2, plane_stress=True)
     )
 
-    stress = result_e(simu, "Stress").reshape(simu.mesh.num_elements, 6)
+    stress = result_e(simu, "stress").reshape(simu.mesh.num_elements, 6)
 
     assert np.abs(stress[:, 2:5]).max() <= 1e-12 * np.abs(stress).max()
 
@@ -461,15 +461,15 @@ def test_elastic_2d_only_c_offers_no_out_of_plane_stress():
     available = simu.results_available()
     summary = simu.results_get_iteration_summary()
 
-    assert {"Svm", "Szz", "Stress"}.isdisjoint(available)
-    assert {"Sxx", "Syy", "Sxy", "Ezz", "Evm", "Strain"} <= set(available)
+    assert {"Svm", "Szz", "stress"}.isdisjoint(available)
+    assert {"Sxx", "Syy", "Sxy", "Ezz", "Evm", "strain"} <= set(available)
     with pytest.raises(ValueError, match="'Svm' is not a result"):
         simu.result("Svm")
     assert np.allclose(
         result_e(simu, "Sxx"),
         C[0] @ mandel(GRAD),
     )
-    assert simu.results_node_fields_element_fields(True)[1] == ["Strain"]
+    assert simu.results_node_fields_element_fields(True)[1] == ["strain"]
     assert "Svm" not in summary and "Evm max" in summary
 
 

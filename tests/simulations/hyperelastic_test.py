@@ -351,8 +351,8 @@ def test_hyperelastic_2d_plane_strain_results_are_the_3d_ones(subtests):
             simu_3d = _affine_hyperelastic(unit_slab(), law)
 
             assert np.abs(result_e(simu_2d, "Szz")).max() > 0
-            assert_same_results(simu_2d, simu_3d, ("Piola-Kirchhoff", *STRESS_NAMES))
-            assert_same_results(simu_2d, simu_3d, ("Green-Lagrange", *STRAIN_NAMES))
+            assert_same_results(simu_2d, simu_3d, ("piola_kirchhoff", *STRESS_NAMES))
+            assert_same_results(simu_2d, simu_3d, ("green_lagrange", *STRAIN_NAMES))
 
 
 # ----------------------------------------------
