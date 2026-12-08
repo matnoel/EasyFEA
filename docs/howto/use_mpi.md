@@ -200,8 +200,8 @@ PyVista work on the whole mesh, e.g. on a laptop after a cluster run.
 
 ### Phase-field convergence
 
-For phase-field simulations, energy-based convergence criteria (`convOption=1` or
-`convOption=2`) reduce partial energy contributions across all ranks via `Allreduce`
+For phase-field simulations, energy-based convergence criteria (`conv_option=1` or
+`conv_option=2`) reduce partial energy contributions across all ranks via `Allreduce`
 before evaluating the stopping criterion. The convergence flag is therefore consistent
 across ranks and produces results identical to a serial run.
 
@@ -217,8 +217,8 @@ direct solver is installed. For large meshes or specific problem types, it can b
 via the advanced method
 {py:meth}`~easyfea.simulations._Simu._solver_set_petsc4py_options`.
 
-A direct factorization is requested with `kspType="preonly"` and `pcType="lu"`, the
-factorization itself being performed by `solverType`. MUMPS and SuperLU_DIST both run
+A direct factorization is requested with `ksp_type="preonly"` and `pc_type="lu"`, the
+factorization itself being performed by `solver_type`. MUMPS and SuperLU_DIST both run
 serial and parallel, so the same call is used for any number of ranks:
 
 ```python
@@ -240,25 +240,25 @@ ______________________________________________________________________
 The solve is handled for you, but **anything your script computes itself is
 partition-local until you reduce it**. A `.sum()` over elements, a `.min()` over Gauss
 points, a `.max()` over a node tag: each returns this rank's share, silently and without
-error. {py:mod}`easyfea.utilities._mpi` provides the reductions over the mesh's
-communicator `mesh.comm`, which is `None` when the rank holds the mesh whole (serial,
-gathered, loaded) and then nothing is reduced, so the script is written once and runs
-under any number of ranks:
+error. {py:mod}`easyfea.utilities.mpi` (`from easyfea import mpi`) provides the
+reductions over the mesh's communicator `mesh.comm`, which is `None` when the rank holds
+the mesh whole (serial, gathered, loaded) and then nothing is reduced, so the script is
+written once and runs under any number of ranks:
 
 ```python
-from easyfea.utilities import Reduce_sum, Reduce_min, Reduce_max, Allgather
+from easyfea import mpi
 
-volume = reduce_sum(vol_e[elements].sum(), mesh.comm)   # an integral over the mesh
-minDetF = reduce_min(np.linalg.det(F_e_pg).min(), mesh.comm)
+volume = mpi.reduce_sum(vol_e[elements].sum(), mesh.comm)   # an integral over the mesh
+min_det_f = mpi.reduce_min(np.linalg.det(F_e_q).min(), mesh.comm)
 ```
 
 Two traps worth knowing:
 
 - **Ghost elements are counted twice.** A sum over elements must run over the *owned*
   ones only, or every partition-boundary element contributes from both its ranks.
-  `group_elem._ownedElements` selects them; `group_elem._global_elements` maps local
-  rows to global indices. A `min` or `max` needs no such care — a duplicate cannot
-  change an extremum.
+  `mesh._owned_part()` selects them; `group_elem._global_elements` maps local rows to
+  global indices. A `min` or `max` needs no such care — a duplicate cannot change an
+  extremum.
 - **A signed sum must be reduced before it is rectified.** `abs(local.sum())` reduced is
   not `abs(global.sum())`.
 
@@ -268,16 +268,16 @@ boundary; {py:meth}`~easyfea.simulations._Simu.compute_reaction` gives the rank'
 
 ```python
 energy = simu.compute_energy("K", u) + simu.compute_energy("M", v)
-force = simu.compute_resultant(dofsUpper)   # not np.sum(simu.compute_reaction(dofsUpper))
+force = simu.compute_resultant(dofs_upper)   # not np.sum(simu.compute_reaction(dofs_upper))
 ```
 
-Reductions that are not a scalar operation go through `Allgather` — reduce locally
+Reductions that are not a scalar operation go through `mpi.allgather` — reduce locally
 first, then gather one candidate per rank, never the raw data:
 
 ```python
 coord = mesh.group_elem.coord                 # dense, this rank's nodes, no empty rows
 apex = min(
-    allgather(coord[np.argmin(coord[:, 2])], mesh.comm), key=lambda point: point[2]
+    mpi.allgather(coord[np.argmin(coord[:, 2])], mesh.comm), key=lambda point: point[2]
 )
 ```
 

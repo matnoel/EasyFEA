@@ -174,17 +174,17 @@ from easyfea.geoms import Domain
 
 contour = Domain((0, 0), (1, 1), 0.1)
 mesh = contour.mesh_2d([], ElemType.QUAD4, is_organised=True)
-meshQ2 = mesh._with_function_space(simulations.IncompressibleHyperElastic.U, 2)
+mesh_q2 = mesh._with_function_space(simulations.IncompressibleHyperElastic.U, 2)
 
 # here K is a shear coefficient, not a bulk modulus: the pressure enforces J = 1
 material = models.hyperelastic.NeoHookean(2, K=0.5)
-simu = simulations.IncompressibleHyperElastic(meshQ2, material)
+simu = simulations.IncompressibleHyperElastic(mesh_q2, material)
 
 U = simulations.IncompressibleHyperElastic.U
-nodesLeft = meshQ2.nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
-nodesRight = meshQ2.nodes_conditions(lambda x, y, z: x == 1, problem_type=U)
-simu.add_dirichlet(nodesLeft, [0, 0], ["x", "y"])
-simu.add_surf_load(nodesRight, [0.01], ["y"])
+nodes_left = mesh_q2.nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
+nodes_right = mesh_q2.nodes_conditions(lambda x, y, z: x == 1, problem_type=U)
+simu.add_dirichlet(nodes_left, [0, 0], ["x", "y"])
+simu.add_surf_load(nodes_right, [0.01], ["y"])
 simu.solve()
 
 p_n = simu.result("pressure")  # at the nodes

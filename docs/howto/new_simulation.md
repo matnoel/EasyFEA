@@ -79,7 +79,7 @@ operators from `easyfea.fem` act on `Field` objects and return
 
 | Operator            | Description                                                               |
 | ------------------- | ------------------------------------------------------------------------- |
-| `u.grad`            | Gradient $\nabla u$ — shape `(Ne, Nq, Ndpn, dim)`                         |
+| `u.grad`            | Gradient $\nabla u$ — shape `(ne, nq, dpn, dim)`                          |
 | `sym_grad(u)`       | Symmetric gradient $\frac{1}{2}(\nabla u + \nabla u^\top)$                |
 | `trace(A)`          | Trace of a square `FeArray`                                               |
 | `transpose(A)`      | Transpose of a `FeArray`                                                  |
@@ -90,7 +90,7 @@ operators from `easyfea.fem` act on `Field` objects and return
 | `A.dot(B)`          | Contracted product (inner product for vectors, matrix–vector for tensors) |
 | `A.ddot(B)`         | Double contraction $A : B$ — used for stress–strain products              |
 
-All operators act element- and Gauss-point-wise over arrays of shape `(Ne, pg, ...)`, so
+All operators act element- and Gauss-point-wise over arrays of shape `(ne, nq, ...)`, so
 **no Python loops are needed** over elements or integration points.
 
 All weak-form-based simulations are available in {ref}`easyfea-examples-weak-forms`.
@@ -178,10 +178,10 @@ class RigidContact(simulations.Elastic):
             Term("KR", self.__Contact, dim=self.dim - 1, u=u_t)
         ]
 
-    def __Contact(self, group_elem, u):
-        gap_e_pg, normal_e_pg = self.__Gap_and_normal(group_elem, u)
+    def __contact(self, group_elem, u):
+        gap_e_q, normal_e_q = self.__gap_and_normal(group_elem, u)
         return operators.nonlinear.penalty_contact(
-            group_elem, self.penalty, gap_e_pg, normal_e_pg
+            group_elem, self.penalty, gap_e_q, normal_e_q
         )
 ```
 
@@ -303,7 +303,7 @@ trial internal variables and the external variables set the committed
 the next solve integrates from and results read; a `Solve` override calls
 `_commit_internal_and_external_states()` once converged. `save_iter` stores the
 committed ones, by kind, beside the dof fields and the scalars (`simu.get_results(i)`
-shows them as `internal/<elemType>/<name>` and `external/<name>`), `set_iter` restores
+shows them as `internal/<elem_type>/<name>` and `external/<name>`), `set_iter` restores
 copies and drops every problem's contributions.
 
 Key the internal variables by the groups of the default problem's space, on which
@@ -411,14 +411,14 @@ means reading its integration data through three functions, each taking a
 ```python
 from easyfea.fem import MatrixType
 
-# weighted Jacobians: shape (Ne, pg)
-wJ_e_pg = group_elem.get_weighted_jacobian(matrixType)
+# weighted Jacobians: shape (ne, nq)
+wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)
 
-# shape function gradients: shape (Ne, pg, dim, nPe)
-dN_e_pg = group_elem.get_shape_derivatives(matrixType, 1)
+# shape function gradients: shape (ne, nq, dim, npe)
+dN_e_q = group_elem.get_shape_derivatives(matrix_type, 1)
 
-# shape functions (reaction term): shape (Ne, pg, nPe, nPe)
-N_e_pg  = group_elem.get_reaction_part(matrixType)
+# shape functions (reaction term): shape (ne, nq, npe, npe)
+N_e_q  = group_elem.get_reaction_part(matrix_type)
 ```
 
 The choice of `MatrixType` must match the **integrand form**:
@@ -436,9 +436,9 @@ error); applying `MASS` to a $\nabla N \nabla N$ form **over-integrates** it
 (unnecessary cost but also potential numerical issues with some element types). Either
 mistake silently produces wrong matrices.
 
-These arrays are {py:class}`~easyfea.fem.FeArray` objects: they cover all `Ne` elements
+These arrays are {py:class}`~easyfea.fem.FeArray` objects: they cover all `ne` elements
 and `pg` Gauss points simultaneously. **No Python loops** are needed. Intermediate
-quantities such as `jacobian_e_pg` are computed once and cached on the group element
+quantities such as `jacobian_e_q` are computed once and cached on the group element
 object via a cache decorator, so repeated calls are free.
 
 #### Example: thermal stiffness and capacity matrices
@@ -479,15 +479,15 @@ the `SEG2` boundary edges of a 2D mesh instead of its `QUAD4` cells.
 ```
 
 Each operator returns the element matrix already integrated, of shape
-`(Ne, nPe·dof_n, nPe·dof_n)`, and picks the `MatrixType` its form requires — `RIGI` for
+`(ne, npe·dpn, npe·dpn)`, and picks the `MatrixType` its form requires — `RIGI` for
 {py:func}`~easyfea.fem.operators.bilinear.grad_u_grad_v`, `MASS` for
 {py:func}`~easyfea.fem.operators.bilinear.uv` — so the under- and over-integration
 mistake described above cannot be made by accident. Pass `matrix_type=` explicitly only
 to override that choice deliberately.
 
-`coef` is not restricted to a scalar: it broadcasts from `(Ne,)`, `(nPg,)` or
-`(Ne, nPg)`, which is how a spatially varying conductivity or a temperature-dependent
-capacity is supplied.
+`coef` is not restricted to a scalar: it broadcasts from `(ne,)`, `(nq,)` or `(ne, nq)`,
+which is how a spatially varying conductivity or a temperature-dependent capacity is
+supplied.
 
 ```{tip}
 Reach for an existing operator first — the catalogue of

@@ -184,7 +184,7 @@ def natural_sort_key(s):
     ]
 
 
-def FileNameSortKey(filename):
+def file_name_sort_key(filename):
     base = os.path.basename(filename)
     return natural_sort_key(base)
 
@@ -201,9 +201,9 @@ class ResetEasyFEA:
         return "ResetEasyFEA"
 
 
-resetEasyFEA = ResetEasyFEA()
+reset_easyfea = ResetEasyFEA()
 
-gltf_gallery.Prepare()
+gltf_gallery.prepare()
 
 # https://sphinx-gallery.github.io/stable/configuration.html
 sphinx_gallery_conf = {
@@ -215,8 +215,8 @@ sphinx_gallery_conf = {
     "remove_config_comments": True,
     "filename_pattern": r".*\.py",
     "ignore_pattern": r"__init__\.py|utils\.py|BiVentricular\.py",
-    "within_subsection_order": FileNameSortKey,
-    "reset_modules": (resetEasyFEA,),
+    "within_subsection_order": file_name_sort_key,
+    "reset_modules": (reset_easyfea,),
     "line_numbers": True,
     "parallel": True,
 }
@@ -271,7 +271,7 @@ html_sidebars = {
 html_title = "EasyFEA"
 
 html_static_path = ["_static"]
-html_extra_path = [os.path.relpath(gltf_gallery.extraDir, os.path.dirname(__file__))]
+html_extra_path = [os.path.relpath(gltf_gallery.extra_dir, os.path.dirname(__file__))]
 html_css_files = ["custom.css", "gallery.css"]
 
 # -- Latex -------------------------------------------------

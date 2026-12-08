@@ -227,7 +227,7 @@ class LinearHardening(_Behavior):
         def f(sig, p):
             return von_mises_stress(sig) - self.sigma_y - self.H * p
 
-        def Residual(new):
+        def residual(new):
             sig = self.stress(eps, new)
             N = jax.grad(f)(sig, new.p)
             return LinearHardening.Internals(
@@ -236,7 +236,7 @@ class LinearHardening(_Behavior):
             )
 
         flows = f(self.stress(eps, z), z.p) > 0  # elsewhere, the internal state stays z
-        new = newton(Residual, z, flows)
+        new = newton(residual, z, flows)
         return self.stress(eps, new), new
 ```
 
@@ -302,8 +302,8 @@ simu = simulations.Beam(mesh, list_beam)
 
 ### Write a formulation
 
-Write two module-level functions `N(group_elem, dim, matrixType)` and
-`B(group_elem, dim, matrixType)`, the local N and B, valid at any rule (rows
+Write two module-level functions `N(group_elem, dim, matrix_type)` and
+`B(group_elem, dim, matrix_type)`, the local N and B, valid at any rule (rows
 `BeamFormulation.UNKNOWNS` and `BeamFormulation.STRAINS`, 0 on a strain the element
 lacks), then pass `BeamFormulation(N, B)`, from
 {py:mod}`~easyfea.models.beam.formulations`, to a beam as any other.
@@ -371,9 +371,9 @@ ______________________________________________________________________
 
 ## Heterogeneous parameters
 
-A model parameter is a scalar, an `(Ne,)` array (one value per element) or an
-`(Ne, nPg)` array (one value per Gauss point), `Ne` and `nPg` being those of the mesh's
-element group. Both shapes plot as element values with `at_nodes=False`.
+A model parameter is a scalar, an `(ne,)` array (one value per element) or an `(ne, nq)`
+array (one value per Gauss point), `ne` and `nq` being those of the mesh's element
+group. Both shapes plot as element values with `at_nodes=False`.
 
 ### Per element, from tags
 
@@ -392,7 +392,7 @@ element group. Both shapes plot as element values with `at_nodes=False`.
     E[mesh.elements_tags(["S1"])] = 50.0
     material = models.elastic.Isotropic(2, E, v=0.3)
 
-    viz.matplotlib.plot(mesh, E, at_nodes=False, title="E (Ne,)")
+    viz.matplotlib.plot(mesh, E, at_nodes=False, title="E (ne,)")
 ```
 
 ### Per Gauss point, from coordinates
@@ -405,11 +405,11 @@ stiffness.
 
     from easyfea import MatrixType
 
-    x_e_pg = mesh.group_elem.get_quadrature_coordinates(MatrixType.RIGI)[..., 0]  # (Ne, nPg)
-    E = 1.0 + 49.0 * x_e_pg
+    x_e_q = mesh.group_elem.get_quadrature_coordinates(MatrixType.RIGI)[..., 0]  # (ne, nq)
+    E = 1.0 + 49.0 * x_e_q
     material = models.elastic.Isotropic(2, E, v=0.3)
 
-    viz.matplotlib.plot(mesh, E, at_nodes=False, title="E (Ne, nPg)")
+    viz.matplotlib.plot(mesh, E, at_nodes=False, title="E (ne, nq)")
 ```
 
 In 3D, `viz.pyvista.plot(mesh, E, at_nodes=False)` plots the same.
@@ -429,7 +429,7 @@ restrict one {py:class}`~easyfea.simulations.Term` to each group with `group_ele
   model's.
 
 On the dam of {ref}`sphx_glr_examples_LinearizedElasticity_Elas3.py`, with stiffer
-triangles (`(Ne,)` values here; `(Ne, nPg)` values work the same):
+triangles (`(ne,)` values here; `(ne, nq)` values work the same):
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -475,12 +475,12 @@ triangles (`(Ne,)` values here; `(Ne, nPg)` values work the same):
             ]
 
 
-    nodesClamped = mesh.nodes_conditions(lambda x, y, z: y == 0)
-    nodesWater = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_clamped = mesh.nodes_conditions(lambda x, y, z: y == 0)
+    nodes_water = mesh.nodes_conditions(lambda x, y, z: x == 0)
 
     simu = MixedElastic(mesh, materials)
-    simu.add_dirichlet(nodesClamped, [0, 0], ["x", "y"])
-    simu.add_surf_load(nodesWater, [lambda x, y, z: 1000 * 9.81 * (h - y)], ["x"])
+    simu.add_dirichlet(nodes_clamped, [0, 0], ["x", "y"])
+    simu.add_surf_load(nodes_water, [lambda x, y, z: 1000 * 9.81 * (h - y)], ["x"])
     simu.add_volume_load(mesh.nodes, [-2400 * 9.81], ["y"])
     simu.solve()
 

@@ -40,8 +40,8 @@ A scalar or vector field can then be retrieved as a NumPy array via
 {py:meth}`~easyfea.simulations._Simu.result`:
 
 ```python
-uy  = simu.result("uy")                        # nodal values, shape (Nn,)
-Svm = simu.result("Svm", at_nodes=False)     # element values, shape (Ne,)
+uy  = simu.result("uy")                        # nodal values, shape (nn,)
+Svm = simu.result("Svm", at_nodes=False)     # element values, shape (ne,)
 uy0 = simu.result("uy", iter=0)                # saved iteration 0, simu left as it is
 ```
 
@@ -141,13 +141,13 @@ import numpy as np
 
 iterations = np.arange(0, simu.num_iterations, max(1, simu.num_iterations // 20))
 
-def Func(fig, i):
+def func(fig, i):
     fig.clear()
     ax = fig.add_subplot(111)
     simu.set_iter(iterations[i])
     viz.matplotlib.plot(simu, "uy", ax=ax)
 
-viz.matplotlib.movie_func(Func, iterations.size, folder_save, "animation.gif")
+viz.matplotlib.movie_func(func, iterations.size, folder_save, "animation.gif")
 ```
 
 ______________________________________________________________________
@@ -187,11 +187,11 @@ import numpy as np
 
 iterations = np.arange(0, simu.num_iterations, max(1, simu.num_iterations // 20))
 
-def Func(plotter, i):
+def func(plotter, i):
     simu.set_iter(iterations[i])
     viz.pyvista.plot(simu, "damage", plotter=plotter, clim=(0, 1))
 
-viz.pyvista.movie_func(Func, iterations.size, folder_save, "damage.gif")
+viz.pyvista.movie_func(func, iterations.size, folder_save, "damage.gif")
 ```
 
 ______________________________________________________________________

@@ -69,7 +69,7 @@ mesh = mesher.mesh_import_part("part.stp", dim=3, mesh_size=5.0)
 ```
 
 Only triangular (`TRI*`) or tetrahedral (`TETRA*`) elements are supported for CAD
-import. Use `refineGeoms` to locally refine the mesh around specific geometric regions:
+import. Use `refine_geoms` to locally refine the mesh around specific geometric regions:
 
 ```python
 refine = Domain((0, 0, 0), (10, 10, 10), mesh_size=1.0)
@@ -179,5 +179,5 @@ To combine several meshes into one (e.g. assemblies with multiple parts):
 merged = Mesh.merge([mesh1, mesh2, mesh3])
 ```
 
-Set `constructUniqueElements=False` to skip deduplication of shared elements if the
+Set `construct_unique_elements=False` to skip deduplication of shared elements if the
 meshes are already conforming.

@@ -75,11 +75,11 @@ and visualizing the results is straightforward.
 ```{eval-rst}
 .. jupyter-execute::
     
-    nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_xl = mesh.nodes_conditions(lambda x, y, z: x == L)
 
-    simu.add_dirichlet(nodesX0, [0, 0], ["x", "y"])
-    simu.add_surf_load(nodesXL, [F / h / h], ["y"])
+    simu.add_dirichlet(nodes_x0, [0, 0], ["x", "y"])
+    simu.add_surf_load(nodes_xl, [F / h / h], ["y"])
 
     simu.solve()
 

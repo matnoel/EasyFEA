@@ -70,10 +70,10 @@ points out of the material, and ends there otherwise. A zero value is a marker:
     material = models.elastic.Isotropic(2)
     simu = simulations.Elastic(mesh, material)
 
-    nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodesRight = mesh.nodes_conditions(lambda x, y, z: x == L)
-    simu.add_dirichlet(nodesLeft, [0, 0], ["x", "y"])
-    simu.add_dirichlet(nodesRight, [0.1], ["y"])
+    nodes_left = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_right = mesh.nodes_conditions(lambda x, y, z: x == L)
+    simu.add_dirichlet(nodes_left, [0, 0], ["x", "y"])
+    simu.add_dirichlet(nodes_right, [0.1], ["y"])
     viz.matplotlib.plot_boundary_conditions(simu, title="add_dirichlet")
 ```
 
@@ -83,10 +83,10 @@ on the top of a thermal simulation:
 ```{eval-rst}
 .. jupyter-execute::
 
-    nodesTop = mesh.nodes_conditions(lambda x, y, z: y == H)
-    simuThermal = simulations.Thermal(mesh, models.Thermal(k=1.0, c=1.0))
-    simuThermal.add_dirichlet(nodesTop, [100.0], ["t"])
-    viz.matplotlib.plot_boundary_conditions(simuThermal, title="temperature")
+    nodes_top = mesh.nodes_conditions(lambda x, y, z: y == H)
+    simu_thermal = simulations.Thermal(mesh, models.Thermal(k=1.0, c=1.0))
+    simu_thermal.add_dirichlet(nodes_top, [100.0], ["t"])
+    viz.matplotlib.plot_boundary_conditions(simu_thermal, title="temperature")
 ```
 
 ______________________________________________________________________
@@ -103,8 +103,8 @@ On the plate's top right corner:
 .. jupyter-execute::
 
     simu.bc_init()
-    nodesCorner = mesh.nodes_point((L, H))
-    simu.add_neumann(nodesCorner, [-500], ["y"])
+    nodes_corner = mesh.nodes_point((L, H))
+    simu.add_neumann(nodes_corner, [-500], ["y"])
     viz.matplotlib.plot_boundary_conditions(simu, title="add_neumann")
 ```
 
@@ -126,7 +126,7 @@ top edge:
 .. jupyter-execute::
 
     simu.bc_init()
-    simu.add_line_load(nodesTop, [-1000], ["y"])
+    simu.add_line_load(nodes_top, [-1000], ["y"])
     viz.matplotlib.plot_boundary_conditions(simu, title="add_line_load")
 ```
 
@@ -140,7 +140,7 @@ pressure loads in 3D, or traction/pressure in 2D (force per unit area × thickne
 .. jupyter-execute::
 
     simu.bc_init()
-    simu.add_surf_load(nodesRight, [-800], ["x"])
+    simu.add_surf_load(nodes_right, [-800], ["x"])
     viz.matplotlib.plot_boundary_conditions(simu, title="add_surf_load")
 ```
 
@@ -171,11 +171,11 @@ On a hole in the plate, where a negative magnitude pushes into the material:
 .. jupyter-execute::
 
     hole = Circle(Point(L / 2, H / 2), H / 2, mesh_size=0.1)
-    meshHole = domain.mesh_2d([hole], ElemType.TRI3)
-    simuHole = simulations.Elastic(meshHole, material)
-    nodesHole = meshHole.nodes_circle(hole)
-    simuHole.add_pressure_load(nodesHole, magnitude=-1e6)
-    viz.matplotlib.plot_boundary_conditions(simuHole, title="add_pressure_load")
+    mesh_hole = domain.mesh_2d([hole], ElemType.TRI3)
+    simu_hole = simulations.Elastic(mesh_hole, material)
+    nodes_hole = mesh_hole.nodes_circle(hole)
+    simu_hole.add_pressure_load(nodes_hole, magnitude=-1e6)
+    viz.matplotlib.plot_boundary_conditions(simu_hole, title="add_pressure_load")
 ```
 
 ______________________________________________________________________
@@ -185,7 +185,7 @@ ______________________________________________________________________
 All `values` arguments accept:
 
 - a **float** — uniform value applied to all selected nodes,
-- a **NumPy array** of length `Nn` — one value per node,
+- a **NumPy array** of length `nn` — one value per node,
 - a **lambda function** `lambda x, y, z: ...` — evaluated at node (or integration-point)
   coordinates.
 
@@ -198,11 +198,11 @@ constraint, whichever nodes the selection holds.
 .. jupyter-execute::
 
     simu.bc_init()
-    simu.add_line_load(nodesTop, [lambda x, y, z: -500 * (1 + x / L)], ["y"])
+    simu.add_line_load(nodes_top, [lambda x, y, z: -500 * (1 + x / L)], ["y"])
     viz.matplotlib.plot_boundary_conditions(simu, title="a function")
 
     simu.bc_init()
-    simu.add_dirichlet(nodesTop, [0.1 * mesh.coord[nodesTop, 0]], ["y"])
+    simu.add_dirichlet(nodes_top, [0.1 * mesh.coord[nodes_top, 0]], ["y"])
     viz.matplotlib.plot_boundary_conditions(simu, title="an array")
 ```
 
@@ -237,10 +237,10 @@ the mid-edge nodes of the end sides, whose two vertices are selected (see
     viz.matplotlib.plot_boundary_conditions(simu, title="one call", plot_legend=False)
 
     simu = simulations.Elastic(mesh, material)
-    nodesBottom = mesh.nodes_conditions(lambda x, y, z: y == 0, problem_type=U)
-    nodesTop = mesh.nodes_conditions(lambda x, y, z: y == 1, problem_type=U)
-    simu.add_dirichlet(nodesBottom, [0, 0], ["x", "y"])
-    simu.add_dirichlet(nodesTop, [0, 0], ["x", "y"])
+    nodes_bottom = mesh.nodes_conditions(lambda x, y, z: y == 0, problem_type=U)
+    nodes_top = mesh.nodes_conditions(lambda x, y, z: y == 1, problem_type=U)
+    simu.add_dirichlet(nodes_bottom, [0, 0], ["x", "y"])
+    simu.add_dirichlet(nodes_top, [0, 0], ["x", "y"])
     viz.matplotlib.plot_boundary_conditions(simu, title="two calls", plot_legend=False)
 ```
 
@@ -317,12 +317,12 @@ space, `problem_type=` returns the field's nodes on them.
 .. jupyter-execute::
 
     simu = simulations.Elastic(mesh, material)
-    nodesLeft = mesh.nodes_tags("L3")
-    nodesRollers = mesh.nodes_tags("L0", "L2")
-    nodesRight = mesh.nodes_tags("L1")
-    simu.add_dirichlet(nodesLeft, [0, 0], ["x", "y"])
-    simu.add_dirichlet(nodesRollers, [0], ["y"])
-    simu.add_line_load(nodesRight, [1000], ["x"])
+    nodes_left = mesh.nodes_tags("L3")
+    nodes_rollers = mesh.nodes_tags("L0", "L2")
+    nodes_right = mesh.nodes_tags("L1")
+    simu.add_dirichlet(nodes_left, [0, 0], ["x", "y"])
+    simu.add_dirichlet(nodes_rollers, [0], ["y"])
+    simu.add_line_load(nodes_right, [1000], ["x"])
     viz.matplotlib.plot_boundary_conditions(simu, title="from tags")
 ```
 
@@ -340,7 +340,7 @@ it:
     viz.matplotlib.plot_tags(mesh, title="Set_Tag")
 
     simu.bc_init()
-    nodesClamped = mesh.nodes_tags("clamped")
-    simu.add_dirichlet(nodesClamped, [0, 0], ["x", "y"])
+    nodes_clamped = mesh.nodes_tags("clamped")
+    simu.add_dirichlet(nodes_clamped, [0, 0], ["x", "y"])
     viz.matplotlib.plot_boundary_conditions(simu, title="clamped")
 ```

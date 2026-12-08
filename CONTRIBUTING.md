@@ -98,23 +98,24 @@ test of its own: it is tested through the names that use it.
 
    ```python
    # src/easyfea/fem/_group_elem.py  ->  tests/fem/group_elem_test.py
-   def test_GroupElem__Get_Mapping_inverts_a_distorted_element(): ...
+   def test_group_elem__get_mapping_inverts_a_distorted_element(): ...
    ```
 
-   Use `test_<Name>_<behaviour>`, or `test_<Class>_<member>_<behaviour>` for a method or
-   a property; drop the class's leading `_`, keep the member's. A method several classes
-   inherit is tested once, in its defining module's file, looping over the subclasses
-   that override it. Shared meshes go in `tests/conftest.py` (fixtures) or
-   `tests/_builders.py` (functions); one package's own stay in it.
+   Use `test_<name>_<behaviour>`, or `test_<class>_<member>_<behaviour>` for a method or
+   a property, all in snake_case (`GroupElem` reads `group_elem`); drop the class's
+   leading `_`, keep the member's. A method several classes inherit is tested once, in
+   its defining module's file, looping over the subclasses that override it. Shared
+   meshes go in `tests/conftest.py` (fixtures) or `tests/_builders.py` (functions); one
+   package's own stay in it.
 
 2. **Loop with `subtests` over `parametrize`.** When the same check applies to several
    cases, write one test that loops over them. Each case still passes or fails on its
    own, so one failure never hides the others:
 
    ```python
-   def test_Mesh_area_is_positive(subtests):
-       for elemType in ElemType.get_2d():
-           with subtests.test(elemType=elemType):
+   def test_mesh_area_is_positive(subtests):
+       for elem_type in ElemType.get_2d():
+           with subtests.test(elem_type=elem_type):
                ...
    ```
 

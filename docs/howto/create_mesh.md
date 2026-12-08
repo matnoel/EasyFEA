@@ -175,10 +175,10 @@ from easyfea.geoms import Domain
 contour = Domain((0, 0), (1, 1), 0.1)
 mesh = contour.mesh_2d([], ElemType.TRI3)
 # u on TRI6, the geometry on TRI3
-meshP2 = mesh._with_function_space(simulations.Elastic.U, 2)
+mesh_p2 = mesh._with_function_space(simulations.Elastic.U, 2)
 
 material = models.elastic.Isotropic(2, E=210000, v=0.3)
-simu = simulations.Elastic(meshP2, material)
+simu = simulations.Elastic(mesh_p2, material)
 ```
 
 The space belongs to one field. The displacement is one problem type in every
@@ -188,12 +188,12 @@ isoparametric, without an error.
 
 ### Select the nodes of a field
 
-On a non-isoparametric space, pass `problemType=` to the `Nodes_*` functions:
+On a non-isoparametric space, pass `problem_type=` to the `nodes_*` functions:
 
 ```python
 U = simulations.Elastic.U
-nodesClamped = meshP2.nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
-simu.add_dirichlet(nodesClamped, [0, 0], ["x", "y"])
+nodes_clamped = mesh_p2.nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
+simu.add_dirichlet(nodes_clamped, [0, 0], ["x", "y"])
 ```
 
 Without it they select the geometry's nodes. Under P2 on TRI3 the nodes the space adds
@@ -209,21 +209,21 @@ prints a warning. The figures select `x <= 0.5` both ways:
     U = simulations.Elastic.U
     domain = Domain((0, 0), (1, 1), mesh_size=0.25)
     mesh = domain.mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
-    meshU = mesh._get_function_space(U).get_mesh()
+    mesh_u = mesh._get_function_space(U).get_mesh()
 
     nodes = mesh.nodes_conditions(lambda x, y, z: x <= 0.5)
     ax = viz.matplotlib.plot_mesh(mesh, alpha=0)
-    viz.matplotlib.plot_nodes(meshU, nodes, title="without problemType", ax=ax)
+    viz.matplotlib.plot_nodes(mesh_u, nodes, title="without problem_type", ax=ax)
 
     nodes = mesh.nodes_conditions(lambda x, y, z: x <= 0.5, problem_type=U)
     ax = viz.matplotlib.plot_mesh(mesh, alpha=0)
-    viz.matplotlib.plot_nodes(meshU, nodes, title="with problemType", ax=ax)
+    viz.matplotlib.plot_nodes(mesh_u, nodes, title="with problem_type", ax=ax)
 ```
 
-Two things to know about a selection made with `problemType=`:
+Two things to know about a selection made with `problem_type=`:
 
-- Its ids can go past `mesh.Nn`, so `mesh.coord[nodes]` raises `IndexError`. Read the
-  coordinates with `mesh._get_function_space(U).coord[nodes]`.
+- Its ids can go past `mesh.num_nodes`, so `mesh.coord[nodes]` raises `IndexError`. Read
+  the coordinates with `mesh._get_function_space(U).coord[nodes]`.
 - It can serve another field: a condition skips the nodes that carry none of that
   field's DOFs.
 
@@ -231,7 +231,7 @@ Two things to know about a selection made with `problemType=`:
 
 With P2 on TRI3 an edge stays straight, so its mid-edge node lies on the chord, not on
 the circle, and a test on the radius misses it. So when a space adds nodes,
-`nodes_conditions`, `nodes_circle` and `nodes_cylinder` with `problemType=` also take
+`nodes_conditions`, `nodes_circle` and `nodes_cylinder` with `problem_type=` also take
 every node of a boundary edge or face whose vertices are all selected. On a partitioned
 mesh these calls are then collective under MPI: make them on every rank.
 
@@ -260,7 +260,7 @@ The figure selects the outer radius of a thick cylinder, mid-edge nodes included
     U = simulations.Elastic.U
     mesh = contour.mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
 
-    meshU = mesh._get_function_space(U).get_mesh()
+    mesh_u = mesh._get_function_space(U).get_mesh()
     nodes = mesh.nodes_conditions(
         lambda x, y, z: np.isclose(np.hypot(x, y), b), problem_type=U
     )
@@ -272,13 +272,13 @@ The figure selects the outer radius of a thick cylinder, mid-edge nodes included
         plot_legend=False,
         show_grid=False,
     )
-    viz.matplotlib.plot_nodes(meshU, nodes, title="the rim", ax=ax)
+    viz.matplotlib.plot_nodes(mesh_u, nodes, title="the rim", ax=ax)
 ```
 
 This rule only looks at vertices, so one call spanning two faces can take an edge
 between them: selecting the top and bottom of a strip one element thick also takes its
 end sides' mid-edge nodes ({ref}`see the figure <howto-check-selection>`). To avoid
-this, select one face per call, or by tag: here `mesh.nodes_tags("L2", problemType=U)`
+this, select one face per call, or by tag: here `mesh.nodes_tags("L2", problem_type=U)`
 takes exactly the nodes of the outer arc. {py:func}`~easyfea.viz.matplotlib.plot_tags`
 shows that name:
 

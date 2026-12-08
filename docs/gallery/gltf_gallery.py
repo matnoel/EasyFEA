@@ -11,15 +11,15 @@ from easyfea import paths, Mesh, io
 from easyfea.io._utils import _init_obj
 from easyfea.simulations import load_simu
 
-docsDir = paths.dirname(__file__, 2)
-examplesDir = paths.join(paths.dirname(docsDir), "examples")
-sgExamplesDir = paths.join(docsDir, "examples")  # sphinx-gallery's gallery_dirs
-modelViewerDir = paths.join(docsDir, "_static", "model-viewer")
+docs_dir = paths.dirname(__file__, 2)
+examples_dir = paths.join(paths.dirname(docs_dir), "examples")
+sg_examples_dir = paths.join(docs_dir, "examples")  # sphinx-gallery's gallery_dirs
+model_viewer_dir = paths.join(docs_dir, "_static", "model-viewer")
 
 # served at the html root by `html_extra_path`; survives `make clean`, like docs/examples
-extraDir = paths.join(docsDir, "_cache", "html")
-galleryDir = paths.join(extraDir, "gallery")
-cacheModelViewerDir = paths.join(extraDir, "_static", "model-viewer")
+extra_dir = paths.join(docs_dir, "_cache", "html")
+gallery_dir = paths.join(extra_dir, "gallery")
+cache_model_viewer_dir = paths.join(extra_dir, "_static", "model-viewer")
 
 
 class Item:
@@ -38,10 +38,10 @@ class Item:
         self._variables = variables
         self._function = function
         self._kwargs = kwargs
-        self._outputFolder = paths.join(galleryDir, script.replace(".py", ""))
+        self._outputFolder = paths.join(gallery_dir, script.replace(".py", ""))
 
     @property
-    def htmlFile(self) -> str:
+    def html_file(self) -> str:
         return paths.join(self._outputFolder, f"{Path(self._outputFolder).stem}.html")
 
     def export(self, dict_globals: dict) -> None:
@@ -51,28 +51,28 @@ class Item:
         self._function(self, dict_globals, self._variables, self._kwargs)
 
         if "results" in self._kwargs:
-            defaultResult = self._kwargs["results"][0]
+            default_result = self._kwargs["results"][0]
         else:
-            defaultResult = None
+            default_result = None
 
         io.gltf.create_html(
             path=self._outputFolder,
-            model_viewer_dir=cacheModelViewerDir,
-            default_result=defaultResult,
+            model_viewer_dir=cache_model_viewer_dir,
+            default_result=default_result,
             allow_model_selector_button=True,
             allow_animation_button=True,
             allow_colorbar=True,
         )
 
 
-def PlotMesh(
+def plot_mesh(
     item: Item, dict_globals: dict[str], variables: list[str], kwargs: dict
 ) -> str:
     mesh = dict_globals[variables[0]]
     io.gltf.save_mesh(mesh, folder=item._outputFolder, plot_mesh=True, **kwargs)
 
 
-def PlotMeshQuality(
+def plot_mesh_quality(
     item: Item, dict_globals: dict[str], variables: list[str], kwargs: dict
 ) -> str:
     mesh: Mesh = dict_globals[variables[0]]
@@ -85,7 +85,7 @@ def PlotMeshQuality(
     )
 
 
-def PlotSimu(
+def plot_simu(
     item: Item, dict_globals: dict[str], variables: list[str], kwargs: dict
 ) -> str:
     variable = dict_globals[variables[0]]
@@ -107,25 +107,27 @@ def PlotSimu(
     io.gltf.save_simu(simu, folder=item._outputFolder, **kwargs)
 
 
-def PlotOptimTopo(
+def plot_optim_topo(
     item: Item, dict_globals: dict[str], variables: list[str], kwargs
 ) -> str:
 
     mesh: Mesh = dict_globals[variables[0]]
     list_p_e = dict_globals[variables[1]]
 
-    list_nodesValues_n = [mesh.get_node_values(p_e) for p_e in list_p_e]
+    list_nodes_values_n = [mesh.get_node_values(p_e) for p_e in list_p_e]
 
     io.gltf.save_mesh(
         mesh,
         folder=item._outputFolder,
-        list_nodes_values_n=list_nodesValues_n,
+        list_nodes_values_n=list_nodes_values_n,
         cmap="binary",
         **kwargs,
     )
 
 
-def PlotHomog(item: Item, dict_globals: dict[str], variables: list[str], kwargs) -> str:
+def plot_homog(
+    item: Item, dict_globals: dict[str], variables: list[str], kwargs
+) -> str:
 
     simu = dict_globals[variables[0]]
 
@@ -142,46 +144,46 @@ def PlotHomog(item: Item, dict_globals: dict[str], variables: list[str], kwargs)
     )
 
 
-useMesh = {"plot_mesh": True}
+use_mesh = {"plot_mesh": True}
 
 list_item = [
     Item(
         "PhaseField/Shear.py",
         "Damage simulation for a plate subjected to shear.",
         ["simu"],
-        PlotSimu,
+        plot_simu,
         {
             "results": ["damage", "Svm", "displacement"],
             "deform_factor": 2,
-            **useMesh,
+            **use_mesh,
         },
     ),
     Item(
         "PhaseField/CT.py",
         "Performs damage simulation on a CT specimen.",
         ["simu"],
-        PlotSimu,
+        plot_simu,
         {
             "results": ["damage", "displacement"],
             "deform_factor": 2,
-            **useMesh,
+            **use_mesh,
         },
     ),
     Item(
         "WeakForms/TopologyOptimisation1.py",
         "An educational implementation of topology optimization.",
         ["mesh", "list_p_e"],
-        PlotOptimTopo,
+        plot_optim_topo,
     ),
     Item(
         "CardiacElastoDynamics/MonoVentricular.py",
         "Passive + active hyperelastic simulation of an ellipsoidal left-ventricle model.",
         ["simu"],
-        PlotSimu,
+        plot_simu,
         {
             "results": ["displacement"],
             "deform_factor": 1,
-            **useMesh,
+            **use_mesh,
             "fps": 5,
         },
     ),
@@ -189,11 +191,11 @@ list_item = [
         "Contact/Contact3.py",
         "Frictionless contact between a thin elastic arch strip and a rigid block.",
         ["simu"],
-        PlotSimu,
+        plot_simu,
         {
             "results": ["displacement"],
             "deform_factor": 1,
-            **useMesh,
+            **use_mesh,
             "fps": 5,
         },
     ),
@@ -201,29 +203,29 @@ list_item = [
         "LinearizedElasticity/Homog1.py",
         "Conduct homogenization using an example outlined in Computational Homogenization of Heterogeneous Materials with Finite Elements.",
         ["simu"],
-        PlotHomog,
+        plot_homog,
     ),
     Item(
         "LinearizedElasticity/Homog4.py",
         "Conduct 3d homogenization on a simple RVE.",
         ["simu"],
-        PlotHomog,
+        plot_homog,
     ),
     Item(
         "LinearizedElasticity/Homog5.py",
         "Conduct 3d homogenization on a periodic mesh generated with microgen",
         ["simu"],
-        PlotHomog,
+        plot_homog,
     ),
     Item(
         "LinearizedElasticity/MeshOptim1.py",
         "Mesh optimization using the ZZ1 criterion for a bending bracket.",
         ["simu"],
-        PlotSimu,
+        plot_simu,
         {
             "results": ["displacement", "Svm"],
             "deform_factor": 1500,
-            **useMesh,
+            **use_mesh,
             "fps": 5,
         },
     ),
@@ -231,10 +233,10 @@ list_item = [
         "LinearizedElasticity/Elas4.py",
         "Plate with a hole subjected to uniform tensile loading.",
         ["simu"],
-        PlotSimu,
+        plot_simu,
         {
             "results": ["displacement", "Svm"],
-            **useMesh,
+            **use_mesh,
             "deform_factor": 200,
         },
     ),
@@ -242,10 +244,10 @@ list_item = [
         "LinearizedElasticity/Elas7.py",
         "Control lever for a molding machine used to blow plastic bottles.",
         ["simu"],
-        PlotSimu,
+        plot_simu,
         {
             "results": ["Svm", "displacement"],
-            **useMesh,
+            **use_mesh,
             "deform_factor": 200,
             "fps": 6,
             "num_samples": 6,
@@ -255,56 +257,56 @@ list_item = [
         "LinearizedElasticity/Elas10.py",
         "Wave propagation.",
         ["simu"],
-        PlotSimu,
+        plot_simu,
         {"results": ["displacement", "speed", "accel"]},
     ),
     Item(
         "Hyperelasticity/Hyperelas3.py",
         "A L shape part undergoing bending deformation.",
         ["simu"],
-        PlotSimu,
-        {"results": ["displacement"], **useMesh},
+        plot_simu,
+        {"results": ["displacement"], **use_mesh},
     ),
     Item(
         "Hyperelasticity/Hyperelas4.py",
         "A cantilever beam undergoing bending deformation in dynamic.",
         ["simu"],
-        PlotSimu,
-        {"results": ["displacement"], **useMesh},
+        plot_simu,
+        {"results": ["displacement"], **use_mesh},
     ),
     Item(
         "Meshes/Mesh5_2D.py",
         "Mesh of a 2D cracked part.",
         ["simu"],
-        PlotSimu,
-        {"results": ["displacement"], **useMesh},
+        plot_simu,
+        {"results": ["displacement"], **use_mesh},
     ),
     Item(
         "Meshes/Mesh5_3D.py",
         "Mesh of a 3D cracked part.",
         ["simu"],
-        PlotSimu,
-        {"results": ["displacement"], **useMesh},
+        plot_simu,
+        {"results": ["displacement"], **use_mesh},
     ),
     Item(
         "Thermal/Thermal2.py",
         "Transient thermal simulation.",
         ["simu"],
-        PlotSimu,
-        {"results": ["thermal"], **useMesh},
+        plot_simu,
+        {"results": ["thermal"], **use_mesh},
     ),
-    Item("Meshes/Mesh6_3D.py", "Refined 3D mesh.", ["mesh"], PlotMesh),
+    Item("Meshes/Mesh6_3D.py", "Refined 3D mesh.", ["mesh"], plot_mesh),
     Item(
         "Meshes/Mesh8.py",
         "Meshing of a grooved 3D part with calculation of element quality.",
         ["mesh"],
-        PlotMeshQuality,
+        plot_mesh_quality,
     ),
     Item(
         "Meshes/Mesh10.py",
         "Simplified turbine mesh with data extraction in matlab.",
         ["mesh"],
-        PlotMesh,
+        plot_mesh,
     ),
 ]
 
@@ -315,14 +317,14 @@ class GLTFScraper:
     """Exports a gallery item's glTF from its example globals, after the last code block."""
 
     def __call__(self, block, block_vars, gallery_conf) -> str:
-        srcFile = block_vars["src_file"]
-        script = Path(os.path.relpath(srcFile, examplesDir)).as_posix()
+        src_file = block_vars["src_file"]
+        script = Path(os.path.relpath(src_file, examples_dir)).as_posix()
         item = dict_item.get(script)
         if item is None:
             return ""
-        _, blocks = split_code_and_text_blocks(srcFile)
-        lastBlock = [b for b in blocks if b.type == "code"][-1]
-        if block.lineno == lastBlock.lineno:
+        _, blocks = split_code_and_text_blocks(src_file)
+        last_block = [b for b in blocks if b.type == "code"][-1]
+        if block.lineno == last_block.lineno:
             item.export(block_vars["example_globals"])
         return ""
 
@@ -330,21 +332,21 @@ class GLTFScraper:
         return "GLTFScraper"
 
 
-def Prepare() -> None:
+def prepare() -> None:
     """Writes index.md, and forces sphinx-gallery to rerun any item whose export is missing."""
 
-    shutil.copytree(modelViewerDir, cacheModelViewerDir, dirs_exist_ok=True)
+    shutil.copytree(model_viewer_dir, cache_model_viewer_dir, dirs_exist_ok=True)
 
     for item in list_item:
-        md5File = paths.join(sgExamplesDir, f"{item._script}.md5")
-        if not paths.exists(item.htmlFile) and paths.exists(md5File):
-            os.remove(md5File)
+        md5_file = paths.join(sg_examples_dir, f"{item._script}.md5")
+        if not paths.exists(item.html_file) and paths.exists(md5_file):
+            os.remove(md5_file)
 
-    Write_index()
+    write_index()
 
 
-def Write_index() -> None:
-    indexFile = paths.join(paths.dirname(__file__), "index.md", mkdir=True)
+def write_index() -> None:
+    index_file = paths.join(paths.dirname(__file__), "index.md", mkdir=True)
 
     content = """
     ```{eval-rst}
@@ -365,15 +367,15 @@ def Write_index() -> None:
 """
 
     for item in list_item:
-        htmlPath = os.path.relpath(item.htmlFile, galleryDir)
-        scriptPath = os.path.relpath(
-            paths.join(extraDir, "examples", item._script.replace(".py", ".html")),
-            galleryDir,
+        html_path = os.path.relpath(item.html_file, gallery_dir)
+        script_path = os.path.relpath(
+            paths.join(extra_dir, "examples", item._script.replace(".py", ".html")),
+            gallery_dir,
         )
         content += f"""
         <div class="gallery-item">
-            <iframe src="{htmlPath}"></iframe>
-            <p><em><a href="{scriptPath}">{Path(scriptPath).stem}</a>: {item._title}</em></p>
+            <iframe src="{html_path}"></iframe>
+            <p><em><a href="{script_path}">{Path(script_path).stem}</a>: {item._title}</em></p>
         </div>
     """
 
@@ -383,4 +385,4 @@ def Write_index() -> None:
     ```
 """
 
-    io.gltf._write_file(indexFile, content)
+    io.gltf._write_file(index_file, content)

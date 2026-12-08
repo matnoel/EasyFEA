@@ -87,7 +87,7 @@ functions.
 - {py:func}`~easyfea.fem.operators.bilinear.uv` — $\int_\Omega c \, u \, v \, \dO$
   (mass).
 - {py:func}`~easyfea.fem.operators.bilinear.grad_u_grad_v` —
-  $\int_\Omega c \, \grad u \cdot \grad v \, \dO$ (diffusion / Laplacian; `Ndpn` for a
+  $\int_\Omega c \, \grad u \cdot \grad v \, \dO$ (diffusion / Laplacian; `dpn` for a
   vector field).
 - {py:func}`~easyfea.fem.operators.bilinear.grad_u_a_grad_v` —
   $\int_\Omega c \, \grad u \cdot \Abf \cdot \grad v \, \dO$ (anisotropic diffusion).
