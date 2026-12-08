@@ -3,10 +3,13 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
+import inspect
+
 import pytest
 
 from EasyFEA import Matplotlib, PyVista
-from EasyFEA.Viz import Viewer
+from EasyFEA.viz import Viewer
+from EasyFEA.viz._utils import PlotOptions
 
 from tests._signatures import assert_spelled_as
 from tests.simulations._simus import assert_same_state, live_state, moved_on
@@ -21,70 +24,78 @@ def test_Viewer_is_implemented_by_both_viewers(subtests):
             assert all(callable(getattr(module, name, None)) for name in members)
 
 
-def test_Viewer_Plot_is_spelled_alike_by_both_viewers(subtests):
+def test_movie_simu_options_are_the_options_of_plot(subtests):
     for module in VIEWERS:
         with subtests.test(module=module.__name__):
-            assert_spelled_as(Viewer.Plot, module.Plot)
-
-
-def test_Viewer_Plot_Mesh_is_spelled_alike_by_both_viewers(subtests):
-    for module in VIEWERS:
-        with subtests.test(module=module.__name__):
-            assert_spelled_as(Viewer.Plot_Mesh, module.Plot_Mesh)
-
-
-def test_Viewer_Plot_Nodes_is_spelled_alike_by_both_viewers(subtests):
-    for module in VIEWERS:
-        with subtests.test(module=module.__name__):
-            assert_spelled_as(Viewer.Plot_Nodes, module.Plot_Nodes)
-
-
-def test_Viewer_Plot_Elements_is_spelled_alike_by_both_viewers(subtests):
-    for module in VIEWERS:
-        with subtests.test(module=module.__name__):
-            assert_spelled_as(Viewer.Plot_Elements, module.Plot_Elements)
-
-
-def test_Viewer_Plot_BoundaryConditions_is_spelled_alike_by_both_viewers(subtests):
-    for module in VIEWERS:
-        with subtests.test(module=module.__name__):
-            assert_spelled_as(
-                Viewer.Plot_BoundaryConditions, module.Plot_BoundaryConditions
+            assert set(PlotOptions.__annotations__) <= set(
+                inspect.signature(module.plot).parameters
             )
 
 
-def test_Viewer_Plot_Tags_is_spelled_alike_by_both_viewers(subtests):
+def test_Viewer_plot_is_spelled_alike_by_both_viewers(subtests):
     for module in VIEWERS:
         with subtests.test(module=module.__name__):
-            assert_spelled_as(Viewer.Plot_Tags, module.Plot_Tags)
+            assert_spelled_as(Viewer.plot, module.plot)
 
 
-def test_Viewer_Plot_Geoms_is_spelled_alike_by_both_viewers(subtests):
+def test_Viewer_plot_mesh_is_spelled_alike_by_both_viewers(subtests):
     for module in VIEWERS:
         with subtests.test(module=module.__name__):
-            assert_spelled_as(Viewer.Plot_Geoms, module.Plot_Geoms)
+            assert_spelled_as(Viewer.plot_mesh, module.plot_mesh)
 
 
-def test_Viewer_Movie_simu_is_spelled_alike_by_both_viewers(subtests):
+def test_Viewer_plot_nodes_is_spelled_alike_by_both_viewers(subtests):
     for module in VIEWERS:
         with subtests.test(module=module.__name__):
-            assert_spelled_as(Viewer.Movie_simu, module.Movie_simu)
+            assert_spelled_as(Viewer.plot_nodes, module.plot_nodes)
 
 
-def test_Viewer_Movie_func_is_spelled_alike_by_both_viewers(subtests):
+def test_Viewer_plot_elements_is_spelled_alike_by_both_viewers(subtests):
     for module in VIEWERS:
         with subtests.test(module=module.__name__):
-            assert_spelled_as(Viewer.Movie_func, module.Movie_func)
+            assert_spelled_as(Viewer.plot_elements, module.plot_elements)
+
+
+def test_Viewer_plot_boundary_conditions_is_spelled_alike_by_both_viewers(subtests):
+    for module in VIEWERS:
+        with subtests.test(module=module.__name__):
+            assert_spelled_as(
+                Viewer.plot_boundary_conditions, module.plot_boundary_conditions
+            )
+
+
+def test_Viewer_plot_tags_is_spelled_alike_by_both_viewers(subtests):
+    for module in VIEWERS:
+        with subtests.test(module=module.__name__):
+            assert_spelled_as(Viewer.plot_tags, module.plot_tags)
+
+
+def test_Viewer_plot_geoms_is_spelled_alike_by_both_viewers(subtests):
+    for module in VIEWERS:
+        with subtests.test(module=module.__name__):
+            assert_spelled_as(Viewer.plot_geoms, module.plot_geoms)
+
+
+def test_Viewer_movie_simu_is_spelled_alike_by_both_viewers(subtests):
+    for module in VIEWERS:
+        with subtests.test(module=module.__name__):
+            assert_spelled_as(Viewer.movie_simu, module.movie_simu)
+
+
+def test_Viewer_movie_func_is_spelled_alike_by_both_viewers(subtests):
+    for module in VIEWERS:
+        with subtests.test(module=module.__name__):
+            assert_spelled_as(Viewer.movie_func, module.movie_func)
 
 
 @pytest.mark.filterwarnings("ignore:FigureCanvasAgg is non-interactive")
-def test_Viewer_Movie_simu_leaves_the_simulation_where_it_is(
+def test_Viewer_movie_simu_leaves_the_simulation_where_it_is(
     bar_simu, tmp_path, subtests
 ):
     simu = moved_on(bar_simu)
     live = live_state(simu)
     for module in VIEWERS:
         with subtests.test(module=module.__name__):
-            module.Movie_simu(simu, "ux", str(tmp_path / module.__name__))
+            module.movie_simu(simu, "ux", str(tmp_path / module.__name__))
 
             assert_same_state(live_state(simu), live)

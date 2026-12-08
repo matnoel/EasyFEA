@@ -44,14 +44,14 @@ if __name__ == "__main__":
 
     cracks = [Contour([line1, line2, line3, line4], is_open=openCrack), crack1]
 
-    PyVista.Plot_Geoms([contour, *cracks]).show()
+    PyVista.plot_geoms([contour, *cracks]).show()
 
     # WARNING:
     # only works with TETRA4 and TETRA10
     # only works with nLayers = []
     mesh = contour.mesh_extrude([], [0, 0, L], [], ElemType.TETRA4, cracks)
 
-    PyVista.Plot_Tags(mesh).show()
+    PyVista.plot_tags(mesh).show()
 
     # ----------------------------------------------
     # SIMU
@@ -65,6 +65,6 @@ if __name__ == "__main__":
     )
     simu.add_dirichlet(mesh.nodes_conditions(lambda x, y, z: y == L), [L * 0.05], ["y"])
     simu.solve()
-    PyVista.Plot(simu, "uy", 1, plotMesh=True).show()
+    PyVista.plot(simu, "uy", 1, plot_mesh=True).show()
 
     plt.show()

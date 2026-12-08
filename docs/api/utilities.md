@@ -2,12 +2,12 @@
 
 # Utilities, Viz and IO
 
-Once `simu.solve()` has run, {py:mod}`EasyFEA.Viz` draws the results,
+Once `simu.solve()` has run, {py:mod}`EasyFEA.viz` draws the results,
 {py:mod}`EasyFEA.io` reads and writes meshes and simulations, and
 {py:mod}`EasyFEA.utilities` holds the helpers every layer uses (console, folders,
 timing).
 
-- {py:mod}`~EasyFEA.Viz.Matplotlib` and {py:mod}`~EasyFEA.Viz.PyVista` are the two
+- {py:mod}`~EasyFEA.viz.matplotlib` and {py:mod}`~EasyFEA.viz.pyvista` are the two
   viewers: `from EasyFEA import Matplotlib, PyVista`.
 - {py:mod}`EasyFEA.io` has one module per format family, read as
   `io.gmsh.load_mesh(...)`: {py:mod}`~EasyFEA.io.gmsh`, {py:mod}`~EasyFEA.io.medit`,
@@ -17,8 +17,8 @@ timing).
 
 ```{eval-rst}
 .. autosummary::
-    ~EasyFEA.Viz.Matplotlib
-    ~EasyFEA.Viz.PyVista
+    ~EasyFEA.viz.matplotlib
+    ~EasyFEA.viz.pyvista
     ~EasyFEA.io.gmsh
     ~EasyFEA.io.medit
     ~EasyFEA.io.ensight
@@ -39,8 +39,8 @@ timing).
 ## Viz API
 
 ```{eval-rst}
-.. automodule:: EasyFEA.Viz.Matplotlib
-.. automodule:: EasyFEA.Viz.PyVista
+.. automodule:: EasyFEA.viz.matplotlib
+.. automodule:: EasyFEA.viz.pyvista
 ```
 
 ## IO API

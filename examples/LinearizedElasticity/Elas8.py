@@ -32,7 +32,7 @@ if __name__ == "__main__":
 
     mesh = circle.mesh_extrude([], [L, 0, 0], [L // circle.mesh_size], ElemType.PRISM6)
 
-    PyVista.Plot_Mesh(mesh).show()
+    PyVista.plot_mesh(mesh).show()
 
     # --------------------------------------------
     # Simu
@@ -80,31 +80,31 @@ if __name__ == "__main__":
     terminal.print_color(f"\nphi numerical  = {phi_num:.6e} rad")
     terminal.print_color(f"\nrelative error = {err:.3f} %")
 
-    PyVista.Plot_BoundaryConditions(simu).show()
+    PyVista.plot_boundary_conditions(simu).show()
 
-    pltr = PyVista._Plotter(shape=(3, 1))
+    pltr = PyVista._plotter(shape=(3, 1))
 
-    PyVista.Plot(
+    PyVista.plot(
         simu,
         "uy",
-        plotMesh=True,
+        plot_mesh=True,
         plotter=pltr,
-        verticalColorbar=False,
+        vertical_colorbar=False,
     )
     pltr.subplot(1, 0)
-    PyVista.Plot(
+    PyVista.plot(
         simu,
         "uz",
-        plotMesh=True,
+        plot_mesh=True,
         plotter=pltr,
-        verticalColorbar=False,
+        vertical_colorbar=False,
     )
     pltr.subplot(2, 0)
-    PyVista.Plot(
+    PyVista.plot(
         simu,
         "displacement_norm",
-        plotMesh=True,
+        plot_mesh=True,
         plotter=pltr,
-        verticalColorbar=False,
+        vertical_colorbar=False,
     )
     pltr.show()

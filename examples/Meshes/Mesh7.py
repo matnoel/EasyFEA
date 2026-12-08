@@ -43,7 +43,7 @@ if __name__ == "__main__":
     axis = Line(Point(), Point(radius / 3, height))
     axis.name = "rot axis"
 
-    plotter = PyVista.Plot_Geoms([contour, *inclusions, axis]).show()
+    plotter = PyVista.plot_geoms([contour, *inclusions, axis]).show()
 
     angle = 360 * 4 / 6
 
@@ -59,4 +59,4 @@ if __name__ == "__main__":
         layers,
         ElemType.PRISM6,
     )
-    PyVista.Plot_Mesh(mesh).show()
+    PyVista.plot_mesh(mesh).show()

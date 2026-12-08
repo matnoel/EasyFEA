@@ -91,8 +91,8 @@ if __name__ == "__main__":
     circle2 = Circle(Point(t2, L / 2 - t2), diam, clD)
 
     if plotGeom:
-        ax = Matplotlib.Plot_Geoms(contour)
-        Matplotlib.Plot_Geoms([circle1, circle2], ax=ax)
+        ax = Matplotlib.plot_geoms(contour)
+        Matplotlib.plot_geoms([circle1, circle2], ax=ax)
 
     # ----------------------------------------------
     # Mesh
@@ -105,7 +105,7 @@ if __name__ == "__main__":
     )
 
     if plotGeom:
-        Matplotlib.Plot_Geoms(refineGeom, ax=ax)
+        Matplotlib.plot_geoms(refineGeom, ax=ax)
 
     if dim == 2:
         crack = Line(
@@ -133,7 +133,7 @@ if __name__ == "__main__":
         cracks = [crack]
 
         if plotGeom:
-            Matplotlib.Plot_Geoms(crack, ax=ax)
+            Matplotlib.plot_geoms(crack, ax=ax)
 
         mesh = contour.mesh_extrude(
             [circle1, circle2],
@@ -145,7 +145,7 @@ if __name__ == "__main__":
             refine_geoms=[refineGeom],
         )
 
-    # PyVista.Plot_Mesh(mesh).show()
+    # PyVista.plot_mesh(mesh).show()
 
     nodes_1 = mesh.nodes_cylinder(circle1)
     nodes_2 = mesh.nodes_cylinder(circle2)
@@ -180,7 +180,7 @@ if __name__ == "__main__":
         simu.results_set_bc_summary(config)
 
         if plotIter:
-            ax = Matplotlib.Plot(simu, "damage", 1, plotMesh=True)
+            ax = Matplotlib.plot(simu, "damage", 1, plot_mesh=True)
 
         for i, dep in enumerate(displacements):
             simu.bc_init()
@@ -192,7 +192,7 @@ if __name__ == "__main__":
                 simu.add_dirichlet(nodes_1, [0, -dep, 0], ["x", "y", "z"])
                 simu.add_dirichlet(nodes_2, [0, dep, 0], ["x", "y", "z"])
 
-            # PyVista.Plot_BoundaryConditions(simu).show()
+            # PyVista.plot_boundary_conditions(simu).show()
 
             u, d, converg = simu.solve()
 
@@ -208,7 +208,7 @@ if __name__ == "__main__":
                 break
 
             if plotIter:
-                Matplotlib.Plot(simu, "damage", 1, plotMesh=True, ax=ax)
+                Matplotlib.plot(simu, "damage", 1, plot_mesh=True, ax=ax)
                 plt.pause(1e-12)
 
         simu.save(folder_save)
@@ -232,14 +232,14 @@ if __name__ == "__main__":
 
         def Func(plotter, iter):
             simu.set_iter(iterations[iter])
-            thresh = PyVista._pvMesh(simu, "damage", deformFactor).threshold((0, 0.8))
-            PyVista.Plot(thresh, "damage", plotMesh=True, plotter=plotter, clim=(0, 1))
+            thresh = PyVista._pv_mesh(simu, "damage", deformFactor).threshold((0, 0.8))
+            PyVista.plot(thresh, "damage", plot_mesh=True, plotter=plotter, clim=(0, 1))
 
-        PyVista.Movie_func(Func, iterations.size, folder_save, "damage.gif")
+        PyVista.movie_func(Func, iterations.size, folder_save, "damage.gif")
 
-    Matplotlib.Plot(simu, "damage", folder=folder_save)
-    Matplotlib.Plot(simu, "uy", deformFactor=1)
-    Matplotlib.Plot_Mesh(mesh)
-    Matplotlib.Plot_Tags(mesh, folder=folder_save)
+    Matplotlib.plot(simu, "damage", folder=folder_save)
+    Matplotlib.plot(simu, "uy", deform_factor=1)
+    Matplotlib.plot_mesh(mesh)
+    Matplotlib.plot_tags(mesh, folder=folder_save)
 
     plt.show()

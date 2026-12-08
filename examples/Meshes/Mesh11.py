@@ -55,7 +55,7 @@ if __name__ == "__main__":
 
     surfaces = [contour2, contour3]
 
-    PyVista.Plot_Geoms([contour, *surfaces]).show()
+    PyVista.plot_geoms([contour, *surfaces]).show()
 
     mesh = contour.mesh_extrude(
         [],
@@ -76,4 +76,4 @@ if __name__ == "__main__":
     mesh.rotate(45, mesh.center, (1, 0))
     assert np.abs(mesh.area - oldArea) / oldArea <= 1e-12
 
-    PyVista.Plot_Mesh(mesh).show()
+    PyVista.plot_mesh(mesh).show()

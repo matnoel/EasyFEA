@@ -108,28 +108,28 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    Matplotlib.Plot_BoundaryConditions(simu)
+    Matplotlib.plot_boundary_conditions(simu)
 
     if makeParaview:
         io.paraview.save_simu(simu, folder)
 
     deform = 10
     if makeMovie:
-        PyVista.Movie_simu(
+        PyVista.movie_simu(
             simu,
             f"{result}",
             folder,
             f"{result}.gif",
-            N=20,
-            deformFactor=deform,
-            plotMesh=True,
+            num_samples=20,
+            deform_factor=deform,
+            plot_mesh=True,
         )
 
     print(simu)
 
-    Matplotlib.Plot(simu, result, deformFactor=deform)
-    ax = Matplotlib.Plot_Mesh(section)
+    Matplotlib.plot(simu, result, deform_factor=deform)
+    ax = Matplotlib.plot_mesh(section)
     ax.set_title("Section")
-    Matplotlib.Plot_Mesh(simu, deformFactor=deform)
+    Matplotlib.plot_mesh(simu, deform_factor=deform)
 
     plt.show()

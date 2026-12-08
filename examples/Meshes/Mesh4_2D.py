@@ -31,9 +31,9 @@ if __name__ == "__main__":
     pt7 = Point(x=h, y=h)
 
     contour = Points([pt1, pt2, pt3, pt4, pt5, pt6], h / N)
-    PyVista.Plot_Geoms(contour).show()
+    PyVista.plot_geoms(contour).show()
 
     # "TRI3", "TRI6", "TRI10", "TRI15", "QUAD4", "QUAD8",  "QUAD9"
     elemType = ElemType.TRI10
     mesh = contour.mesh_2d([], elemType)
-    PyVista.Plot_Mesh(mesh).show()
+    PyVista.plot_mesh(mesh).show()

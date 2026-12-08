@@ -125,18 +125,18 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     if makeMovie:
-        PyVista.Movie_simu(
+        PyVista.movie_simu(
             simu,
             "uy",
             folder,
             "uy.gif",
-            deformFactor=1,
-            plotMesh=True,
-            N=400,
-            nodeValues=True,
+            deform_factor=1,
+            plot_mesh=True,
+            num_samples=400,
+            at_nodes=True,
         )
 
     simu.set_iter(0)
-    PyVista.Plot(simu, "uy", 1, plotMesh=True).show()
+    PyVista.plot(simu, "uy", 1, plot_mesh=True).show()
 
     plt.show()

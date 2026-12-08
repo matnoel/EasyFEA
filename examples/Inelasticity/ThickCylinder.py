@@ -165,9 +165,9 @@ assert abs(front - c) < meshSize, "the plastic front is not where Hill puts it"
 rr = np.linspace(a, b, 400)
 exact_r, exact_t = Exact(rr)
 
-PyVista.Plot_BoundaryConditions(simu).show()
+PyVista.plot_boundary_conditions(simu).show()
 
-ax = Matplotlib.Init_Axes()
+ax = Matplotlib.init_axes()
 ax.plot(rr / a, exact_t, "k-", lw=1, label=r"$\sigma_\theta$ exact")
 ax.plot(rr / a, exact_r, "k--", lw=1, label=r"$\sigma_r$ exact")
 ax.plot(r / a, sig_t, "o", ms=3, label=r"$\sigma_\theta$ FE")
@@ -180,7 +180,7 @@ ax.set_title(f"Thick cylinder at $p$ = {pressure:.0f} MPa")
 ax.legend()
 ax.grid(alpha=0.3)
 
-ax = Matplotlib.Init_Axes()
+ax = Matplotlib.init_axes()
 ax.plot(u_bore, steps / p_lim, "o-", ms=3, lw=1, label="FE")
 # the same pressures against the displacement Lamé predicts: the FE curve leaves it at p_e
 ax.plot(Elastic_u(steps), steps / p_lim, "k--", lw=1, label="Lamé (elastic)")
@@ -195,8 +195,8 @@ ax.set_ylim(0, 1.1)
 ax.legend()
 ax.grid(alpha=0.3)
 
-PyVista.Plot(simu, "Svm", plotMesh=True, nColors=11).show()
+PyVista.plot(simu, "Svm", plot_mesh=True, num_colors=11).show()
 
-PyVista.Movie_simu(simu, "p", folder, "p.gif", deformFactor=10)
+PyVista.movie_simu(simu, "p", folder, "p.gif", deform_factor=10)
 
 Matplotlib.plt.show()

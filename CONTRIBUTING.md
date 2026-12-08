@@ -122,7 +122,7 @@ test of its own: it is tested through the names that use it.
    depends on the element type:
 
    - `tests/fem`, when the value comes from element-specific code;
-   - `tests/io` and `tests/Viz`;
+   - `tests/io` and `tests/viz`;
    - the boundary-condition methods of the simulations;
    - `Beam`.
 
@@ -142,4 +142,4 @@ test of its own: it is tested through the names that use it.
    `Solver_Set_*`, `DIC.solve`, …), on at most 4 elements, or for a `Beam` closed form.
    Full simulations are covered by the examples, which the documentation build runs.
 
-5. **Plots only in `tests/Viz/`.**
+5. **Plots only in `tests/viz/`.**

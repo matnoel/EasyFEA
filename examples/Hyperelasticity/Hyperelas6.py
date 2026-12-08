@@ -79,19 +79,19 @@ if __name__ == "__main__":
 
     print(simu)
 
-    PyVista.Plot_BoundaryConditions(simu).show()
-    PyVista.Plot(
+    PyVista.plot_boundary_conditions(simu).show()
+    PyVista.plot(
         simu,
         "pressure",
         1,
-        plotMesh=True,
-        nodeValues=False,
+        plot_mesh=True,
+        at_nodes=False,
     ).show()
-    PyVista.Plot(
+    PyVista.plot(
         simu,
         "J",
         1,
-        plotMesh=True,
-        nodeValues=True,
+        plot_mesh=True,
+        at_nodes=True,
     ).show()
-    PyVista.Plot(simu, "uy", 1, plotMesh=True).show()
+    PyVista.plot(simu, "uy", 1, plot_mesh=True).show()

@@ -64,7 +64,7 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    Matplotlib.Plot(simu, "u", plotMesh=True)
+    Matplotlib.plot(simu, "u", plot_mesh=True)
 
     # compute error
     x, y, z = mesh.coord.T

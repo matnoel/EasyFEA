@@ -89,15 +89,15 @@ if __name__ == "__main__":
     results_dir += f"_dt{dt}_{matrixType}"
 
     if plotGraph:
-        ax = Matplotlib.Init_Axes()
+        ax = Matplotlib.init_axes()
         ax.grid()
         ax.set_xlabel(r"$t$ [s]")
         ax.set_ylabel(r"$\tau(t)$ [Pa]")
         ax.plot(times, stresses)
         name = "active_pressure"
-        Matplotlib.Save_fig(results_dir, name)
+        Matplotlib.save_fig(results_dir, name)
 
-        ax = Matplotlib.Init_Axes()
+        ax = Matplotlib.init_axes()
         ax.set_xlabel(r"$t$ [s]")
         ax.grid()
         ax2 = ax.twinx()
@@ -110,7 +110,7 @@ if __name__ == "__main__":
         ax2.tick_params(axis="y", labelcolor="red")
         ax2.set_ylabel(r"Right ventricle $p(t)$ [Pa]", color="red")
         name = "pressure"
-        Matplotlib.Save_fig(results_dir, name)
+        Matplotlib.save_fig(results_dir, name)
 
     if doSimu:
         # ----------------------------------------------
@@ -209,7 +209,7 @@ if __name__ == "__main__":
 
         width, height = ax.figure.get_size_inches()
         ax.figure.set_size_inches(width * 1.5, height * 2.5)
-        Matplotlib.Save_fig(results_dir, "particles")
+        Matplotlib.save_fig(results_dir, "particles")
 
     if saveParticles and simu.is_gathered:
         # per-iteration deformed volume
@@ -244,15 +244,15 @@ if __name__ == "__main__":
     if makeMovie:
         values = [simu.result("ux", iter=i) for i in range(simu.num_iterations)]
         clim = (np.min(values), np.max(values))
-        PyVista.Movie_simu(
+        PyVista.movie_simu(
             simu,
             "ux",
             results_dir,
             "ux.gif",
-            N=20,
-            deformFactor=1.0,
+            num_samples=20,
+            deform_factor=1.0,
             clim=clim,
-            plotMesh=True,
+            plot_mesh=True,
         )
 
     Matplotlib.plt.show()

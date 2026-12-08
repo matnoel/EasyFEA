@@ -63,7 +63,7 @@ if __name__ == "__main__":
     section = Points([p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12], e / 1)
     meshSection = section.mesh_2d()
 
-    Matplotlib.Plot_Geoms(section.get_contour())
+    Matplotlib.plot_geoms(section.get_contour())
 
     section.rotate(-90, direction=(0, 1))
 
@@ -101,7 +101,7 @@ if __name__ == "__main__":
     )
     simu_beam.solve()
 
-    Matplotlib.Plot(simu_beam, "uy")
+    Matplotlib.plot(simu_beam, "uy")
 
     u_an = load * L**3 / (192 * E * beam.Iz)
 
@@ -128,25 +128,25 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    plotter = PyVista._Plotter(shape=(2, 1))
-    PyVista.Plot(
+    plotter = PyVista._plotter(shape=(2, 1))
+    PyVista.plot(
         simu,
         "ux",
         coef=1 / coef,
-        nColors=20,
-        plotMesh=True,
+        num_colors=20,
+        plot_mesh=True,
         plotter=plotter,
-        verticalColorbar=False,
+        vertical_colorbar=False,
     )
-    PyVista.Plot_BoundaryConditions(simu, plotter=plotter)
+    PyVista.plot_boundary_conditions(simu, plotter=plotter)
     plotter.subplot(1, 0)
-    PyVista.Plot(
+    PyVista.plot(
         simu,
         "uy",
         coef=1 / coef,
-        nColors=20,
+        num_colors=20,
         plotter=plotter,
-        verticalColorbar=False,
+        vertical_colorbar=False,
     )
     plotter.show()
 

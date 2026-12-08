@@ -38,8 +38,8 @@ ______________________________________________________________________
 
 ```{tip}
 All examples below use `Matplotlib` (matplotlib) for inline output.
-For interactive 3D visualization, replace `Matplotlib.Plot_Mesh(mesh)` with
-`PyVista.Plot_Mesh(mesh)` — see {ref}`howto-postprocess`.
+For interactive 3D visualization, replace `Matplotlib.plot_mesh(mesh)` with
+`PyVista.plot_mesh(mesh)` — see {ref}`howto-postprocess`.
 ```
 
 ## 2D mesh
@@ -57,11 +57,11 @@ optional inclusions (holes, filled regions), cracks, and local refinement.
 
     domain = Domain((0, 0), (100, 20), mesh_size=5.0)
     mesh = domain.mesh_2d([], ElemType.TRI3)
-    Matplotlib.Plot_Mesh(mesh)
-    Matplotlib.Plot_Tags(mesh, useColorCycler=True)
+    Matplotlib.plot_mesh(mesh)
+    Matplotlib.plot_tags(mesh, use_color_cycler=True)
 ```
 
-{py:func}`~EasyFEA.Viz.Matplotlib.Plot_Tags` names the surface and lines of the mesh,
+{py:func}`~EasyFEA.viz.matplotlib.plot_tags` names the surface and lines of the mesh,
 which can then {ref}`select nodes <howto-import-mesh-tags>`.
 
 ### Rectangle with a circular hole
@@ -80,11 +80,11 @@ defines a filled region.
     hole   = Circle(center=(50, 25), diam=20, mesh_size=1.0)
 
     mesh = domain.mesh_2d([hole], ElemType.TRI6)
-    Matplotlib.Plot_Mesh(mesh, title="hole.is_filled=False by default")
+    Matplotlib.plot_mesh(mesh, title="hole.is_filled=False by default")
 
     hole.is_filled=True
     mesh = domain.mesh_2d([hole], ElemType.TRI6)
-    Matplotlib.Plot_Mesh(mesh, title="hole.is_filled=True")
+    Matplotlib.plot_mesh(mesh, title="hole.is_filled=True")
 ```
 
 ### Structured quad mesh
@@ -100,7 +100,7 @@ structurable polygon consisting of four or three segments:
 
     domain = Domain((0, 0), (100, 20), mesh_size=5.0)
     mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
-    Matplotlib.Plot_Mesh(mesh)
+    Matplotlib.plot_mesh(mesh)
 ```
 
 ______________________________________________________________________
@@ -123,7 +123,7 @@ surface along a direction vector.
         elem_type=ElemType.HEXA8,
         is_organised=True,
     )
-    Matplotlib.Plot_Mesh(mesh)
+    Matplotlib.plot_mesh(mesh)
 ```
 
 ______________________________________________________________________
@@ -149,7 +149,7 @@ create an axisymmetric volume.
         layers=[30],    # number of angular divisions
         elem_type=ElemType.PRISM6,
     )
-    Matplotlib.Plot_Mesh(mesh)
+    Matplotlib.plot_mesh(mesh)
 ```
 
 ______________________________________________________________________
@@ -212,12 +212,12 @@ prints a warning. The figures select `x <= 0.5` both ways:
     meshU = mesh._get_function_space(U).get_mesh()
 
     nodes = mesh.nodes_conditions(lambda x, y, z: x <= 0.5)
-    ax = Matplotlib.Plot_Mesh(mesh, alpha=0)
-    Matplotlib.Plot_Nodes(meshU, nodes, title="without problemType", ax=ax)
+    ax = Matplotlib.plot_mesh(mesh, alpha=0)
+    Matplotlib.plot_nodes(meshU, nodes, title="without problemType", ax=ax)
 
     nodes = mesh.nodes_conditions(lambda x, y, z: x <= 0.5, problem_type=U)
-    ax = Matplotlib.Plot_Mesh(mesh, alpha=0)
-    Matplotlib.Plot_Nodes(meshU, nodes, title="with problemType", ax=ax)
+    ax = Matplotlib.plot_mesh(mesh, alpha=0)
+    Matplotlib.plot_nodes(meshU, nodes, title="with problemType", ax=ax)
 ```
 
 Two things to know about a selection made with `problemType=`:
@@ -264,31 +264,31 @@ The figure selects the outer radius of a thick cylinder, mid-edge nodes included
     nodes = mesh.nodes_conditions(
         lambda x, y, z: np.isclose(np.hypot(x, y), b), problem_type=U
     )
-    ax = Matplotlib.Plot_Mesh(mesh, alpha=0)
-    Matplotlib.Plot_Geoms(
+    ax = Matplotlib.plot_mesh(mesh, alpha=0)
+    Matplotlib.plot_geoms(
         contour,
         ax=ax,
-        plotPoints=False,
-        plotLegend=False,
-        showGrid=False,
+        plot_points=False,
+        plot_legend=False,
+        show_grid=False,
     )
-    Matplotlib.Plot_Nodes(meshU, nodes, title="the rim", ax=ax)
+    Matplotlib.plot_nodes(meshU, nodes, title="the rim", ax=ax)
 ```
 
 This rule only looks at vertices, so one call spanning two faces can take an edge
 between them: selecting the top and bottom of a strip one element thick also takes its
 end sides' mid-edge nodes ({ref}`see the figure <howto-check-selection>`). To avoid
 this, select one face per call, or by tag: here `mesh.nodes_tags("L2", problemType=U)`
-takes exactly the nodes of the outer arc. {py:func}`~EasyFEA.Viz.Matplotlib.Plot_Tags`
+takes exactly the nodes of the outer arc. {py:func}`~EasyFEA.viz.matplotlib.plot_tags`
 shows that name:
 
 ```{eval-rst}
 .. jupyter-execute::
 
-    Matplotlib.Plot_Tags(mesh, useColorCycler=True)
+    Matplotlib.plot_tags(mesh, use_color_cycler=True)
 ```
 
-Check what was picked with {py:func}`~EasyFEA.Viz.Matplotlib.Plot_BoundaryConditions`,
+Check what was picked with {py:func}`~EasyFEA.viz.matplotlib.plot_boundary_conditions`,
 which draws every selected node.
 
 The geometry does not change, which sets the limits on a curved boundary:

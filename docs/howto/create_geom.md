@@ -25,7 +25,7 @@ ______________________________________________________________________
     from EasyFEA.geoms import Line
 
     line = Line((0, 0), (1, 1))
-    Matplotlib.Plot_Geoms(line)
+    Matplotlib.plot_geoms(line)
 ```
 
 ### Rectangle / box (`Domain`)
@@ -41,7 +41,7 @@ quadrilateral at an angle.
     from EasyFEA.geoms import Domain
 
     domain = Domain((0, 0), (2, 1))
-    Matplotlib.Plot_Geoms(domain)
+    Matplotlib.plot_geoms(domain)
 ```
 
 ```{eval-rst}
@@ -51,7 +51,7 @@ quadrilateral at an angle.
     from EasyFEA.geoms import Domain
 
     box = Domain((0, 0, 0), (2, 1, 0.5))
-    Matplotlib.Plot_Geoms(box)
+    Matplotlib.plot_geoms(box)
 ```
 
 ### Circle
@@ -63,7 +63,7 @@ quadrilateral at an angle.
     from EasyFEA.geoms import Circle
 
     circle = Circle(center=(0, 0), diam=1.0)
-    Matplotlib.Plot_Geoms(circle)
+    Matplotlib.plot_geoms(circle)
 ```
 
 `is_filled=False` (default) defines the circle as a boundary (hole or outer contour).
@@ -78,7 +78,7 @@ A circle can also be oriented in 3D by specifying a normal vector `n`:
     from EasyFEA.geoms import Circle
 
     circle = Circle((0, 0), diam=1.0, n=(0.5, 0.5, 0.5))
-    Matplotlib.Plot_Geoms(circle)
+    Matplotlib.plot_geoms(circle)
 ```
 
 ### Circular arc (`CircleArc`)
@@ -93,7 +93,7 @@ Three construction modes are available:
 
     # from two end points and a center
     arc = CircleArc((1, 0), (0, 1), center=(0, 0))
-    Matplotlib.Plot_Geoms(arc)
+    Matplotlib.plot_geoms(arc)
 ```
 
 ```{eval-rst}
@@ -104,7 +104,7 @@ Three construction modes are available:
 
     # from two end points and a radius
     arc = CircleArc((1, 0), (0, 1), R=1)
-    Matplotlib.Plot_Geoms(arc)
+    Matplotlib.plot_geoms(arc)
 ```
 
 ```{eval-rst}
@@ -115,7 +115,7 @@ Three construction modes are available:
 
     # from two end points and a point on the arc
     arc = CircleArc((1, 0), (0, 1), P=(0.8, 0.8))
-    Matplotlib.Plot_Geoms(arc)
+    Matplotlib.plot_geoms(arc)
 ```
 
 ______________________________________________________________________
@@ -131,7 +131,7 @@ ______________________________________________________________________
     from EasyFEA.geoms import Points
 
     contour = Points([(0, 0), (1, 0), (1, 1), (0, 1)]).get_contour()
-    Matplotlib.Plot_Geoms(contour)
+    Matplotlib.plot_geoms(contour)
 ```
 
 ### Add fillets at corners
@@ -146,7 +146,7 @@ outward; negative `r` rounds it inward:
     from EasyFEA.geoms import Point, Points
 
     contour = Points([Point(0, 0, r=0.2), (1, 0), (1, 1), (0, 1)]).get_contour()
-    Matplotlib.Plot_Geoms(contour)
+    Matplotlib.plot_geoms(contour)
 ```
 
 ```{eval-rst}
@@ -156,7 +156,7 @@ outward; negative `r` rounds it inward:
     from EasyFEA.geoms import Point, Points
 
     contour = Points([Point(0, 0, r=-0.2), (1, 0), (1, 1), (0, 1)]).get_contour()
-    Matplotlib.Plot_Geoms(contour)
+    Matplotlib.plot_geoms(contour)
 ```
 
 ### Composite contour (`Contour`)
@@ -173,7 +173,7 @@ Assemble a closed loop from any mix of `Line`, `CircleArc`, and `Points`:
     points     = Points([(1, 0), (1.5, 0.5), (1, 1)])
     circle_arc = CircleArc((1, 1), (0, 0), center=(1, 0))
     contour    = Contour([line, points, circle_arc])
-    Matplotlib.Plot_Geoms(contour)
+    Matplotlib.plot_geoms(contour)
 ```
 
 ______________________________________________________________________
@@ -198,12 +198,12 @@ place**; use `copy=True` to preserve the original.
     contour3 = contour2.rotate(90, center=(0, 0), direction=(0, 0, 1), copy=True)
     contour4 = contour3.symmetry(point=(0, 0), n=(0, 1, 0), copy=True)
 
-    ax = Matplotlib.Plot_Geoms(
+    ax = Matplotlib.plot_geoms(
         contour1,
         contour2,
         contour3,
         contour4,
-        plotPoints=False,
+        plot_points=False,
     )
     ax.legend(["original", "translated", "rotated", "symmetry"])
 ```

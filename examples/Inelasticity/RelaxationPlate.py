@@ -119,7 +119,7 @@ assert max(error) < 1e-10, "the stress field does not relax by a single scalar"
 # ----------------------------------------------
 # Results
 # ----------------------------------------------
-ax = Matplotlib.Init_Axes()
+ax = Matplotlib.init_axes()
 n = np.arange(1, nStep + 1)
 ax.plot(
     time, [Relaxation(k) / Relaxation(1) for k in n], "k-", lw=1, label="$R(t)$ exact"
@@ -139,24 +139,24 @@ ax.grid(alpha=0.3)
 clim = (0.0, float(np.max(simu.result("Svm", iter=0))))
 for it, t in ((0, time[0]), (-1, time[-1])):
     simu.set_iter(it)
-    plotter = PyVista.Plot(
+    plotter = PyVista.plot(
         simu,
         "Svm",
-        colorbarTitle=r"[MPa]",
-        nColors=11,
-        plotMesh=True,
+        colorbar_title=r"[MPa]",
+        num_colors=11,
+        plot_mesh=True,
         clim=clim,
     )
     plotter.add_title(rf"von Mises at $t$ = {t:g}")
     plotter.show()
 
-PyVista.Movie_simu(
+PyVista.movie_simu(
     simu,
     "Svm",
     folder,
     "Svm.gif",
-    nColors=11,
-    deformFactor=10,
+    num_colors=11,
+    deform_factor=10,
     clim=clim,
 )
 

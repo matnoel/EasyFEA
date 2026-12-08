@@ -83,7 +83,7 @@ path = np.concatenate(
     ]
 )
 
-ax = Matplotlib.Init_Axes()
+ax = Matplotlib.init_axes()
 for label, kinematic in laws.items():
     res = MP(Behaviour(kinematic)).run(strain={"xx": path})
     ax.plot(res["strain"][:, 0] * 100, res["stress"][:, 0], lw=1.2, label=label)
@@ -100,7 +100,7 @@ ax.grid(alpha=0.3)
 behaviour = Behaviour(components)
 res = MP(behaviour).run(strain={"xx": path})
 
-ax = Matplotlib.Init_Axes()
+ax = Matplotlib.init_axes()
 total = np.zeros_like(res["strain"][:, 0])
 for i, (C, gamma) in enumerate(components):
     X_xx = 2 / 3 * C * res["alpha"][:, i, 0]

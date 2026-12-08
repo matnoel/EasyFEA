@@ -190,7 +190,7 @@ def Get_config_ellipsoid(
     mesh = Mesher().mesh_import_mesh(paths.join(path, "mesh.msh"))
 
     if plotMesh:
-        PyVista.Plot_Mesh(mesh).show()
+        PyVista.plot_mesh(mesh).show()
 
     assert mesh.elem_type == ElemType.TETRA4
 
@@ -204,7 +204,7 @@ def Get_config_ellipsoid(
     groupElem2D.set_tag(mesh.nodes_tags(["S19", "S36", "S53", "S70"]), "top")
 
     if plotTags:
-        PyVista.Plot_Tags(mesh, useColorCycler=True).show()
+        PyVista.plot_tags(mesh, use_color_cycler=True).show()
 
     mesh = mesh._with_function_space(simulations.HyperElastic.U, order)
 
@@ -231,7 +231,7 @@ def Get_config_ellipsoid(
         coord = np.asarray(
             mesh.group_elem.get_quadrature_coordinates(matrixType)
         ).reshape(-1, 3)
-        plotter = PyVista.Plot(mesh, color="gray", alpha=0.1)
+        plotter = PyVista.plot(mesh, color="gray", alpha=0.1)
         coef = mesh.get_mesh_size().mean() * 0.5
         plotter.add_arrows(
             coord,
@@ -325,7 +325,7 @@ def Get_biventricular(
     mesh = Mesher().mesh_import_mesh(gmshFile)
 
     if plotMesh:
-        PyVista.Plot_Mesh(mesh).show()
+        PyVista.plot_mesh(mesh).show()
 
     # set tags
 
@@ -335,11 +335,11 @@ def Get_biventricular(
             elemTags = groupElem.element_tags
             print(elemTags)
             for tag in elemTags:
-                pltr = PyVista.Plot(groupElem, alpha=0.1)
-                PyVista.Plot_Elements(
+                pltr = PyVista.plot(groupElem, alpha=0.1)
+                PyVista.plot_elements(
                     groupElem,
                     groupElem.get_nodes_tag(tag),
-                    dimElem=2,
+                    dim_elem=2,
                     plotter=pltr,
                 )
                 pltr.add_title(tag)
@@ -376,7 +376,7 @@ def Get_biventricular(
         coord = np.asarray(
             mesh.group_elem.get_quadrature_coordinates(matrixType)
         ).reshape(-1, 3)
-        plotter = PyVista.Plot(mesh, color="gray", alpha=0.1)
+        plotter = PyVista.plot(mesh, color="gray", alpha=0.1)
         coef = mesh.get_mesh_size().mean() * 0.5
         plotter.add_arrows(
             coord,

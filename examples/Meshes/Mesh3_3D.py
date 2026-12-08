@@ -20,9 +20,9 @@ if __name__ == "__main__":
 
     contour = Domain((0, 0), (1, 1), 1 / 10)
     circle = Circle((1 / 2, 1 / 2), 1 / 3, 1 / 10, is_filled=False)
-    PyVista.Plot_Geoms([contour, circle]).show()
+    PyVista.plot_geoms([contour, circle]).show()
 
     # "TETRA4", "TETRA10", "HEXA8", "HEXA20", "HEXA27", "PRISM6", "PRISM15", "PRISM18"
     elemType = ElemType.PRISM15
     mesh = contour.mesh_extrude([circle], [0, 0, 0.5], [3], elemType, is_organised=True)
-    PyVista.Plot_Mesh(mesh).show()
+    PyVista.plot_mesh(mesh).show()

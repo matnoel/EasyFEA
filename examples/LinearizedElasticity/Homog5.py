@@ -43,7 +43,7 @@ if __name__ == "__main__":
     mesh = io.gmsh.load_mesh(gmshFile)
     mesh.translate(*-mesh.center)  # center mesh on 0,0,0
 
-    plotter = PyVista.Plot_Mesh(mesh)
+    plotter = PyVista.plot_mesh(mesh)
     plotter.show_grid()
     plotter.add_title("RVE")
     plotter.show()

@@ -87,15 +87,15 @@ if __name__ == "__main__":
 
     print(f"err uy : {np.abs(uy_an - uy_num) / uy_an * 100:.2f} %")
 
-    Matplotlib.Plot_Mesh(simu, h / 2 / np.abs(sol).max())
-    Matplotlib.Plot_BoundaryConditions(simu)
-    Matplotlib.Plot(
+    Matplotlib.plot_mesh(simu, h / 2 / np.abs(sol).max())
+    Matplotlib.plot_boundary_conditions(simu)
+    Matplotlib.plot(
         simu,
         "uy",
-        nodeValues=True,
+        at_nodes=True,
         coef=1 / coef,
-        nColors=20,
+        num_colors=20,
     )
-    Matplotlib.Plot(simu, "Svm", plotMesh=True, nColors=11)
+    Matplotlib.plot(simu, "Svm", plot_mesh=True, num_colors=11)
 
     plt.show()

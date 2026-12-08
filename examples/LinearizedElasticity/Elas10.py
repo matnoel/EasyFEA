@@ -69,7 +69,7 @@ if __name__ == "__main__":
 
     # Plot the model if specified
     if plotModel:
-        Matplotlib.Plot_Tags(mesh)
+        Matplotlib.plot_tags(mesh)
         plt.show()
 
     # Get nodes for boundary conditions and loading
@@ -94,7 +94,7 @@ if __name__ == "__main__":
 
     # Plot the result at the initial iteration if specified
     if plotIter:
-        ax = Matplotlib.Plot(simu, result, nodeValues=True, title=result)
+        ax = Matplotlib.plot(simu, result, at_nodes=True, title=result)
 
     # Create a timer object
     tic = Tic()
@@ -122,7 +122,7 @@ if __name__ == "__main__":
 
         # Update the plot at each iteration if specified
         if plotIter:
-            ax = Matplotlib.Plot(simu, result, nodeValues=True, ax=ax, title=result)
+            ax = Matplotlib.plot(simu, result, at_nodes=True, ax=ax, title=result)
             plt.pause(1e-12)
 
         t += dt
@@ -132,7 +132,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     if makeMovie:
-        PyVista.Movie_simu(
+        PyVista.movie_simu(
             simu,
             f"{result}",
             folder,

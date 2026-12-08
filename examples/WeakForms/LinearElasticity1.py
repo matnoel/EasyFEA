@@ -92,7 +92,7 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    Matplotlib.Plot(simu, "uy", 10, plotMesh=True)
+    Matplotlib.plot(simu, "uy", 10, plot_mesh=True)
 
     def von_mises_stress(u):
         Stress = S(u)
@@ -107,6 +107,6 @@ if __name__ == "__main__":
 
     Svm_e = field.evaluate_e(von_mises_stress, simu.u)
 
-    Matplotlib.Plot(simu, Svm_e, plotMesh=True, nColors=11)
+    Matplotlib.plot(simu, Svm_e, plot_mesh=True, num_colors=11)
 
     plt.show()

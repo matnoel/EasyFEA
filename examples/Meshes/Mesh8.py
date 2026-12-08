@@ -102,20 +102,20 @@ if __name__ == "__main__":
     if dim == 3:
         print(f"volume = {mesh.volume:.3f}")
 
-    plotter = PyVista._Plotter(shape=(1, 2))
+    plotter = PyVista._plotter(shape=(1, 2))
 
-    PyVista.Plot_Mesh(mesh, plotter=plotter)
+    PyVista.plot_mesh(mesh, plotter=plotter)
 
     plotter.subplot(0, 1)
     plotter.add_title("aspect ratio")
     qual = mesh.get_quality()
-    PyVista.Plot_Elements(mesh, dimElem=1, plotter=plotter, color="k")
-    PyVista.Plot(
+    PyVista.plot_elements(mesh, dim_elem=1, plotter=plotter, color="k")
+    PyVista.plot(
         mesh,
         qual,
-        nodeValues=False,
+        at_nodes=False,
         cmap="viridis",
         clim=(0, 1),
-        plotMesh=True,
+        plot_mesh=True,
         plotter=plotter,
     ).show()

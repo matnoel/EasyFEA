@@ -14,15 +14,15 @@ from .simulations import time_schemes
 from .__about__ import __version__
 
 if TYPE_CHECKING:
-    from .Viz import Matplotlib, PyVista
+    from .viz import matplotlib as Matplotlib, pyvista as PyVista
 
-_LAZY_VIEWERS = ("Matplotlib", "PyVista")
+_LAZY_VIEWERS = {"Matplotlib": "matplotlib", "PyVista": "pyvista"}
 
 
 def __getattr__(name: str):
     """Viewers imported on first access (PEP 562)."""
     if name in _LAZY_VIEWERS:
-        return importlib.import_module(f".Viz.{name}", __name__)
+        return importlib.import_module(f".viz.{_LAZY_VIEWERS[name]}", __name__)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 

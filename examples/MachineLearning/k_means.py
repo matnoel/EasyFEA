@@ -34,11 +34,11 @@ if __name__ == "__main__":
 
     clusters = kmeans.fit_predict(data)
 
-    ax = Matplotlib.Init_Axes()
+    ax = Matplotlib.init_axes()
     ax.plot(*data.T, "bo")
     ax.set_title("data")
 
-    ax_c = Matplotlib.Init_Axes()
+    ax_c = Matplotlib.init_axes()
     for k in range(K):
         idx = np.where(clusters == k)
         ax_c.plot(*data[idx].T, "o")
@@ -57,11 +57,11 @@ if __name__ == "__main__":
         sse.append(kmeans.inertia_)
         sil_score.append(silhouette_score(data, clusters))
 
-    a_sse = Matplotlib.Init_Axes()
+    a_sse = Matplotlib.init_axes()
     a_sse.plot(array_k, sse)
     a_sse.set_title("sse")
 
-    a_sil = Matplotlib.Init_Axes()
+    a_sil = Matplotlib.init_axes()
     a_sil.plot(array_k, sil_score)
     a_sil.set_title("silhouette score")
 

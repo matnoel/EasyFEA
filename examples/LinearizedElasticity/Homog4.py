@@ -87,12 +87,12 @@ def Compute_ukl(
     simu.save_iter()
 
     if pltSol:
-        PyVista.Plot(simu, "ux", deformFactor=0.3).show()
-        PyVista.Plot(simu, "uy", deformFactor=0.3).show()
+        PyVista.plot(simu, "ux", deform_factor=0.3).show()
+        PyVista.plot(simu, "uy", deform_factor=0.3).show()
 
-        PyVista.Plot(simu, "Sxx", deformFactor=0.3).show()
-        PyVista.Plot(simu, "Syy", deformFactor=0.3).show()
-        PyVista.Plot(simu, "Sxy", deformFactor=0.3).show()
+        PyVista.plot(simu, "Sxx", deform_factor=0.3).show()
+        PyVista.plot(simu, "Syy", deform_factor=0.3).show()
+        PyVista.plot(simu, "Sxy", deform_factor=0.3).show()
 
     return ukl
 
@@ -100,7 +100,7 @@ def Compute_ukl(
 def Get_nodes(mesh: Mesh, tol=1e-6, plotSurfaces=False):
     """Returns nodesXm, nodesXp, nodesYm, nodesYp, nodesZm, nodesZp"""
 
-    # PyVista.Plot_Tags(mesh).show()
+    # PyVista.plot_tags(mesh).show()
     coord = mesh.coord
     nodesXm = mesh.nodes_conditions(lambda x, y, z: x <= coord[:, 0].min() + tol)
     nodesXp = mesh.nodes_conditions(lambda x, y, z: x >= coord[:, 0].max() - tol)
@@ -110,7 +110,7 @@ def Get_nodes(mesh: Mesh, tol=1e-6, plotSurfaces=False):
     nodesZp = mesh.nodes_conditions(lambda x, y, z: z >= coord[:, 2].max() - tol)
 
     if plotSurfaces:
-        plotter = PyVista.Plot(mesh, alpha=0.1)
+        plotter = PyVista.plot(mesh, alpha=0.1)
         colors = plt.get_cmap("tab10").colors
 
         dict_nodes = {
@@ -123,7 +123,7 @@ def Get_nodes(mesh: Mesh, tol=1e-6, plotSurfaces=False):
         }
 
         for i, (name, nodes) in enumerate(dict_nodes.items()):
-            PyVista.Plot_Elements(
+            PyVista.plot_elements(
                 mesh, nodes, 2, color=colors[i], label=name, plotter=plotter
             )
         plotter.add_legend()
@@ -168,9 +168,9 @@ def Get_pairedNodes(
         nodes2 = sorted_nodes2
 
         if plotPBC:
-            plotter = PyVista.Plot_Mesh(mesh, alpha=0.1)
-            PyVista.Plot_Nodes(mesh, nodes1, plotter=plotter)
-            PyVista.Plot_Nodes(mesh, nodes2, plotter=plotter)
+            plotter = PyVista.plot_mesh(mesh, alpha=0.1)
+            PyVista.plot_nodes(mesh, nodes1, plotter=plotter)
+            PyVista.plot_nodes(mesh, nodes2, plotter=plotter)
             plotter.add_lines(
                 np.concatenate(
                     (mesh.coord[nodes1], mesh.coord[nodes2]), axis=1
@@ -218,13 +218,13 @@ if __name__ == "__main__":
     f = 0.4
     r = 1 * np.sqrt(f / np.pi)
     inclusion = Circle((0, 0), 2 * r, meshSize, is_filled=True)
-    # contour.Plot_Geoms([contour, inclusion])
+    # contour.plot_geoms([contour, inclusion])
 
     elemType = ElemType.PRISM18
     mesh = contour.mesh_extrude([inclusion], [0, 0, 1], [1 / meshSize], elemType)
     mesh.translate(*-mesh.center)  # center mesh on 0,0,0
 
-    plotter = PyVista.Plot_Mesh(mesh)
+    plotter = PyVista.plot_mesh(mesh)
     plotter.show_grid()
     plotter.add_title("RVE")
     plotter.show()
@@ -264,8 +264,8 @@ if __name__ == "__main__":
 
     simu = simulations.Elastic(mesh, material)
 
-    PyVista.Plot(simu, E, nodeValues=False, colorbarTitle="E [MPa]").show()
-    PyVista.Plot(simu, v, nodeValues=False, colorbarTitle="v").show()
+    PyVista.plot(simu, E, at_nodes=False, colorbar_title="E [MPa]").show()
+    PyVista.plot(simu, v, at_nodes=False, colorbar_title="v").show()
 
     # ----------------------------------------------
     # Homogenization

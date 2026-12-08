@@ -104,9 +104,9 @@ if __name__ == "__main__":
     )
     area = 4 * cL * cH
 
-    Matplotlib.Plot_Mesh(mesh_inclusions, title="non hom")
-    Matplotlib.Plot_Mesh(mesh_RVE, title="RVE")
-    Matplotlib.Plot_Mesh(mesh, title="hom")
+    Matplotlib.plot_mesh(mesh_inclusions, title="non hom")
+    Matplotlib.plot_mesh(mesh_RVE, title="RVE")
+    Matplotlib.plot_mesh(mesh, title="hom")
 
     # ----------------------------------------------
     # Material
@@ -172,9 +172,9 @@ if __name__ == "__main__":
 
         simu.solve()
 
-        # Matplotlib.Plot_BoundaryConditions(simu)
-        Matplotlib.Plot(simu, "uy", title=f"{title} uy")
-        # Matplotlib.Plot(simu, "Eyy")
+        # Matplotlib.plot_boundary_conditions(simu)
+        Matplotlib.plot(simu, "uy", title=f"{title} uy")
+        # Matplotlib.plot(simu, "Eyy")
 
         print(
             f"{title}: dy = {np.max(simu.result('uy')[simu.mesh.nodes_point(geoms.Point(L, 0))]):.3f}"
@@ -191,7 +191,7 @@ if __name__ == "__main__":
     material.set_c(C_hom, False)
     Simulation(simu, "hom")
 
-    # ax = Matplotlib.Plot(simu, "uy")
-    # Matplotlib.Plot(simuInclusions, "uy", ax=ax)
+    # ax = Matplotlib.plot(simu, "uy")
+    # Matplotlib.plot(simuInclusions, "uy", ax=ax)
 
     plt.show()

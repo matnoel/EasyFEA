@@ -95,11 +95,11 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    Matplotlib.Plot_Mesh(simu, L / 20 / sol.min())
-    ax = Matplotlib.Plot_Mesh(section)
+    Matplotlib.plot_mesh(simu, L / 20 / sol.min())
+    ax = Matplotlib.plot_mesh(section)
     ax.set_title("Section")
-    Matplotlib.Plot_BoundaryConditions(simu)
-    Matplotlib.Plot(simu, "uy", L / 20 / sol.min())
+    Matplotlib.plot_boundary_conditions(simu)
+    Matplotlib.plot(simu, "uy", L / 20 / sol.min())
 
     # ------------------------
     # uy
@@ -130,7 +130,7 @@ if __name__ == "__main__":
     err_uy = np.abs(uy_x(x_n) - uy).max() / np.abs(uy_x(a))
     terminal.print_color(f"\nerr uy: {err_uy * 100:.2e}%")
 
-    ax_uy = Matplotlib.Init_Axes()
+    ax_uy = Matplotlib.init_axes()
     ax_uy.plot(x, uy_x(x), label="Analytical", c="blue")
     ax_uy.scatter(x_n, uy, label="FE", c="red", marker="x", zorder=2)
     ax_uy.set_title("$u_y(x)$")
@@ -149,7 +149,7 @@ if __name__ == "__main__":
     err_Mz = np.abs(Mz_x(x_e) - Mz).max() / np.abs(Mz_x(x_e)).max()
     terminal.print_color(f"\nerr Mz : {err_Mz * 100:.2e} %")
 
-    axMz = Matplotlib.Init_Axes()
+    axMz = Matplotlib.init_axes()
     axMz.plot(x, Mz_x(x), label="Analytical", c="blue")
     axMz.scatter(x_e, Mz, label="FE", c="red", marker="x", zorder=2)
     axMz.set_title("$M_z(x)$")
@@ -167,7 +167,7 @@ if __name__ == "__main__":
     err_Ty = np.abs(Ty_x(x_e) - Ty).max() / max(Ra, Rb)
     terminal.print_color(f"\nerr Ty : {err_Ty * 100:.2e} %")
 
-    ax_Ty = Matplotlib.Init_Axes()
+    ax_Ty = Matplotlib.init_axes()
     ax_Ty.step(x, Ty_x(x), label="Analytical", c="blue", where="mid")
     ax_Ty.scatter(x_e, Ty, label="FE", c="red", marker="x", zorder=2)
     ax_Ty.set_title("$T_y(x)$")

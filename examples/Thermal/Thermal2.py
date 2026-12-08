@@ -81,7 +81,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     print(simu)
 
-    PyVista.Plot(simu, result, plotMesh=True, nodeValues=True).show()
+    PyVista.plot(simu, result, plot_mesh=True, at_nodes=True).show()
 
     if makeMovie:
-        PyVista.Movie_simu(simu, result, folder, f"{result}.gif", plotMesh=True)
+        PyVista.movie_simu(simu, result, folder, f"{result}.gif", plot_mesh=True)

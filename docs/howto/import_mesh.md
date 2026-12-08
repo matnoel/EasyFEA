@@ -50,11 +50,11 @@ from the Gmsh entities, which lets you retrieve node sets by tag afterwards:
 mesh = mesher.mesh_import_mesh("path/to/mesh.msh", set_physical_groups_from_entities=True)
 ```
 
-After importing, use {py:func}`EasyFEA.Viz.Matplotlib.Plot_Tags` or
-{py:func}`EasyFEA.Viz.PyVista.Plot_Tags` to visualize the available tags on the mesh:
+After importing, use {py:func}`EasyFEA.viz.matplotlib.plot_tags` or
+{py:func}`EasyFEA.viz.pyvista.plot_tags` to visualize the available tags on the mesh:
 
 ```python
-Matplotlib.Plot_Tags(mesh)
+Matplotlib.plot_tags(mesh)
 ```
 
 ______________________________________________________________________

@@ -81,10 +81,10 @@ print(f"max accumulated plastic strain: {p_field.max():.4f}")
 # Results
 # ----------------------------------------------
 print(simu)
-PyVista.Plot_BoundaryConditions(simu).show()
-PyVista.Plot(simu, "Svm", plotMesh=True, nColors=11).show()
-plotter = PyVista.Plot(simu, "p", plotMesh=True, nColors=11)
+PyVista.plot_boundary_conditions(simu).show()
+PyVista.plot(simu, "Svm", plot_mesh=True, num_colors=11).show()
+plotter = PyVista.plot(simu, "p", plot_mesh=True, num_colors=11)
 plotter.add_title("accumulated plastic strain")
 plotter.show()
 
-PyVista.Movie_simu(simu, "p", folder, "p.gif", deformFactor=10)
+PyVista.movie_simu(simu, "p", folder, "p.gif", deform_factor=10)

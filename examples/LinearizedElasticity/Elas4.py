@@ -86,17 +86,17 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
     uxMax = simu.result("ux").max()
-    Matplotlib.Plot_Mesh(simu, deformFactor=2 / uxMax)
-    Matplotlib.Plot_BoundaryConditions(simu)
+    Matplotlib.plot_mesh(simu, deform_factor=2 / uxMax)
+    Matplotlib.plot_boundary_conditions(simu)
 
-    Matplotlib.Plot(simu, "ux", nColors=10)
-    Matplotlib.Plot(simu, "uy", nColors=10)
-    Matplotlib.Plot(
+    Matplotlib.plot(simu, "ux", num_colors=10)
+    Matplotlib.plot(simu, "uy", num_colors=10)
+    Matplotlib.plot(
         simu,
         "Svm",
-        nColors=10,
-        nodeValues=False,
-        plotMesh=True,
+        num_colors=10,
+        at_nodes=False,
+        plot_mesh=True,
     )
 
     print(simu)

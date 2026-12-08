@@ -28,10 +28,10 @@ from EasyFEA.geoms import Circle, Domain
 
 
 def Plot(simu: Elastic, result: str, img=None, title="", plotMesh=True):
-    ax = Matplotlib.Init_Axes()
+    ax = Matplotlib.init_axes()
     if img is not None:
         ax.imshow(img, cmap="gray")
-    Matplotlib.Plot(simu, result, title=title, plotMesh=plotMesh, ax=ax)
+    Matplotlib.plot(simu, result, title=title, plot_mesh=plotMesh, ax=ax)
 
 
 if __name__ == "__main__":
@@ -55,7 +55,7 @@ if __name__ == "__main__":
 
     imgRef = np.asarray(Image.open(images[0]), dtype=int)
 
-    ax = Matplotlib.Init_Axes()
+    ax = Matplotlib.init_axes()
     ax.imshow(imgRef, cmap="gray")
 
     # ----------------------------------------------
@@ -68,15 +68,15 @@ if __name__ == "__main__":
     x1, y1 = 423, 814
     meshSize = (x1 - x0) / 10
     contour = Domain((x0, y0), (x1, y1), meshSize)
-    Matplotlib.Plot_Geoms(contour, ax=ax)
+    Matplotlib.plot_geoms(contour, ax=ax)
 
     xC, yC, radius = DIC.get_circle(imgRef, 30.0, [(150, 350), (350, 500)])
     circle = Circle((xC, yC), 2 * radius, meshSize)
-    Matplotlib.Plot_Geoms(circle, ax=ax)
+    Matplotlib.plot_geoms(circle, ax=ax)
 
     mesh = contour.mesh_2d([circle])
 
-    Matplotlib.Plot_Mesh(mesh, alpha=0, edgecolor="black", ax=ax)
+    Matplotlib.plot_mesh(mesh, alpha=0, edgecolor="black", ax=ax)
     ax.legend()
 
     # ----------------------------------------------

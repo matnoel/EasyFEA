@@ -91,7 +91,7 @@ def Elastic_span(res) -> float:
     return float(res["stress"][top, 0] - res["stress"][resumed, 0])
 
 
-ax = Matplotlib.Init_Axes()
+ax = Matplotlib.init_axes()
 runs = {}
 for label, law in laws.items():
     res = models.inelastic.MaterialPoint(law).run(strain={"xx": path})
@@ -130,7 +130,7 @@ ax.grid(alpha=0.3)
 # ----------------------------------------------
 saturation = 2 * C_kin / (3 * gamma)  # X = 2/3 C alpha, and alpha stalls at 1/gamma
 
-ax = Matplotlib.Init_Axes()
+ax = Matplotlib.init_axes()
 for label in (Laws.Prager, Laws.ArmstrongFrederick):
     X_xx = 2 / 3 * C_kin * runs[label]["alpha"][:, 0, 0]
     ax.plot(runs[label]["strain"][:, 0] * 100, X_xx, label=label)

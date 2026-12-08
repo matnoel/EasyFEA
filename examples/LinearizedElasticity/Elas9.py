@@ -91,7 +91,7 @@ if __name__ == "__main__":
     simu.add_dirichlet(nodes_L, [-10], ["y"], description="dep")
     simu.solve()
     simu.save_iter()
-    Matplotlib.Plot_Mesh(simu, deformFactor=1)
+    Matplotlib.plot_mesh(simu, deform_factor=1)
 
     # dynamic simulation
     simu.solver_set_hyperbolic_algorithm(dt)
@@ -112,23 +112,23 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    Matplotlib.Plot_BoundaryConditions(simu)
+    Matplotlib.plot_boundary_conditions(simu)
 
     if makeParaview:
         io.paraview.save_simu(simu, folder)
 
     if makeMovie:
-        PyVista.Movie_simu(
+        PyVista.movie_simu(
             simu,
             f"{result}",
             folder,
             f"{result}.gif",
-            deformFactor=1,
-            plotMesh=True,
+            deform_factor=1,
+            plot_mesh=True,
         )
 
     print(simu)
-    Matplotlib.Plot(simu, f"{result}", deformFactor=1, nodeValues=False)
-    Matplotlib.Plot(simu, "Svm", plotMesh=False, nodeValues=False)
+    Matplotlib.plot(simu, f"{result}", deform_factor=1, at_nodes=False)
+    Matplotlib.plot(simu, "Svm", plot_mesh=False, at_nodes=False)
 
     plt.show()

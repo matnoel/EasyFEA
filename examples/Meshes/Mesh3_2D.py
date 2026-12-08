@@ -20,9 +20,9 @@ if __name__ == "__main__":
 
     contour = Domain((0, 0), (1, 1), 1 / 10)
     circle = Circle((1 / 2, 1 / 2), 1 / 3, 1 / 10, is_filled=False)
-    PyVista.Plot_Geoms([contour, circle]).show()
+    PyVista.plot_geoms([contour, circle]).show()
 
     # "TRI3", "TRI6", "TRI10", "TRI15", "QUAD4", "QUAD8",  "QUAD9"
     elemType = ElemType.TRI6
     mesh = contour.mesh_2d([circle], elemType)
-    PyVista.Plot_Mesh(mesh).show()
+    PyVista.plot_mesh(mesh).show()

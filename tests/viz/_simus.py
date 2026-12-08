@@ -22,9 +22,9 @@ def far_meshes() -> tuple[Mesh, Mesh]:
 
 def untagged(mesh: Mesh) -> Mesh:
     """`mesh`'s main group alone, rebuilt without any tag."""
-    groupElem = mesh.group_elem
+    group_elem = mesh.group_elem
     rebuilt = GroupElemFactory.create(
-        groupElem.elem_type, groupElem.connect, groupElem.coord
+        group_elem.elem_type, group_elem.connect, group_elem.coord
     )
     return Mesh({rebuilt.elem_type: rebuilt})
 
@@ -33,7 +33,7 @@ def element_tags(mesh: Mesh) -> list[str]:
     """Element tags holding at least one element, over every group."""
     return [
         tag
-        for groupElem in mesh.dict_group_elem.values()
-        for tag in groupElem.element_tags
-        if len(groupElem.get_elements_tag(tag)) > 0
+        for group_elem in mesh.dict_group_elem.values()
+        for tag in group_elem.element_tags
+        if len(group_elem.get_elements_tag(tag)) > 0
     ]

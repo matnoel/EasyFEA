@@ -256,9 +256,9 @@ Two traps worth knowing:
 
 - **Ghost elements are counted twice.** A sum over elements must run over the *owned*
   ones only, or every partition-boundary element contributes from both its ranks.
-  `groupElem._ownedElements` selects them; `groupElem._global_elements` maps local rows
-  to global indices. A `min` or `max` needs no such care — a duplicate cannot change an
-  extremum.
+  `group_elem._ownedElements` selects them; `group_elem._global_elements` maps local
+  rows to global indices. A `min` or `max` needs no such care — a duplicate cannot
+  change an extremum.
 - **A signed sum must be reduced before it is rectified.** `abs(local.sum())` reduced is
   not `abs(global.sum())`.
 
@@ -291,14 +291,14 @@ solve loop:
 simu._gather()  # the full mesh and current state on rank 0; other ranks untouched
 
 if RANK == 0:
-    Matplotlib.Plot(simu, "uy")
+    Matplotlib.plot(simu, "uy")
 ```
 
 Rank 0 receives the current state placed by global id: u, v, a of each problem, the
 internal and nodal external variables, the heterogeneous parameters (one value per
 element) and the iterations kept in memory; it then runs as a serial simulation.
 `set_iter` reads every saved iteration whole, assembled from the `Rank{r}/Meshes/` and
-`Rank{r}/Results/` files, so `Movie_simu` works after `_Gather`.
+`Rank{r}/Results/` files, so `movie_simu` works after `_Gather`.
 
 Explicit calls to {py:meth}`~EasyFEA.simulations._Simu._gather` are only necessary for
 in-memory post-processing within the script, and to avoid spawning multiple figures or

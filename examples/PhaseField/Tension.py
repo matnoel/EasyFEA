@@ -237,30 +237,30 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Results
     # ----------------------------------------------
-    Matplotlib.Plot(
+    Matplotlib.plot(
         simu,
         "damage",
-        nodeValues=True,
-        plotMesh=False,
+        at_nodes=True,
+        plot_mesh=False,
         folder=folder_save,
         filename="damage",
     )
-    Matplotlib.Plot_Mesh(simu)
-    Matplotlib.Plot_Iter_Summary(simu, folder_save, None, None)
-    Matplotlib.Plot_BoundaryConditions(simu)
+    Matplotlib.plot_mesh(simu)
+    Matplotlib.plot_iter_summary(simu, folder_save, None, None)
+    Matplotlib.plot_boundary_conditions(simu)
 
-    # ax = Matplotlib.Init_Axes()
+    # ax = Matplotlib.init_axes()
     # ax.plot(np.abs(list_dep) * 1e6, np.abs(list_f) * 1e-6, c="blue")
     # ax.set_xlabel("ud [µm]")
     # ax.set_ylabel("f [kN/mm]")
     # ax.grid()
-    # Matplotlib.Save_fig(folder_save, "force-displacement")
+    # Matplotlib.save_fig(folder_save, "force-displacement")
 
     if plotMesh:
-        Matplotlib.Plot_Mesh(simu.mesh)
+        Matplotlib.plot_mesh(simu.mesh)
 
     if plotEnergy:
-        Matplotlib.Plot_Energy(simu, N=400, folder=folder_save)
+        Matplotlib.plot_energy(simu, num_samples=400, folder=folder_save)
 
     if makeParaview:
         io.paraview.save_simu(simu, folder_save, 400)
@@ -274,14 +274,14 @@ if __name__ == "__main__":
 
         def Func(plotter, iter):
             simu.set_iter(iterations[iter])
-            thresh = PyVista._pvMesh(simu, "damage", deformFactor).threshold((0, 0.8))
-            PyVista.Plot(thresh, "damage", plotMesh=True, plotter=plotter, clim=(0, 1))
+            thresh = PyVista._pv_mesh(simu, "damage", deformFactor).threshold((0, 0.8))
+            PyVista.plot(thresh, "damage", plot_mesh=True, plotter=plotter, clim=(0, 1))
 
-        PyVista.Movie_func(Func, iterations.size, folder_save, "damage.gif")
+        PyVista.movie_func(Func, iterations.size, folder_save, "damage.gif")
 
     Tic.resume()
 
     if doSimu:
-        Matplotlib.Plot_Tic_History(folder_save, False)
+        Matplotlib.plot_tic_history(folder_save, False)
 
     plt.show()

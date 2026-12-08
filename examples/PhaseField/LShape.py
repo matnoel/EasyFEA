@@ -119,10 +119,10 @@ if __name__ == "__main__":
             [], [0, 0, -ep], [3], ElemType.HEXA8, refine_geoms=[refineDomain]
         )
 
-    # Matplotlib.Plot_Mesh(mesh)
-    # Matplotlib.Plot_Tags(mesh)
+    # Matplotlib.plot_mesh(mesh)
+    # Matplotlib.plot_tags(mesh)
     # from EasyFEA import PyVista
-    # PyVista.Plot_Mesh(mesh).show()
+    # PyVista.plot_mesh(mesh).show()
 
     nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
     nodes_load = mesh.nodes_conditions(lambda x, y, z: (y == L) & (x >= 2 * L - 30))
@@ -159,9 +159,9 @@ if __name__ == "__main__":
         dofsY_load = simu.bc_dofs_nodes(nodes_load, ["y"])
 
         if pltIter:
-            axIter = Matplotlib.Plot(simu, "damage")
+            axIter = Matplotlib.plot(simu, "damage")
 
-            axLoad = Matplotlib.Init_Axes()
+            axLoad = Matplotlib.init_axes()
             axLoad.set_xlabel("displacement [mm]")
             axLoad.set_ylabel("load [kN]")
 
@@ -198,7 +198,7 @@ if __name__ == "__main__":
 
             if pltIter:
                 plt.figure(axIter.figure)
-                Matplotlib.Plot(simu, "damage", ax=axIter)
+                Matplotlib.plot(simu, "damage", ax=axIter)
                 plt.pause(1e-12)
 
                 plt.figure(axLoad.figure)
@@ -224,17 +224,17 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Results
     # ----------------------------------------------
-    Matplotlib.Plot(simu, "damage", folder=folder_save)
-    Matplotlib.Plot_Mesh(simu)
-    Matplotlib.Plot_BoundaryConditions(simu)
+    Matplotlib.plot(simu, "damage", folder=folder_save)
+    Matplotlib.plot_mesh(simu)
+    Matplotlib.plot_boundary_conditions(simu)
 
-    axLoad = Matplotlib.Init_Axes()
+    axLoad = Matplotlib.init_axes()
     axLoad.set_xlabel("displacement [mm]")
     axLoad.set_ylabel("load [kN]")
     axLoad.plot(list_ud, np.abs(list_f) / 1000, c="blue")
-    Matplotlib.Save_fig(folder_save, "forcedep")
+    Matplotlib.save_fig(folder_save, "forcedep")
 
-    Matplotlib.Plot_Iter_Summary(simu, folder_save)
+    Matplotlib.plot_iter_summary(simu, folder_save)
 
     if makeMovie:
         simu.set_iter(-1)
@@ -245,10 +245,10 @@ if __name__ == "__main__":
 
         def Func(plotter, iter):
             simu.set_iter(iterations[iter])
-            thresh = PyVista._pvMesh(simu, "damage", deformFactor).threshold((0, 0.8))
-            PyVista.Plot(thresh, "damage", plotMesh=True, plotter=plotter, clim=(0, 1))
+            thresh = PyVista._pv_mesh(simu, "damage", deformFactor).threshold((0, 0.8))
+            PyVista.plot(thresh, "damage", plot_mesh=True, plotter=plotter, clim=(0, 1))
 
-        PyVista.Movie_func(Func, iterations.size, folder_save, "damage.gif")
+        PyVista.movie_func(Func, iterations.size, folder_save, "damage.gif")
 
     if makeParaview:
         io.paraview.save_simu(simu, folder_save)

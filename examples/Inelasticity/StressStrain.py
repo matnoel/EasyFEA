@@ -88,7 +88,7 @@ hardenings = {
     ),
 }
 
-ax = Matplotlib.Init_Axes()
+ax = Matplotlib.init_axes()
 worst = 0.0
 for i, (label, (hardening, R)) in enumerate(hardenings.items()):
     law = models.inelastic.Plasticity(
@@ -146,7 +146,7 @@ surfaces = {
     ),
 }
 
-ax = Matplotlib.Init_Axes()
+ax = Matplotlib.init_axes()
 for label, surface in surfaces.items():
     law = models.inelastic.Plasticity(
         elastic, surface, models.inelastic.isotropic_hardening.Voce(Q, b)

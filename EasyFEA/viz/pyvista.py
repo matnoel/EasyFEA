@@ -22,16 +22,16 @@ from ..io._utils import (
 )
 from ..io.pyvista import _get_pyvista_cell, easyfea_to_pyvista
 from ._utils import (
-    _Get_arrow_tails,
-    _Get_bc_vectors,
-    _Get_tags_to_draw,
+    _get_arrow_tails,
+    _get_bc_vectors,
+    _get_tags_to_draw,
     tab10_colors,
     PlotOptions,
-    _Flatten_geoms,
-    _Check_kwargs,
-    _Gauss_points_averaged,
-    _View_box,
-    _Movie_fps,
+    _flatten_geoms,
+    _check_kwargs,
+    _gauss_points_averaged,
+    _view_box,
+    _movie_fps,
 )
 from .. import geoms
 
@@ -57,43 +57,42 @@ requires_pyvista = create_requires_decorator("matplotlib", "pyvista")
 # pyvista spellings of our options, refused in **kwargs
 _KWARGS_ALIASES: dict[str, tuple[str, ...]] = {
     "result": ("scalars",),
-    "plotMesh": ("show_edges",),
+    "plot_mesh": ("show_edges",),
     "edgecolor": ("edge_color",),
     "linewidth": ("line_width",),
-    "plotNodes": ("show_vertices",),
-    "nodeSize": ("point_size",),
+    "plot_nodes": ("show_vertices",),
+    "node_size": ("point_size",),
     "alpha": ("opacity",),
-    "nColors": ("n_colors",),
-    "plotColorbar": ("show_scalar_bar",),
+    "num_colors": ("n_colors",),
+    "plot_colorbar": ("show_scalar_bar",),
     "scalar_bar_kwargs": ("scalar_bar_args",),
-    "showGrid": ("show_grid",),
 }
 
 
 @requires_pyvista
-def Plot(
+def plot(
     obj: _Simu | Mesh | _GroupElem | Any,
     result: str | _types.FloatArray | dict | None = None,
-    deformFactor: float = 0.0,
+    deform_factor: float = 0.0,
     coef: float = 1.0,
-    nodeValues: bool = True,
+    at_nodes: bool = True,
     *,
     cmap: str = "jet",
-    nColors: int = 256,
+    num_colors: int = 256,
     clim: tuple[float, float] | None = None,
-    colorbarTitle: str | None = None,
-    plotColorbar: bool = True,
-    verticalColorbar: bool = True,
+    colorbar_title: str | None = None,
+    plot_colorbar: bool = True,
+    vertical_colorbar: bool = True,
     color: str | None = None,
     edgecolor: str = "k",
     linewidth: float | None = None,
     alpha: float = 1.0,
-    plotMesh: bool = False,
-    plotNodes: bool = False,
-    nodeSize: float | None = None,
+    plot_mesh: bool = False,
+    plot_nodes: bool = False,
+    node_size: float | None = None,
     title: str = "",
     label: str | None = None,
-    showGrid: bool = False,
+    show_grid: bool = False,
     bounds: _types.Numbers | None = None,
     plotter: pv.Plotter | None = None,
     style: str = "surface",
@@ -109,44 +108,44 @@ def Plot(
         The object to plot and will be transformed to a mesh
     result : str | _types.FloatArray | dict, optional
         Scalars used to “color” the mesh, an (Ne, nPg) array or a per-group parameter ``{_GroupElem: scalar | (Ne_g,) | (Ne_g, nPg)}`` (Gauss points averaged), by default None
-    deformFactor : float, optional
+    deform_factor : float, optional
         Factor used to display the deformed solution (0 means no deformations), default 0.0
     coef : float, optional
         Coef to apply to the solution, by default 1.0
-    nodeValues : bool, optional
+    at_nodes : bool, optional
         Displays result to nodes otherwise displays it to elements, by default True
     cmap : str, optional
         If a string, this is the name of the matplotlib colormap to use when mapping the scalars, by default "jet"\\n
         ["jet", "seismic", "binary"] -> https://matplotlib.org/stable/tutorials/colors/colormaps.html
-    nColors : int, optional
+    num_colors : int, optional
         Number of colors to use when displaying scalars, by default 256
     clim : sequence[float], optional
         Two item color bar range for scalars. Defaults to minimum and maximum of scalars array. Example: [-1, 2], by default None
-    colorbarTitle: str, optional
+    colorbar_title: str, optional
         colorbar title, by default None (the result's name)
-    plotColorbar : bool, optional
+    plot_colorbar : bool, optional
         displays the colorbar, by default True
-    verticalColorbar : bool, optional
+    vertical_colorbar : bool, optional
         color bar is vertical, by default True
     color : str, optional
         Use to make the entire mesh have a single solid color, by default None
     edgecolor : str, optional
-        The solid color to give the edges when plotMesh=True, by default 'k'
+        The solid color to give the edges when plot_mesh=True, by default 'k'
     linewidth : float, optional
         Thickness of lines. Only valid for wireframe and surface representations, by default None
     alpha : float | str | ndarray, optional
         Opacity of the mesh, by default 1.0
-    plotMesh : bool, optional
+    plot_mesh : bool, optional
         Shows the edges of a mesh. Does not apply to a wireframe representation, by default False
-    plotNodes : bool, optional
+    plot_nodes : bool, optional
         Shows the nodes, by default False
-    nodeSize : float, optional
-        Point size of the nodes plotted when plotNodes=True, by default None
+    node_size : float, optional
+        Point size of the nodes plotted when plot_nodes=True, by default None
     title : str, optional
         title, by default ""
     label : str, optional
         legend label, by default None
-    showGrid : bool, optional
+    show_grid : bool, optional
         Show the grid, by default False
     bounds : sequence[float], optional
         fixed view box (xmin, xmax, ymin, ymax, zmin, zmax), by default None (fits everything drawn)
@@ -155,10 +154,10 @@ def Plot(
     style : str, optional
         Visualization style of the mesh. One of the following: ['surface', 'wireframe', 'points', 'points_gaussian'], by default 'surface'
     scalar_bar_kwargs : dict, optional
-        Extra scalar-bar options, merged over the ones built from ``colorbarTitle`` and ``verticalColorbar`` and taking precedence over them, by default None.
+        Extra scalar-bar options, merged over the ones built from ``colorbar_title`` and ``vertical_colorbar`` and taking precedence over them, by default None.
         Useful when the defaults are unreadable — a horizontal bar in a narrow subplot needs ``n_labels`` and ``fmt`` to stop the ticks overlapping::
 
-            PyVista.Plot(simu, "uz", verticalColorbar=False,
+            PyVista.plot(simu, "uz", vertical_colorbar=False,
                          scalar_bar_kwargs={"n_labels": 3, "fmt": "%.1e"})
 
         Note that pyvista keys scalar bars by title, so several bars in one figure need distinct ``title`` entries.
@@ -176,53 +175,53 @@ def Plot(
     Von Mises stress in MPa (elastic simulation):
 
     >>> from EasyFEA import PyVista
-    >>> plotter = PyVista.Plot(simu, result="Svm", coef=1e-6, colorbarTitle="σ_vm [MPa]")
+    >>> plotter = PyVista.plot(simu, result="Svm", coef=1e-6, colorbar_title="σ_vm [MPa]")
     >>> plotter.show()
 
     With deformed mesh:
 
-    >>> plotter = PyVista.Plot(simu, result="displacement_norm", deformFactor=100)
+    >>> plotter = PyVista.plot(simu, result="displacement_norm", deform_factor=100)
     >>> plotter.show()
 
     Mesh only (no scalar field):
 
-    >>> plotter = PyVista.Plot(mesh)
+    >>> plotter = PyVista.plot(mesh)
     >>> plotter.show()
     """
 
-    _Check_kwargs(kwargs, _KWARGS_ALIASES)
+    _check_kwargs(kwargs, _KWARGS_ALIASES)
 
     tic = Tic()
 
     # initilize the obj to construct the grid
     edges = None  # element outlines drawn instead of vtk's edges, which split high-order cells
     if isinstance(obj, (pv.MultiBlock, pv.PolyData, pv.UnstructuredGrid)):
-        inDim = 3
-        pvMesh = obj
-        result = result if result in pvMesh.array_names else None
+        in_dim = 3
+        pv_mesh = obj
+        result = result if result in pv_mesh.array_names else None
 
     else:
-        pvMesh = _pvMesh(obj, result, deformFactor, nodeValues)
-        inDim = _init_obj(obj)[-1]
-        if plotMesh:
-            edges = _pvEdges(_init_obj(obj)[1], pvMesh.points)
+        pv_mesh = _pv_mesh(obj, result, deform_factor, at_nodes)
+        in_dim = _init_obj(obj)[-1]
+        if plot_mesh:
+            edges = _pv_edges(_init_obj(obj)[1], pv_mesh.points)
 
-    if pvMesh is None:
+    if pv_mesh is None:
         # something do not work during the grid creation≠
         raise TypeError("Issue during UnstructuredGrid creation process")
 
     # apply coef to the array
     name = "array" if isinstance(result, (np.ndarray, dict)) else result
-    name = None if pvMesh.n_arrays == 0 else name
+    name = None if pv_mesh.n_arrays == 0 else name
     if name is not None:
-        pvMesh[name] *= coef  # type: ignore [operator, call-overload]
+        pv_mesh[name] *= coef  # type: ignore [operator, call-overload]
 
-    colorbarTitle = name if colorbarTitle is None else colorbarTitle
+    colorbar_title = name if colorbar_title is None else colorbar_title
 
     if plotter is None:
-        plotter = _Plotter()
+        plotter = _plotter()
 
-    if verticalColorbar:
+    if vertical_colorbar:
         pos = "position_x"
         val = 0.85
     else:
@@ -231,28 +230,28 @@ def Plot(
 
     # caller options win, so `scalar_bar_kwargs` can override the title, the orientation or the position as well as add to them
     scalar_bar_args = {
-        "title": colorbarTitle,
-        "vertical": verticalColorbar,
+        "title": colorbar_title,
+        "vertical": vertical_colorbar,
         pos: val,
     }
     if scalar_bar_kwargs is not None:
         scalar_bar_args.update(scalar_bar_kwargs)
 
     actor = plotter.add_mesh(
-        pvMesh,
+        pv_mesh,
         scalars=name,
         color=color,
-        show_edges=plotMesh and edges is None,
+        show_edges=plot_mesh and edges is None,
         edge_color=edgecolor,
         line_width=linewidth,
-        show_vertices=plotNodes,
-        point_size=nodeSize,
+        show_vertices=plot_nodes,
+        point_size=node_size,
         opacity=alpha,
         style=style,  # type: ignore [arg-type]
         cmap=cmap,  # type: ignore [arg-type]
-        n_colors=nColors,
+        n_colors=num_colors,
         clim=clim,
-        show_scalar_bar=plotColorbar if name is not None else None,
+        show_scalar_bar=plot_colorbar if name is not None else None,
         scalar_bar_args=scalar_bar_args,  # type: ignore [arg-type]
         label=label,
         **kwargs,
@@ -264,34 +263,34 @@ def Plot(
         actor.mapper.SetRelativeCoincidentTopologyPolygonOffsetParameters(1, 1)
         plotter.add_mesh(edges, color=edgecolor, line_width=linewidth)
 
-    _Annotate(
+    _annotate(
         plotter,
-        inDim,
+        in_dim,
         title,
-        showGrid,
+        show_grid,
         bounds,
     )
 
-    tic.tac("PyVista", "Plot")
+    tic.tac("PyVista", "plot")
 
     return plotter
 
 
 @requires_pyvista
-def Plot_Mesh(
+def plot_mesh(
     obj: _Simu | Mesh | Any,
-    deformFactor: float = 0.0,
+    deform_factor: float = 0.0,
     *,
     color: str | None = "cyan",
     edgecolor: str = "black",
     linewidth: float | None = 0.5,
     alpha: float = 1.0,
-    plotMesh: bool = True,
-    plotNodes: bool = False,
-    nodeSize: float | None = None,
+    plot_mesh: bool = True,
+    plot_nodes: bool = False,
+    node_size: float | None = None,
     title: str = "",
     label: str | None = None,
-    showGrid: bool = False,
+    show_grid: bool = False,
     bounds: _types.Numbers | None = None,
     plotter: pv.Plotter | None = None,
 ):
@@ -301,7 +300,7 @@ def Plot_Mesh(
     ----------
     obj : _Simu | Mesh | MultiBlock | PolyData | UnstructuredGrid
         object containing the mesh
-    deformFactor : float, optional
+    deform_factor : float, optional
         Factor used to display the deformed solution (0 means no deformations), default 0.0
     color: str, optional
         face colors, default 'cyan'
@@ -311,17 +310,17 @@ def Plot_Mesh(
         line width, default 0.5
     alpha : float, optional
         face opacity, default 1.0
-    plotMesh : bool, optional
+    plot_mesh : bool, optional
         shows the edges, default True
-    plotNodes : bool, optional
+    plot_nodes : bool, optional
         shows the nodes, default False
-    nodeSize : float, optional
+    node_size : float, optional
         node size, default None
     title : str, optional
         title, by default ""
     label : str, optional
         legend label, by default None
-    showGrid : bool, optional
+    show_grid : bool, optional
         Show the grid, by default False
     bounds : sequence[float], optional
         fixed view box (xmin, xmax, ymin, ymax, zmin, zmax), by default None (fits everything drawn)
@@ -338,29 +337,29 @@ def Plot_Mesh(
     Undeformed mesh:
 
     >>> from EasyFEA import PyVista
-    >>> plotter = PyVista.Plot_Mesh(mesh)
+    >>> plotter = PyVista.plot_mesh(mesh)
     >>> plotter.show()
 
     Deformed mesh with transparency:
 
-    >>> plotter = PyVista.Plot_Mesh(simu, deformFactor=50, alpha=0.5)
+    >>> plotter = PyVista.plot_mesh(simu, deform_factor=50, alpha=0.5)
     >>> plotter.show()
     """
 
-    plotter = Plot(
+    plotter = plot(
         obj,
         None,
-        deformFactor,
+        deform_factor,
         color=color,
         edgecolor=edgecolor,
         linewidth=linewidth,
         alpha=alpha,
-        plotMesh=plotMesh,
-        plotNodes=plotNodes,
-        nodeSize=nodeSize,
+        plot_mesh=plot_mesh,
+        plot_nodes=plot_nodes,
+        node_size=node_size,
         title=title,
         label=label,
-        showGrid=showGrid,
+        show_grid=show_grid,
         bounds=bounds,
         plotter=plotter,
     )
@@ -369,18 +368,18 @@ def Plot_Mesh(
 
 
 @requires_pyvista
-def Plot_Nodes(
+def plot_nodes(
     obj: _Simu | Mesh,
     nodes: _types.IntArray | None = None,
-    showId: bool = False,
+    show_id: bool = False,
     *,
-    deformFactor: float = 0.0,
+    deform_factor: float = 0.0,
     color: str | None = "red",
     alpha: float = 1.0,
-    nodeSize: float | None = None,
+    node_size: float | None = None,
     title: str = "",
     label: str | None = None,
-    showGrid: bool = False,
+    show_grid: bool = False,
     bounds: _types.Numbers | None = None,
     plotter: pv.Plotter | None = None,
 ):
@@ -392,21 +391,21 @@ def Plot_Nodes(
         object containing the mesh
     nodes : _types.IntArray, optional
         nodes to display, or a (n, 3) array of points, default None (all)
-    showId : bool, optional
+    show_id : bool, optional
         display node numbers, default False
-    deformFactor : float, optional
+    deform_factor : float, optional
         Factor used to display the deformed solution (0 means no deformations), default 0.0
     color : str, optional
         color, default 'red'
     alpha : float, optional
         opacity, default 1.0
-    nodeSize : float, optional
+    node_size : float, optional
         point size, default None
     title : str, optional
         title, by default ""
     label : str, optional
         label, by default None
-    showGrid : bool, optional
+    show_grid : bool, optional
         Show the grid, by default False
     bounds : sequence[float], optional
         fixed view box (xmin, xmax, ymin, ymax, zmin, zmax), by default None (fits everything drawn)
@@ -419,7 +418,7 @@ def Plot_Nodes(
         The pyvista plotter
     """
 
-    _, mesh, coord, inDim = _init_obj(obj, deformFactor)
+    _, mesh, coord, in_dim = _init_obj(obj, deform_factor)
 
     if nodes is None:
         nodes = mesh.nodes
@@ -445,41 +444,41 @@ def Plot_Nodes(
             return
 
     if plotter is None:
-        plotter = Plot(
+        plotter = plot(
             obj,
             None,
-            deformFactor,
+            deform_factor,
             style="wireframe",
             color="k",
         )
 
-    pvData = pv.PolyData(coord)  # type: ignore [arg-type]
+    pv_data = pv.PolyData(coord)  # type: ignore [arg-type]
 
-    if showId:
-        myLabels: list[str] = [f"{node}" for node in nodes]
-        pvData["myLabels"] = myLabels  # type: ignore [type-var]
+    if show_id:
+        my_labels: list[str] = [f"{node}" for node in nodes]
+        pv_data["myLabels"] = my_labels  # type: ignore [type-var]
         plotter.add_point_labels(
-            pvData,
+            pv_data,
             "myLabels",
             point_color=color,
-            point_size=nodeSize,
+            point_size=node_size,
             render_points_as_spheres=True,
         )
     else:
         plotter.add_mesh(
-            pvData,
+            pv_data,
             color=color,
             opacity=alpha,
-            point_size=nodeSize,
+            point_size=node_size,
             label=label,
             render_points_as_spheres=True,
         )
 
-    _Annotate(
+    _annotate(
         plotter,
-        inDim,
+        in_dim,
         title,
-        showGrid,
+        show_grid,
         bounds,
     )
 
@@ -487,23 +486,23 @@ def Plot_Nodes(
 
 
 @requires_pyvista
-def Plot_Elements(
+def plot_elements(
     obj: _Simu | Mesh,
     nodes: _types.IntArray | None = None,
-    dimElem: int | None = None,
-    showId: bool = False,
+    dim_elem: int | None = None,
+    show_id: bool = False,
     *,
-    deformFactor: float = 0.0,
+    deform_factor: float = 0.0,
     color: str | None = "red",
     edgecolor: str = "black",
     linewidth: float | None = None,
     alpha: float = 1.0,
-    plotMesh: bool = False,
-    plotNodes: bool = False,
-    nodeSize: float | None = None,
+    plot_mesh: bool = False,
+    plot_nodes: bool = False,
+    node_size: float | None = None,
     title: str = "",
     label: str | None = None,
-    showGrid: bool = False,
+    show_grid: bool = False,
     bounds: _types.Numbers | None = None,
     plotter: pv.Plotter | None = None,
 ):
@@ -515,11 +514,11 @@ def Plot_Elements(
         object containing the mesh
     nodes : _types.IntArray, optional
         nodes used by elements, default None (all elements)
-    dimElem : int, optional
+    dim_elem : int, optional
         dimension of elements, by default None (mesh.dim)
-    showId : bool, optional
+    show_id : bool, optional
         display numbers, by default False
-    deformFactor : float, optional
+    deform_factor : float, optional
         Factor used to display the deformed solution (0 means no deformations), default 0.0
     color : str, optional
         color used to display faces, by default 'red
@@ -529,17 +528,17 @@ def Plot_Elements(
         Thickness of lines, by default None
     alpha : float, optional
         transparency of faces, by default 1.0
-    plotMesh : bool, optional
+    plot_mesh : bool, optional
         shows the edges, by default False
-    plotNodes : bool, optional
+    plot_nodes : bool, optional
         shows the nodes, by default False
-    nodeSize : float, optional
+    node_size : float, optional
         node size, by default None
     title : str, optional
         title, by default ""
     label : str, optional
         label, by default None
-    showGrid : bool, optional
+    show_grid : bool, optional
         Show the grid, by default False
     bounds : sequence[float], optional
         fixed view box (xmin, xmax, ymin, ymax, zmin, zmax), by default None (fits everything drawn)
@@ -552,56 +551,56 @@ def Plot_Elements(
         The pyvista plotter
     """
 
-    _, mesh, coord, inDim = _init_obj(obj, deformFactor)
+    _, mesh, coord, in_dim = _init_obj(obj, deform_factor)
 
-    dimElem = mesh.dim if dimElem is None else dimElem
+    dim_elem = mesh.dim if dim_elem is None else dim_elem
 
     if plotter is None:
-        plotter = _Plotter()
+        plotter = _plotter()
 
-    for groupElem in mesh.get_list_group_elem(dimElem):
+    for group_elem in mesh.get_list_group_elem(dim_elem):
         # get the elements associated with the nodes
         if nodes is not None and len(nodes) > 0:
-            elements = groupElem.get_elements_nodes(nodes)
+            elements = group_elem.get_elements_nodes(nodes)
         else:
-            elements = np.arange(groupElem.num_elements)
+            elements = np.arange(group_elem.num_elements)
 
         if elements.size == 0:
             continue
 
         # construct the new group element by changing the connectivity matrix
-        connect = groupElem.connect[elements]
-        newGroupElem = GroupElemFactory.create(groupElem.elem_type, connect, coord)
+        connect = group_elem.connect[elements]
+        new_group_elem = GroupElemFactory.create(group_elem.elem_type, connect, coord)
 
-        pvGroup = _pvMesh(newGroupElem)  # type: ignore [arg-type]
+        pv_group = _pv_mesh(new_group_elem)  # type: ignore [arg-type]
 
-        Plot(
-            pvGroup,
+        plot(
+            pv_group,
             color=color,
             edgecolor=edgecolor,
             linewidth=linewidth,
             alpha=alpha,
-            plotMesh=plotMesh,
-            plotNodes=plotNodes,
-            nodeSize=nodeSize,
+            plot_mesh=plot_mesh,
+            plot_nodes=plot_nodes,
+            node_size=node_size,
             label=label,
             plotter=plotter,
         )
 
-        if showId:
-            centers = np.mean(coord[groupElem.connect[elements]], axis=1)
-            pvData = pv.PolyData(centers)
-            myLabels = [f"{element}" for element in elements]
-            pvData["myLabels"] = myLabels  # type: ignore [type-var]
+        if show_id:
+            centers = np.mean(coord[group_elem.connect[elements]], axis=1)
+            pv_data = pv.PolyData(centers)
+            my_labels = [f"{element}" for element in elements]
+            pv_data["myLabels"] = my_labels  # type: ignore [type-var]
             plotter.add_point_labels(
-                pvData, "myLabels", point_color="k", render_points_as_spheres=True
+                pv_data, "myLabels", point_color="k", render_points_as_spheres=True
             )
 
-    _Annotate(
+    _annotate(
         plotter,
-        inDim,
+        in_dim,
         title,
-        showGrid,
+        show_grid,
         bounds,
     )
 
@@ -609,12 +608,12 @@ def Plot_Elements(
 
 
 @requires_pyvista
-def Plot_Arrows(
+def plot_arrows(
     obj: _Simu | Mesh,
     nodes: _types.IntArray,
     vectors: _types.FloatArray,
-    deformFactor: float = 0.0,
-    magnitudeCoef: float = 0.1,
+    deform_factor: float = 0.0,
+    magnitude_coef: float = 0.1,
     alpha: float = 1.0,
     color: str = "red",
     linewidth: float | None = None,
@@ -631,9 +630,9 @@ def Plot_Arrows(
         mesh nodes
     vectors : _types.FloatArray
         vectors on nodes
-    deformFactor : float, optional
+    deform_factor : float, optional
         Factor used to display the deformed solution (0 means no deformations), default 0.0
-    magnitudeCoef : float, optional
+    magnitude_coef : float, optional
         coef used to scale the average distance between the coordinates and the center, by default 0.1
     alpha : float, optional
         transparency of faces, by default 1.0
@@ -652,7 +651,7 @@ def Plot_Arrows(
         The pyvista plotter
     """
 
-    _, mesh, coord, _ = _init_obj(obj, deformFactor)
+    _, mesh, coord, _ = _init_obj(obj, deform_factor)
 
     nodes = np.asarray(nodes, dtype=int)
     assert nodes.ndim == 1
@@ -660,9 +659,9 @@ def Plot_Arrows(
     assert vectors.ndim == 2 and vectors.shape[0] == nodes.size
 
     if plotter is None:
-        plotter = _Plotter()
+        plotter = _plotter()
 
-    magnitude = mesh._get_realistic_vector_magnitude(magnitudeCoef)
+    magnitude = mesh._get_realistic_vector_magnitude(magnitude_coef)
     plotter.add_arrows(
         coord[nodes],  # type: ignore [arg-type]
         vectors,  # type: ignore [arg-type]
@@ -677,15 +676,15 @@ def Plot_Arrows(
 
 
 @requires_pyvista
-def Plot_BoundaryConditions(
+def plot_boundary_conditions(
     simu: _Simu,
     *,
-    deformFactor: float = 0.0,
+    deform_factor: float = 0.0,
     alpha: float = 0.1,
-    nodeSize: float | None = None,
+    node_size: float | None = None,
     title: str = "Boundary conditions",
-    showGrid: bool = False,
-    plotLegend: bool = True,
+    show_grid: bool = False,
+    plot_legend: bool = True,
     bounds: _types.Numbers | None = None,
     plotter: pv.Plotter | None = None,
 ):
@@ -695,17 +694,17 @@ def Plot_BoundaryConditions(
     ----------
     simu : Simu
         simulation
-    deformFactor : float, optional
+    deform_factor : float, optional
         Factor used to display the deformed solution (0 means no deformations), default 0.0
     alpha : float, optional
         opacity of the mesh drawn underneath, default 0.1
-    nodeSize : float, optional
+    node_size : float, optional
         point size, default None
     title : str, optional
         title, by default "Boundary conditions"
-    showGrid : bool, optional
+    show_grid : bool, optional
         Show the grid, by default False
-    plotLegend : bool, optional
+    plot_legend : bool, optional
         displays the legend, by default True
     bounds : sequence[float], optional
         fixed view box (xmin, xmax, ymin, ymax, zmin, zmax), by default None (fits everything drawn)
@@ -720,7 +719,7 @@ def Plot_BoundaryConditions(
 
     tic = Tic()
 
-    simu, mesh, coord, inDim = _init_obj(simu, deformFactor)  # type: ignore [assignment]
+    simu, mesh, coord, in_dim = _init_obj(simu, deform_factor)  # type: ignore [assignment]
 
     if simu is None:
         terminal.print_error("simu must be a _Simu object")
@@ -728,43 +727,43 @@ def Plot_BoundaryConditions(
 
     # get dirichlet and neumann boundary conditions
     dirchlets = simu.bc_dirichlet
-    boundaryConditions = dirchlets
+    boundary_conditions = dirchlets
     neumanns = simu.bc_neumann
-    boundaryConditions.extend(neumanns)
+    boundary_conditions.extend(neumanns)
     displays = (
         simu.bc_display
     )  # boundary conditions for display used for lagrangian boundary conditions
-    boundaryConditions.extend(displays)
+    boundary_conditions.extend(displays)
 
     if plotter is None:
-        plotter = Plot_Elements(
+        plotter = plot_elements(
             simu,
             None,
             1,
-            deformFactor=deformFactor,
+            deform_factor=deform_factor,
             color="k",
         )
-        Plot(
+        plot(
             simu,
             None,
-            deformFactor,
+            deform_factor,
             alpha=alpha,
             color="gray",
             plotter=plotter,
         )
 
-    colors = tab10_colors * np.ceil(len(boundaryConditions) / 10).astype(int)
+    colors = tab10_colors * np.ceil(len(boundary_conditions) / 10).astype(int)
 
-    for bc, color in zip(boundaryConditions, colors):
-        problemType = bc.problem_type
+    for bc, color in zip(boundary_conditions, colors):
+        problem_type = bc.problem_type
         unknowns = bc.unknowns
         dofs = bc.dofs
         nodes = bc.nodes
         description = bc.description
-        nDir = len(unknowns)
+        Ndir = len(unknowns)
 
-        dof_n = simu.get_num_dofs_per_node(problemType)
-        nDof = simu._get_function_space(problemType).num_nodes * dof_n
+        Ndpn = simu.get_num_dofs_per_node(problem_type)
+        Ndof = simu._get_function_space(problem_type).num_nodes * Ndpn
 
         # label
         unknowns_str = str(unknowns).replace("'", "")
@@ -772,19 +771,21 @@ def Plot_BoundaryConditions(
 
         # every node, those a non-isoparametric space adds included
         nodes = np.asarray(list(set(nodes)), dtype=int)
-        bcCoord = _get_space_coord(simu, problemType, coord, deformFactor)
+        bc_coord = _get_space_coord(simu, problem_type, coord, deform_factor)
 
         unknowns_rot = ["rx", "ry", "rz"]
 
-        if dof_n == 1:
+        if Ndpn == 1:
             # plot points, only one for a condition on every node
-            isOnEveryNode = len(nodes) == nDof
+            is_on_every_node = len(nodes) == Ndof
             plotter.add_mesh(
                 pv.PolyData(  # type: ignore [arg-type]
-                    bcCoord.mean(0, keepdims=True) if isOnEveryNode else bcCoord[nodes]
+                    bc_coord.mean(0, keepdims=True)
+                    if is_on_every_node
+                    else bc_coord[nodes]
                 ),
                 render_points_as_spheres=False,
-                point_size=nodeSize,
+                point_size=node_size,
                 label=label,
                 color=color,
             )
@@ -794,22 +795,22 @@ def Plot_BoundaryConditions(
             # if dofsValues are null, will display as points
 
             # two display vectors (translation and rotation)
-            start = bcCoord[nodes]
-            vector, vectorRot = _Get_bc_vectors(simu, bc, nodes)
-            isVector, isVectorRot = vector.any(), vectorRot.any()
+            start = bc_coord[nodes]
+            vector, vector_rot = _get_bc_vectors(simu, bc, nodes)
+            is_vector, is_vector_rot = vector.any(), vector_rot.any()
 
             factor = mesh._get_realistic_vector_magnitude(0.1)
 
-            if dofs.size / nDir > nDof / dof_n:
+            if dofs.size / Ndir > Ndof / Ndpn:
                 # values are applied on every nodes of the mesh
                 # the plot only one arrow
                 factor = mesh._get_realistic_vector_magnitude(0.5)
                 start = mesh.center
                 vector = np.mean(vector, 0)
-                vectorRot = np.mean(vectorRot, 0)
+                vector_rot = np.mean(vector_rot, 0)
                 tails = start - vector * factor
             else:
-                tails = _Get_arrow_tails(
+                tails = _get_arrow_tails(
                     simu,
                     bc,
                     nodes,
@@ -818,13 +819,13 @@ def Plot_BoundaryConditions(
                 )
 
             # plot vector
-            if not isVector:
+            if not is_vector:
                 # vector is a matrix of zeros
-                pvData = pv.PolyData(bcCoord[nodes])  # type: ignore [arg-type]
+                pv_data = pv.PolyData(bc_coord[nodes])  # type: ignore [arg-type]
                 plotter.add_mesh(
-                    pvData,
+                    pv_data,
                     render_points_as_spheres=True,
-                    point_size=nodeSize,
+                    point_size=node_size,
                     label=label,
                     color=color,
                 )
@@ -838,14 +839,14 @@ def Plot_BoundaryConditions(
                 )
 
             if True in [direction in unknowns_rot for direction in unknowns]:
-                # plot vectorRot
-                if not isVectorRot:
-                    # vectorRot is a matrix of zeros
-                    pvData = pv.PolyData(bcCoord[nodes])  # type: ignore [arg-type]
+                # plot vector_rot
+                if not is_vector_rot:
+                    # vector_rot is a matrix of zeros
+                    pv_data = pv.PolyData(bc_coord[nodes])  # type: ignore [arg-type]
                     plotter.add_mesh(
-                        pvData,
+                        pv_data,
                         render_points_as_spheres=True,
-                        point_size=nodeSize,
+                        point_size=node_size,
                         label=label,
                         color=color,
                     )
@@ -853,40 +854,40 @@ def Plot_BoundaryConditions(
                     # here the arrow will end at the node coordinates
                     plotter.add_arrows(
                         start,  # type: ignore [arg-type]
-                        vectorRot,  # type: ignore [arg-type]
+                        vector_rot,  # type: ignore [arg-type]
                         factor / 2,
                         label=label,
                         color=color,
                     )
 
-    if plotLegend and len(boundaryConditions) > 0:
+    if plot_legend and len(boundary_conditions) > 0:
         plotter.add_legend(bcolor="white", face="o")  # type: ignore [call-arg]
 
-    _Annotate(
+    _annotate(
         plotter,
-        inDim,
+        in_dim,
         title,
-        showGrid,
+        show_grid,
         bounds,
     )
 
-    tic.tac("PyVista", "Plot_BoundaryConditions")
+    tic.tac("PyVista", "plot_boundary_conditions")
 
     return plotter
 
 
 @requires_pyvista
-def Plot_Tags(
+def plot_tags(
     obj,
     *,
-    deformFactor: float = 0.0,
+    deform_factor: float = 0.0,
     alpha: float = 1.0,
     linewidth: float | None = None,
     title: str = "",
-    showId: bool = True,
-    showGrid: bool = False,
-    useColorCycler: bool = False,
-    dimElems: list[int] | None = None,
+    show_id: bool = True,
+    show_grid: bool = False,
+    use_color_cycler: bool = False,
+    dim_elems: list[int] | None = None,
     bounds: _types.Numbers | None = None,
     plotter: pv.Plotter | None = None,
 ) -> pv.Plotter:
@@ -896,21 +897,21 @@ def Plot_Tags(
     ----------
     obj : _Simu | Mesh | _GroupElem
         object containing the mesh
-    deformFactor : float, optional
+    deform_factor : float, optional
         Factor used to display the deformed solution (0 means no deformations), default 0.0
     alpha : float, optional
-        opacity of the surfaces and volumes, times 0.3 in 3D or with useColorCycler, by default 1.0
+        opacity of the surfaces and volumes, times 0.3 in 3D or with use_color_cycler, by default 1.0
     linewidth : float, optional
         width of the tagged lines, by default None (3)
     title : str, optional
         title, by default ""
-    showId : bool, optional
+    show_id : bool, optional
         writes the tags, by default True
-    showGrid : bool, optional
+    show_grid : bool, optional
         Show the grid, by default False
-    useColorCycler : bool, optional
+    use_color_cycler : bool, optional
         the highest surfaces or volumes drawn and their names loop on a color cycler, by default False
-    dimElems : list[int], optional
+    dim_elems : list[int], optional
         the dimensions to draw and name, the lines always being drawn, by default None (the mesh's two highest)
     bounds : sequence[float], optional
         fixed view box (xmin, xmax, ymin, ymax, zmin, zmax), by default None (fits everything drawn)
@@ -925,40 +926,40 @@ def Plot_Tags(
 
     tic = Tic()
 
-    __, mesh, coord, inDim = _init_obj(obj, deformFactor)
+    __, mesh, coord, in_dim = _init_obj(obj, deform_factor)
 
     # check if there is available tags in the mesh
-    nTtags = [
-        np.max([len(groupElem.node_tags), len(groupElem.element_tags)])
-        for groupElem in mesh.dict_group_elem.values()
+    list_Ntags = [
+        np.max([len(group_elem.node_tags), len(group_elem.element_tags)])
+        for group_elem in mesh.dict_group_elem.values()
     ]
-    if np.max(nTtags) == 0:
+    if np.max(list_Ntags) == 0:
         terminal.print_error(
             "There is no tags available in the mesh, so don't forget to use the '_set_physical_groups()' function before meshing your geometry with in the gmsh interface."
         )
         return None  # type: ignore [return-value]
 
     if plotter is None:
-        plotter = _Plotter()
+        plotter = _plotter()
 
-    Plot(
+    plot(
         obj,
         None,
-        deformFactor,
+        deform_factor,
         alpha=0.1,
         plotter=plotter,
     )
 
-    for tag in _Get_tags_to_draw(
+    for tag in _get_tags_to_draw(
         mesh,
         coord,
         alpha,
-        useColorCycler,
-        dimElems,
+        use_color_cycler,
+        dim_elems,
     ):
-        dim = tag.groupElem.dim
-        cellType, connect = _get_pyvista_cell(tag.groupElem)
-        grid = pv.UnstructuredGrid({cellType: connect[tag.elements]}, coord)
+        dim = tag.group_elem.dim
+        cell_type, connect = _get_pyvista_cell(tag.group_elem)
+        grid = pv.UnstructuredGrid({cell_type: connect[tag.elements]}, coord)
 
         if dim == 0:
             plotter.add_mesh(
@@ -980,16 +981,16 @@ def Plot_Tags(
                 diffuse=0.3,
             )
 
-        if showId and tag.namePosition is not None:
+        if show_id and tag.name_position is not None:
             # a point's name stays beside its marker, the others sit on their tag
             plotter.add_point_labels(
-                tag.namePosition.reshape(1, 3),  # type: ignore [arg-type]
+                tag.name_position.reshape(1, 3),  # type: ignore [arg-type]
                 [tag.name],  # type: ignore [arg-type]
                 always_visible=True,
                 show_points=False,
                 font_size=16,
                 bold=False,
-                text_color=tag.nameColor,
+                text_color=tag.name_color,
                 shape=None,
                 background_color="white",
                 background_opacity=0.85,
@@ -997,13 +998,13 @@ def Plot_Tags(
                 justification_vertical="bottom" if dim == 0 else "center",
             )
 
-    tic.tac("PyVista", "Plot_Tags")
+    tic.tac("PyVista", "plot_tags")
 
-    _Annotate(
+    _annotate(
         plotter,
-        inDim,
+        in_dim,
         title,
-        showGrid,
+        show_grid,
         bounds,
     )
 
@@ -1011,15 +1012,15 @@ def Plot_Tags(
 
 
 @requires_pyvista
-def Plot_Geoms(
+def plot_geoms(
     *geoms: geoms._Geom | list[geoms._Geom],
     color: str | None = None,
     linewidth: float | None = 2,
     alpha: float = 1.0,
     title: str = "",
     label: str | None = None,
-    showGrid: bool = False,
-    plotLegend: bool = True,
+    show_grid: bool = False,
+    plot_legend: bool = True,
     bounds: _types.Numbers | None = None,
     plotter: pv.Plotter | None = None,
     **kwargs,
@@ -1040,16 +1041,16 @@ def Plot_Geoms(
         title, by default ""
     label : str, optional
         legend label replacing each geom's name, by default None
-    showGrid : bool, optional
+    show_grid : bool, optional
         Show the grid, by default False
-    plotLegend : bool,
+    plot_legend : bool,
         plot the legend, by default True
     bounds : sequence[float], optional
         fixed view box (xmin, xmax, ymin, ymax, zmin, zmax), by default None (fits everything drawn)
     plotter : pv.Plotter, optional
         The pyvista plotter, by default None and create a new Plotter instance
     **kwargs:
-        Everything that can goes in Plot() and add_mesh function https://docs.pyvista.org/version/stable/api/plotting/_autosummary/pyvista.Plotter.add_mesh.html#pyvista.Plotter.add_mesh
+        Everything that can goes in plot() and add_mesh function https://docs.pyvista.org/version/stable/api/plotting/_autosummary/pyvista.Plotter.add_mesh.html#pyvista.Plotter.add_mesh
 
     Returns
     -------
@@ -1057,28 +1058,28 @@ def Plot_Geoms(
         The pyvista plotter
     """
 
-    geoms = _Flatten_geoms(geoms)  # type: ignore [assignment]
+    geoms = _flatten_geoms(geoms)  # type: ignore [assignment]
 
     if plotter is None:
-        plotter = _Plotter()
+        plotter = _plotter()
 
     if color is None:
         colors = iter(tab10_colors * np.ceil(len(geoms) / 10).astype(int))
     else:
         colors = iter([color] * len(geoms))
 
-    for geom, geomColor in zip(geoms, colors):
-        dataSet = _pvGeom(geom)
+    for geom, geom_color in zip(geoms, colors):
+        data_set = _pv_geom(geom)
 
-        if dataSet is None:
+        if data_set is None:
             continue
 
         name = getattr(geom, "name", None) if label is None else label
-        dataSets = dataSet if isinstance(dataSet, list) else [dataSet]
-        for d, data in enumerate(dataSets):
-            Plot(
+        data_sets = data_set if isinstance(data_set, list) else [data_set]
+        for d, data in enumerate(data_sets):
+            plot(
                 data,
-                color=geomColor,
+                color=geom_color,
                 linewidth=linewidth,
                 alpha=alpha,
                 label=name if d == 0 else None,
@@ -1086,14 +1087,14 @@ def Plot_Geoms(
                 **kwargs,
             )
 
-    if plotLegend:
+    if plot_legend:
         plotter.add_legend(bcolor="white", face="o")  # type: ignore [call-arg]
 
-    _Annotate(
+    _annotate(
         plotter,
         3,
         title,
-        showGrid,
+        show_grid,
         bounds,
     )
 
@@ -1105,15 +1106,15 @@ def Plot_Geoms(
 # ----------------------------------------------
 @mpi.rank0_only
 @requires_pyvista
-def Movie_simu(
+def movie_simu(
     simu: _Simu,
     result: str,
     folder: str,
     filename: str = "video.gif",
-    N: int = 200,
-    deformFactor: float = 0.0,
+    num_samples: int = 200,
+    deform_factor: float = 0.0,
     coef: float = 1.0,
-    nodeValues: bool = True,
+    at_nodes: bool = True,
     *,
     fps: int | None = None,
     **kwargs: Unpack[PlotOptions],
@@ -1132,16 +1133,16 @@ def Movie_simu(
         filename of the video with the extension (gif, mp4), by default 'video.gif'
     N : int, optional
         Maximal number of iterations displayed, by default 200
-    deformFactor : float, optional
+    deform_factor : float, optional
         Factor used to display the deformed solution (0 means no deformations), default 0.0
     coef : float, optional
         Coef to apply to the solution, by default 1.0
-    nodeValues : bool, optional
+    at_nodes : bool, optional
         Displays result to nodes otherwise displays it to elements, by default True
     fps : int, optional
         frames per second, by default 10 for a gif, 24 for a movie
     **kwargs:
-        `Plot` options, e.g. `plotMesh`, `clim` or `bounds`
+        `plot` options, e.g. `plot_mesh`, `clim` or `bounds`
     """
 
     simu = _init_obj(simu)[0]  # type: ignore [assignment]
@@ -1150,19 +1151,19 @@ def Movie_simu(
         terminal.print_error("Must give a simulation.")
         return
 
-    _check_gathered(simu, "Movie_simu")
+    _check_gathered(simu, "movie_simu")
 
     Niter = simu.num_iterations
-    iterations = _sampled_iterations(Niter, N)
+    iterations = _sampled_iterations(Niter, num_samples)
 
-    def DoAnim(plotter, i):
+    def do_anim(plotter, i):
         simu.set_iter(iterations[i])
-        Plot(simu, result, deformFactor, coef, nodeValues, plotter=plotter, **kwargs)
+        plot(simu, result, deform_factor, coef, at_nodes, plotter=plotter, **kwargs)
         plotter.add_title(f"{result} {iterations[i]:d}/{Niter - 1:d}")
 
     with simu._iter_visit():
-        Movie_func(
-            DoAnim,
+        movie_func(
+            do_anim,
             iterations.size,
             folder,
             filename,
@@ -1172,9 +1173,9 @@ def Movie_simu(
 
 @mpi.rank0_only
 @requires_pyvista
-def Movie_func(
+def movie_func(
     func: Callable[[pv.Plotter, int], None],
-    N: int,
+    num_frames: int,
     folder: str,
     filename: str = "video.gif",
     *,
@@ -1198,19 +1199,19 @@ def Movie_func(
         frames per second, by default 10 for a gif, 24 for a movie
     """
 
-    plotter = _Plotter(True)
+    plotter = _plotter(True)
 
     filename = paths.join(folder, filename, mkdir=True)
 
     if ".gif" in filename:
-        plotter.open_gif(filename, fps=_Movie_fps(filename, fps))
+        plotter.open_gif(filename, fps=_movie_fps(filename, fps))
     else:
-        plotter.open_movie(filename, framerate=_Movie_fps(filename, fps))
+        plotter.open_movie(filename, framerate=_movie_fps(filename, fps))
 
     tic = Tic()
     print()
 
-    for i in range(N):
+    for i in range(num_frames):
         plotter.clear()
 
         func(plotter, i)
@@ -1220,13 +1221,15 @@ def Movie_func(
 
         plotter.write_frame()
 
-        time = tic.tac("PyVista", "Movie_func", False)
+        time = tic.tac("PyVista", "movie_func", False)
 
         iteration = i + 1
-        rmTime = Tic.get_remaining_time(iteration, N, time)
+        rm_time = Tic.get_remaining_time(iteration, num_frames, time)
 
-        iteration = str(iteration).zfill(len(str(N)))  # type: ignore [assignment]
-        terminal.print_color(f"Generate movie {iteration}/{N} {rmTime}    ", end="\r")
+        iteration = str(iteration).zfill(len(str(num_frames)))  # type: ignore [assignment]
+        terminal.print_color(
+            f"Generate movie {iteration}/{num_frames} {rm_time}    ", end="\r"
+        )
 
     print()
     plotter.close()
@@ -1243,62 +1246,62 @@ _FROZEN_VIEW = "_easyfea_frozen_view"
 
 
 @requires_pyvista
-def _Plotter(off_screen=False, add_axes=True, shape=(1, 1), linkViews=True):
+def _plotter(off_screen=False, add_axes=True, shape=(1, 1), link_views=True):
     plotter = pv.Plotter(off_screen=off_screen or pv.OFF_SCREEN, shape=shape)
     setattr(plotter, _UPDATE_CAMERA, True)
     if add_axes:
         plotter.add_axes()
-    if linkViews:
+    if link_views:
         plotter.link_views()
     plotter.subplot(0, 0)
     return plotter
 
 
 @requires_pyvista
-def _Annotate(
+def _annotate(
     plotter: pv.Plotter,
-    inDim: int,
+    in_dim: int,
     title: str = "",
-    showGrid: bool = False,
+    show_grid: bool = False,
     bounds: _types.Numbers | None = None,
 ) -> None:
     """Adds the title and grid, then frames the view on everything drawn, or on the fixed `bounds`."""
     if title != "":
         plotter.add_title(title)
-    if showGrid:
+    if show_grid:
         plotter.show_grid()  # type: ignore [call-arg]
     if getattr(plotter, _FROZEN_VIEW, False):
         return
     if getattr(plotter, _UPDATE_CAMERA, False):
         # orientation, once per plotter
-        _setCameraPosition(plotter, inDim)
+        _set_camera_position(plotter, in_dim)
         setattr(plotter, _UPDATE_CAMERA, False)
     if bounds is not None:
-        if inDim == 2:
+        if in_dim == 2:
             plotter.enable_parallel_projection()  # type: ignore [call-arg]
-        plotter.reset_camera(bounds=_View_box(bounds).ravel())  # type: ignore [call-arg]
+        plotter.reset_camera(bounds=_view_box(bounds).ravel())  # type: ignore [call-arg]
     else:
         plotter.reset_camera()  # type: ignore [call-arg]
 
 
 @requires_pyvista
-def _setCameraPosition(
+def _set_camera_position(
     plotter: pv.Plotter,
-    inDim: int,
+    in_dim: int,
     camera_position="xy",
     roll=0,
     elevation=25,
     azimuth=10,
     bounds=None,
 ):
-    """Sets the camera position, then controls the camera and resets the clipping range if `inDim == 3`.\n
+    """Sets the camera position, then controls the camera and resets the clipping range if `in_dim == 3`.\n
     https://docs.pyvista.org/api/core/camera.html#controlling-camera-rotation
 
     Parameters
     ----------
     plotter : pv.Plotter
         pyvista plotter
-    inDim : int
+    in_dim : int
         dimension in which the objects lies.
     camera_position : str, optional
         camera position of the active render window., by default "xy"
@@ -1313,7 +1316,7 @@ def _setCameraPosition(
     """
     # see
     plotter.camera_position = camera_position
-    if inDim == 3:
+    if in_dim == 3:
         plotter.camera.roll = roll
         plotter.camera.elevation = elevation
         plotter.camera.azimuth = azimuth
@@ -1324,63 +1327,65 @@ def _setCameraPosition(
         # reset_camera fits the box along the current view direction and sets a
         # sensible clipping range from it; aspect ratio is preserved (VTK cannot
         # stretch axes independently), so the non-limiting axis shows a bit extra.
-        if inDim == 2:
+        if in_dim == 2:
             plotter.enable_parallel_projection()  # type: ignore [call-arg]
         plotter.reset_camera(bounds=bounds)  # type: ignore [call-arg]
 
 
 @requires_pyvista
-def _pvMesh(
+def _pv_mesh(
     obj: _Simu | Mesh | _GroupElem,
     result: str | _types.AnyArray | dict | None = None,
-    deformFactor=0.0,
-    nodeValues=True,
-    clipAxis=None,
-    clipCenter=None,
+    deform_factor=0.0,
+    at_nodes=True,
+    clip_axis=None,
+    clip_center=None,
 ) -> pv.UnstructuredGrid:
     """Creates the pyvista mesh from obj (_Simu, Mesh and _GroupElem objects)"""
 
-    simu, mesh, coord, __ = _init_obj(obj, deformFactor)
-    result = _Gauss_points_averaged(mesh, result)
+    simu, mesh, coord, __ = _init_obj(obj, deform_factor)
+    result = _gauss_points_averaged(mesh, result)
 
-    unstructuredGrid = easyfea_to_pyvista(mesh, coord, use_all_elements=False)
+    unstructured_grid = easyfea_to_pyvista(mesh, coord, use_all_elements=False)
 
-    values = _get_values(simu, mesh, result, nodeValues)  # type: ignore [arg-type]
+    values = _get_values(simu, mesh, result, at_nodes)  # type: ignore [arg-type]
 
     # Add the result
     if isinstance(result, str) and result != "":
-        unstructuredGrid[result] = values
-        unstructuredGrid.set_active_scalars(result)
+        unstructured_grid[result] = values
+        unstructured_grid.set_active_scalars(result)
 
     elif isinstance(result, np.ndarray):
         name = "array"  # here result is an array
-        unstructuredGrid[name] = values
-        unstructuredGrid.set_active_scalars(name)
+        unstructured_grid[name] = values
+        unstructured_grid.set_active_scalars(name)
 
-    if clipAxis is not None:
-        clipCenter = mesh.center if clipCenter is None else clipCenter
-        unstructuredGrid = unstructuredGrid.clip(clipAxis, origin=clipCenter)
+    if clip_axis is not None:
+        clip_center = mesh.center if clip_center is None else clip_center
+        unstructured_grid = unstructured_grid.clip(clip_axis, origin=clip_center)
 
-    return unstructuredGrid
+    return unstructured_grid
 
 
-def _pvEdges(mesh: Mesh, points: _types.FloatArray) -> pv.PolyData | None:
+def _pv_edges(mesh: Mesh, points: _types.FloatArray) -> pv.PolyData | None:
     """Element outlines through their mid-side nodes: every element in 2D, the boundary faces in 3D; None for a line mesh."""
 
     if mesh.dim < 2:
         return None
 
-    # (Nf, nPoly) contour loops, padded with their first node to one length
+    # (Nf, Npoly) contour loops, padded with their first node to one length
     list_loops = []
-    for groupElem in mesh.get_list_group_elem(mesh.dim):
-        surfaces = groupElem.surfaces  # (nFace, nPoly)
-        list_loops.append(groupElem.connect[:, surfaces].reshape(-1, surfaces.shape[1]))
-    nPoly = max(loops.shape[1] for loops in list_loops)
+    for group_elem in mesh.get_list_group_elem(mesh.dim):
+        surfaces = group_elem.surfaces  # (nFace, Npoly)
+        list_loops.append(
+            group_elem.connect[:, surfaces].reshape(-1, surfaces.shape[1])
+        )
+    Npoly = max(loops.shape[1] for loops in list_loops)
     loops = np.concatenate(
         [
             np.pad(
                 loops,
-                ((0, 0), (0, nPoly - loops.shape[1])),
+                ((0, 0), (0, Npoly - loops.shape[1])),
                 mode="edge",
             )
             for loops in list_loops
@@ -1400,51 +1405,51 @@ def _pvEdges(mesh: Mesh, points: _types.FloatArray) -> pv.PolyData | None:
         )
         loops = loops[counts[inverse.ravel()] == 1]
 
-    # closed polylines: [nPoly + 1, i0, ..., i_nPoly-1, i0]
+    # closed polylines: [Npoly + 1, i0, ..., i_nPoly-1, i0]
     lines = np.column_stack(
-        [np.full(len(loops), nPoly + 1), loops, loops[:, 0]]
+        [np.full(len(loops), Npoly + 1), loops, loops[:, 0]]
     ).ravel()
 
     return pv.PolyData(points, lines=lines)
 
 
 @singledispatch
-def _pvGeom(geom) -> pv.DataSet | list[pv.DataSet]:
+def _pv_geom(geom) -> pv.DataSet | list[pv.DataSet]:
     terminal.print_error(
         "geom must be in [Point, Line, Domain, Circle, CircleArc, Contour, Points]"
     )
     return None  # type: ignore [return-value]
 
 
-@_pvGeom.register
+@_pv_geom.register
 def _(line: geoms.Line):
     return pv.Line(line.pt1.coord, line.pt2.coord)  # type: ignore [arg-type]
 
 
-@_pvGeom.register
-def _(circleArc: geoms.CircleArc):
+@_pv_geom.register
+def _(circle_arc: geoms.CircleArc):
     return pv.CircularArc(
-        pointa=circleArc.pt1.coord,  # type: ignore [arg-type]
-        pointb=circleArc.pt2.coord,  # type: ignore [arg-type]
-        center=circleArc.center.coord,  # type: ignore [arg-type]
-        negative=circleArc.coef == -1,
+        pointa=circle_arc.pt1.coord,  # type: ignore [arg-type]
+        pointb=circle_arc.pt2.coord,  # type: ignore [arg-type]
+        center=circle_arc.center.coord,  # type: ignore [arg-type]
+        negative=circle_arc.coef == -1,
     )
 
 
-@_pvGeom.register
+@_pv_geom.register
 def _(geom: geoms.Point):
     return pv.PolyData(geom.coord)
 
 
-@_pvGeom.register
+@_pv_geom.register
 def _(geom: geoms.Domain):
-    xMin, xMax = geom.pt1.x, geom.pt2.x
-    yMin, yMax = geom.pt1.y, geom.pt2.y
-    zMin, zMax = geom.pt1.z, geom.pt2.z
-    return pv.Box((xMin, xMax, yMin, yMax, zMin, zMax)).outline()
+    x_min, x_max = geom.pt1.x, geom.pt2.x
+    y_min, y_max = geom.pt1.y, geom.pt2.y
+    z_min, z_max = geom.pt1.z, geom.pt2.z
+    return pv.Box((x_min, x_max, y_min, y_max, z_min, z_max)).outline()
 
 
-@_pvGeom.register
+@_pv_geom.register
 def _(geom: geoms.Circle):
     arc1 = pv.CircularArc(
         pointa=geom.pt1.coord,  # type: ignore [arg-type]
@@ -1460,27 +1465,27 @@ def _(geom: geoms.Circle):
     return [arc1, arc2]
 
 
-@_pvGeom.register
+@_pv_geom.register
 def _(geom: geoms.Points):
     geoms = geom.get_contour().geoms[:-1]
-    dataSets: list[pv.DataSet] = []
+    data_sets: list[pv.DataSet] = []
     for geom in geoms:
-        newData = _pvGeom(geom)
-        if isinstance(newData, Iterable):
-            dataSets.extend(newData)
+        new_data = _pv_geom(geom)
+        if isinstance(new_data, Iterable):
+            data_sets.extend(new_data)
         else:
-            dataSets.append(newData)
-    return dataSets
+            data_sets.append(new_data)
+    return data_sets
 
 
-@_pvGeom.register
+@_pv_geom.register
 def _(geom: geoms.Contour):
     geoms = geom.geoms
-    dataSets: list[pv.DataSet] = []
+    data_sets: list[pv.DataSet] = []
     for geom in geoms:
-        newData = _pvGeom(geom)
-        if isinstance(newData, Iterable):
-            dataSets.extend(newData)
+        new_data = _pv_geom(geom)
+        if isinstance(new_data, Iterable):
+            data_sets.extend(new_data)
         else:
-            dataSets.append(newData)
-    return dataSets
+            data_sets.append(new_data)
+    return data_sets

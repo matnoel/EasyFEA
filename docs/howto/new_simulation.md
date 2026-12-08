@@ -178,16 +178,16 @@ class RigidContact(simulations.Elastic):
             Term("KR", self.__Contact, dim=self.dim - 1, u=u_t)
         ]
 
-    def __Contact(self, groupElem, u):
-        gap_e_pg, normal_e_pg = self.__Gap_and_normal(groupElem, u)
+    def __Contact(self, group_elem, u):
+        gap_e_pg, normal_e_pg = self.__Gap_and_normal(group_elem, u)
         return operators.nonlinear.penalty_contact(
-            groupElem, self.penalty, gap_e_pg, normal_e_pg
+            group_elem, self.penalty, gap_e_pg, normal_e_pg
         )
 ```
 
 `__Contact` shows the shape to use when an operator's arguments depend on the element
 group — a hyperelastic state, a contact projection: a named method
-`(groupElem, ...) -> array`, or a tuple of arrays.
+`(group_elem, ...) -> array`, or a tuple of arrays.
 
 ______________________________________________________________________
 
@@ -284,11 +284,11 @@ restores and commits it:
 def _trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
     # PhaseField: the history field H, the running max of psi+ with the committed H
     internals = {}
-    for groupElem in self._get_function_space().get_list_group_elem():
-        psiP = self.__compute_psi_plus(groupElem)  # of the current displacement
+    for group_elem in self._get_function_space().get_list_group_elem():
+        psiP = self.__compute_psi_plus(group_elem)  # of the current displacement
         # none before a commit
-        H = self._state.dict_internals.get(groupElem.elem_type, {}).get("H")
-        internals[groupElem] = {"H": psiP if H is None else np.maximum(psiP, H)}
+        H = self._state.dict_internals.get(group_elem.elem_type, {}).get("H")
+        internals[group_elem] = {"H": psiP if H is None else np.maximum(psiP, H)}
     return internals
 
 @property
@@ -402,9 +402,9 @@ are weighted into the time scheme, and
 {ref}`easyfea-examples-hyperelasticity` for the corresponding examples.
 ```
 
-#### The `groupElem.Get_*` interface
+#### The `group_elem.Get_*` interface
 
-Writing an operator of your own — the integration hands it one `groupElem` at a time —
+Writing an operator of your own — the integration hands it one `group_elem` at a time —
 means reading its integration data through three functions, each taking a
 {py:class}`~EasyFEA.fem.MatrixType`:
 
@@ -412,13 +412,13 @@ means reading its integration data through three functions, each taking a
 from EasyFEA.fem import MatrixType
 
 # weighted Jacobians: shape (Ne, pg)
-wJ_e_pg = groupElem.get_weighted_jacobian(matrixType)
+wJ_e_pg = group_elem.get_weighted_jacobian(matrixType)
 
 # shape function gradients: shape (Ne, pg, dim, nPe)
-dN_e_pg = groupElem.get_shape_derivatives(matrixType, 1)
+dN_e_pg = group_elem.get_shape_derivatives(matrixType, 1)
 
 # shape functions (reaction term): shape (Ne, pg, nPe, nPe)
-N_e_pg  = groupElem.get_reaction_part(matrixType)
+N_e_pg  = group_elem.get_reaction_part(matrixType)
 ```
 
 The choice of `MatrixType` must match the **integrand form**:

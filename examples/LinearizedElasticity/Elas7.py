@@ -102,7 +102,7 @@ if __name__ == "__main__":
     nodesCircle4 = mesh.nodes_cylinder(circle4)
     fixedNodes = np.concat((nodesCircle2, nodesCircle3, nodesCircle4))
 
-    # PyVista.Plot_Mesh(mesh).show()
+    # PyVista.plot_mesh(mesh).show()
 
     # ----------------------------------------------
     # Simulation
@@ -136,19 +136,19 @@ if __name__ == "__main__":
 
     print(simu)
 
-    PyVista.Plot_BoundaryConditions(simu).show()
+    PyVista.plot_boundary_conditions(simu).show()
 
-    PyVista.Plot(simu, "Svm", deformFactor=200, plotMesh=True, nodeValues=False).show()
+    PyVista.plot(simu, "Svm", deform_factor=200, plot_mesh=True, at_nodes=False).show()
 
     if makeMovie:
-        PyVista.Movie_simu(
+        PyVista.movie_simu(
             simu,
             "Svm",
             folder,
             "Svm.gif",
-            deformFactor=200,
-            nodeValues=False,
-            plotMesh=True,
+            deform_factor=200,
+            at_nodes=False,
+            plot_mesh=True,
         )
 
     if makeParaview:

@@ -113,21 +113,21 @@ if __name__ == "__main__":
     # ----------------------------------------------
     factorDef = r / 5 / simu.result("displacement_norm").max()
 
-    Matplotlib.Plot_Mesh(simu, deformFactor=factorDef)
-    Matplotlib.Plot_BoundaryConditions(simu)
-    Matplotlib.Plot(simu, "ux", nColors=10, nodeValues=True)
-    Matplotlib.Plot(simu, "uy", nColors=10, nodeValues=True)
-    Matplotlib.Plot(
+    Matplotlib.plot_mesh(simu, deform_factor=factorDef)
+    Matplotlib.plot_boundary_conditions(simu)
+    Matplotlib.plot(simu, "ux", num_colors=10, at_nodes=True)
+    Matplotlib.plot(simu, "uy", num_colors=10, at_nodes=True)
+    Matplotlib.plot(
         simu,
         "Svm",
-        nColors=10,
-        nodeValues=True,
-        deformFactor=factorDef,
-        plotMesh=True,
+        num_colors=10,
+        at_nodes=True,
+        deform_factor=factorDef,
+        plot_mesh=True,
     )
 
     print(simu)
 
-    # PyVista.Plot_BoundaryConditions(simu).show()
+    # PyVista.plot_boundary_conditions(simu).show()
 
     plt.show()

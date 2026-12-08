@@ -92,7 +92,7 @@ if __name__ == "__main__":
     )
     inclusions = []
 
-    PyVista.Plot_Geoms(points.get_contour()).show()
+    PyVista.plot_geoms(points.get_contour()).show()
 
     def DoMesh(refineGeom=None) -> Mesh:
         """Function used to generate the mesh."""
@@ -105,7 +105,7 @@ if __name__ == "__main__":
 
     # Construct the initial mesh
     mesh = DoMesh()
-    PyVista.Plot_Mesh(mesh).show()
+    PyVista.plot_mesh(mesh).show()
 
     # ----------------------------------------------
     # Material and Simulation
@@ -138,13 +138,13 @@ if __name__ == "__main__":
         return error < threshold, error_e
 
     mesh = mesh_optim(DoMesh, Solve_on, iterMax, coef)
-    PyVista.Plot_BoundaryConditions(simu).show()
+    PyVista.plot_boundary_conditions(simu).show()
 
     # ----------------------------------------------
     # Results
     # ----------------------------------------------
-    PyVista.Plot_Mesh(mesh).show()
-    PyVista.Plot(simu, ZZ1(simu)[1], nodeValues=False, nColors=11).show()
+    PyVista.plot_mesh(mesh).show()
+    PyVista.plot(simu, ZZ1(simu)[1], at_nodes=False, num_colors=11).show()
 
     if plotProj:
         simu.set_iter(0)
@@ -159,13 +159,13 @@ if __name__ == "__main__":
         for d in range(dim):
             uProj[:, d] = proj @ u0[:, d]
 
-        ax = Matplotlib.Plot(
-            mesh0, np.linalg.norm(u0, axis=1), plotMesh=True, title="u0"
+        ax = Matplotlib.plot(
+            mesh0, np.linalg.norm(u0, axis=1), plot_mesh=True, title="u0"
         )
         ax.plot(*mesh1.coord[:, :dim].T, ls="", marker="+", c="k", label="new nodes")
         ax.legend()
-        Matplotlib.Plot(
-            mesh1, np.linalg.norm(uProj, axis=1), plotMesh=True, title="uProj"
+        Matplotlib.plot(
+            mesh1, np.linalg.norm(uProj, axis=1), plot_mesh=True, title="uProj"
         )
 
     if makeParaview:
@@ -176,13 +176,13 @@ if __name__ == "__main__":
         def func(plotter, n):
             simu.set_iter(n)
 
-            PyVista.Plot_Mesh(simu, plotter=plotter)
+            PyVista.plot_mesh(simu, plotter=plotter)
 
             zz1 = ZZ1(simu)[0]
 
             plotter.add_title(f"ZZ1 = {zz1 * 100:.2f} %")
 
-        PyVista.Movie_func(func, simu.num_iterations, folder, "lmt.gif")
+        PyVista.movie_func(func, simu.num_iterations, folder, "lmt.gif")
 
-    Matplotlib.Plot_Tic_History()
+    Matplotlib.plot_tic_history()
     plt.show()

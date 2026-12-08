@@ -124,7 +124,7 @@ assert 1.4 < shapeFactor < 1.5, "the shape factor is not approached"
 # ----------------------------------------------
 # Results
 # ----------------------------------------------
-PyVista.Plot_BoundaryConditions(simu).show()
+PyVista.plot_boundary_conditions(simu).show()
 
 # the two curves lie on top of each other, so the error gets a panel of its own
 fig, (ax, axErr) = Matplotlib.plt.subplots(
@@ -156,7 +156,7 @@ axErr.grid(alpha=0.3)
 fig.align_ylabels()
 
 # the plastic front eating into the section
-ax = Matplotlib.Init_Axes()
+ax = Matplotlib.init_axes()
 yFine = np.linspace(-h / 2, h / 2, 400)
 for i, ratio in enumerate((0.8, 1.6, 2.4, 4.0)):
     idx = int(np.argmin(np.abs(ratios - ratio)))
@@ -181,6 +181,6 @@ ax.set_title("Stress through the section: the elastic core shrinks")
 ax.legend()
 ax.grid(alpha=0.3)
 
-PyVista.Movie_simu(simu, "p", folder, "p.gif", deformFactor=2)
+PyVista.movie_simu(simu, "p", folder, "p.gif", deform_factor=2)
 
 Matplotlib.plt.show()

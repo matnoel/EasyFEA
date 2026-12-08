@@ -116,7 +116,7 @@ disable_error_code = [
 # the protocol claims report as [assignment]
 module = [
     "EasyFEA.io._protocols",
-    "EasyFEA.Viz._protocols",
+    "EasyFEA.viz._protocols",
 ]
 enable_error_code = ["assignment"]
 
@@ -167,7 +167,7 @@ name = "Layers"
 type = "layers"
 containers = ["EasyFEA"]
 layers = [
-    "Viz",
+    "viz",
     "io",
     "simulations",
     "solvers",

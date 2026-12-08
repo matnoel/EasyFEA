@@ -341,17 +341,17 @@ if __name__ == "__main__":
     # Plot
     # ----------------------------------------------
 
-    PyVista.Plot_Mesh(mesh).show()
+    PyVista.plot_mesh(mesh).show()
 
     qual = mesh.get_quality("aspect")
-    PyVista.Plot(
+    PyVista.plot(
         mesh,
         qual,
-        nodeValues=False,
-        plotMesh=True,
+        at_nodes=False,
+        plot_mesh=True,
         cmap="viridis",
         clim=(0, 1),
-        nColors=11,
+        num_colors=11,
     ).show()
 
     plt.show()

@@ -87,12 +87,12 @@ def Compute_ukl(
     simu.save_iter()
 
     if pltSol:
-        Matplotlib.Plot(simu, "ux", deformFactor=0.3)
-        Matplotlib.Plot(simu, "uy", deformFactor=0.3)
+        Matplotlib.plot(simu, "ux", deform_factor=0.3)
+        Matplotlib.plot(simu, "uy", deform_factor=0.3)
 
-        Matplotlib.Plot(simu, "Sxx", deformFactor=0.3)
-        Matplotlib.Plot(simu, "Syy", deformFactor=0.3)
-        Matplotlib.Plot(simu, "Sxy", deformFactor=0.3)
+        Matplotlib.plot(simu, "Sxx", deform_factor=0.3)
+        Matplotlib.plot(simu, "Syy", deform_factor=0.3)
+        Matplotlib.plot(simu, "Sxy", deform_factor=0.3)
 
     return ukl
 
@@ -106,7 +106,7 @@ def Plot_Paired_Nodes(mesh, corners: np.ndarray) -> np.ndarray:
     if corners.ndim == 1:
         corners = mesh.coord[corners]
 
-    ax = Matplotlib.Plot_Mesh(mesh, alpha=0, title="Periodic boundary conditions")
+    ax = Matplotlib.plot_mesh(mesh, alpha=0, title="Periodic boundary conditions")
 
     for edge in range(len(corners) // 2):
         # the pairs whose first node lies on this edge
@@ -155,7 +155,7 @@ if __name__ == "__main__":
 
     mesh = contour.mesh_2d([inclusion], ElemType.TRI6)
 
-    Matplotlib.Plot_Mesh(mesh, title="RVE")
+    Matplotlib.plot_mesh(mesh, title="RVE")
 
     if usePBC:
         nodes_kubc = mesh.nodes_tags(["P0", "P1", "P2", "P3"])
@@ -184,8 +184,8 @@ if __name__ == "__main__":
 
     simu = simulations.Elastic(mesh, material)
 
-    Matplotlib.Plot(simu, E, nodeValues=False, title="E [MPa]")
-    Matplotlib.Plot(simu, v, nodeValues=False, title="v")
+    Matplotlib.plot(simu, E, at_nodes=False, title="E [MPa]")
+    Matplotlib.plot(simu, v, at_nodes=False, title="v")
 
     # ----------------------------------------------
     # Homogenization
@@ -217,7 +217,7 @@ if __name__ == "__main__":
 
     C_hom = (wJ_e_pg * C_Mat @ B_e_pg @ u_e_pg).sum((0, 1)) / area
 
-    # Matplotlib.Plot_BoundaryConditions(simu)
+    # Matplotlib.plot_boundary_conditions(simu)
 
     print(f"f = {f}")
     print(f"c1111 = {C_hom[0, 0]}")

@@ -77,14 +77,14 @@ if __name__ == "__main__":
     # ----------------------------------------------
     print(simu)
 
-    Matplotlib.Plot_Mesh(simu, h / 2 / np.abs(sol).max())
-    Matplotlib.Plot_BoundaryConditions(simu)
-    Matplotlib.Plot(
+    Matplotlib.plot_mesh(simu, h / 2 / np.abs(sol).max())
+    Matplotlib.plot_boundary_conditions(simu)
+    Matplotlib.plot(
         simu,
         "Svm",
-        nodeValues=True,
+        at_nodes=True,
         coef=1 / coef,
-        nColors=20,
+        num_colors=20,
     )
 
     plt.show()

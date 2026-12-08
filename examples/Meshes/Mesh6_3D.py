@@ -30,9 +30,9 @@ if __name__ == "__main__":
     refine3 = Circle((0, 0), L / 2, meshSize / 8)
     refineGeoms = [refine1, refine2, refine3]
 
-    PyVista.Plot_Geoms([contour, circle, *refineGeoms]).show()
+    PyVista.plot_geoms([contour, circle, *refineGeoms]).show()
 
     mesh = contour.mesh_extrude(
         inclusions, [0, 0, -L], [5], ElemType.PRISM15, refine_geoms=refineGeoms
     )
-    PyVista.Plot_Mesh(mesh).show()
+    PyVista.plot_mesh(mesh).show()

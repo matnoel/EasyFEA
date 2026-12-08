@@ -267,7 +267,7 @@ You could start by debugging the {ref}`HelloWorld` example.
 
 ## EasyFEA beyond forward solves
 
-The FEM infrastructure — `groupElem.Get_*` functions, `FeArray` arithmetic, Gauss-point
+The FEM infrastructure — `group_elem.Get_*` functions, `FeArray` arithmetic, Gauss-point
 integration — is not restricted to `_Simu` subclasses. You can use it directly to
 evaluate arbitrary integrals or construct custom operators over a mesh.
 

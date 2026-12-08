@@ -95,10 +95,10 @@ simu.solve()
 # ----------------------------------------------
 # Results
 # ----------------------------------------------
-Matplotlib.Plot_Mesh(simu, deformFactor=10)
-Matplotlib.Plot_BoundaryConditions(simu)
-Matplotlib.Plot(simu, "uy", plotMesh=True)
-Matplotlib.Plot(simu, "Svm", plotMesh=True, nColors=11)
+Matplotlib.plot_mesh(simu, deform_factor=10)
+Matplotlib.plot_boundary_conditions(simu)
+Matplotlib.plot(simu, "uy", plot_mesh=True)
+Matplotlib.plot(simu, "Svm", plot_mesh=True, num_colors=11)
 
 plt.show()
 ```

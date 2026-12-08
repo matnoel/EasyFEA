@@ -44,11 +44,11 @@ if __name__ == "__main__":
 
     cracks = [crack1, crack2, crack3, crack4, crack5]
 
-    PyVista.Plot_Geoms([contour, *cracks]).show()
+    PyVista.plot_geoms([contour, *cracks]).show()
 
     mesh = contour.mesh_2d([], ElemType.TRI6, cracks)
 
-    PyVista.Plot_Tags(mesh).show()
+    PyVista.plot_tags(mesh).show()
 
     # ----------------------------------------------
     # SIMU
@@ -62,4 +62,4 @@ if __name__ == "__main__":
     )
     simu.add_dirichlet(mesh.nodes_conditions(lambda x, y, z: y == L), [L * 0.05], ["y"])
     simu.solve()
-    PyVista.Plot(simu, "uy", 1, plotMesh=True).show()
+    PyVista.plot(simu, "uy", 1, plot_mesh=True).show()

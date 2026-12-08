@@ -62,5 +62,5 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    PyVista.Plot_BoundaryConditions(simu).show()
-    PyVista.Plot(simu, "uy", 1, plotMesh=True).show()
+    PyVista.plot_boundary_conditions(simu).show()
+    PyVista.plot(simu, "uy", 1, plot_mesh=True).show()

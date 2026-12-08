@@ -59,4 +59,4 @@ if __name__ == "__main__":
     # ----------------------------------------------
     print(simu)
 
-    PyVista.Plot(simu, "thermal", plotMesh=True, nodeValues=True).show()
+    PyVista.plot(simu, "thermal", plot_mesh=True, at_nodes=True).show()

@@ -544,7 +544,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def results_iter_summary(
         self,
     ) -> tuple[list[int], list[tuple[str, _types.FloatArray]]]:
-        """Returns the values to be displayed in Plot_Iter_Summary, none by default."""
+        """Returns the values to be displayed in plot_iter_summary, none by default."""
         return [], []
 
     def results_dict_energy(self) -> dict[str, float]:

@@ -98,6 +98,6 @@ print(
 )
 print(f"yielded elements: {np.count_nonzero(p_e > 0)} / {mesh.num_elements}")
 
-PyVista.Plot_BoundaryConditions(simu).show()
-PyVista.Plot(simu, "p", deformFactor=2, plotMesh=True).show()
-PyVista.Movie_simu(simu, "p", folder, "p.gif", deformFactor=2)
+PyVista.plot_boundary_conditions(simu).show()
+PyVista.plot(simu, "p", deform_factor=2, plot_mesh=True).show()
+PyVista.movie_simu(simu, "p", folder, "p.gif", deform_factor=2)

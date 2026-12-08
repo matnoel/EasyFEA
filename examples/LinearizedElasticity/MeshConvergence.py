@@ -162,10 +162,10 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
     # Display the convergence of deformation energy
-    ax_Wdef = Matplotlib.Init_Axes()
-    ax_error = Matplotlib.Init_Axes()
-    ax_times = Matplotlib.Init_Axes()
-    ax_zz1 = Matplotlib.Init_Axes()
+    ax_Wdef = Matplotlib.init_axes()
+    ax_error = Matplotlib.init_axes()
+    ax_times = Matplotlib.init_axes()
+    ax_zz1 = Matplotlib.init_axes()
 
     print(f"\nWSA = {np.round(WdefRef, 4)} mJ")
 
@@ -207,7 +207,7 @@ if __name__ == "__main__":
     # ax_Wdef.fill_between(dofs_N, WdefRefArray, WdefRefArray5, alpha=0.5, color='red')
     ax_Wdef.fill_between(dofs_N, WdefRefArray, WdefRefArray5, alpha=0.5, color="red")
     plt.figure(ax_Wdef.figure)
-    Matplotlib.Save_fig(folder, "Energy")
+    Matplotlib.save_fig(folder, "Energy")
 
     # Error in deformation energy
     ax_error.grid()
@@ -215,7 +215,7 @@ if __name__ == "__main__":
     ax_error.set_ylabel("Error W [%]")
     ax_error.legend(elemTypes)
     plt.figure(ax_error.figure)
-    Matplotlib.Save_fig(folder, "Error")
+    Matplotlib.save_fig(folder, "Error")
 
     # Error in deformation energy
     ax_zz1.grid()
@@ -223,7 +223,7 @@ if __name__ == "__main__":
     ax_zz1.set_ylabel("Error [%]")
     ax_zz1.legend()
     plt.figure(ax_zz1.figure)
-    Matplotlib.Save_fig(folder, "Error ZZ1")
+    Matplotlib.save_fig(folder, "Error ZZ1")
 
     # Computation time
     ax_times.grid()
@@ -231,10 +231,10 @@ if __name__ == "__main__":
     ax_times.set_ylabel("Computation Time [s]")
     ax_times.legend(elemTypes)
     plt.figure(ax_times.figure)
-    Matplotlib.Save_fig(folder, "Time")
+    Matplotlib.save_fig(folder, "Time")
 
     # Plot the von Mises stress result using 20 color levels
-    Matplotlib.Plot(simu, "Svm", nColors=20)
+    Matplotlib.plot(simu, "Svm", num_colors=20)
 
     if makeParaview:
         # Generate Paraview files for visualization
@@ -245,7 +245,7 @@ if __name__ == "__main__":
     Tic.resume()
 
     # Display the computation time history
-    # Matplotlib.Plot_Tic_History(folder)
+    # Matplotlib.plot_tic_history(folder)
 
     # Show all plots
     plt.show()

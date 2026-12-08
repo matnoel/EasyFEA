@@ -3,15 +3,15 @@
 # Post-process simulation results
 
 **Post-processing** tools visualize and export simulation results. The viewers live in
-{py:mod}`EasyFEA.Viz`: {py:mod}`~EasyFEA.Viz.Matplotlib` for static matplotlib figures
-and {py:mod}`~EasyFEA.Viz.PyVista` for interactive 3D views. Exports live in
+{py:mod}`EasyFEA.viz`: {py:mod}`~EasyFEA.viz.matplotlib` for static matplotlib figures
+and {py:mod}`~EasyFEA.viz.pyvista` for interactive 3D views. Exports live in
 {py:mod}`EasyFEA.io`: {py:mod}`~EasyFEA.io.paraview` / {py:mod}`~EasyFEA.io.vizir` /
 {py:mod}`~EasyFEA.io.gltf` / {py:mod}`~EasyFEA.io.usd` / {py:mod}`~EasyFEA.io.gmsh`.
 
 ```{eval-rst}
 .. autosummary::
-    ~EasyFEA.Viz.Matplotlib
-    ~EasyFEA.Viz.PyVista
+    ~EasyFEA.viz.matplotlib
+    ~EasyFEA.viz.pyvista
     ~EasyFEA.io.paraview
     ~EasyFEA.io.vizir
     ~EasyFEA.io.usd
@@ -49,90 +49,90 @@ ______________________________________________________________________
 
 ## Plot with matplotlib (Matplotlib)
 
-{py:mod}`~EasyFEA.Viz.Matplotlib` uses matplotlib and is the primary tool for 2D and 3D
+{py:mod}`~EasyFEA.viz.matplotlib` uses matplotlib and is the primary tool for 2D and 3D
 result visualization.
 
 ### Plot a scalar field
 
-{py:func}`~EasyFEA.Viz.Matplotlib.Plot` plots any result field on the mesh:
+{py:func}`~EasyFEA.viz.matplotlib.plot` plots any result field on the mesh:
 
 ```python
 from EasyFEA import Matplotlib
 
-Matplotlib.Plot(simu, "uy")
-Matplotlib.Plot(simu, "Svm", plotMesh=True, nColors=11)
+Matplotlib.plot(simu, "uy")
+Matplotlib.plot(simu, "Svm", plot_mesh=True, num_colors=11)
 ```
 
 Matplotlib and PyVista share their function names and options, so a call switches viewer
 by changing the module. The shared options:
 
-| Group      | Options                                                                                   |
-| ---------- | ----------------------------------------------------------------------------------------- |
-| Object     | `deformFactor` (`0` = undeformed)                                                         |
-| Field      | `result`, `coef` (e.g. unit conversion), `nodeValues` (`False` for element-constant)      |
-| Colorbar   | `cmap`, `nColors`, `clim=(min, max)`, `colorbarTitle`, `plotColorbar`, `verticalColorbar` |
-| Style      | `color`, `edgecolor`, `linewidth`, `alpha`, `plotMesh`, `plotNodes`, `nodeSize`           |
-| Annotation | `title`, `label`, `showId`, `showGrid`, `plotLegend`, `bounds=(xmin, xmax, ..., zmax)`    |
+| Group      | Options                                                                                         |
+| ---------- | ----------------------------------------------------------------------------------------------- |
+| Object     | `deform_factor` (`0` = undeformed)                                                              |
+| Field      | `result`, `coef` (e.g. unit conversion), `at_nodes` (`False` for element-constant)              |
+| Colorbar   | `cmap`, `num_colors`, `clim=(min, max)`, `colorbar_title`, `plot_colorbar`, `vertical_colorbar` |
+| Style      | `color`, `edgecolor`, `linewidth`, `alpha`, `plot_mesh`, `plot_nodes`, `node_size`              |
+| Annotation | `title`, `label`, `show_id`, `show_grid`, `plot_legend`, `bounds=(xmin, xmax, ..., zmax)`       |
 
 The view covers everything drawn in the figure; `bounds` fixes it instead. Draw into an
 existing figure with `ax=` (Matplotlib) or `plotter=` (PyVista). Other keywords go to
 the backend's draw call, except its own spelling of a shared option (`lw`, `line_width`,
-...), which raises `ValueError`. `Matplotlib.Plot` also saves the figure with `folder` /
+...), which raises `ValueError`. `Matplotlib.plot` also saves the figure with `folder` /
 `filename`.
 
 ### Plot the mesh
 
-{py:func}`~EasyFEA.Viz.Matplotlib.Plot_Mesh` plots the mesh:
+{py:func}`~EasyFEA.viz.matplotlib.plot_mesh` plots the mesh:
 
 ```python
-Matplotlib.Plot_Mesh(simu)                   # current state
-Matplotlib.Plot_Mesh(simu, deformFactor=10)  # amplified deformation
-Matplotlib.Plot_Mesh(mesh)                   # mesh object directly
+Matplotlib.plot_mesh(simu)                   # current state
+Matplotlib.plot_mesh(simu, deform_factor=10)  # amplified deformation
+Matplotlib.plot_mesh(mesh)                   # mesh object directly
 ```
 
 ### Plot boundary conditions
 
-{py:func}`~EasyFEA.Viz.Matplotlib.Plot_BoundaryConditions` visualizes the applied loads
+{py:func}`~EasyFEA.viz.matplotlib.plot_boundary_conditions` visualizes the applied loads
 and constraints:
 
 ```python
-Matplotlib.Plot_BoundaryConditions(simu)
+Matplotlib.plot_boundary_conditions(simu)
 ```
 
 ### Plot tags
 
-{py:func}`~EasyFEA.Viz.Matplotlib.Plot_Tags` shows the physical groups and tags defined
+{py:func}`~EasyFEA.viz.matplotlib.plot_tags` shows the physical groups and tags defined
 on the mesh:
 
 ```python
-Matplotlib.Plot_Tags(mesh)
+Matplotlib.plot_tags(mesh)
 ```
 
 ### Plot energy and iteration history
 
 ```python
-Matplotlib.Plot_Energy(simu, folder=folder_save)
-Matplotlib.Plot_Iter_Summary(simu, folder=folder_save)
+Matplotlib.plot_energy(simu, folder=folder_save)
+Matplotlib.plot_iter_summary(simu, folder=folder_save)
 ```
 
 ### Save a figure
 
-{py:func}`~EasyFEA.Viz.Matplotlib.Save_fig` saves the current matplotlib figure to disk:
+{py:func}`~EasyFEA.viz.matplotlib.save_fig` saves the current matplotlib figure to disk:
 
 ```python
-Matplotlib.Save_fig(folder_save, "my_figure")
+Matplotlib.save_fig(folder_save, "my_figure")
 ```
 
 ### Create an animation
 
-{py:func}`~EasyFEA.Viz.Matplotlib.Movie_simu` generates an animation directly from a
+{py:func}`~EasyFEA.viz.matplotlib.movie_simu` generates an animation directly from a
 named result field:
 
 ```python
-Matplotlib.Movie_simu(simu, "uy", folder=folder_save, filename="animation.gif")
+Matplotlib.movie_simu(simu, "uy", folder=folder_save, filename="animation.gif")
 ```
 
-For custom frame content, use {py:func}`~EasyFEA.Viz.Matplotlib.Movie_func` with a
+For custom frame content, use {py:func}`~EasyFEA.viz.matplotlib.movie_func` with a
 user-defined function. The function receives the matplotlib figure and the frame index
 `i`:
 
@@ -145,40 +145,40 @@ def Func(fig, i):
     fig.clear()
     ax = fig.add_subplot(111)
     simu.set_iter(iterations[i])
-    Matplotlib.Plot(simu, "uy", ax=ax)
+    Matplotlib.plot(simu, "uy", ax=ax)
 
-Matplotlib.Movie_func(Func, iterations.size, folder_save, "animation.gif")
+Matplotlib.movie_func(Func, iterations.size, folder_save, "animation.gif")
 ```
 
 ______________________________________________________________________
 
 ## Interactive 3D visualization (PyVista)
 
-{py:mod}`~EasyFEA.Viz.PyVista` provides interactive 3D rendering powered by
+{py:mod}`~EasyFEA.viz.pyvista` provides interactive 3D rendering powered by
 [PyVista](https://pyvista.org).
 
-{py:func}`~EasyFEA.Viz.PyVista.Plot` renders a result field in an interactive window:
+{py:func}`~EasyFEA.viz.pyvista.plot` renders a result field in an interactive window:
 
 ```python
 from EasyFEA import PyVista
 
-PyVista.Plot(simu, "uy")
-PyVista.Plot(simu, "Svm", plotMesh=True, clim=(0, 500))
-PyVista.Plot_Mesh(simu)
-PyVista.Plot_BoundaryConditions(simu)
-PyVista.Plot_Tags(simu)
+PyVista.plot(simu, "uy")
+PyVista.plot(simu, "Svm", plot_mesh=True, clim=(0, 500))
+PyVista.plot_mesh(simu)
+PyVista.plot_boundary_conditions(simu)
+PyVista.plot_tags(simu)
 ```
 
 ### Create an animation
 
-{py:func}`~EasyFEA.Viz.PyVista.Movie_simu` generates an animation directly from a named
+{py:func}`~EasyFEA.viz.pyvista.movie_simu` generates an animation directly from a named
 result field:
 
 ```python
-PyVista.Movie_simu(simu, "uy", folder=folder_save, filename="animation.gif")
+PyVista.movie_simu(simu, "uy", folder=folder_save, filename="animation.gif")
 ```
 
-For custom frame content, use {py:func}`~EasyFEA.Viz.PyVista.Movie_func` with a
+For custom frame content, use {py:func}`~EasyFEA.viz.pyvista.movie_func` with a
 user-defined function. The function receives the PyVista plotter and the frame index
 `i`:
 
@@ -189,9 +189,9 @@ iterations = np.arange(0, simu.num_iterations, max(1, simu.num_iterations // 20)
 
 def Func(plotter, i):
     simu.set_iter(iterations[i])
-    PyVista.Plot(simu, "damage", plotter=plotter, clim=(0, 1))
+    PyVista.plot(simu, "damage", plotter=plotter, clim=(0, 1))
 
-PyVista.Movie_func(Func, iterations.size, folder_save, "damage.gif")
+PyVista.movie_func(Func, iterations.size, folder_save, "damage.gif")
 ```
 
 ______________________________________________________________________

@@ -22,11 +22,11 @@ if __name__ == "__main__":
     N = 5
 
     contour = Points([(0, 0), (h, 0), (0, h)], h / N)
-    PyVista.Plot_Geoms(contour).show()
+    PyVista.plot_geoms(contour).show()
 
     # "TETRA4", "TETRA10", "PRISM6", "PRISM15", "PRISM18", "HEXA8", "HEXA20", "HEXA27"
     elemType = ElemType.HEXA8
     mesh = contour.mesh_extrude([], [0, 0, 2 * h], [10], elemType)
-    plotter = PyVista.Plot_Mesh(mesh)
+    plotter = PyVista.plot_mesh(mesh)
     plotter.add_title(str(mesh))
     plotter.show()

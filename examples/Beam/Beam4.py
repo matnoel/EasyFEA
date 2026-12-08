@@ -77,10 +77,10 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    Matplotlib.Plot_Mesh(simu, L / 10 / sol.max())
-    Matplotlib.Plot_BoundaryConditions(simu)
-    Matplotlib.Plot(simu, "ux", L / 10 / sol.max())
-    Matplotlib.Plot(simu, "uy", L / 10 / sol.max())
+    Matplotlib.plot_mesh(simu, L / 10 / sol.max())
+    Matplotlib.plot_boundary_conditions(simu)
+    Matplotlib.plot(simu, "ux", L / 10 / sol.max())
+    Matplotlib.plot(simu, "uy", L / 10 / sol.max())
 
     print(simu)
 

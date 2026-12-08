@@ -71,8 +71,8 @@ if __name__ == "__main__":
     ]
 
     mesh = Mesher().mesh_beams(list_beam, ElemType.SEG2)
-    # Matplotlib.Plot_Mesh(mesh)
-    # Matplotlib.Plot_Tags(mesh)
+    # Matplotlib.plot_mesh(mesh)
+    # Matplotlib.plot_tags(mesh)
 
     # ----------------------------------------------
     # Simulation
@@ -101,19 +101,19 @@ if __name__ == "__main__":
     matrixDep = simu.results_displacement_matrix()
     depMax = np.max(np.linalg.norm(matrixDep, axis=1))
 
-    Matplotlib.Plot_Mesh(simu, deformFactor=10 / depMax)
-    Matplotlib.Plot_Mesh(section, title="Cross section")
-    Matplotlib.Plot_BoundaryConditions(simu)
-    Matplotlib.Plot(simu, "ux", deformFactor=5 / depMax)
-    Matplotlib.Plot(simu, "uy", deformFactor=5 / depMax)
-    Matplotlib.Plot(simu, "urz", deformFactor=5 / depMax)
-    Matplotlib.Plot(simu, "fx", deformFactor=5 / depMax)
-    Matplotlib.Plot(simu, "fy", deformFactor=5 / depMax)
+    Matplotlib.plot_mesh(simu, deform_factor=10 / depMax)
+    Matplotlib.plot_mesh(section, title="Cross section")
+    Matplotlib.plot_boundary_conditions(simu)
+    Matplotlib.plot(simu, "ux", deform_factor=5 / depMax)
+    Matplotlib.plot(simu, "uy", deform_factor=5 / depMax)
+    Matplotlib.plot(simu, "urz", deform_factor=5 / depMax)
+    Matplotlib.plot(simu, "fx", deform_factor=5 / depMax)
+    Matplotlib.plot(simu, "fy", deform_factor=5 / depMax)
 
     Sxx_e = simu.result("Sxx", at_nodes=False)
     N_e = simu.result("N", at_nodes=False)
-    Matplotlib.Plot(simu, Sxx_e, title="Sxx")
-    Matplotlib.Plot(simu, N_e, title="N")
+    Matplotlib.plot(simu, Sxx_e, title="Sxx")
+    Matplotlib.plot(simu, N_e, title="N")
 
     ux, uy, rz = simu.result("ux"), simu.result("uy"), simu.result("urz")
     fx, fy, cz = simu.result("fx"), simu.result("fy"), simu.result("cz")

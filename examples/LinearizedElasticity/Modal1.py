@@ -47,7 +47,7 @@ if __name__ == "__main__":
     nodesY0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
     nodesSupY0 = mesh.nodes_conditions(lambda x, y, z: y > 0)
 
-    PyVista.Plot_Mesh(mesh).show()
+    PyVista.plot_mesh(mesh).show()
 
     # ----------------------------------------------
     # Simulation
@@ -100,12 +100,12 @@ if __name__ == "__main__":
         sol = np.linalg.norm(mode, axis=1)
         deformFactor = 1 / 5 / np.abs(sol).max()
 
-        plotter = PyVista.Plot(simu, alpha=0.5)
-        PyVista.Plot(simu, None, deformFactor, alpha=0.8, color="r", plotter=plotter)
+        plotter = PyVista.plot(simu, alpha=0.5)
+        PyVista.plot(simu, None, deformFactor, alpha=0.8, color="r", plotter=plotter)
         plotter.add_title(f"mode {n + 1}")
         plotter.show()
 
-    axModes = Matplotlib.Init_Axes()
+    axModes = Matplotlib.init_axes()
     axModes.plot(np.arange(eigenValues.size), freq_t, ls="", marker=".")
     axModes.set_xlabel("modes")
     axModes.set_xticks(np.arange(eigenValues.size))

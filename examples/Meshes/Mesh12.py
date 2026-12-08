@@ -24,10 +24,10 @@ if __name__ == "__main__":
     mesh_igs = Mesher().mesh_import_part(igs, 3, 13 / 5, ElemType.TETRA10)
     # An igs file will provide a contour mesh only.
 
-    pltr1 = PyVista.Plot_Mesh(mesh_stp)
+    pltr1 = PyVista.plot_mesh(mesh_stp)
     pltr1.add_title("beam.stp")
     pltr1.show()
 
-    pltr2 = PyVista.Plot_Mesh(mesh_igs)
+    pltr2 = PyVista.plot_mesh(mesh_igs)
     pltr2.add_title("beam.igs")
     pltr2.show()

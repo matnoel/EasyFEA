@@ -15,130 +15,130 @@ if TYPE_CHECKING:
 
 
 class Viewer(Protocol):
-    def Plot(
+    def plot(
         self,
         obj: Any,
         result: str | _types.AnyArray | dict | None = ...,
-        deformFactor: float = ...,
+        deform_factor: float = ...,
         coef: float = ...,
-        nodeValues: bool = ...,
+        at_nodes: bool = ...,
         *,
         cmap: str = ...,
-        nColors: int = ...,
+        num_colors: int = ...,
         clim: tuple[float, float] | None = ...,
-        colorbarTitle: str | None = ...,
-        plotColorbar: bool = ...,
-        verticalColorbar: bool = ...,
+        colorbar_title: str | None = ...,
+        plot_colorbar: bool = ...,
+        vertical_colorbar: bool = ...,
         color: str | None = ...,
         edgecolor: str = ...,
         linewidth: float | None = ...,
         alpha: float = ...,
-        plotMesh: bool = ...,
-        plotNodes: bool = ...,
-        nodeSize: float | None = ...,
+        plot_mesh: bool = ...,
+        plot_nodes: bool = ...,
+        node_size: float | None = ...,
         title: str = ...,
         label: str | None = ...,
-        showGrid: bool = ...,
+        show_grid: bool = ...,
         bounds: _types.Numbers | None = ...,
         **kwargs: Any,
     ) -> Any:
         """Draws `obj`, colored by `result` when given; `kwargs` go to the backend's draw call."""
         ...
 
-    def Plot_Mesh(
+    def plot_mesh(
         self,
         obj: Any,
-        deformFactor: float = ...,
+        deform_factor: float = ...,
         *,
         color: str | None = ...,
         edgecolor: str = ...,
         linewidth: float | None = ...,
         alpha: float = ...,
-        plotMesh: bool = ...,
-        plotNodes: bool = ...,
-        nodeSize: float | None = ...,
+        plot_mesh: bool = ...,
+        plot_nodes: bool = ...,
+        node_size: float | None = ...,
         title: str = ...,
         label: str | None = ...,
-        showGrid: bool = ...,
+        show_grid: bool = ...,
         bounds: _types.Numbers | None = ...,
     ) -> Any:
         """Draws the mesh."""
         ...
 
-    def Plot_Nodes(
+    def plot_nodes(
         self,
         obj: Any,
         nodes: _types.IntArray | None = ...,
-        showId: bool = ...,
+        show_id: bool = ...,
         *,
-        deformFactor: float = ...,
+        deform_factor: float = ...,
         color: str | None = ...,
         alpha: float = ...,
-        nodeSize: float | None = ...,
+        node_size: float | None = ...,
         title: str = ...,
         label: str | None = ...,
-        showGrid: bool = ...,
+        show_grid: bool = ...,
         bounds: _types.Numbers | None = ...,
     ) -> Any:
         """Draws the nodes, all of them by default."""
         ...
 
-    def Plot_Elements(
+    def plot_elements(
         self,
         obj: Any,
         nodes: _types.IntArray | None = ...,
-        dimElem: int | None = ...,
-        showId: bool = ...,
+        dim_elem: int | None = ...,
+        show_id: bool = ...,
         *,
-        deformFactor: float = ...,
+        deform_factor: float = ...,
         color: str | None = ...,
         edgecolor: str = ...,
         linewidth: float | None = ...,
         alpha: float = ...,
-        plotMesh: bool = ...,
-        plotNodes: bool = ...,
-        nodeSize: float | None = ...,
+        plot_mesh: bool = ...,
+        plot_nodes: bool = ...,
+        node_size: float | None = ...,
         title: str = ...,
         label: str | None = ...,
-        showGrid: bool = ...,
+        show_grid: bool = ...,
         bounds: _types.Numbers | None = ...,
     ) -> Any:
         """Draws the elements using `nodes`, all of them by default."""
         ...
 
-    def Plot_BoundaryConditions(
+    def plot_boundary_conditions(
         self,
         simu: Any,
         *,
-        deformFactor: float = ...,
+        deform_factor: float = ...,
         alpha: float = ...,
-        nodeSize: float | None = ...,
+        node_size: float | None = ...,
         title: str = ...,
-        showGrid: bool = ...,
-        plotLegend: bool = ...,
+        show_grid: bool = ...,
+        plot_legend: bool = ...,
         bounds: _types.Numbers | None = ...,
     ) -> Any:
         """Draws the boundary conditions over the mesh, `alpha` being the mesh's."""
         ...
 
-    def Plot_Tags(
+    def plot_tags(
         self,
         obj: Any,
         *,
-        deformFactor: float = ...,
+        deform_factor: float = ...,
         alpha: float = ...,
         linewidth: float | None = ...,
         title: str = ...,
-        showId: bool = ...,
-        showGrid: bool = ...,
-        useColorCycler: bool = ...,
-        dimElems: list[int] | None = ...,
+        show_id: bool = ...,
+        show_grid: bool = ...,
+        use_color_cycler: bool = ...,
+        dim_elems: list[int] | None = ...,
         bounds: _types.Numbers | None = ...,
     ) -> Any:
-        """Draws the tagged elements of `dimElems`, by default the mesh's two highest dimensions, and the lines, `showId` writing the tags of `dimElems`."""
+        """Draws the tagged elements of `dim_elems`, by default the mesh's two highest dimensions, and the lines, `show_id` writing the tags of `dim_elems`."""
         ...
 
-    def Plot_Geoms(
+    def plot_geoms(
         self,
         *geoms: Any,
         color: str | None = ...,
@@ -146,23 +146,23 @@ class Viewer(Protocol):
         alpha: float = ...,
         title: str = ...,
         label: str | None = ...,
-        showGrid: bool = ...,
-        plotLegend: bool = ...,
+        show_grid: bool = ...,
+        plot_legend: bool = ...,
         bounds: _types.Numbers | None = ...,
     ) -> Any:
         """Draws geoms, or lists of them; `label` replaces each geom's name."""
         ...
 
-    def Movie_simu(
+    def movie_simu(
         self,
         simu: Any,
         result: str,
         folder: str,
         filename: str = ...,
-        N: int = ...,
-        deformFactor: float = ...,
+        num_samples: int = ...,
+        deform_factor: float = ...,
         coef: float = ...,
-        nodeValues: bool = ...,
+        at_nodes: bool = ...,
         *,
         fps: int | None = ...,
         **kwargs: Unpack[PlotOptions],
@@ -170,10 +170,10 @@ class Viewer(Protocol):
         """Movie of `result` over at most `N` saved iterations."""
         ...
 
-    def Movie_func(
+    def movie_func(
         self,
         func: Callable[[Any, int], None],
-        N: int,
+        num_frames: int,
         folder: str,
         filename: str = ...,
         *,
@@ -184,8 +184,8 @@ class Viewer(Protocol):
 
 
 if TYPE_CHECKING:
-    # here, outside the Viz import cycle, where mypy knows the decorated functions
-    from . import Matplotlib, PyVista
+    # here, outside the viz import cycle, where mypy knows the decorated functions
+    from . import matplotlib, pyvista
 
-    _matplotlib_viewer: Viewer = Matplotlib
-    _pyvista_viewer: Viewer = PyVista
+    _matplotlib_viewer: Viewer = matplotlib
+    _pyvista_viewer: Viewer = pyvista

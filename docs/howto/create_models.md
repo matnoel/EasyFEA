@@ -302,8 +302,8 @@ simu = simulations.Beam(mesh, list_beam)
 
 ### Write a formulation
 
-Write two module-level functions `N(groupElem, dim, matrixType)` and
-`B(groupElem, dim, matrixType)`, the local N and B, valid at any rule (rows
+Write two module-level functions `N(group_elem, dim, matrixType)` and
+`B(group_elem, dim, matrixType)`, the local N and B, valid at any rule (rows
 `BeamFormulation.UNKNOWNS` and `BeamFormulation.STRAINS`, 0 on a strain the element
 lacks), then pass `BeamFormulation(N, B)`, from
 {py:mod}`~EasyFEA.models.beam.formulations`, to a beam as any other.
@@ -373,7 +373,7 @@ ______________________________________________________________________
 
 A model parameter is a scalar, an `(Ne,)` array (one value per element) or an
 `(Ne, nPg)` array (one value per Gauss point), `Ne` and `nPg` being those of the mesh's
-element group. Both shapes plot as element values with `nodeValues=False`.
+element group. Both shapes plot as element values with `at_nodes=False`.
 
 ### Per element, from tags
 
@@ -392,7 +392,7 @@ element group. Both shapes plot as element values with `nodeValues=False`.
     E[mesh.elements_tags(["S1"])] = 50.0
     material = models.elastic.Isotropic(2, E, v=0.3)
 
-    Matplotlib.Plot(mesh, E, nodeValues=False, title="E (Ne,)")
+    Matplotlib.plot(mesh, E, at_nodes=False, title="E (Ne,)")
 ```
 
 ### Per Gauss point, from coordinates
@@ -409,10 +409,10 @@ stiffness.
     E = 1.0 + 49.0 * x_e_pg
     material = models.elastic.Isotropic(2, E, v=0.3)
 
-    Matplotlib.Plot(mesh, E, nodeValues=False, title="E (Ne, nPg)")
+    Matplotlib.plot(mesh, E, at_nodes=False, title="E (Ne, nPg)")
 ```
 
-In 3D, `PyVista.Plot(mesh, E, nodeValues=False)` plots the same.
+In 3D, `PyVista.plot(mesh, E, at_nodes=False)` plots the same.
 
 ### Mixed meshes: one model per group
 
@@ -444,10 +444,10 @@ triangles (`(Ne,)` values here; `(Ne, nPg)` values work the same):
     mesh = contour.mesh_2d([], ElemType.QUAD8)  # QUAD8 + TRI6
 
     materials: dict[_GroupElem, models.elastic.Isotropic] = {}
-    for groupElem in mesh.get_list_group_elem():
-        value = 15e9 if groupElem.topology == "QUAD" else 30e9
-        E = np.full(groupElem.num_elements, value)
-        materials[groupElem] = models.elastic.Isotropic(
+    for group_elem in mesh.get_list_group_elem():
+        value = 15e9 if group_elem.topology == "QUAD" else 30e9
+        E = np.full(group_elem.num_elements, value)
+        materials[group_elem] = models.elastic.Isotropic(
             2,
             E,
             v=0.25,
@@ -467,11 +467,11 @@ triangles (`(Ne,)` values here; `(Ne, nPg)` values work the same):
                 Term(
                     "K",
                     operators.bilinear.linearized_elasticity,
-                    group_elem=groupElem,
+                    group_elem=group_elem,
                     C=material.C,
                     constant=True,
                 )
-                for groupElem, material in self._materials.items()
+                for group_elem, material in self._materials.items()
             ]
 
 
@@ -484,9 +484,9 @@ triangles (`(Ne,)` values here; `(Ne, nPg)` values work the same):
     simu.add_volume_load(mesh.nodes, [-2400 * 9.81], ["y"])
     simu.solve()
 
-    E = {g: m.E for g, m in materials.items()}  # a {groupElem: values} dict plots as is
-    Matplotlib.Plot(simu, E, nodeValues=False, title="E per group")
-    Matplotlib.Plot(simu, "uy")
+    E = {g: m.E for g, m in materials.items()}  # a {group_elem: values} dict plots as is
+    Matplotlib.plot(simu, E, at_nodes=False, title="E per group")
+    Matplotlib.plot(simu, "uy")
 ```
 
 Overriding `get_terms` replaces the built-in terms: add back the ones you need (mass,

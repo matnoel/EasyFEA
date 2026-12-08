@@ -161,7 +161,7 @@ if __name__ == "__main__":
     nodes_top = mesh.nodes_conditions(lambda x, y, z: y == 0)
     mesh.set_tag(nodes_top, "top")
 
-    PyVista.Plot_Mesh(mesh).show()
+    PyVista.plot_mesh(mesh).show()
 
     material = models.elastic.Isotropic(2, E=E, v=v, plane_stress=False)
 
@@ -221,26 +221,26 @@ if __name__ == "__main__":
 
         def Plot_Iter(plotter: PyVista.pv.Plotter, n):
             simu.set_iter(n)
-            PyVista.Plot(
+            PyVista.plot(
                 simu,
                 result,
                 1,
                 color="k",
-                nColors=10,
-                showGrid=True,
+                num_colors=10,
+                show_grid=True,
                 plotter=plotter,
             )
-            PyVista.Plot(list_indeter[n], color="gray", plotter=plotter)
-            PyVista.Plot_Elements(
-                list_indeter[n], dimElem=1, color="k", linewidth=1.5, plotter=plotter
+            PyVista.plot(list_indeter[n], color="gray", plotter=plotter)
+            PyVista.plot_elements(
+                list_indeter[n], dim_elem=1, color="k", linewidth=1.5, plotter=plotter
             )
-            PyVista._setCameraPosition(plotter, 2)
+            PyVista._set_camera_position(plotter, 2)
 
-        PyVista.Movie_func(Plot_Iter, N, folder=folder, filename=f"{name}.gif")
+        PyVista.movie_func(Plot_Iter, N, folder=folder, filename=f"{name}.gif")
 
     fig.tight_layout()
 
-    plotter = PyVista._Plotter()
+    plotter = PyVista._plotter()
     Plot_Iter(plotter, -1)
     plotter.show()
 

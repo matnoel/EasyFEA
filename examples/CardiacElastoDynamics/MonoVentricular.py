@@ -86,21 +86,21 @@ if __name__ == "__main__":
     results_dir += f"_dt{dt}_{fiberSource}_{matrixType}_P{order}"
 
     if plotGraph:
-        ax = Matplotlib.Init_Axes()
+        ax = Matplotlib.init_axes()
         ax.grid()
         ax.set_xlabel(r"$t$ [s]")
         ax.set_ylabel(r"$\tau(t)$ [Pa]")
         ax.plot(times, stresses)
         name = "active_pressure"
-        Matplotlib.Save_fig(results_dir, name)
+        Matplotlib.save_fig(results_dir, name)
 
-        ax = Matplotlib.Init_Axes()
+        ax = Matplotlib.init_axes()
         ax.grid()
         ax.set_xlabel(r"$t$ [s]")
         ax.set_ylabel(r"$p(t)$ [Pa]")
         ax.plot(times, pressures)
         name = "pressure"
-        Matplotlib.Save_fig(results_dir, name)
+        Matplotlib.save_fig(results_dir, name)
 
     if config is Config.step0B:
         stresses *= 0
@@ -197,7 +197,7 @@ if __name__ == "__main__":
 
         width, height = ax.figure.get_size_inches()
         ax.figure.set_size_inches(width * 1.5, height * 2.5)
-        Matplotlib.Save_fig(results_dir, "particles")
+        Matplotlib.save_fig(results_dir, "particles")
 
     if saveParticles and simu.is_gathered:
         # per-iteration deformed volume, on the displacement's own elements (TETRA10 cells for P2)
@@ -232,15 +232,15 @@ if __name__ == "__main__":
     if makeMovie:
         values = [simu.result("ux", iter=i) for i in range(simu.num_iterations)]
         clim = (np.min(values), np.max(values))
-        PyVista.Movie_simu(
+        PyVista.movie_simu(
             simu,
             "ux",
             results_dir,
             "ux.gif",
-            N=20,
-            deformFactor=1.0,
+            num_samples=20,
+            deform_factor=1.0,
             clim=clim,
-            plotMesh=True,
+            plot_mesh=True,
         )
 
     Matplotlib.plt.show()

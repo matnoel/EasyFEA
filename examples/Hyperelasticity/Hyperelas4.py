@@ -78,11 +78,11 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    PyVista.Plot_BoundaryConditions(simu).show()
+    PyVista.plot_boundary_conditions(simu).show()
 
     if makeMovie:
-        PyVista.Movie_simu(
-            simu, "uy", folder, "Hyperelas4.gif", deformFactor=1, plotMesh=True
+        PyVista.movie_simu(
+            simu, "uy", folder, "Hyperelas4.gif", deform_factor=1, plot_mesh=True
         )
 
-    PyVista.Plot(simu, "uy", 1, plotMesh=True).show()
+    PyVista.plot(simu, "uy", 1, plot_mesh=True).show()

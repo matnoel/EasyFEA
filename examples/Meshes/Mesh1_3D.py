@@ -19,9 +19,9 @@ if __name__ == "__main__":
     terminal.clear()
 
     contour = Domain((0, 0), Point(1, 1))
-    PyVista.Plot_Geoms(contour).show()
+    PyVista.plot_geoms(contour).show()
 
     # "TETRA4", "TETRA10", "HEXA8", "HEXA20", "HEXA27", "PRISM6", "PRISM15", "PRISM18"
     elemType = ElemType.HEXA8
     mesh = contour.mesh_extrude([], [0, 0, 0.5], [3], elemType)
-    PyVista.Plot_Mesh(mesh).show()
+    PyVista.plot_mesh(mesh).show()

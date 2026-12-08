@@ -74,9 +74,9 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    PyVista.Plot_Mesh(simu).show()
-    PyVista.Plot_BoundaryConditions(simu).show()
-    PyVista.Plot(simu, "ux", deformFactor=1).show()
-    PyVista.Plot(simu, "uy", deformFactor=1).show()
+    PyVista.plot_mesh(simu).show()
+    PyVista.plot_boundary_conditions(simu).show()
+    PyVista.plot(simu, "ux", deform_factor=1).show()
+    PyVista.plot(simu, "uy", deform_factor=1).show()
 
     print(simu)

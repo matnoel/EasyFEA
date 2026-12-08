@@ -71,7 +71,7 @@ if __name__ == "__main__":
 
     # Construct the initial mesh
     mesh = DoMesh()
-    PyVista.Plot_Mesh(mesh).show()
+    PyVista.plot_mesh(mesh).show()
 
     def Quality(mesh: Mesh) -> tuple[bool, np.ndarray]:
         """Converged once more than `ratio` of the elements reach `quality`; the error is the relative gap to it."""
@@ -88,17 +88,17 @@ if __name__ == "__main__":
     qual_e = mesh.get_quality(criteria, False)
     meshRatio = np.mean(qual_e >= quality)
 
-    PyVista.Plot_Mesh(mesh).show()
-    PyVista.Plot(
+    PyVista.plot_mesh(mesh).show()
+    PyVista.plot(
         mesh,
         qual_e,
-        nodeValues=False,
-        plotMesh=True,
+        at_nodes=False,
+        plot_mesh=True,
         clim=(0, quality),
         cmap="viridis",
     ).show()
 
-    axHist = Matplotlib.Init_Axes()
+    axHist = Matplotlib.init_axes()
 
     axHist.hist(qual_e, 11, (0, 1))
     axHist.set_xlabel("quality")

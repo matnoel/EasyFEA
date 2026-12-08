@@ -111,7 +111,7 @@ if __name__ == "__main__":
 
     cracks = [crack1, crack2, crack3]
 
-    PyVista.Plot_Geoms([contour, *inclusions, *cracks, circle6]).show()
+    PyVista.plot_geoms([contour, *inclusions, *cracks, circle6]).show()
 
     # mesh
     mesh = contour.mesh_2d(inclusions, elemType, cracks, additional_surfaces=[circle6])
@@ -120,5 +120,5 @@ if __name__ == "__main__":
     # Display
     # ----------------------------------------------
 
-    PyVista.Plot_Mesh(mesh).show()
-    PyVista.Plot_Tags(mesh).show()
+    PyVista.plot_mesh(mesh).show()
+    PyVista.plot_tags(mesh).show()

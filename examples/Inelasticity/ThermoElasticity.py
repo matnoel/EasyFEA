@@ -118,16 +118,16 @@ simu.save_iter()
 # ----------------------------------------------
 # Results
 # ----------------------------------------------
-plotter = PyVista.Plot(simu, "T", nColors=11, verticalColorbar=False)
+plotter = PyVista.plot(simu, "T", num_colors=11, vertical_colorbar=False)
 plotter.show()
 
 for i in range(2):
     simu.set_iter(i)
-    plotter = PyVista.Plot(
+    plotter = PyVista.plot(
         simu,
         "uy",
-        deformFactor=1000,
-        nColors=11,
-        verticalColorbar=False,
+        deform_factor=1000,
+        num_colors=11,
+        vertical_colorbar=False,
     )
     plotter.show()

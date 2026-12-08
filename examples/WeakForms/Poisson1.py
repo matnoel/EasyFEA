@@ -61,6 +61,6 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    Matplotlib.Plot(simu, "u")
+    Matplotlib.plot(simu, "u")
 
     plt.show()

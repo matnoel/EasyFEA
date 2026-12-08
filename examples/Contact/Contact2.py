@@ -110,24 +110,24 @@ if __name__ == "__main__":
     # ----------------------------------------------
     def Plot_Iter(plotter, n):
         simu.set_iter(n)
-        PyVista.Plot(
+        PyVista.plot(
             simu,
             result,
             1,
             color="k",
-            nColors=21,
-            showGrid=True,
+            num_colors=21,
+            show_grid=True,
             plotter=plotter,
         )
-        PyVista.Plot(list_indenter[n], color="gray", alpha=0.4, plotter=plotter)
-        PyVista.Plot_Elements(
-            list_indenter[n], color="k", dimElem=1, linewidth=2, plotter=plotter
+        PyVista.plot(list_indenter[n], color="gray", alpha=0.4, plotter=plotter)
+        PyVista.plot_elements(
+            list_indenter[n], color="k", dim_elem=1, linewidth=2, plotter=plotter
         )
-        PyVista._setCameraPosition(plotter, mesh.in_dim)
+        PyVista._set_camera_position(plotter, mesh.in_dim)
 
-    PyVista.Movie_func(Plot_Iter, N, folder=folder, filename=f"{result}.gif")
+    PyVista.movie_func(Plot_Iter, N, folder=folder, filename=f"{result}.gif")
 
-    plotter = PyVista._Plotter()
+    plotter = PyVista._plotter()
     result = "uy"
     Plot_Iter(plotter, -1)
     plotter.show()

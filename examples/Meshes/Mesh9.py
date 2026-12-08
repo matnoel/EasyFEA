@@ -65,7 +65,7 @@ if __name__ == "__main__":
     for radial in radials:
         radial.mesh_size = radial.length / N  # N divisions, whatever the length
 
-    PyVista.Plot_Geoms([domain, circle, *radials]).show()
+    PyVista.plot_geoms([domain, circle, *radials]).show()
 
     # ----------------------------------------------
     # Mesh
@@ -84,4 +84,4 @@ if __name__ == "__main__":
             additional_lines=radials,
         )
 
-    PyVista.Plot_Mesh(mesh).show()
+    PyVista.plot_mesh(mesh).show()

@@ -81,11 +81,11 @@ if __name__ == "__main__":
 
     # # plot neighbor elements
     # elem = 100
-    # ax = Matplotlib.Plot_Mesh(mesh, alpha=0)
-    # Matplotlib.Plot_Elements(
+    # ax = Matplotlib.plot_mesh(mesh, alpha=0)
+    # Matplotlib.plot_elements(
     #     mesh, mesh.connect[Hij[elem] != 0].ravel(), 2, color="blue", ax=ax
     # )
-    # Matplotlib.Plot_Elements(mesh, mesh.connect[elem].ravel(), 2, ax=ax)
+    # Matplotlib.plot_elements(mesh, mesh.connect[elem].ravel(), 2, ax=ax)
 
     # ----------------------------------------------
     # Formulations
@@ -196,24 +196,24 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    axC = Matplotlib.Init_Axes()
+    axC = Matplotlib.init_axes()
     axC.plot(range(len(list_compliance)), list_compliance, ls="-", marker=".")
     axC.set_xlabel("Iteration")
     axC.set_ylabel("Compliance")
     plt.show()
 
-    PyVista.Plot_BoundaryConditions(simu).show()
+    PyVista.plot_boundary_conditions(simu).show()
 
     def get_thresh(p_e: np.ndarray, min=0.5, max=1.0):
-        grid = PyVista._pvMesh(mesh, p_e, nodeValues=False)
+        grid = PyVista._pv_mesh(mesh, p_e, at_nodes=False)
         for result in simu.results_available():
             grid[result] = simu.result(result).reshape(mesh.num_nodes, -1)
         thresh = grid.threshold((min, max))
         return thresh
 
     thresh = get_thresh(p_e)
-    PyVista.Plot(thresh, color="k").show()
-    PyVista.Plot(thresh, "uy").show()
+    PyVista.plot(thresh, color="k").show()
+    PyVista.plot(thresh, "uy").show()
 
     if generateMovie:
 
@@ -223,6 +223,6 @@ if __name__ == "__main__":
             plotter.add_title(
                 f"{str(iter + 1).zfill(len(str(iterMax)))}/{len(list_compliance)}"
             )
-            PyVista.Plot(thresh, color="k", plotter=plotter)
+            PyVista.plot(thresh, color="k", plotter=plotter)
 
-        PyVista.Movie_func(Func, len(list_compliance), folder, "optim.gif")
+        PyVista.movie_func(Func, len(list_compliance), folder, "optim.gif")
