@@ -776,10 +776,10 @@ class PhaseField(_IModel):
             ortho_vM_vP = np.abs(vectorM @ mat @ vectorP)
             ortho_v_v = np.abs(vector_e_q @ mat @ vector_e_q)
             if np.min(ortho_v_v) > 0:
-                vertifOrthoEpsPM = np.max(ortho_vP_vM / ortho_v_v)
-                assert vertifOrthoEpsPM < 1e-12
-                vertifOrthoEpsMP = np.max(ortho_vM_vP / ortho_v_v)
-                assert vertifOrthoEpsMP < 1e-12
+                verif_ortho_eps_pm = np.max(ortho_vP_vM / ortho_v_v)
+                assert verif_ortho_eps_pm < 1e-12
+                verif_ortho_eps_mp = np.max(ortho_vM_vP / ortho_v_v)
+                assert verif_ortho_eps_mp < 1e-12
             # Et+:Et- = 0 already checked in spectral decomposition
 
             # Check that vector_e_q = vectorP_e_q + vectorM_e_q
@@ -1013,19 +1013,19 @@ class PhaseField(_IModel):
             valnum, vectnum = np.linalg.eigh(matrix_e_q)
             valnum, vectnum = FeArray.asfearray(valnum), FeArray.asfearray(vectnum)
 
-            def func_Mi(mi):
+            def func_mi(mi):
                 return tensor_prod(mi, mi, ndim=1)
 
-            M1_num = func_Mi(vectnum[:, :, :, 0])
+            M1_num = func_mi(vectnum[:, :, :, 0])
             M1_num = normalize_matrix(M1_num)
-            M2_num = func_Mi(vectnum[:, :, :, 1])
+            M2_num = func_mi(vectnum[:, :, :, 1])
             M2_num = normalize_matrix(M2_num)
 
             matrix = eigs_e_q[:, :, 0] * M1 + eigs_e_q[:, :, 1] * M2
             matrix_eig = valnum[:, :, 0] * M1_num + valnum[:, :, 1] * M2_num
 
             if dim == 3:
-                M3_num = func_Mi(vectnum[:, :, :, 2])
+                M3_num = func_mi(vectnum[:, :, :, 2])
                 M3_num = normalize_matrix(M3_num)
                 matrix += eigs_e_q[:, :, 2] * M3
                 matrix_eig += valnum[:, :, 2] * M3_num

@@ -955,8 +955,8 @@ def get_partitioned_data(meshes: list[Mesh]) -> list[Partition]:
         owned = np.zeros(group_elem.num_elements, dtype=bool)
         owned[owned_elements(group_elem)] = True
         elements = group_elem._global_elements
-        ownedNodes = mesh.global_nodes[owned_nodes(mesh._get_function_space())]
-        data.append(Partition(elements[owned], elements[~owned], ownedNodes))
+        rank_nodes = mesh.global_nodes[owned_nodes(mesh._get_function_space())]
+        data.append(Partition(elements[owned], elements[~owned], rank_nodes))
     return data
 
 

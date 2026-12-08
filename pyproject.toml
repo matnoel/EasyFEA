@@ -144,19 +144,28 @@ select = [
     "B904",
     "W605",
     "E741",
+    "N",
 ]
 ignore = [
     "E731",
     "F402",
+    # math locals are free (K, B_e_q, dWde, ...): only public names (arguments, attributes, functions, globals) are checked
+    "N806",
 ]
 
 [tool.ruff.lint.per-file-ignores]
 # imports must follow module-level setup (BUILDING_GALLERY, requires_* decorators)
 "__init__.py" = ["F401", "E402"]
-"USD.py" = ["E402"]
-"geoms.py" = ["F401"]
-"Models.py" = ["F401"]
-"Simulations.py" = ["F401"]
+
+[tool.ruff.lint.pep8-naming]
+# the math symbols that name a public argument, attribute, function or global (the rest is snake_case)
+ignore-names = [
+    "[A-Z]", "[A-Z][0-9]*", "[A-Z][A-Z]", "[A-Z]_*",  # K, C3, EI, K_e, C_voigt, F_tn
+    "[A-Z][a-z]*_e_q", "Sig_zz",  # Sigma_e_q, PsiP_e_q: a tensor on every element and point
+    "d[0-9A-Z]*", "wJ*", "uKu_e",  # dC, dWde, d2Wde_e_q, wJ_e_q
+    "psiP", "kGA", "_kGA",
+    "Gc", "Gl", "Gt", "El", "Et", "Ei", "Ii", "Iy", "Iz", "Ekl", "Mu1", "Mu2",
+]
 
 [tool.importlinter]
 root_package = "easyfea"
