@@ -2481,7 +2481,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
             # Get the coordinates of the Gauss points if you need to devaluate the function
             matrix_type = MatrixType.MASS
-            coord_e_p = space_group.get_quadrature_coordinates(matrix_type, elements)
+            coord_e_q = space_group.get_quadrature_coordinates(matrix_type, elements)
 
             N_q = space_group.get_shape_functions_ref(matrix_type)
             wj_e_q = space_group.get_weighted_jacobian(matrix_type)[elements]
@@ -2497,7 +2497,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             for u, unknown in enumerate(unknowns):
                 if isinstance(values[u], (int, float)) or callable(values[u]):
                     # evaluate on gauss points (ne, nq)
-                    eval_e_q = self.__bc_evaluate(coord_e_p, values[u], option="gauss")
+                    eval_e_q = self.__bc_evaluate(coord_e_q, values[u], option="gauss")
                     # integrate the elements (ne, nq, npe)
                     values_e_q = np.einsum(
                         "ep,ep,pin->epn", wj_e_q, eval_e_q, N_q, optimize="optimal"
