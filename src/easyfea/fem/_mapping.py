@@ -171,7 +171,7 @@ class _Mapping:
         matrix_type: MatrixType,
         elements: _types.IntArray | None = None,
         displacement_matrix: _types.FloatArray | None = None,
-    ) -> FeArray.FeArrayALike:
+    ) -> FeArray:
         """x(ξ) at the integration points (ne, nq, 3)."""
 
         N_q = self.__group_elem.get_shape_functions_ref(matrix_type)
@@ -311,17 +311,17 @@ class _Mapping:
         return inv(self.__get_simplex_jacobian_matrix())
 
     @cache_computed_values
-    def __get_det_e(self) -> FeArray.FeArrayALike:
+    def __get_det_e(self) -> FeArray:
         """det J of each linear simplex (ne, 1)."""
         return FeArray.asfearray(det(self.__get_simplex_jacobian_matrix())[:, None])
 
     @cache_computed_values
-    def __get_simplex_inverse_jacobian_matrix(self) -> FeArray.FeArrayALike:
+    def __get_simplex_inverse_jacobian_matrix(self) -> FeArray:
         """J⁻¹ of each linear simplex (ne, 1, dim, dim)."""
         return FeArray.asfearray(self.__get_inverse_jacobian_plain()[:, None])
 
     @cache_computed_values
-    def __get_shape_gradients(self) -> FeArray.FeArrayALike:
+    def __get_shape_gradients(self) -> FeArray:
         """∂N/∂x of each linear simplex (ne, 1, dim, npe)."""
         dN = self.__group_elem.get_shape_derivatives_ref(MatrixType.RIGI, 1)[
             0
@@ -357,7 +357,7 @@ class _Mapping:
 
     @cache_computed_values
     def get_jacobian(
-        self, matrix_type: MatrixType, absolute_values=True
+        self, matrix_type: MatrixType, absolute_values: bool = True
     ) -> FeArray.FeArrayALike:
         """Jacobian: actual over reference length, area or volume; √det(T Tᵀ) of the tangents T = ∂x/∂ξ for a line or face in space, so a curved one keeps its curvature."""
         group_elem = self.__group_elem

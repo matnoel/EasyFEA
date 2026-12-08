@@ -608,13 +608,13 @@ class _GroupElem:
 
         matrix_type = MatrixType.MASS
 
-        coordo_e_p = self.get_quadrature_coordinates(matrix_type)
+        coord_e_q = self.get_quadrature_coordinates(matrix_type)
 
         wj_e_q = self.get_weighted_jacobian(matrix_type)
 
         size = wj_e_q.sum(axis=(0, 1))
 
-        center = (wj_e_q * coordo_e_p / size).sum(axis=(0, 1))
+        center = (wj_e_q * coord_e_q / size).sum(axis=(0, 1))
 
         return center
 
@@ -669,7 +669,7 @@ class _GroupElem:
         matrix_type: MatrixType,
         elements=np.array([]),
         displacement_matrix: _types.FloatArray | None = None,
-    ) -> FeArray.FeArrayALike:
+    ) -> FeArray:
         """Returns integration point coordinates for each element (ne, nq, 3) in the (x, y, z) coordinates.
 
         With ``displacement_matrix`` the coordinates are evaluated on the deformed configuration, as in :meth:`get_normals`. This is the supported way to reach a deformed configuration: mutating ``mesh.coord`` in place does not propagate here, because each group holds its own local copy of the coordinates (see the ``coord`` setter).
@@ -680,7 +680,7 @@ class _GroupElem:
 
     def interpolate_e_q(
         self, sol: _types.FloatArray, matrix_type=MatrixType.RIGI
-    ) -> FeArray.FeArrayALike:
+    ) -> FeArray:
         """Nodal ``sol`` at the Gauss points, ``(ne, nq)``, or ``(ne, nq, dpn)`` with ``dpn > 1`` values per node."""
         N_q = self.get_shape_functions_ref(matrix_type)[:, 0]  # (nq, npe)
         sol_e = sol.reshape(self.__num_nodes, -1)[self.connect]  # (ne, npe, dpn)
@@ -691,13 +691,13 @@ class _GroupElem:
     # Isoparametric elements
     # --------------------------------------------------------------------------------------------
 
-    def _get_jacobian_matrix(self, matrix_type: MatrixType) -> FeArray.FeArrayALike:
+    def _get_jacobian_matrix(self, matrix_type: MatrixType) -> FeArray:
         """Jacobian matrix, one row per reference axis: ``J[k, d] = ∂x_d/∂ξ_k``, in the element frame for a line or face in space."""
         return self.__mapping.get_jacobian_matrix(matrix_type)
 
     def get_jacobian(
-        self, matrix_type: MatrixType, absolute_values=True
-    ) -> FeArray.FeArrayALike:
+        self, matrix_type: MatrixType, absolute_values: bool = True
+    ) -> FeArray:
         """Jacobian ``det J``: actual over reference length, area or volume; √det(T Tᵀ) of the tangents T = ∂x/∂ξ for a line or face in space."""
         return self.__mapping.get_jacobian(matrix_type, absolute_values)
 
@@ -708,7 +708,7 @@ class _GroupElem:
         coord_e_q = self.get_quadrature_coordinates(MatrixType.MASS)
         return np.column_stack([m_e_q.sum(axis=1), (m_e_q * coord_e_q).sum(axis=1)])
 
-    def get_weighted_jacobian(self, matrix_type: MatrixType) -> FeArray.FeArrayALike:
+    def get_weighted_jacobian(self, matrix_type: MatrixType) -> FeArray:
         """Returns the jacobian_e_q * weight_q."""
         if self.dim == 0:
             return None  # type: ignore [return-value]
@@ -716,13 +716,9 @@ class _GroupElem:
         jacobian_e_q = self.get_jacobian(matrix_type)
         weight_q = self.get_quadrature_weights(matrix_type)
 
-        wj_e_q = np.asarray(jacobian_e_q) * weight_q
+        return jacobian_e_q * FeArray.from_q(weight_q, self.num_elements)
 
-        return FeArray.asfearray(wj_e_q)
-
-    def _get_inverse_jacobian_matrix(
-        self, matrix_type: MatrixType
-    ) -> FeArray.FeArrayALike:
+    def _get_inverse_jacobian_matrix(self, matrix_type: MatrixType) -> FeArray:
         """Inverse jacobian matrix: ``dN_e_q = invJ_e_q @ dN_q``."""
         return self.__mapping.get_inverse_jacobian_matrix(matrix_type)
 
@@ -815,9 +811,7 @@ class _GroupElem:
         """
         return self.__reference_element.get_shape_derivatives_ref(matrix_type, order)
 
-    def get_shape_derivatives(
-        self, matrix_type: MatrixType, order: int
-    ) -> FeArray.FeArrayALike:
+    def get_shape_derivatives(self, matrix_type: MatrixType, order: int) -> FeArray:
         """Derivatives of ``order`` (1 or 2) of the shape functions in physical (x, y, z) coordinates, pure ones only.
 
         ```
@@ -844,7 +838,7 @@ class _GroupElem:
     # Linear elastic problem
 
     @cache_computed_values
-    def get_strain_matrix(self, matrix_type: MatrixType) -> FeArray.FeArrayALike:
+    def get_strain_matrix(self, matrix_type: MatrixType) -> FeArray:
         """Strain-displacement operator ``ε = B · u`` in **Kelvin–Mandel** notation.
 
         With ``c = 1/√2`` (the Kelvin–Mandel scaling on shear terms) and DOF
@@ -945,7 +939,7 @@ class _GroupElem:
         return reaction_part_e_q
 
     @cache_computed_values
-    def get_diffusion_part(self, matrix_type: MatrixType) -> FeArray.FeArrayALike:
+    def get_diffusion_part(self, matrix_type: MatrixType) -> FeArray:
         """Building block of the scalar diffusion term — precomputed ``wJ · dNᵀ``.
 
         ```
@@ -967,7 +961,7 @@ class _GroupElem:
     @cache_computed_values
     def get_source_part(
         self, matrix_type: MatrixType, num_dofs_per_node: int = 1
-    ) -> FeArray.FeArrayALike:
+    ) -> FeArray:
         """Building block of the source/body-force term — precomputed ``wJ · Nᵀ``.
 
         ``num_dofs_per_node=1`` (default) — scalar fields (thermal heat source, phase-field).
@@ -994,7 +988,7 @@ class _GroupElem:
 
     def get_gradient(
         self, u: _types.FloatArray, matrix_type=MatrixType.RIGI
-    ) -> FeArray.FeArrayALike:
+    ) -> FeArray:
         """Displacement gradient ``∇u`` at the Gauss points, padded to ``3×3``.
 
         Parameters
@@ -1243,7 +1237,7 @@ class _GroupElem:
 
         return self.__nodes[idx]
 
-    # TODO Get_Nodes_Points
+    # TODO get_nodes_points
     # use Points.contour also give a normal
     # get all geom contour exept le last one
     # "Line" -> Plane equation

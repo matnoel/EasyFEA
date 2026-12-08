@@ -113,7 +113,7 @@ class _HyperElastic(_IModel, ABC):
         self,
         kinematics: Kinematics,
         pressure: float | FeArray.FeArrayALike | None = None,
-    ) -> FeArray.FeArrayALike:
+    ) -> FeArray:
         """Total PK2 (ne, nq, 6) in Kelvin-Mandel form, ``compute_dWde`` + active stress, zz kept; a u/p ``pressure`` adds ``−p J C⁻¹``.
 
         Below 3D the passive fibres stay in plane, as in ``compute_dWde``, while the active stress keeps the whole ``T̂ ⊗ T̂``.

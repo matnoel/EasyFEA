@@ -7,7 +7,7 @@
 
 import numpy as np
 from functools import lru_cache
-from typing import Union
+from typing import TYPE_CHECKING, Union
 from ..utilities import _types
 
 
@@ -327,6 +327,20 @@ class FeArray(np.ndarray):
             return FeArray.asfearray(np.einsum("...ij,...j->...i", self, other))
         else:
             return self.dot(other)
+
+    if TYPE_CHECKING:
+        # Elementwise operators: numpy's stubs type them as ndarray, but ``__array_ufunc__`` keeps
+        # the FeArray. Declared for the type checker only, so no Python call wraps each operation.
+        def __mul__(self, other) -> "FeArray": ...  # type: ignore [override]
+        def __rmul__(self, other) -> "FeArray": ...  # type: ignore [override]
+        def __add__(self, other) -> "FeArray": ...  # type: ignore [override]
+        def __radd__(self, other) -> "FeArray": ...  # type: ignore [override]
+        def __sub__(self, other) -> "FeArray": ...  # type: ignore [override]
+        def __rsub__(self, other) -> "FeArray": ...  # type: ignore [override]
+        def __truediv__(self, other) -> "FeArray": ...  # type: ignore [override]
+        def __rtruediv__(self, other) -> "FeArray": ...  # type: ignore [override]
+        def __pow__(self, other, mod=None) -> "FeArray": ...  # type: ignore [override]
+        def __neg__(self) -> "FeArray": ...
 
     @staticmethod
     @lru_cache(maxsize=16)
@@ -719,7 +733,7 @@ def tensor_prod(
     B: FeArray.FeArrayALike,
     symmetric=False,
     ndim: int | None = None,
-) -> FeArray.FeArrayALike:
+) -> FeArray:
     """Computes tensor product.
 
     Parameters

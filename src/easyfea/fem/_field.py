@@ -120,37 +120,37 @@ class Field:
         )
         self.__dofs_values = values
 
-    def __mul__(self, other) -> FeArray.FeArrayALike:
+    def __mul__(self, other) -> FeArray:
         return self() * other
 
-    def __rmul__(self, other) -> FeArray.FeArrayALike:
+    def __rmul__(self, other) -> FeArray:
         return other * self()
 
-    def __matmul__(self, other) -> FeArray.FeArrayALike:
+    def __matmul__(self, other) -> FeArray:
         return self() @ other
 
-    def __rmatmul__(self, other) -> FeArray.FeArrayALike:
+    def __rmatmul__(self, other) -> FeArray:
         return other @ self()
 
-    def __add__(self, other) -> FeArray.FeArrayALike:
+    def __add__(self, other) -> FeArray:
         return self() + other
 
-    def __radd__(self, other) -> FeArray.FeArrayALike:
+    def __radd__(self, other) -> FeArray:
         return other + self()
 
-    def __sub__(self, other) -> FeArray.FeArrayALike:
+    def __sub__(self, other) -> FeArray:
         return self() - other
 
-    def __rsub__(self, other) -> FeArray.FeArrayALike:
+    def __rsub__(self, other) -> FeArray:
         return other - self()
 
-    def __truediv__(self, other) -> FeArray.FeArrayALike:
+    def __truediv__(self, other) -> FeArray:
         return self() / other
 
-    def __rtruediv__(self, other) -> FeArray.FeArrayALike:
+    def __rtruediv__(self, other) -> FeArray:
         return other / self()
 
-    def __call__(self) -> FeArray.FeArrayALike:
+    def __call__(self) -> FeArray:
         """(ne, nq, dpn) FeArray: the active shape function, or the interpolated values while evaluated."""
         if self.__is_currently_evaluated:
             return self.interpolate(self._get_dofs_values())
@@ -174,7 +174,7 @@ class Field:
         return self().ddot(other)
 
     @property
-    def grad(self) -> FeArray.FeArrayALike:
+    def grad(self) -> FeArray:
         """Returns the gradient of the field."""
 
         dpn = self.__num_dofs_per_node
@@ -285,6 +285,6 @@ class Field:
         return FeArray.asfearray(values_e_q)
 
 
-def sym_grad(u: Field) -> FeArray.FeArrayALike:
+def sym_grad(u: Field) -> FeArray:
     grad = u.grad
     return 0.5 * (grad.T + grad)

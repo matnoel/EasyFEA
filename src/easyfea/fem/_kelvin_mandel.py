@@ -63,7 +63,7 @@ def reduce_vector(x: _types.AnyArray, dim: int) -> FeArray.FeArrayALike:
     return x[..., IDX[dim]]
 
 
-def expand_vector(x: _types.AnyArray, dim: int) -> FeArray.FeArrayALike:
+def expand_vector(x: _types.AnyArray, dim: int) -> FeArray:
     """(…, 6) Kelvin vector of the ``dim`` components ``x``, zero elsewhere; inverse of ``reduce_vector``."""
     return x @ np.eye(6)[IDX[dim]]
 

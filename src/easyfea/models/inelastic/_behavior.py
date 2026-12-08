@@ -436,7 +436,7 @@ class _Behavior(_IModel, _IObserver):
         kinematics: "Kinematics",
         z_e_q: dict[str, FeArray],
         **external,
-    ) -> FeArray.FeArrayALike:
+    ) -> FeArray:
         """Stress (ne, nq, 6) in Kelvin-Mandel form under ``z_e_q``, with no step; plane strain at εzz = 0, plane stress at the state's ``eps_zz``."""
         eps_e_q = kinematics.compute_epsilon()
         ne, nq = eps_e_q.shape[:2]
@@ -453,7 +453,7 @@ class _Behavior(_IModel, _IObserver):
         self,
         kinematics: "Kinematics",
         z_e_q: dict[str, FeArray],
-    ) -> FeArray.FeArrayALike:
+    ) -> FeArray:
         """Total strain (ne, nq, 6) in Kelvin-Mandel form; plane stress εzz is the state's ``eps_zz``."""
         eps_e_q = kinematics.compute_epsilon_3d()
         if self.plane_stress:

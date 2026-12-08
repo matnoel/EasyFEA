@@ -995,8 +995,8 @@ class PhaseField(_IModel):
             m1 = matrix_to_vector(M1)
             m2 = matrix_to_vector(M2)
 
-            list_m = [m1, m2]
-            list_M = [M1, M2]
+            list_m: list[FeArray.FeArrayALike] = [m1, m2]
+            list_M: list[FeArray.FeArrayALike] = [M1, M2]
 
         elif dim == 3:
             # [x, y, z, yz, xz, xy]

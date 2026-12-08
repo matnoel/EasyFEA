@@ -232,7 +232,7 @@ class Beam(_Simu):
             description,
         )
 
-    def __get_shape_functions(self) -> FeArray.FeArrayALike:
+    def __get_shape_functions(self) -> FeArray:
         """Each element's formulation N on global dofs, in global components: (ne, nq, dpn, dpn·npe)."""
         structure = self._structure
         group_elem = self.mesh.group_elem
@@ -401,7 +401,7 @@ class Beam(_Simu):
             )
         return terms
 
-    def __mass_e_q(self) -> FeArray.FeArrayALike:
+    def __mass_e_q(self) -> FeArray:
         """rho · area · wJ at the mass rule's points of every element."""
         mesh = self.mesh
         wj_e_q = mesh.group_elem.get_weighted_jacobian(MatrixType.MASS)
@@ -519,21 +519,17 @@ class Beam(_Simu):
 
     def _compute_internal_forces(
         self, matrix_type: MatrixType = MatrixType.BEAM
-    ) -> FeArray.FeArrayALike:
+    ) -> FeArray:
         """Internal forces (ne, nq, n) on the single beam group."""
         kinematics = Kinematics(self.mesh.group_elem, self.displacement, matrix_type)
         return self._structure.compute_internal_forces(kinematics)
 
-    def _compute_epsilon(
-        self, matrix_type: MatrixType = MatrixType.BEAM
-    ) -> FeArray.FeArrayALike:
+    def _compute_epsilon(self, matrix_type: MatrixType = MatrixType.BEAM) -> FeArray:
         """Generalized strains (ne, nq, n) on the single beam group."""
         kinematics = Kinematics(self.mesh.group_elem, self.displacement, matrix_type)
         return self._structure.compute_epsilon(kinematics)
 
-    def _compute_sigma(
-        self, matrix_type: MatrixType = MatrixType.BEAM
-    ) -> FeArray.FeArrayALike:
+    def _compute_sigma(self, matrix_type: MatrixType = MatrixType.BEAM) -> FeArray:
         """Stresses (ne, nq, 1, 3 or 6 components) on the single beam group."""
         kinematics = Kinematics(self.mesh.group_elem, self.displacement, matrix_type)
         return self._structure.compute_sigma(kinematics)

@@ -198,7 +198,7 @@ def __get_derivative_ref(
 
 def _differentiate(
     group_elem: "_GroupElem", values_e_q: FeArray.FeArrayALike, matrix_type: MatrixType
-) -> FeArray.FeArrayALike:
+) -> FeArray:
     """d/dx of `values_e_q` (ne, nq) given at `matrix_type`'s points, through their Legendre fit."""
     D_q = __get_derivative_ref(group_elem.elem_type, matrix_type)
     dvalues_e_q = np.asarray(values_e_q) @ D_q.T
@@ -323,7 +323,7 @@ def __get_hermite_shape_functions_ref(
 
 def __get_hermite_shape_functions(
     group_elem: "_GroupElem", derivative: int, matrix_type: MatrixType = MatrixType.BEAM
-) -> FeArray.FeArrayALike:
+) -> FeArray:
     """Hermite functions differentiated ``derivative`` times in x (ne, nq, 1, 2·npe), ψ scaled by ``Lₑ`` so ``dψᵢ/dx`` is 1 at node i."""
     H_q = __get_hermite_shape_functions_ref(
         group_elem.elem_type, matrix_type, derivative
@@ -350,7 +350,7 @@ def __hermite_field(H_e_q: FeArray.FeArrayALike, sign: float) -> FeArray.FeArray
 
 def __get_euler_bernoulli_shape_functions(
     group_elem: "_GroupElem", dim: int, matrix_type: MatrixType
-) -> FeArray.FeArrayALike:
+) -> FeArray:
     """Euler-Bernoulli N: u, rx Lagrange, v, w Hermite and the rotations their slopes."""
     dofs = __get_dofs(dim, group_elem.num_nodes_per_element)
     N_q = group_elem.get_shape_functions_ref(matrix_type)[:, 0]
@@ -369,7 +369,7 @@ def __get_euler_bernoulli_shape_functions(
 
 def __get_euler_bernoulli_strain_matrix(
     group_elem: "_GroupElem", dim: int, matrix_type: MatrixType
-) -> FeArray.FeArrayALike:
+) -> FeArray:
     """Euler-Bernoulli B: ux', rx' and the curvatures κz = v'', κy = w''; shear rows 0."""
     dofs = __get_dofs(dim, group_elem.num_nodes_per_element)
     dN_e_q = group_elem.get_shape_derivatives(matrix_type, 1)[:, :, 0]
@@ -415,7 +415,7 @@ def __get_tying_ref(elem_type: ElemType, matrix_type: MatrixType) -> _types.Floa
 
 def __interpolate_tying(
     group_elem: "_GroupElem", tying_e_q: FeArray.FeArrayALike, matrix_type: MatrixType
-) -> FeArray.FeArrayALike:
+) -> FeArray:
     """`tying_e_q`, given at the tying points, interpolated at `matrix_type`'s points."""
     L_q = __get_tying_ref(group_elem.elem_type, matrix_type)
     ne, nq = group_elem.num_elements, len(L_q)
@@ -429,7 +429,7 @@ def __interpolate_tying(
 
 def __get_lagrange_strain_matrix(
     group_elem: "_GroupElem", dim: int, matrix_type: MatrixType
-) -> FeArray.FeArrayALike:
+) -> FeArray:
     """Every Timoshenko strain row at `matrix_type`, straight from N: 1D [ux'], 2D [ux', rz', v'-rz], 3D [ux', rx', -ry', rz', v'-rz, w'+ry]."""
     dofs = __get_dofs(dim, group_elem.num_nodes_per_element)
     N_q = group_elem.get_shape_functions_ref(matrix_type)[:, 0]
@@ -457,7 +457,7 @@ def __get_lagrange_strain_matrix(
 
 def __get_timoshenko_shape_functions(
     group_elem: "_GroupElem", dim: int, matrix_type: MatrixType
-) -> FeArray.FeArrayALike:
+) -> FeArray:
     """Timoshenko N: every unknown Lagrange."""
     dpn = len(BeamFormulation.UNKNOWNS[dim])
     N_q = group_elem.get_shape_functions_rep(matrix_type, dpn)
@@ -466,7 +466,7 @@ def __get_timoshenko_shape_functions(
 
 def __get_timoshenko_strain_matrix(
     group_elem: "_GroupElem", dim: int, matrix_type: MatrixType
-) -> FeArray.FeArrayALike:
+) -> FeArray:
     """Timoshenko B: straight from N, but gy, gz assumed, sampled at the tying points."""
     B_e_q = __get_lagrange_strain_matrix(group_elem, dim, matrix_type)
     if dim > 1:

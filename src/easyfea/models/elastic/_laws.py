@@ -117,7 +117,7 @@ class _Elastic(_IModel, ABC):
     def is_heterogeneous(self) -> bool:
         return self.C.ndim > 2
 
-    def compute_sigma(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
+    def compute_sigma(self, kinematics: "Kinematics") -> FeArray:
         """Stress ``σ = C : ε`` in Kelvin-Mandel form, shape (ne, nq, 3 or 6)."""
         epsilon_e_q = kinematics.compute_epsilon()
         ne, nq, num_strains = epsilon_e_q.shape
@@ -157,7 +157,7 @@ class _Elastic(_IModel, ABC):
         S_e_q = FeArray.broadcast(S3, ne, nq, tensor_shape=(6, 6))
         return S_e_q @ sigma_e_q
 
-    def compute_psi(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
+    def compute_psi(self, kinematics: "Kinematics") -> FeArray:
         """Elastic energy density ``ψ = 1/2 σ : ε``, shape (ne, nq)."""
         epsilon_e_q = kinematics.compute_epsilon()
         sigma_e_q = self.compute_sigma(kinematics)

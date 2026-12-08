@@ -69,7 +69,7 @@ class Kinematics:
         return self.__matrix_type
 
     @property
-    def displacement_e_q(self) -> FeArray.FeArrayALike:
+    def displacement_e_q(self) -> FeArray:
         """Element displacements of shape (ne, nq, npe*dpn), recomputed on each access."""
         group_elem = self.__group_elem
         dpn = self.__displacement.size // group_elem.num_nodes
@@ -96,12 +96,12 @@ class Kinematics:
         return FeArray.broadcast(value, ne, nq, tensor_shape=tensor_shape)
 
     @cache_computed_values
-    def compute_grad_u(self) -> FeArray.FeArrayALike:
+    def compute_grad_u(self) -> FeArray:
         """Displacement gradient ``∇u`` at the Gauss points, padded to ``3×3``, shape ``(ne, nq, 3, 3)``."""
         return self.__group_elem.get_gradient(self.__displacement, self.__matrix_type)
 
     @cache_computed_values
-    def compute_jacobian_matrix(self) -> FeArray.FeArrayALike:
+    def compute_jacobian_matrix(self) -> FeArray:
         """Deformation gradient ``F(u) = I + ∇u`` at the Gauss points, padded to ``3×3``.
 
         Returns
@@ -154,7 +154,7 @@ class Kinematics:
         return J_e_q
 
     @cache_computed_values
-    def compute_c(self) -> FeArray.FeArrayALike:
+    def compute_c(self) -> FeArray:
         """Right Cauchy-Green tensor ``C(u) = F(u)ᵀ · F(u)`` at the Gauss points, padded to ``3×3``.
 
         Returns
@@ -208,7 +208,7 @@ class Kinematics:
         return [cxx, cxy, cxz, cyx, cyy, cyz, czx, czy, czz]
 
     @cache_computed_values
-    def compute_green_lagrange(self) -> FeArray.FeArrayALike:
+    def compute_green_lagrange(self) -> FeArray:
         """Green-Lagrange strain ``E = 1/2 (C - I)`` at the Gauss points, padded to ``3×3``.
 
         Returns
@@ -247,7 +247,7 @@ class Kinematics:
         return E_e_q
 
     @cache_computed_values
-    def compute_epsilon(self) -> FeArray.FeArrayALike:
+    def compute_epsilon(self) -> FeArray:
         """Linearized strain ``ε = 1/2 (∇uᵀ + ∇u)`` in Kelvin-Mandel vector form at the Gauss points.
 
         Returns
@@ -271,11 +271,11 @@ class Kinematics:
         B_e_q = self.__group_elem.get_strain_matrix(self.__matrix_type)
         return B_e_q @ self.displacement_e_q
 
-    def compute_epsilon_3d(self) -> FeArray.FeArrayALike:
+    def compute_epsilon_3d(self) -> FeArray:
         """``compute_epsilon`` as a (ne, nq, 6) Kelvin-Mandel vector, out-of-plane components 0."""
         return _kelvin_mandel.expand_vector(self.compute_epsilon(), self.dim)
 
-    def compute_edot_vec(self, velocity: _types.FloatArray) -> FeArray.FeArrayALike:
+    def compute_edot_vec(self, velocity: _types.FloatArray) -> FeArray:
         """Green–Lagrange strain rate Ė in Kelvin–Mandel vector form.
 
         Uses the identity::
@@ -304,7 +304,7 @@ class Kinematics:
         grad_v_flat = np.reshape(grad_v_e_q, (ne, nq, -1))
         return De_e_q @ grad_v_flat
 
-    def __build_de(self, G_e_q: FeArray.FeArrayALike) -> FeArray.FeArrayALike:
+    def __build_de(self, G_e_q: FeArray.FeArrayALike) -> FeArray:
         r"""Builds the operator mapping ``flat(δ∇)`` → ``sym(Gᵀ·δ∇)`` in Kelvin-Mandel vector form, from a ``(ne, nq, 3, 3)`` matrix field ``G``.
 
         Backs both :meth:`compute_de` (``G = F = I + ∇u``, so ``De·flat(∇v) = sym(Fᵀ∇v) = Ė``) and :meth:`compute_deta` (``G = ∇v``, so ``Deta·flat(∇δu) = sym(∇vᵀ∇δu) = ∂Ė``): the two operators differ only in which matrix plays the role of ``G``.
@@ -350,7 +350,7 @@ class Kinematics:
         return FeArray.asfearray(D_e_q)
 
     @cache_computed_values
-    def compute_de(self) -> FeArray.FeArrayALike:
+    def compute_de(self) -> FeArray:
         """Kinematic operator such that ``Ė_vec = De(u) · flat(∇v)`` where ``Ė_vec`` is the Green-Lagrange strain rate in **Kelvin-Mandel** vector form.
 
         It is ``__build_de`` with ``G = F = I + ∇u`` the deformation gradient (so ``De · flat(∇v) = sym(Fᵀ∇v) = Ė``).
@@ -378,7 +378,7 @@ class Kinematics:
         """
         return self.__build_de(self.compute_jacobian_matrix())
 
-    def compute_deta(self, velocity: _types.FloatArray) -> FeArray.FeArrayALike:
+    def compute_deta(self, velocity: _types.FloatArray) -> FeArray:
         r"""Configuration derivative of the Green-Lagrange strain rate.
 
         Returns the operator Deta such that ∂Ė_vec = Deta · flat(∇δu) at fixed
@@ -420,7 +420,7 @@ class Kinematics:
     # -------------------------------------
 
     @cache_computed_values
-    def compute_i1(self) -> FeArray.FeArrayALike:
+    def compute_i1(self) -> FeArray:
         """Computes I1(u)
 
         Returns
@@ -467,7 +467,7 @@ class Kinematics:
     # -------------------------------------
 
     @cache_computed_values
-    def compute_i2(self) -> FeArray.FeArrayALike:
+    def compute_i2(self) -> FeArray:
         """Computes I2(u)
 
         Returns
@@ -539,7 +539,7 @@ class Kinematics:
     # -------------------------------------
 
     @cache_computed_values
-    def compute_i3(self) -> FeArray.FeArrayALike:
+    def compute_i3(self) -> FeArray:
         """Computes I3(u)
 
         Returns
@@ -706,7 +706,7 @@ class Kinematics:
     def compute_i4(
         self,
         T: _types.FloatArray,
-    ) -> FeArray.FeArrayALike:
+    ) -> FeArray:
         """Computes I4(u)
 
         Parameters
@@ -722,7 +722,7 @@ class Kinematics:
 
         return self._compute_anisotropic_invariants(T, T)
 
-    def compute_dI4dC(self, T: _types.FloatArray) -> FeArray.FeArrayALike:
+    def compute_dI4dC(self, T: _types.FloatArray) -> FeArray:
         """Computes dI4dC(u)
 
         Parameters
@@ -755,7 +755,7 @@ class Kinematics:
     def compute_i6(
         self,
         T: _types.FloatArray,
-    ) -> FeArray.FeArrayALike:
+    ) -> FeArray:
         """Computes I6(u)
 
         Parameters
@@ -771,7 +771,7 @@ class Kinematics:
 
         return self._compute_anisotropic_invariants(T, T)
 
-    def compute_dI6dC(self, T: _types.FloatArray) -> FeArray.FeArrayALike:
+    def compute_dI6dC(self, T: _types.FloatArray) -> FeArray:
         """Computes dI6dC(u)
 
         Parameters
@@ -805,7 +805,7 @@ class Kinematics:
         self,
         T1: _types.FloatArray,
         T2: _types.FloatArray,
-    ) -> FeArray.FeArrayALike:
+    ) -> FeArray:
         """Computes I8(u)
 
         Parameters
@@ -823,9 +823,7 @@ class Kinematics:
 
         return self._compute_anisotropic_invariants(T1, T2)
 
-    def compute_dI8dC(
-        self, T1: _types.FloatArray, T2: _types.FloatArray
-    ) -> FeArray.FeArrayALike:
+    def compute_dI8dC(self, T1: _types.FloatArray, T2: _types.FloatArray) -> FeArray:
         """Computes dI8dC(u)
 
         Parameters

@@ -422,7 +422,7 @@ class _BeamStructure(_IModel):
         frame_e[elements] = get_frame(group_elem, y_axis_e[elements], elements)
         return frame_e
 
-    def compute_epsilon(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
+    def compute_epsilon(self, kinematics: "Kinematics") -> FeArray:
         """Generalized strains ``B · u_e`` at the kinematics' points, the rows of ``D``: 1D [ux'], 2D [ux', rz', gy], 3D [ux', rx', ry', rz', gy, gz]; 0 on a strain an element's formulation lacks."""
         group_elem = kinematics.group_elem
         frame_e = self.get_frame(group_elem)
@@ -435,7 +435,7 @@ class _BeamStructure(_IModel):
             epsilon_e_q[elems] = (B_e_q @ u_e_q)[elems]
         return epsilon_e_q
 
-    def compute_internal_forces(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
+    def compute_internal_forces(self, kinematics: "Kinematics") -> FeArray:
         """Internal forces from each element's formulation: 1D [N], 2D [N, Mz, Ty], 3D [N, Mx, My, Mz, Ty, Tz]."""
         group_elem = kinematics.group_elem
         D_e = self.get_element_stiffness_matrices(group_elem)
@@ -448,7 +448,7 @@ class _BeamStructure(_IModel):
             )[elems]
         return forces_e_q
 
-    def compute_sigma(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
+    def compute_sigma(self, kinematics: "Kinematics") -> FeArray:
         """Stresses from the internal forces: 1D [Sxx], 2D [Sxx, Syy, Sxy], 3D [Sxx, Syy, Szz, Syz, Sxz, Sxy]."""
         # Example in matlab with FEMObject: https://github.com/fpled/FEMObject/blob/master
         # /BASIC/MODEL/MATERIALS/@ELAS_BEAM/sigma.m
