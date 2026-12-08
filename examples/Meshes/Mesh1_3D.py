@@ -22,6 +22,6 @@ if __name__ == "__main__":
     viz.pyvista.plot_geoms(contour).show()
 
     # "TETRA4", "TETRA10", "HEXA8", "HEXA20", "HEXA27", "PRISM6", "PRISM15", "PRISM18"
-    elemType = ElemType.HEXA8
-    mesh = contour.mesh_extrude([], [0, 0, 0.5], [3], elemType)
+    elem_type = ElemType.HEXA8
+    mesh = contour.mesh_extrude([], [0, 0, 0.5], [3], elem_type)
     viz.pyvista.plot_mesh(mesh).show()

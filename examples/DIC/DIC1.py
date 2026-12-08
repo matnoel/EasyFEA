@@ -27,11 +27,11 @@ from easyfea.simulations import Elastic, DIC
 from easyfea.geoms import Circle, Domain
 
 
-def Plot(simu: Elastic, result: str, img=None, title="", plotMesh=True):
+def plot(simu: Elastic, result: str, img=None, title="", plot_mesh=True):
     ax = viz.matplotlib.init_axes()
     if img is not None:
         ax.imshow(img, cmap="gray")
-    viz.matplotlib.plot(simu, result, title=title, plot_mesh=plotMesh, ax=ax)
+    viz.matplotlib.plot(simu, result, title=title, plot_mesh=plot_mesh, ax=ax)
 
 
 if __name__ == "__main__":
@@ -39,39 +39,39 @@ if __name__ == "__main__":
     # Config
     # ----------------------------------------------
 
-    useRegularization = True
+    use_regularization = True
 
-    imagesDir = paths.join(paths.dirname(), "_images1")
+    images_dir = paths.join(paths.dirname(), "_images1")
 
     # ----------------------------------------------
     # Load images
     # ----------------------------------------------
 
     images = [
-        paths.join(imagesDir, image)
-        for image in sorted(os.listdir(imagesDir))
+        paths.join(images_dir, image)
+        for image in sorted(os.listdir(images_dir))
         if image.endswith(".png")
     ]
 
-    imgRef = np.asarray(Image.open(images[0]), dtype=int)
+    img_ref = np.asarray(Image.open(images[0]), dtype=int)
 
     ax = viz.matplotlib.init_axes()
-    ax.imshow(imgRef, cmap="gray")
+    ax.imshow(img_ref, cmap="gray")
 
     # ----------------------------------------------
     # Create Mesh
     # ----------------------------------------------
 
-    imgScale = 0.11479591836734694  # mm/px
+    img_scale = 0.11479591836734694  # mm/px
 
     x0, y0 = 35, 25
     x1, y1 = 423, 814
-    meshSize = (x1 - x0) / 10
-    contour = Domain((x0, y0), (x1, y1), meshSize)
+    mesh_size = (x1 - x0) / 10
+    contour = Domain((x0, y0), (x1, y1), mesh_size)
     viz.matplotlib.plot_geoms(contour, ax=ax)
 
-    xC, yC, radius = DIC.get_circle(imgRef, 30.0, [(150, 350), (350, 500)])
-    circle = Circle((xC, yC), 2 * radius, meshSize)
+    x_c, y_c, radius = DIC.get_circle(img_ref, 30.0, [(150, 350), (350, 500)])
+    circle = Circle((x_c, y_c), 2 * radius, mesh_size)
     viz.matplotlib.plot_geoms(circle, ax=ax)
 
     mesh = contour.mesh_2d([circle])
@@ -83,25 +83,25 @@ if __name__ == "__main__":
     # Conduct DIC analyses
     # ----------------------------------------------
 
-    lr = int(np.sqrt(0.25) * 8 * meshSize) if useRegularization else 0
-    dic = DIC(mesh, imgRef, lr, verbosity=True)
+    lr = int(np.sqrt(0.25) * 8 * mesh_size) if use_regularization else 0
+    dic = DIC(mesh, img_ref, lr, verbosity=True)
 
     # Generate an elastic simulation to streamline the visualization of results.
     simu = Elastic(mesh, models.elastic.Isotropic(2, E=1, v=0.3))
 
     for image in images[1:]:
-        imgStr = image.removeprefix(imagesDir)
-        print(f"\n {imgStr}")
+        img_str = image.removeprefix(images_dir)
+        print(f"\n {img_str}")
         img = np.asarray(Image.open(image), dtype=int)
 
         u = dic.solve(img)
 
-        simu._set_dofs_values(simu.problem_type, u * imgScale)
+        simu._set_dofs_values(simu.problem_type, u * img_scale)
         simu.save_iter()
 
         if image == images[-1]:
-            Plot(simu, "ux", img, f"{imgStr} ux")
-            Plot(simu, "uy", img, f"{imgStr} uy")
-            Plot(simu, "Exx", img, f"{imgStr} Exx")
+            plot(simu, "ux", img, f"{img_str} ux")
+            plot(simu, "uy", img, f"{img_str} uy")
+            plot(simu, "Exx", img, f"{img_str} Exx")
 
     plt.show()

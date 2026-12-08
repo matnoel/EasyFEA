@@ -33,8 +33,8 @@ if __name__ == "__main__":
 
     # outputs
     folder = paths.results_dir()
-    makeParaview = False
-    makeMovie = True
+    make_paraview = False
+    make_movie = True
     result = "uy"
 
     # geom
@@ -109,11 +109,11 @@ if __name__ == "__main__":
 
     viz.matplotlib.plot_boundary_conditions(simu)
 
-    if makeParaview:
+    if make_paraview:
         io.paraview.save_simu(simu, folder)
 
     deform = 10
-    if makeMovie:
+    if make_movie:
         viz.pyvista.movie_simu(
             simu,
             f"{result}",

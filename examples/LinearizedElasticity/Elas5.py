@@ -24,8 +24,8 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     dim = 2
-    isSymmetric = True
-    openCrack = True
+    is_symmetric = True
+    open_crack = True
 
     # geom
     r = 10
@@ -39,47 +39,51 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    meshSize = e / 5
+    mesh_size = e / 5
 
     center = Point()
-    if isSymmetric:
+    if is_symmetric:
         p1 = Point(r, 0)
         p2 = Point(e + r, 0)
         p3 = Point(0, e + r)
         p4 = Point(0, r)
 
-        line1 = Line(p1, p2, meshSize)
-        line2 = CircleArc(p2, p3, center, mesh_size=meshSize)
-        line3 = Line(p3, p4, meshSize)
-        line4 = CircleArc(p4, p1, center, mesh_size=meshSize)
+        line1 = Line(p1, p2, mesh_size)
+        line2 = CircleArc(p2, p3, center, mesh_size=mesh_size)
+        line3 = Line(p3, p4, mesh_size)
+        line4 = CircleArc(p4, p1, center, mesh_size=mesh_size)
 
         contour = Contour([line1, line2, line3, line4])
         inclusions = []
     else:
-        contour = Circle(center, (r + e) * 2, meshSize)
-        inclusions = [Circle(center, 2 * r, meshSize)]
+        contour = Circle(center, (r + e) * 2, mesh_size)
+        inclusions = [Circle(center, 2 * r, mesh_size)]
 
     extrude = [0, 0, -thickness]
 
-    crackLen = e / 4
+    crack_len = e / 4
     p = r + e / 2
     alpha = np.pi / 3
-    pc1 = Point((p - crackLen / 2) * np.cos(alpha), (p - crackLen / 2) * np.sin(alpha))
-    pc2 = Point((p + crackLen / 2) * np.cos(alpha), (p + crackLen / 2) * np.sin(alpha))
+    pc1 = Point(
+        (p - crack_len / 2) * np.cos(alpha), (p - crack_len / 2) * np.sin(alpha)
+    )
+    pc2 = Point(
+        (p + crack_len / 2) * np.cos(alpha), (p + crack_len / 2) * np.sin(alpha)
+    )
 
     if dim == 2:
-        crack = Line(pc1, pc2, meshSize / 6, is_open=openCrack)
+        crack = Line(pc1, pc2, mesh_size / 6, is_open=open_crack)
         mesh = contour.mesh_2d(inclusions, elem_type=ElemType.TRI6, cracks=[crack])
     else:
         pc3 = pc2.copy()
         pc3.translate(*extrude)
         pc4 = pc1.copy()
         pc4.translate(*extrude)
-        l1 = Line(pc1, pc2, meshSize / 6, is_open=openCrack)
-        l2 = Line(pc2, pc3, meshSize / 6)
-        l3 = Line(pc3, pc4, meshSize / 6, is_open=openCrack)
-        l4 = Line(pc4, pc1, meshSize / 6)
-        crack = Contour([l1, l2, l3, l4], is_open=openCrack)
+        l1 = Line(pc1, pc2, mesh_size / 6, is_open=open_crack)
+        l2 = Line(pc2, pc3, mesh_size / 6)
+        l3 = Line(pc3, pc4, mesh_size / 6, is_open=open_crack)
+        l4 = Line(pc4, pc1, mesh_size / 6)
+        crack = Contour([l1, l2, l3, l4], is_open=open_crack)
         mesh = contour.mesh_extrude(
             inclusions, extrude, [], ElemType.TETRA4, cracks=[crack]
         )
@@ -92,7 +96,7 @@ if __name__ == "__main__":
     )
     simu = simulations.Elastic(mesh, material)
 
-    if isSymmetric:
+    if is_symmetric:
         nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
         nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
         simu.add_dirichlet(nodes_x0, [0], ["x"])
@@ -100,7 +104,7 @@ if __name__ == "__main__":
 
     nodes_load = mesh.nodes_cylinder(Circle(center, r * 2), direction=extrude)
 
-    if dim == 2 and not isSymmetric:
+    if dim == 2 and not is_symmetric:
         sig *= -1
 
     simu.add_pressure_load(nodes_load, sig)
@@ -111,9 +115,9 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Results
     # ----------------------------------------------
-    factorDef = r / 5 / simu.result("displacement_norm").max()
+    factor_def = r / 5 / simu.result("displacement_norm").max()
 
-    viz.matplotlib.plot_mesh(simu, deform_factor=factorDef)
+    viz.matplotlib.plot_mesh(simu, deform_factor=factor_def)
     viz.matplotlib.plot_boundary_conditions(simu)
     viz.matplotlib.plot(simu, "ux", num_colors=10, at_nodes=True)
     viz.matplotlib.plot(simu, "uy", num_colors=10, at_nodes=True)
@@ -122,7 +126,7 @@ if __name__ == "__main__":
         "Svm",
         num_colors=10,
         at_nodes=True,
-        deform_factor=factorDef,
+        deform_factor=factor_def,
         plot_mesh=True,
     )
 

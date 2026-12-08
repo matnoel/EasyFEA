@@ -32,19 +32,19 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    meshSize = h / 10
+    mesh_size = h / 10
 
-    contour = Domain((0, 0), (L, h), meshSize)
+    contour = Domain((0, 0), (L, h), mesh_size)
 
     if dim == 2:
         mesh = contour.mesh_2d([], ElemType.QUAD8, is_organised=True)
     else:
         mesh = contour.mesh_extrude(
-            [], [0, 0, h], [h / meshSize], ElemType.HEXA8, is_organised=True
+            [], [0, 0, h], [h / mesh_size], ElemType.HEXA8, is_organised=True
         )
 
-    nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_xl = mesh.nodes_conditions(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Simulation
@@ -58,10 +58,10 @@ if __name__ == "__main__":
     simu = simulations.HyperElastic(mesh, mat)
 
     uc = -0.3
-    simu.add_dirichlet(nodesX0, [0] * dim, simu.get_unknowns())
+    simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())
     values = np.zeros_like(simu.get_unknowns(), dtype=float)
     values[0] = uc
-    simu.add_dirichlet(nodesXL, values, simu.get_unknowns())
+    simu.add_dirichlet(nodes_xl, values, simu.get_unknowns())
 
     simu.solve()
 

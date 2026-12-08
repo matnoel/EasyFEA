@@ -41,9 +41,9 @@ if __name__ == "__main__":
     # Section
     # ----------------------------------------------
 
-    elemType = ElemType.TETRA4
+    elem_type = ElemType.TETRA4
 
-    def DoSym(p: Point, n: np.ndarray) -> Point:
+    def do_sym(p: Point, n: np.ndarray) -> Point:
         pc = p.copy()
         pc.symmetry(n=n)
         return pc
@@ -52,16 +52,16 @@ if __name__ == "__main__":
     p2 = Point(hx / 2, -hy / 2)
     p3 = Point(hx / 2, -hy / 2 + e)
     p4 = Point(e / 2, -hy / 2 + e, r=e)
-    p5 = DoSym(p4, (0, 1))
-    p6 = DoSym(p3, (0, 1))
-    p7 = DoSym(p2, (0, 1))
-    p8 = DoSym(p1, (0, 1))
-    p9 = DoSym(p6, (1, 0))
-    p10 = DoSym(p5, (1, 0))
-    p11 = DoSym(p4, (1, 0))
-    p12 = DoSym(p3, (1, 0))
+    p5 = do_sym(p4, (0, 1))
+    p6 = do_sym(p3, (0, 1))
+    p7 = do_sym(p2, (0, 1))
+    p8 = do_sym(p1, (0, 1))
+    p9 = do_sym(p6, (1, 0))
+    p10 = do_sym(p5, (1, 0))
+    p11 = do_sym(p4, (1, 0))
+    p12 = do_sym(p3, (1, 0))
     section = Points([p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12], e / 1)
-    meshSection = section.mesh_2d()
+    mesh_section = section.mesh_2d()
 
     viz.matplotlib.plot_geoms(section.get_contour())
 
@@ -70,7 +70,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    mesh1 = section.mesh_extrude([], [L / 2, 0, 0], [50], elemType)
+    mesh1 = section.mesh_extrude([], [L / 2, 0, 0], [50], elem_type)
     mesh2 = mesh1.copy()
     mesh2.translate(-L / 2)
     mesh = mesh1.merge([mesh1, mesh2])
@@ -83,7 +83,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     beam = models.beam.Isotropic(
-        2, Line(Point(-L / 2), Point(L / 2), L / 10), meshSection, E, v
+        2, Line(Point(-L / 2), Point(L / 2), L / 10), mesh_section, E, v
     )
 
     list_beam = [beam]

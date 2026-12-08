@@ -25,8 +25,8 @@ if __name__ == "__main__":
     viz.pyvista.plot_geoms(contour).show()
 
     # "TETRA4", "TETRA10", "PRISM6", "PRISM15", "PRISM18", "HEXA8", "HEXA20", "HEXA27"
-    elemType = ElemType.HEXA8
-    mesh = contour.mesh_extrude([], [0, 0, 2 * h], [10], elemType)
+    elem_type = ElemType.HEXA8
+    mesh = contour.mesh_extrude([], [0, 0, 2 * h], [10], elem_type)
     plotter = viz.pyvista.plot_mesh(mesh)
     plotter.add_title(str(mesh))
     plotter.show()

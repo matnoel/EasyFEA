@@ -27,8 +27,13 @@ from easyfea import (
 )
 
 
-def Construct_struct(
-    L: float, e: float, t: float, meshSize: float = 0.0, openGmsh=False, verbosity=False
+def construct_struct(
+    L: float,
+    e: float,
+    t: float,
+    mesh_size: float = 0.0,
+    open_gmsh=False,
+    verbosity=False,
 ) -> Mesh:
     mesher = Mesher()
 
@@ -60,8 +65,8 @@ def Construct_struct(
     # creates the structure (table + cuve)
     struct, __ = factory.fragment(table, cuve)
 
-    if meshSize > 0:
-        mesher.set_mesh_size(meshSize)
+    if mesh_size > 0:
+        mesher.set_mesh_size(mesh_size)
 
     mesher._set_physical_groups()
 
@@ -85,22 +90,22 @@ if __name__ == "__main__":
     t = 0.5
 
     # outputs
-    isFixed = True
+    is_fixed = True
     num_modes = 3
 
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
 
-    mesh = Construct_struct(L, e, t, 0, False, False)
+    mesh = construct_struct(L, e, t, 0, False, False)
 
     nodes_pilars = mesh.nodes_tags(["V0", "V1", "V2", "V3"])
     elems_pilars = mesh.elements_tags(["V0", "V1", "V2", "V3"])
 
     nodes_plate = mesh.nodes_tags(["V4"])
     nodes_cuve = mesh.nodes_tags(["V5"])
-    nodesZ0 = mesh.nodes_conditions(lambda x, y, z: z == 0)
-    nodesSupZ0 = mesh.nodes_conditions(lambda x, y, z: z > 0)
+    nodes_z0 = mesh.nodes_conditions(lambda x, y, z: z == 0)
+    nodes_sup_z0 = mesh.nodes_conditions(lambda x, y, z: z > 0)
 
     plotter = viz.pyvista.plot_elements(
         mesh, nodes_pilars, color="red", alpha=0.5, label="Pilars"
@@ -140,7 +145,7 @@ if __name__ == "__main__":
     simu = simulations.Elastic(mesh, material)
     simu.rho = 7860  # kg/m3
 
-    simu.add_dirichlet(nodesZ0, [0] * 3, simu.get_unknowns())
+    simu.add_dirichlet(nodes_z0, [0] * 3, simu.get_unknowns())
     known, unknown = simu.bc_dofs_known_unknown(simu.problem_type)
 
     plotter = viz.pyvista.plot_boundary_conditions(simu)
@@ -150,49 +155,49 @@ if __name__ == "__main__":
 
     K, C, M, F = simu.assembly()
 
-    if isFixed:
+    if is_fixed:
         K_t = K[unknown, :].tocsc()[:, unknown].tocsr()
         M_t = M[unknown, :].tocsc()[:, unknown].tocsr()
     else:
         K_t = K + K.min() * eye(K.shape[0]) * 1e-12
         M_t = M
 
-    eigenValues, eigenVectors = linalg.eigs(K_t, num_modes, M_t, sigma=0, which="LR")
+    eigen_values, eigen_vectors = linalg.eigs(K_t, num_modes, M_t, sigma=0, which="LR")
 
-    eigenValues = eigenValues.real
-    eigenVectors = eigenVectors.real
-    freq_t = np.sqrt(eigenValues) / 2 / np.pi
+    eigen_values = eigen_values.real
+    eigen_vectors = eigen_vectors.real
+    freq_t = np.sqrt(eigen_values) / 2 / np.pi
 
     # ----------------------------------------------
     # Plot modes
     # ----------------------------------------------
-    for n, eigenValue in enumerate(eigenValues):
-        if isFixed:
+    for n, eigen_value in enumerate(eigen_values):
+        if is_fixed:
             mode = np.zeros((mesh.num_nodes, 3))
-            mode[nodesSupZ0, :] = np.reshape(eigenVectors[:, n], (-1, 3))
+            mode[nodes_sup_z0, :] = np.reshape(eigen_vectors[:, n], (-1, 3))
         else:
-            mode = np.reshape(eigenVectors[:, n], (-1, 3))
+            mode = np.reshape(eigen_vectors[:, n], (-1, 3))
 
         simu._set_dofs_values(simu.problem_type, mode.ravel())
         simu.save_iter()
 
         sol = np.linalg.norm(mode, axis=1)
-        deformFactor = L / 5 / np.abs(sol).max()
+        deform_factor = L / 5 / np.abs(sol).max()
 
         plotter = viz.pyvista.plot(simu, alpha=0.5)
         viz.pyvista.plot(
-            simu, None, deformFactor, alpha=0.8, color="r", plotter=plotter
+            simu, None, deform_factor, alpha=0.8, color="r", plotter=plotter
         )
         plotter.add_title(f"mode {n + 1}")
         viz.pyvista._set_camera_position(plotter, 3, "yz", roll=-90)
         plotter.zoom_camera(0.8)
         plotter.show()
 
-    axModes = viz.matplotlib.init_axes()
-    axModes.plot(np.arange(eigenValues.size), freq_t, ls="", marker=".")
-    axModes.set_xticks(np.arange(eigenValues.size))
-    axModes.set_xlabel("modes")
-    axModes.set_ylabel("freq [Hz]")
-    axModes.grid()
+    ax_modes = viz.matplotlib.init_axes()
+    ax_modes.plot(np.arange(eigen_values.size), freq_t, ls="", marker=".")
+    ax_modes.set_xticks(np.arange(eigen_values.size))
+    ax_modes.set_xlabel("modes")
+    ax_modes.set_ylabel("freq [Hz]")
+    ax_modes.grid()
 
     plt.show()

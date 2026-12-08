@@ -45,13 +45,13 @@ if __name__ == "__main__":
     def linear_form(v: Field):
         return 1.0 * v
 
-    weakForms = models.WeakForms(field, compute_k=bilinear_form, compute_f=linear_form)
+    weak_forms = models.WeakForms(field, compute_k=bilinear_form, compute_f=linear_form)
 
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
 
-    simu = simulations.WeakForms(mesh, weakForms)
+    simu = simulations.WeakForms(mesh, weak_forms)
 
     simu.add_dirichlet(nodes, [0], ["u"])
 

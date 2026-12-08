@@ -32,22 +32,22 @@ if __name__ == "__main__":
     dim = 2
 
     # simu options
-    doSimu = True
-    meshTest = True
-    openCrack = True
-    optimMesh = True
+    do_simu = True
+    mesh_test = True
+    open_crack = True
+    optim_mesh = True
 
     # outputs
     folder = paths.results_dir() + f"{dim}D"
-    plotMesh = False
-    plotEnergy = False
-    makeParaview = False
-    makeMovie = True
+    plot_mesh = False
+    plot_energy = False
+    make_paraview = False
+    make_movie = True
 
     # phasefield
-    maxIter = 1000
-    tolConv = 1e-0  # 1e-1, 1e-2, 1e-3
-    pfmSolver = models.PhaseField.SolverType.History
+    max_iter = 1000
+    tol_conv = 1e-0  # 1e-1, 1e-2, 1e-3
+    pfm_solver = models.PhaseField.SolverType.History
 
     # Available splits: Bourdin, Amor, Miehe, Stress (isotropic)
     #                   He, AnisotStrain, AnisotStress, Zhang (anisotropic)
@@ -76,58 +76,58 @@ if __name__ == "__main__":
         split,
         regu,
         "",
-        tolConv,
-        pfmSolver,
-        meshTest,
-        optimMesh,
-        not openCrack,
+        tol_conv,
+        pfm_solver,
+        mesh_test,
+        optim_mesh,
+        not open_crack,
     )
     terminal.print_color(folder_save, "green", end="\n")
 
-    if doSimu:
+    if do_simu:
         # ----------------------------------------------
         # Mesh
         # ----------------------------------------------
-        clC = l0 * 2 if meshTest else l0 / 2
-        if optimMesh:
-            clD = clC * 4
+        cl_c = l0 * 2 if mesh_test else l0 / 2
+        if optim_mesh:
+            cl_d = cl_c * 4
             gap = L * 0.05
-            refineDomain = Domain(
+            refine_domain = Domain(
                 Point(L / 2 - gap, L / 2 - gap),
                 Point(L, L / 2 + gap, thickness),
-                clC,
+                cl_c,
             )
         else:
-            clD = clC
-            refineDomain = None
+            cl_d = cl_c
+            refine_domain = None
 
         pt1 = Point()
         pt2 = Point(L)
         pt3 = Point(L, L)
         pt4 = Point(0, L)
-        contour = Points([pt1, pt2, pt3, pt4], clD)
+        contour = Points([pt1, pt2, pt3, pt4], cl_d)
 
         if dim == 2:
-            ptC1 = Point(0, L / 2, is_open=openCrack)
-            ptC2 = Point(L / 2, L / 2)
-            cracks = [Line(ptC1, ptC2, clC, is_open=openCrack)]
+            pt_c1 = Point(0, L / 2, is_open=open_crack)
+            pt_c2 = Point(L / 2, L / 2)
+            cracks = [Line(pt_c1, pt_c2, cl_c, is_open=open_crack)]
         elif dim == 3:
-            meshSize = clD if optimMesh else clC
-            ptC1 = Point(0, L / 2, 0, is_open=openCrack)
-            ptC2 = Point(L / 2, L / 2, 0)
-            ptC3 = Point(L / 2, L / 2, thickness)
-            ptC4 = Point(0, L / 2, thickness, is_open=openCrack)
-            l1 = Line(ptC1, ptC2, meshSize, openCrack)
-            l2 = Line(ptC2, ptC3, meshSize, False)
-            l3 = Line(ptC3, ptC4, meshSize, openCrack)
-            l4 = Line(ptC4, ptC1, meshSize, openCrack)
+            mesh_size = cl_d if optim_mesh else cl_c
+            pt_c1 = Point(0, L / 2, 0, is_open=open_crack)
+            pt_c2 = Point(L / 2, L / 2, 0)
+            pt_c3 = Point(L / 2, L / 2, thickness)
+            pt_c4 = Point(0, L / 2, thickness, is_open=open_crack)
+            l1 = Line(pt_c1, pt_c2, mesh_size, open_crack)
+            l2 = Line(pt_c2, pt_c3, mesh_size, False)
+            l3 = Line(pt_c3, pt_c4, mesh_size, open_crack)
+            l4 = Line(pt_c4, pt_c1, mesh_size, open_crack)
             cracks = [Contour([l1, l2, l3, l4])]
 
         if dim == 2:
-            mesh = contour.mesh_2d([], ElemType.TRI3, cracks, [refineDomain])
+            mesh = contour.mesh_2d([], ElemType.TRI3, cracks, [refine_domain])
         elif dim == 3:
             mesh = contour.mesh_extrude(
-                [], [0, 0, thickness], [3], ElemType.TETRA4, cracks, [refineDomain]
+                [], [0, 0, thickness], [3], ElemType.TETRA4, cracks, [refine_domain]
             )
 
         # Nodes
@@ -137,7 +137,7 @@ if __name__ == "__main__":
             lambda x, y, z: (x == L) & (y > 0) & (y < L)
         )
         nodes_crack = mesh.nodes_conditions(lambda x, y, z: (y == L / 2) & (x <= L / 2))
-        if openCrack:
+        if open_crack:
             nodes_detect = mesh.nodes.copy()
         else:
             nodes_detect = np.array(list(set(mesh.nodes) - set(nodes_crack)))
@@ -153,15 +153,15 @@ if __name__ == "__main__":
         material = models.elastic.Isotropic(
             dim, E=E, v=v, plane_stress=False, thickness=thickness
         )
-        pfm = models.PhaseField(material, split, regu, Gc=Gc, l0=l0, solver=pfmSolver)
+        pfm = models.PhaseField(material, split, regu, Gc=Gc, l0=l0, solver=pfm_solver)
 
         # ----------------------------------------------
         # Boundary conditions
         # ----------------------------------------------
-        uinc0 = 1e-7 if meshTest else 1e-8
-        num_increments = 40 if meshTest else 400
-        uinc1 = 1e-8 if meshTest else 1e-9
-        N1 = 400 if meshTest else 4000
+        uinc0 = 1e-7 if mesh_test else 1e-8
+        num_increments = 40 if mesh_test else 400
+        uinc1 = 1e-8 if mesh_test else 1e-9
+        N1 = 400 if mesh_test else 4000
         threshold = uinc0 * num_increments
         dep0 = threshold
         dep1 = dep0 + uinc1 * N1
@@ -176,9 +176,9 @@ if __name__ == "__main__":
             simu.add_dirichlet(nodes_lower, [0], ["y"])
         """
 
-        def Loading(dep):
+        def loading(dep):
             simu.bc_init()
-            if not openCrack:
+            if not open_crack:
                 simu.add_dirichlet(nodes_crack, [1], ["d"], simu.D)
             if dim == 2:
                 simu.add_dirichlet(nodes_upper, [0, dep], ["x", "y"])
@@ -192,9 +192,9 @@ if __name__ == "__main__":
         simu = simulations.PhaseField(mesh, pfm, folder=folder_save)
         simu.results_set_bc_summary(config)
 
-        dofsY_upper = simu.bc_dofs_nodes(nodes_upper, ["y"])
+        dofs_y_upper = simu.bc_dofs_nodes(nodes_upper, ["y"])
 
-        nDetect = 0
+        num_detect = 0
         list_dep = []
         list_f = []
         dep = -uinc0
@@ -203,9 +203,9 @@ if __name__ == "__main__":
             iter += 1
             dep += uinc0 if dep < threshold else uinc1
 
-            Loading(dep)
+            loading(dep)
 
-            u, _, converg = simu.solve(tolConv, maxIter, conv_option=1)
+            u, _, converg = simu.solve(tol_conv, max_iter, conv_option=1)
             simu.save_iter()
 
             simu.results_set_iteration_summary(iter, dep * 1e6, "µm", 0, True)
@@ -213,13 +213,13 @@ if __name__ == "__main__":
             if not converg:
                 break
 
-            f = simu.compute_resultant(dofsY_upper)
+            f = simu.compute_resultant(dofs_y_upper)
             list_dep.append(dep)
             list_f.append(f)
 
             if simu.detect_damage(nodes_edges, 1):
-                nDetect += 1
-                if nDetect == 10:
+                num_detect += 1
+                if num_detect == 10:
                     break
 
         # ----------------------------------------------
@@ -255,36 +255,36 @@ if __name__ == "__main__":
     # ax.grid()
     # viz.matplotlib.save_fig(folder_save, "force-displacement")
 
-    if plotMesh:
+    if plot_mesh:
         viz.matplotlib.plot_mesh(simu.mesh)
 
-    if plotEnergy:
+    if plot_energy:
         viz.matplotlib.plot_energy(simu, num_samples=400, folder=folder_save)
 
-    if makeParaview:
+    if make_paraview:
         io.paraview.save_simu(simu, folder_save, 400)
 
-    if makeMovie:
+    if make_movie:
         simu.set_iter(-1)
-        deformFactor = L * 0.05 / simu.result("displacement_norm").max()
+        deform_factor = L * 0.05 / simu.result("displacement_norm").max()
 
         num_iterations = simu.num_iterations
         iterations = np.arange(0, num_iterations, num_iterations // 20)
 
-        def Func(plotter, iter):
+        def func(plotter, iter):
             simu.set_iter(iterations[iter])
-            thresh = viz.pyvista._pv_mesh(simu, "damage", deformFactor).threshold(
+            thresh = viz.pyvista._pv_mesh(simu, "damage", deform_factor).threshold(
                 (0, 0.8)
             )
             viz.pyvista.plot(
                 thresh, "damage", plot_mesh=True, plotter=plotter, clim=(0, 1)
             )
 
-        viz.pyvista.movie_func(Func, iterations.size, folder_save, "damage.gif")
+        viz.pyvista.movie_func(func, iterations.size, folder_save, "damage.gif")
 
     Tic.resume()
 
-    if doSimu:
+    if do_simu:
         viz.matplotlib.plot_tic_history(folder_save, False)
 
     plt.show()

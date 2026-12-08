@@ -27,48 +27,48 @@ if __name__ == "__main__":
     r = R - e
     h = R * 2 / 3
 
-    meshSize = e / 3
+    mesh_size = e / 3
 
     center = Point()
 
-    circle_ext = Circle(center, R * 2, meshSize)
-    circle_int = Circle(center, r * 2, meshSize)
+    circle_ext = Circle(center, R * 2, mesh_size)
+    circle_int = Circle(center, r * 2, mesh_size)
 
-    useFillet = not circle_int.is_filled
-    addCylinder = True
-    addBox = True
-    addRevolve = True
+    use_fillet = not circle_int.is_filled
+    add_cylinder = True
+    add_box = True
+    add_revolve = True
 
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
 
     mesher = Mesher(False, False)
-    # dim, elemType = 2, ElemType.TRI3
-    dim, elemType = 3, ElemType.TETRA4
+    # dim, elem_type = 2, ElemType.TRI3
+    dim, elem_type = 3, ElemType.TETRA4
 
     factory = mesher._factory
 
     surfaces = mesher._surfaces(circle_ext, [circle_int])[0]
-    mesher._extrude(surfaces, [0, 0, R], elemType)
+    mesher._extrude(surfaces, [0, 0, R], elem_type)
     vol1 = factory.getEntities(3)
 
     mesher._synchronize()
 
-    if useFillet:
+    if use_fillet:
         surfs = gmsh.model.getBoundary(vol1)
         lines = gmsh.model.getBoundary(surfs, False)
         gmsh.model.occ.fillet([vol1[0][1]], [abs(line[1]) for line in lines], [e / 3])
 
-    if addCylinder:
+    if add_cylinder:
         cylinder = factory.addCylinder(R + e, 0, h, -2 * R - e, 0, 0, e)
         factory.cut(vol1, [(3, cylinder)])
 
-    if addBox:
+    if add_box:
         box = factory.addBox(-R / 4, -R - e, R / 2, R / 2, 2 * R + e, R / 2)
         factory.cut(factory.getEntities(3), [(3, box)])
 
-    if addRevolve:
+    if add_revolve:
         p1 = Point(R - e / 2, 0, e, r=e / 4)
         p2 = Point(R, 0, e)
         p3 = Point(R, 0, e * 4)
@@ -82,14 +82,14 @@ if __name__ == "__main__":
 
     mesher._synchronize()
 
-    if meshSize > 0:
-        mesher.set_mesh_size(meshSize)
+    if mesh_size > 0:
+        mesher.set_mesh_size(mesh_size)
 
     mesher._set_physical_groups(
         set_points=False, set_lines=True, set_surfaces=True, set_volumes=False
     )
 
-    mesher._mesh_generate(dim, elemType)
+    mesher._mesh_generate(dim, elem_type)
 
     mesh = mesher._mesh_get_mesh()
 

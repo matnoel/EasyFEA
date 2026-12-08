@@ -26,7 +26,7 @@ if __name__ == "__main__":
 
     # outputs
     folder = paths.results_dir()
-    makeMovie = True
+    make_movie = True
     result = "thermal"
 
     # geom
@@ -57,18 +57,18 @@ if __name__ == "__main__":
         is_organised=True,
     )
 
-    nodesY0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
-    nodesYH = mesh.nodes_conditions(lambda x, y, z: y == h)
+    nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
+    nodes_yh = mesh.nodes_conditions(lambda x, y, z: y == h)
 
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
-    thermalModel = models.Thermal(k=1, c=1)
-    simu = simulations.Thermal(mesh, thermalModel)
+    thermal_model = models.Thermal(k=1, c=1)
+    simu = simulations.Thermal(mesh, thermal_model)
     simu.rho = 1
 
-    simu.add_surf_load(nodesY0, [5], ["t"])
-    simu.add_surf_load(nodesYH, [5], ["t"])
+    simu.add_surf_load(nodes_y0, [5], ["t"])
+    simu.add_surf_load(nodes_yh, [5], ["t"])
 
     # Set the parabolic algorithm for the solver
     simu.solver_set_parabolic_algorithm(alpha=0.5, dt=dt)
@@ -92,5 +92,5 @@ if __name__ == "__main__":
 
     viz.pyvista.plot(simu, result, plot_mesh=True, at_nodes=True)
 
-    if makeMovie:
+    if make_movie:
         viz.pyvista.movie_simu(simu, result, folder, f"{result}.gif", plot_mesh=True)

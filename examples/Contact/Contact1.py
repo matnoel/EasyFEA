@@ -82,16 +82,16 @@ indenter_cases = {
 def contact_pressure(simu: RigidContact, indenter: Mesh):
     """Penalty contact pressure ``εₙ⟨-g⟩`` and x-coordinate on the surface Gauss points."""
 
-    matrixType = MatrixType.MASS
+    matrix_type = MatrixType.MASS
 
     list_p = []
     list_x = []
 
     for group1d in simu.mesh.get_list_group_elem(1):
-        N_pg = group1d.get_shape_functions_ref(matrixType)[:, 0, :]
+        N_pg = group1d.get_shape_functions_ref(matrix_type)[:, 0, :]
         # x = X + u
         elements = group1d.get_elements_tag("top")
-        X_e_pg = group1d.get_quadrature_coordinates(matrixType)[elements]
+        X_e_pg = group1d.get_quadrature_coordinates(matrix_type)[elements]
         u_e_pg = simu.displacement.reshape(simu.mesh.num_nodes, 2)
         x_e_pg = X_e_pg.copy()
         x_e_pg[..., :2] += FeArray.asfearray(
@@ -99,17 +99,17 @@ def contact_pressure(simu: RigidContact, indenter: Mesh):
         )
         list_x.extend(x_e_pg[..., 0].ravel())
         # get pressure
-        for groupIndent in indenter.get_list_group_elem(1):
+        for group_indent in indenter.get_list_group_elem(1):
             elements = (
-                groupIndent.get_elements_tag("contact")
-                if "contact" in groupIndent.element_tags
+                group_indent.get_elements_tag("contact")
+                if "contact" in group_indent.element_tags
                 else None
             )
-            gap_e_pg, _ = groupIndent._get_gap_and_normal(
+            gap_e_pg, _ = group_indent._get_gap_and_normal(
                 x_e_q=x_e_pg,
                 elements=elements,
                 coord=indenter.center,
-                matrix_type=matrixType,
+                matrix_type=matrix_type,
             )
             p_e_pg = simu.penalty * np.maximum(-gap_e_pg, 0.0)
             list_p.extend(p_e_pg.ravel())
@@ -131,7 +131,7 @@ if __name__ == "__main__":
     Es = E / (1 - v**2)
 
     W, D = 6.0, 6.0  # elastic half-space (symmetry about x=0): wide & deep vs contact
-    meshSize = W / 10
+    mesh_size = W / 10
     N = 6  # indentation steps
     penalty = 100 * Es
 
@@ -145,9 +145,9 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Elastic half-space (surface at y=0)
     # ----------------------------------------------
-    body = Domain((0, -D), (W, 0), meshSize)
+    body = Domain((0, -D), (W, 0), mesh_size)
 
-    refineGeoms = [
+    refine_geoms = [
         Circle((0, 0), W * coef * 2, W / N)
         for coef, N in zip(
             [0.2, 0.4],
@@ -155,7 +155,7 @@ if __name__ == "__main__":
         )
     ]
 
-    mesh = body.mesh_2d([], ElemType.TRI3, refine_geoms=refineGeoms)
+    mesh = body.mesh_2d([], ElemType.TRI3, refine_geoms=refine_geoms)
     nodes_bottom = mesh.nodes_conditions(lambda x, y, z: y == -D)
     nodes_sym = mesh.nodes_conditions(lambda x, y, z: x == 0)
     nodes_top = mesh.nodes_conditions(lambda x, y, z: y == 0)
@@ -219,7 +219,7 @@ if __name__ == "__main__":
         ax.legend()
         ax.grid(True)
 
-        def Plot_Iter(plotter: viz.pyvista.pv.Plotter, n):
+        def plot_iter(plotter: viz.pyvista.pv.Plotter, n):
             simu.set_iter(n)
             viz.pyvista.plot(
                 simu,
@@ -236,12 +236,12 @@ if __name__ == "__main__":
             )
             viz.pyvista._set_camera_position(plotter, 2)
 
-        viz.pyvista.movie_func(Plot_Iter, N, folder=folder, filename=f"{name}.gif")
+        viz.pyvista.movie_func(plot_iter, N, folder=folder, filename=f"{name}.gif")
 
     fig.tight_layout()
 
     plotter = viz.pyvista._plotter()
-    Plot_Iter(plotter, -1)
+    plot_iter(plotter, -1)
     plotter.show()
 
     plt.show()

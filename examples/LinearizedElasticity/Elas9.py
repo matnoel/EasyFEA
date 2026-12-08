@@ -33,8 +33,8 @@ if __name__ == "__main__":
 
     # outputs
     folder = paths.results_dir()
-    makeParaview = False
-    makeMovie = True
+    make_paraview = False
+    make_movie = True
     result = "uy"
 
     # geom
@@ -49,22 +49,22 @@ if __name__ == "__main__":
     time = -dt
 
     # Dumping
-    coefM = 1e-3
-    coefK = 1e-3
+    coef_m = 1e-3
+    coef_k = 1e-3
 
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    meshSize = h / 5
+    mesh_size = h / 5
 
     if dim == 2:
-        domain = Domain((0, -h / 2), (L, h / 2), meshSize)
+        domain = Domain((0, -h / 2), (L, h / 2), mesh_size)
         mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
 
         area = mesh.area - L * h
 
     elif dim == 3:
-        domain = Domain((0, -h / 2, -b / 2), (L, h / 2, -b / 2), mesh_size=meshSize)
+        domain = Domain((0, -h / 2, -b / 2), (L, h / 2, -b / 2), mesh_size=mesh_size)
         mesh = domain.mesh_extrude(
             [], [0, 0, b], [3], ElemType.HEXA8, is_organised=True
         )
@@ -73,7 +73,7 @@ if __name__ == "__main__":
         area = mesh.area - (L * h * 4 + 2 * b * h)
 
     nodes_0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodes_L = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_l = mesh.nodes_conditions(lambda x, y, z: x == L)
     nodes_h = mesh.nodes_conditions(lambda x, y, z: y == h / 2)
 
     # ----------------------------------------------
@@ -87,14 +87,14 @@ if __name__ == "__main__":
     # static simulation
     simu.bc_init()
     simu.add_dirichlet(nodes_0, [0] * dim, simu.get_unknowns(), description="Fixed")
-    simu.add_dirichlet(nodes_L, [-10], ["y"], description="dep")
+    simu.add_dirichlet(nodes_l, [-10], ["y"], description="dep")
     simu.solve()
     simu.save_iter()
     viz.matplotlib.plot_mesh(simu, deform_factor=1)
 
     # dynamic simulation
     simu.solver_set_hyperbolic_algorithm(dt)
-    simu.set_rayleigh_damping_coefs(coef_m=coefM, coef_k=coefK)
+    simu.set_rayleigh_damping_coefs(coef_m=coef_m, coef_k=coef_k)
 
     simu.bc_init()
     simu.add_dirichlet(nodes_0, [0] * dim, simu.get_unknowns(), description="Fixed")
@@ -113,10 +113,10 @@ if __name__ == "__main__":
 
     viz.matplotlib.plot_boundary_conditions(simu)
 
-    if makeParaview:
+    if make_paraview:
         io.paraview.save_simu(simu, folder)
 
-    if makeMovie:
+    if make_movie:
         viz.pyvista.movie_simu(
             simu,
             f"{result}",

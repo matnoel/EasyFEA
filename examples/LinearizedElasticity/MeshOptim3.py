@@ -28,7 +28,7 @@ from easyfea import (
 from easyfea.geoms import Point, Points
 from easyfea.fem import assemble_projector, mesh_optim
 
-from MeshOptim1 import ZZ1
+from MeshOptim1 import zz1_error
 
 if __name__ == "__main__":
     terminal.clear()
@@ -40,9 +40,9 @@ if __name__ == "__main__":
 
     # outputs
     folder = paths.results_dir()
-    plotProj = False
-    makeMovie = True
-    makeParaview = False
+    plot_proj = False
+    make_movie = True
+    make_paraview = False
 
     # geom
     L = 80
@@ -51,27 +51,27 @@ if __name__ == "__main__":
     h2 = (h1 - e1) * 0.95
     e2 = (h1 - e1 - h2) / 2
     r = h2 / 4
-    openingWidth = L / 2
+    opening_width = L / 2
     b = h1
 
     # load
     P = 800  # N
-    lineLoad = P / h1  # N/mm
-    surfLoad = P / h1 / b  # N/mm2
+    line_load = P / h1  # N/mm
+    surf_load = P / h1 / b  # N/mm2
 
     # criteria
     threshold = 0.04  # Target error for the optimization process
-    iterMax = 20  # Maximum number of iterations
+    iter_max = 20  # Maximum number of iterations
     coef = 1 / 10  # Scaling coefficient for the optimization process
 
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
     if dim == 2:
-        elemType = ElemType.TRI3
+        elem_type = ElemType.TRI3
     else:
-        elemType = ElemType.TETRA4
-    meshSize = r / 3
+        elem_type = ElemType.TETRA4
+    mesh_size = r / 3
 
     pt1 = Point()
     pt2 = Point(L - h1)
@@ -82,11 +82,11 @@ if __name__ == "__main__":
     pt7 = pt6 + [-e1, e1]
     pt8 = pt1 + [0, h1]
 
-    points = Points([pt1, pt2, pt3, pt4, pt5, pt6, pt7, pt8], meshSize)
+    points = Points([pt1, pt2, pt3, pt4, pt5, pt6, pt7, pt8], mesh_size)
 
-    p1 = Point(L / 2 - openingWidth / 2, e2, r=r)
-    p2 = Point(L / 2 - openingWidth / 2 + 2 * r, e2, r=r)
-    p3 = Point(L / 2 - openingWidth / 2 + 2 * r, e2 + r)
+    p1 = Point(L / 2 - opening_width / 2, e2, r=r)
+    p2 = Point(L / 2 - opening_width / 2 + 2 * r, e2, r=r)
+    p3 = Point(L / 2 - opening_width / 2 + 2 * r, e2 + r)
     p4 = p3.copy()
     p4.symmetry((L / 2, (h1 - e1) / 2), (1, 0))
     p5 = p2.copy()
@@ -107,23 +107,23 @@ if __name__ == "__main__":
     p12.symmetry((L / 2, (h1 - e1) / 2), (0, 1))
 
     inclusion = Points(
-        [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12], meshSize, is_filled=False
+        [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12], mesh_size, is_filled=False
     )
     inclusions = [inclusion]
 
     viz.pyvista.plot_geoms([points.get_contour(), inclusion.get_contour()]).show()
 
-    def DoMesh(refineGeom=None) -> Mesh:
+    def do_mesh(refine_geom=None) -> Mesh:
         """Function used to generate the mesh."""
         if dim == 2:
-            return points.mesh_2d(inclusions, elemType, [], [refineGeom])
+            return points.mesh_2d(inclusions, elem_type, [], [refine_geom])
         else:
             return points.mesh_extrude(
-                inclusions, [0, 0, b], [], elemType, [], [refineGeom]
+                inclusions, [0, 0, b], [], elem_type, [], [refine_geom]
             )
 
     # Construct the initial mesh
-    mesh = DoMesh()
+    mesh = do_mesh()
     viz.pyvista.plot_mesh(mesh).show()
 
     # ----------------------------------------------
@@ -133,7 +133,7 @@ if __name__ == "__main__":
     simu = simulations.Elastic(mesh, material)
     simu.rho = 8100 * 1e-9
 
-    def Solve_on(mesh: Mesh) -> tuple[bool, np.ndarray]:
+    def solve_on(mesh: Mesh) -> tuple[bool, np.ndarray]:
         """Solves on `mesh`; converged once the ZZ1 error is below `threshold`."""
         simu.mesh = mesh
 
@@ -146,26 +146,26 @@ if __name__ == "__main__":
         simu.add_dirichlet(
             nodes_Fixed, [0] * dim, simu.get_unknowns(), description="Fixed"
         )
-        simu.add_surf_load(nodes_Load, [-surfLoad], ["y"])
+        simu.add_surf_load(nodes_Load, [-surf_load], ["y"])
 
         simu.solve()
 
         simu.save_iter()
 
-        error, error_e = ZZ1(simu)
+        error, error_e = zz1_error(simu)
         print(f"error = {error * 100:.3f} %")
         return error < threshold, error_e
 
-    mesh = mesh_optim(DoMesh, Solve_on, iterMax, coef)
+    mesh = mesh_optim(do_mesh, solve_on, iter_max, coef)
     viz.pyvista.plot_boundary_conditions(simu).show()
 
     # ----------------------------------------------
     # Plot
     # ----------------------------------------------
     viz.pyvista.plot_mesh(mesh).show()
-    viz.pyvista.plot(simu, ZZ1(simu)[1], at_nodes=False, num_colors=11).show()
+    viz.pyvista.plot(simu, zz1_error(simu)[1], at_nodes=False, num_colors=11).show()
 
-    if plotProj:
+    if plot_proj:
         simu.set_iter(0)
         mesh0 = simu.mesh
         u0 = np.reshape(simu.displacement, (mesh0.num_nodes, -1))
@@ -174,9 +174,9 @@ if __name__ == "__main__":
         mesh1 = simu.mesh
 
         proj = assemble_projector(mesh0, mesh1)
-        uProj = np.zeros((mesh1.num_nodes, dim), dtype=float)
+        u_proj = np.zeros((mesh1.num_nodes, dim), dtype=float)
         for d in range(dim):
-            uProj[:, d] = proj @ u0[:, d]
+            u_proj[:, d] = proj @ u0[:, d]
 
         ax = viz.matplotlib.plot(
             mesh0, np.linalg.norm(u0, axis=1), plot_mesh=True, title="u0"
@@ -184,20 +184,20 @@ if __name__ == "__main__":
         ax.plot(*mesh1.coord[:, :dim].T, ls="", marker="+", c="k", label="new nodes")
         ax.legend()
         viz.matplotlib.plot(
-            mesh1, np.linalg.norm(uProj, axis=1), plot_mesh=True, title="uProj"
+            mesh1, np.linalg.norm(u_proj, axis=1), plot_mesh=True, title="uProj"
         )
 
-    if makeParaview:
+    if make_paraview:
         io.paraview.save_simu(simu, folder)
 
-    if makeMovie:
+    if make_movie:
 
         def func(plotter, n):
             simu.set_iter(n)
 
             viz.pyvista.plot_mesh(simu, plotter=plotter)
 
-            zz1 = ZZ1(simu)[0]
+            zz1 = zz1_error(simu)[0]
 
             plotter.add_title(f"ZZ1 = {zz1 * 100:.2f} %")
 

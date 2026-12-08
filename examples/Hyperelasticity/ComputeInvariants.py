@@ -18,8 +18,8 @@ except ModuleNotFoundError as err:
     raise Exception("sympy must be installed!") from err
 
 
-def __Project_Mandel(A, orderA: int = 4):
-    assert orderA in [2, 4]
+def __project_mandel(A, order_a: int = 4):
+    assert order_a in [2, 4]
 
     # for xx, yy, zz, yz, xz, zy
     e = sympy.Array([[0, 5, 4], [5, 1, 3], [4, 3, 2]])
@@ -27,7 +27,7 @@ def __Project_Mandel(A, orderA: int = 4):
     def kron(a, b):
         return 1 if a == b else 0
 
-    if orderA == 2:
+    if order_a == 2:
         # Aij -> AI
         A_I = sympy.zeros(6, 1)
 
@@ -37,7 +37,7 @@ def __Project_Mandel(A, orderA: int = 4):
 
         res = A_I
 
-    elif orderA == 4:
+    elif order_a == 4:
         # Aijkl -> AIJ
 
         A_IJ = sympy.zeros(6, 6)
@@ -59,7 +59,7 @@ def __Project_Mandel(A, orderA: int = 4):
     return res
 
 
-def __MyDiff(func, list_func: list, order: int | None = None):
+def __my_diff(func, list_func: list, order: int | None = None):
     assert isinstance(list_func, list)
 
     diff = sympy.diff(func, *list_func).as_mutable()
@@ -87,14 +87,14 @@ def __MyDiff(func, list_func: list, order: int | None = None):
                             diff[i, j, k, n] /= 2
 
     if order is not None:
-        diff = __Project_Mandel(diff, order)
+        diff = __project_mandel(diff, order)
 
     diff = sympy.sympify(diff)
 
     return diff
 
 
-def Compute(func, name: str, usepprint=True):
+def compute(func, name: str, usepprint=True):
     terminal.section(name)
 
     myprint = sympy.pprint if usepprint else print
@@ -104,10 +104,10 @@ def Compute(func, name: str, usepprint=True):
     myprint(func)
 
     myprint(f"\nd{name}dC")
-    myprint(__MyDiff(func, [C], 2))
+    myprint(__my_diff(func, [C], 2))
 
     myprint(f"\nd2{name}dC")
-    myprint(__MyDiff(func, [C, C], 4))
+    myprint(__my_diff(func, [C, C], 4))
 
 
 if __name__ == "__main__":
@@ -118,7 +118,7 @@ if __name__ == "__main__":
 
     sympy.pprint(C)
     print()
-    sympy.pprint(__Project_Mandel(C, 2))
+    sympy.pprint(__project_mandel(C, 2))
 
     # -------------------------------------
     # I1
@@ -126,7 +126,7 @@ if __name__ == "__main__":
 
     I1 = sympy.trace(C)
 
-    Compute(I1, "I1")
+    compute(I1, "I1")
 
     # -------------------------------------
     # I2
@@ -134,7 +134,7 @@ if __name__ == "__main__":
 
     I2 = 1 / 2 * (sympy.trace(C) ** 2 - sympy.trace(C * C))
 
-    Compute(I2, "I2")
+    compute(I2, "I2")
 
     # -------------------------------------
     # I3
@@ -142,7 +142,7 @@ if __name__ == "__main__":
 
     I3 = sympy.det(C)
 
-    Compute(I3, "I3")
+    compute(I3, "I3")
 
     # -------------------------------------
     # I4, I6 and I8
@@ -156,4 +156,4 @@ if __name__ == "__main__":
 
     I8 = T1.transpose() * (C * T2)
 
-    Compute(I8, "Ii")
+    compute(I8, "Ii")

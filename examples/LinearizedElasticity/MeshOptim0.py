@@ -36,57 +36,57 @@ if __name__ == "__main__":
     criteria = "aspect"
     quality = 0.8  # lower bound of the target quality
     ratio = 0.6  # the ratio of mesh elements that must satisfy the target
-    iterMax = 20  # Maximum number of iterations
+    iter_max = 20  # Maximum number of iterations
     coef = 1 / 2  # Scaling coefficient for the optimization process
 
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    elemType = ElemType.TRI3
-    mS = e / 3 * 10
+    elem_type = ElemType.TRI3
+    m_s = e / 3 * 10
 
     # face
-    circle = Circle((0, 0), D, mS)
+    circle = Circle((0, 0), D, m_s)
 
     # eyes
     theta = 45 * np.pi / 180
     sin = np.sin(theta)
     cos = np.cos(theta)
-    eye1 = Circle((-r * sin, r * cos), e, mS)
-    eye2 = Circle((r * sin, r * cos), e, mS)
+    eye1 = Circle((-r * sin, r * cos), e, m_s)
+    eye2 = Circle((r * sin, r * cos), e, m_s)
 
     # happy smile
     s = (D * 0.6) / 2
-    s1 = CircleArc((-s, 0), (s, 0), (0, 0), coef=-1, mesh_size=mS)
-    s2 = CircleArc((s, 0), (s - e, 0), (s - e / 2, 0), coef=-1, mesh_size=mS)
-    s3 = CircleArc((s - e, 0), (-s + e, 0), (0, 0), mesh_size=mS)
-    s4 = CircleArc((-s + e, 0), (-s, 0), (-s + e / 2, 0), coef=-1, mesh_size=mS)
+    s1 = CircleArc((-s, 0), (s, 0), (0, 0), coef=-1, mesh_size=m_s)
+    s2 = CircleArc((s, 0), (s - e, 0), (s - e / 2, 0), coef=-1, mesh_size=m_s)
+    s3 = CircleArc((s - e, 0), (-s + e, 0), (0, 0), mesh_size=m_s)
+    s4 = CircleArc((-s + e, 0), (-s, 0), (-s + e / 2, 0), coef=-1, mesh_size=m_s)
     happy = Contour([s1, s2, s3, s4])
 
     inclusions = [eye1, eye2, happy]
 
-    def DoMesh(refineGeom=None) -> Mesh:
+    def do_mesh(refine_geom=None) -> Mesh:
         """Function used for mesh generation"""
-        return circle.mesh_2d(inclusions, elemType, [], [refineGeom])
+        return circle.mesh_2d(inclusions, elem_type, [], [refine_geom])
 
     # Construct the initial mesh
-    mesh = DoMesh()
+    mesh = do_mesh()
     viz.pyvista.plot_mesh(mesh).show()
 
-    def Quality(mesh: Mesh) -> tuple[bool, np.ndarray]:
+    def mesh_quality(mesh: Mesh) -> tuple[bool, np.ndarray]:
         """Converged once more than `ratio` of the elements reach `quality`; the error is the relative gap to it."""
         qual_e = mesh.get_quality(criteria, False)
         print(f"ratio = {np.mean(qual_e >= quality) * 100:.3f} %")
         return np.mean(qual_e >= quality) > ratio, np.abs(qual_e - quality) / quality
 
-    mesh = mesh_optim(DoMesh, Quality, iterMax, coef)
+    mesh = mesh_optim(do_mesh, mesh_quality, iter_max, coef)
 
     # ----------------------------------------------
     # Plot
     # ----------------------------------------------
 
     qual_e = mesh.get_quality(criteria, False)
-    meshRatio = np.mean(qual_e >= quality)
+    mesh_ratio = np.mean(qual_e >= quality)
 
     viz.pyvista.plot_mesh(mesh).show()
     viz.pyvista.plot(
@@ -98,12 +98,12 @@ if __name__ == "__main__":
         cmap="viridis",
     ).show()
 
-    axHist = viz.matplotlib.init_axes()
+    ax_hist = viz.matplotlib.init_axes()
 
-    axHist.hist(qual_e, 11, (0, 1))
-    axHist.set_xlabel("quality")
-    axHist.set_ylabel("elements")
-    axHist.set_title(f"ratio = {meshRatio * 100:.3f} %")
-    axHist.vlines([quality], [0], [meshRatio * mesh.num_elements], color="red")
+    ax_hist.hist(qual_e, 11, (0, 1))
+    ax_hist.set_xlabel("quality")
+    ax_hist.set_ylabel("elements")
+    ax_hist.set_title(f"ratio = {mesh_ratio * 100:.3f} %")
+    ax_hist.vlines([quality], [0], [mesh_ratio * mesh.num_elements], color="red")
 
     plt.show()

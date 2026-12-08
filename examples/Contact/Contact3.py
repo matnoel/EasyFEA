@@ -31,7 +31,7 @@ if __name__ == "__main__":
     h = 10  # strip height
     r = 3  # fillet radius
     thickness = e / 2  # out-of-plane extent (3D)
-    mS = t / 5 if dim == 2 else t
+    m_s = t / 5 if dim == 2 else t
 
     N = 10  # load steps
     delta = 2 * t
@@ -55,12 +55,12 @@ if __name__ == "__main__":
     lower = Points([p1, p2, p3, p4, p5, p6])
     upper = lower.copy()
     upper.translate(dy=t)
-    contour = Points(list(lower.points) + list(upper.points[::-1]), mS)
+    contour = Points(list(lower.points) + list(upper.points[::-1]), m_s)
 
     if dim == 2:
         mesh = contour.mesh_2d([], ElemType.TRI3)
     else:
-        nz = max(1, round(thickness / mS))
+        nz = max(1, round(thickness / m_s))
         mesh = contour.mesh_extrude([], [0, 0, thickness], [nz], ElemType.TETRA4)
 
     # block
@@ -104,7 +104,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Results
     # ----------------------------------------------
-    def Plot_Iter(plotter, n):
+    def plot_iter(plotter, n):
         simu.set_iter(n)
         viz.pyvista.plot(
             simu,
@@ -120,9 +120,9 @@ if __name__ == "__main__":
             block, color="k", dim_elem=1, linewidth=2, plotter=plotter
         )
 
-    viz.pyvista.movie_func(Plot_Iter, N, folder=folder, filename="contact.gif")
+    viz.pyvista.movie_func(plot_iter, N, folder=folder, filename="contact.gif")
 
     plotter = viz.pyvista._plotter()
     result = "uy"
-    Plot_Iter(plotter, -1)
+    plot_iter(plotter, -1)
     plotter.show()

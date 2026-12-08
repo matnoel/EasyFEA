@@ -33,8 +33,8 @@ E, v = 210000.0, 0.3  # MPa
 sigma_y = 250.0  # MPa
 eps_y = sigma_y / E
 
-uMax = (eps_y * L / 2) * 3  # mm
-nStep = 20
+u_max = (eps_y * L / 2) * 3  # mm
+num_step = 20
 
 # ----------------------------------------------
 # Mesh
@@ -50,9 +50,9 @@ contour = Points(
 )
 mesh = contour.mesh_2d([], ElemType.TRI6)
 
-nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-nodesY0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
-nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L / 2)
+nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
+nodes_xl = mesh.nodes_conditions(lambda x, y, z: x == L / 2)
 
 # ----------------------------------------------
 # Simulation
@@ -65,11 +65,11 @@ material = models.inelastic.Plasticity(
 
 simu = simulations.InElastic(mesh, material)
 
-for u in np.linspace(uMax / nStep, uMax, nStep):
+for u in np.linspace(u_max / num_step, u_max, num_step):
     simu.bc_init()
-    simu.add_dirichlet(nodesX0, [0], ["x"])
-    simu.add_dirichlet(nodesY0, [0], ["y"])
-    simu.add_dirichlet(nodesXL, [u], ["x"])
+    simu.add_dirichlet(nodes_x0, [0], ["x"])
+    simu.add_dirichlet(nodes_y0, [0], ["y"])
+    simu.add_dirichlet(nodes_xl, [u], ["x"])
     simu.solve()
     simu.save_iter()
 

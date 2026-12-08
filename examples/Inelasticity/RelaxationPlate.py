@@ -46,10 +46,10 @@ stretch = 0.025  # mm, held constant — over the half-length, so 4.2e-4 average
 
 g = np.array([0.30, 0.20])  # fraction of C carried by each Maxwell branch
 tau = np.array([1.0, 10.0])  # relaxation time of each branch
-dt, nStep = 0.5, 10
+dt, num_step = 0.5, 10
 
 
-def Relaxation(n: int) -> float:
+def relaxation(n: int) -> float:
     """R after n backward-Euler steps — exact for the scheme, unlike exp(-t/tau)."""
     return 1.0 - g.sum() + g @ (1 + dt / tau) ** -n
 
@@ -69,9 +69,9 @@ contour = Points(
 )
 mesh = contour.mesh_2d([], ElemType.TRI6)
 
-nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-nodesY0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
-nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L / 2)
+nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
+nodes_xl = mesh.nodes_conditions(lambda x, y, z: x == L / 2)
 
 # ----------------------------------------------
 # Simulation
@@ -94,11 +94,11 @@ simu.dt = dt
 # Stretch, then hold
 time, peak, error = [], [], []
 sig0 = None
-for step in range(nStep):
+for step in range(num_step):
     simu.bc_init()
-    simu.add_dirichlet(nodesX0, [0], ["x"])
-    simu.add_dirichlet(nodesY0, [0], ["y"])
-    simu.add_dirichlet(nodesXL, [stretch], ["x"])
+    simu.add_dirichlet(nodes_x0, [0], ["x"])
+    simu.add_dirichlet(nodes_y0, [0], ["y"])
+    simu.add_dirichlet(nodes_xl, [stretch], ["x"])
     simu.solve()
     simu.save_iter()
 
@@ -107,7 +107,7 @@ for step in range(nStep):
         sig0 = field.copy()
 
     n = step + 1
-    scale = Relaxation(n) / Relaxation(1)
+    scale = relaxation(n) / relaxation(1)
     time.append(n * dt)
     peak.append(np.max(np.abs(field[0])))
     error.append(np.max(np.abs(field - scale * sig0)) / np.max(np.abs(sig0)))
@@ -120,14 +120,14 @@ assert max(error) < 1e-10, "the stress field does not relax by a single scalar"
 # Results
 # ----------------------------------------------
 ax = viz.matplotlib.init_axes()
-n = np.arange(1, nStep + 1)
+n = np.arange(1, num_step + 1)
 ax.plot(
-    time, [Relaxation(k) / Relaxation(1) for k in n], "k-", lw=1, label="$R(t)$ exact"
+    time, [relaxation(k) / relaxation(1) for k in n], "k-", lw=1, label="$R(t)$ exact"
 )
 ax.plot(time, np.array(peak) / peak[0], "o", ms=3, label="peak $\\sigma_{xx}$, FE")
 g_eq = 1.0 - g.sum()
-ax.axhline(g_eq / Relaxation(1), ls=":", c="k", lw=0.8)
-ax.text(0, g_eq / Relaxation(1), " equilibrium spring", fontsize=8, va="bottom")
+ax.axhline(g_eq / relaxation(1), ls=":", c="k", lw=0.8)
+ax.text(0, g_eq / relaxation(1), " equilibrium spring", fontsize=8, va="bottom")
 ax.set_xlabel("time")
 ax.set_ylabel("stress, normalised")
 ax.set_title("Relaxation at held displacement")

@@ -32,8 +32,8 @@ if __name__ == "__main__":
 
     # outputs
     folder = paths.results_dir()
-    makeMovie = False
-    makeParaview = True
+    make_movie = False
+    make_paraview = True
 
     # geom
     dim = 3
@@ -48,7 +48,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    meshSize = 42 / 5
+    mesh_size = 42 / 5
 
     # get the contour
     pt1 = Point(0, 80)
@@ -73,16 +73,16 @@ if __name__ == "__main__":
             pt1, pt2, pt3, pt4, pt5, pt6, pt7, pt8, pt9, pt10,
             pt11, pt12, pt13, pt14, pt15, pt16,
         ],
-        meshSize,
+        mesh_size,
     )
     # fmt: on
 
     # get circles
-    circle1 = Circle(Point(-220), 25, meshSize)
-    circle2 = Circle(Point(), 25, meshSize)
-    circle3 = Circle(Point(114 + 13 - 25, 80 - 25), 25, meshSize)
-    circle4 = Circle(Point(114 + 13 - 25, -80 + 25), 25, meshSize)
-    circle5 = Circle(Point(67), 84, meshSize)
+    circle1 = Circle(Point(-220), 25, mesh_size)
+    circle2 = Circle(Point(), 25, mesh_size)
+    circle3 = Circle(Point(114 + 13 - 25, 80 - 25), 25, mesh_size)
+    circle4 = Circle(Point(114 + 13 - 25, -80 + 25), 25, mesh_size)
+    circle5 = Circle(Point(67), 84, mesh_size)
 
     inclusions = [circle1, circle2, circle3, circle4, circle5]
 
@@ -93,14 +93,14 @@ if __name__ == "__main__":
         mesh = contour.mesh_extrude(inclusions, [0, 0, thickness], [4], ElemType.PRISM6)
 
     # get loading nodes
-    nodesLoad = mesh.nodes_cylinder(circle1)
-    nodesLoad = nodesLoad[mesh.coord[nodesLoad, 1] <= 0]
+    nodes_load = mesh.nodes_cylinder(circle1)
+    nodes_load = nodes_load[mesh.coord[nodes_load, 1] <= 0]
 
     # get fixed nodes
-    nodesCircle2 = mesh.nodes_cylinder(circle2)
-    nodesCircle3 = mesh.nodes_cylinder(circle3)
-    nodesCircle4 = mesh.nodes_cylinder(circle4)
-    fixedNodes = np.concat((nodesCircle2, nodesCircle3, nodesCircle4))
+    nodes_circle2 = mesh.nodes_cylinder(circle2)
+    nodes_circle3 = mesh.nodes_cylinder(circle3)
+    nodes_circle4 = mesh.nodes_cylinder(circle4)
+    fixed_nodes = np.concat((nodes_circle2, nodes_circle3, nodes_circle4))
 
     # viz.pyvista.plot_mesh(mesh).show()
 
@@ -121,8 +121,8 @@ if __name__ == "__main__":
     for load in loads:
         # Apply boundary conditions
         simu.bc_init()
-        simu.add_dirichlet(fixedNodes, fixed, unknowns)
-        simu.add_surf_load(nodesLoad, [-load / area], ["y"])
+        simu.add_dirichlet(fixed_nodes, fixed, unknowns)
+        simu.add_surf_load(nodes_load, [-load / area], ["y"])
 
         # Solve the simulation
         simu.solve()
@@ -142,7 +142,7 @@ if __name__ == "__main__":
         simu, "Svm", deform_factor=200, plot_mesh=True, at_nodes=False
     ).show()
 
-    if makeMovie:
+    if make_movie:
         viz.pyvista.movie_simu(
             simu,
             "Svm",
@@ -153,7 +153,7 @@ if __name__ == "__main__":
             plot_mesh=True,
         )
 
-    if makeParaview:
+    if make_paraview:
         io.paraview.save_simu(
             simu, folder, element_fields=["Svm", "Stress", "Strain", "Wdef_e"]
         )

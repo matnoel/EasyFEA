@@ -34,15 +34,15 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    meshSize = h / 3
+    mesh_size = h / 3
 
-    contour = Domain((0, 0), (L, h), meshSize)
+    contour = Domain((0, 0), (L, h), mesh_size)
 
     mesh = contour.mesh_extrude(
-        [], [0, 0, h], [h / meshSize], ElemType.HEXA20, is_organised=True
+        [], [0, 0, h], [h / mesh_size], ElemType.HEXA20, is_organised=True
     )
-    nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_xl = mesh.nodes_conditions(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Simulation
@@ -52,9 +52,9 @@ if __name__ == "__main__":
 
     simu = simulations.HyperElastic(mesh, mat)
 
-    simu.add_dirichlet(nodesX0, [0, 0, 0], simu.get_unknowns())
+    simu.add_dirichlet(nodes_x0, [0, 0, 0], simu.get_unknowns())
     simu.add_volume_load(mesh.nodes, [-rho * 9.81], ["y"])
-    simu.add_surf_load(nodesXL, [-800 / h / h], ["y"])
+    simu.add_surf_load(nodes_xl, [-800 / h / h], ["y"])
 
     simu.solve()
 

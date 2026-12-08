@@ -23,7 +23,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     dim = 2
-    isSymmetric = True
+    is_symmetric = True
 
     # geom
     a = 10
@@ -35,20 +35,20 @@ if __name__ == "__main__":
     # Mesh
     # ----------------------------------------------
 
-    meshSize = h / 4
+    mesh_size = h / 4
 
-    if isSymmetric:
+    if is_symmetric:
         p0 = Point(0, 0, r=-a)
         p1 = Point(L, 0)
         p2 = Point(L, h)
         p3 = Point(0, h)
-        contour = Points([p0, p1, p2, p3], meshSize)
+        contour = Points([p0, p1, p2, p3], mesh_size)
         inclusions = []
     else:
         p0 = Point(-L, -h)
         p1 = Point(L, h)
-        contour = Domain(p0, p1, meshSize)
-        inclusions = [Circle(Point(), 2 * a, meshSize)]
+        contour = Domain(p0, p1, mesh_size)
+        inclusions = [Circle(Point(), 2 * a, mesh_size)]
 
     if dim == 2:
         mesh = contour.mesh_2d(inclusions, elem_type=ElemType.TRI10)
@@ -65,28 +65,28 @@ if __name__ == "__main__":
     )
     simu = simulations.Elastic(mesh, material)
 
-    if isSymmetric:
+    if is_symmetric:
         nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
         nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
-        nodes_xMax = mesh.nodes_conditions(lambda x, y, z: x == L)
+        nodes_x_max = mesh.nodes_conditions(lambda x, y, z: x == L)
         simu.add_dirichlet(nodes_x0, [0], ["x"])
         simu.add_dirichlet(nodes_y0, [0], ["y"])
-        simu.add_surf_load(nodes_xMax, [800 / 20], ["x"])
+        simu.add_surf_load(nodes_x_max, [800 / 20], ["x"])
     else:
-        nodes_xMax = mesh.nodes_conditions(lambda x, y, z: x == L)
-        nodes_xMin = mesh.nodes_conditions(lambda x, y, z: x == -L)
+        nodes_x_max = mesh.nodes_conditions(lambda x, y, z: x == L)
+        nodes_x_min = mesh.nodes_conditions(lambda x, y, z: x == -L)
         nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
         simu.add_dirichlet(nodes_y0, [0], ["y"])
-        simu.add_surf_load(nodes_xMax, [800 / 20], ["x"])
-        simu.add_surf_load(nodes_xMin, [-800 / 20], ["x"])
+        simu.add_surf_load(nodes_x_max, [800 / 20], ["x"])
+        simu.add_surf_load(nodes_x_min, [-800 / 20], ["x"])
 
     simu.solve()
 
     # ----------------------------------------------
     # Results
     # ----------------------------------------------
-    uxMax = simu.result("ux").max()
-    viz.matplotlib.plot_mesh(simu, deform_factor=2 / uxMax)
+    ux_max = simu.result("ux").max()
+    viz.matplotlib.plot_mesh(simu, deform_factor=2 / ux_max)
     viz.matplotlib.plot_boundary_conditions(simu)
 
     viz.matplotlib.plot(simu, "ux", num_colors=10)

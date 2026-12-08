@@ -24,7 +24,7 @@ if __name__ == "__main__":
 
     # outputs
     folder = paths.results_dir()
-    makeMovie = True
+    make_movie = True
     result = "uy"
 
     # geom
@@ -38,15 +38,15 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    meshSize = h / 3
+    mesh_size = h / 3
 
-    contour = Domain((0, 0), (L, h), meshSize)
+    contour = Domain((0, 0), (L, h), mesh_size)
 
     mesh = contour.mesh_extrude(
-        [], [0, 0, h], [h / meshSize], ElemType.HEXA8, is_organised=True
+        [], [0, 0, h], [h / mesh_size], ElemType.HEXA8, is_organised=True
     )
-    nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_xl = mesh.nodes_conditions(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Simulation
@@ -56,8 +56,8 @@ if __name__ == "__main__":
 
     simu = simulations.HyperElastic(mesh, mat)
 
-    simu.add_dirichlet(nodesX0, [0, 0, 0], simu.get_unknowns())
-    simu.add_dirichlet(nodesXL, [-h], ["y"])
+    simu.add_dirichlet(nodes_x0, [0, 0, 0], simu.get_unknowns())
+    simu.add_dirichlet(nodes_xl, [-h], ["y"])
 
     # static
     simu.solve()
@@ -68,7 +68,7 @@ if __name__ == "__main__":
     dt = T / 7
     simu.bc_init()
     simu.solver_set_hyperbolic_algorithm(dt)
-    simu.add_dirichlet(nodesX0, [0, 0, 0], simu.get_unknowns())
+    simu.add_dirichlet(nodes_x0, [0, 0, 0], simu.get_unknowns())
 
     for _ in range(int(T / dt)):
         simu.solve()
@@ -80,7 +80,7 @@ if __name__ == "__main__":
 
     viz.pyvista.plot_boundary_conditions(simu).show()
 
-    if makeMovie:
+    if make_movie:
         viz.pyvista.movie_simu(
             simu, "uy", folder, "Hyperelas4.gif", deform_factor=1, plot_mesh=True
         )

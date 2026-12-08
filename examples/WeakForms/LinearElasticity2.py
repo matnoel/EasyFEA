@@ -29,7 +29,7 @@ if __name__ == "__main__":
     dim = 3
 
     # outputs
-    makeMovie = True
+    make_movie = True
     folder = paths.results_dir()
 
     # geom
@@ -61,8 +61,8 @@ if __name__ == "__main__":
             [], [0, 0, h], [3], ElemType.HEXA8, is_organised=True
         )
 
-    nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_xl = mesh.nodes_conditions(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Formulations
@@ -70,38 +70,38 @@ if __name__ == "__main__":
 
     field = Field(mesh.group_elem, dim)
 
-    def S(u: Field) -> FeArray:
+    def s(u: Field) -> FeArray:
         Eps = sym_grad(u)
         return 2 * mu * Eps + lmbda * trace(Eps) * np.eye(dim)
 
     @BiLinearForm
-    def computeK(u: Field, v: Field):
-        Sig = S(u)
+    def compute_k(u: Field, v: Field):
+        Sig = s(u)
         Eps = sym_grad(v)
         return Sig.ddot(Eps)
 
     @BiLinearForm
-    def computeM(u: Field, v: Field):
+    def compute_m(u: Field, v: Field):
         return rho * u.dot(v)
 
     @BiLinearForm
-    def computeC(u: Field, v: Field):
-        K = computeK(u, v)
-        M = computeM(u, v)
+    def compute_c(u: Field, v: Field):
+        K = compute_k(u, v)
+        M = compute_m(u, v)
         C = K * 1e-3 + M * 1e-3
         return C
 
-    weakForms = models.WeakForms(field, computeK, computeC, computeM)
+    weak_forms = models.WeakForms(field, compute_k, compute_c, compute_m)
 
     # ----------------------------------------------
     # Simulations
     # ----------------------------------------------
 
-    simu = simulations.WeakForms(mesh, weakForms)
+    simu = simulations.WeakForms(mesh, weak_forms)
 
     # static simulation
-    simu.add_dirichlet(nodesX0, [0] * dim, simu.get_unknowns())
-    simu.add_dirichlet(nodesXL, [-10], ["y"])
+    simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())
+    simu.add_dirichlet(nodes_xl, [-10], ["y"])
 
     simu.solve()
 
@@ -110,7 +110,7 @@ if __name__ == "__main__":
     simu.save_iter()
 
     simu.bc_init()
-    simu.add_dirichlet(nodesX0, [0] * dim, simu.get_unknowns())
+    simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())
 
     while time <= Tmax:
         time += dt
@@ -124,7 +124,7 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    if makeMovie:
+    if make_movie:
         viz.pyvista.movie_simu(
             simu,
             "uy",

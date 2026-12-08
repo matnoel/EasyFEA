@@ -56,8 +56,8 @@ if __name__ == "__main__":
             [], [0, 0, h], [3], ElemType.HEXA27, is_organised=True
         )
 
-    nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_xl = mesh.nodes_conditions(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Formulations
@@ -65,26 +65,26 @@ if __name__ == "__main__":
 
     field = Field(mesh.group_elem, dim)
 
-    def S(u: Field) -> FeArray:
+    def s(u: Field) -> FeArray:
         Eps = sym_grad(u)
         return 2 * mu * Eps + lmbda * trace(Eps) * np.eye(dim)
 
     @BiLinearForm
-    def ComputeK(u: Field, v: Field):
-        Sig = S(u)
+    def compute_k(u: Field, v: Field):
+        Sig = s(u)
         Eps = sym_grad(v)
         return Sig.ddot(Eps)
 
-    weakForms = models.WeakForms(field, ComputeK)
+    weak_forms = models.WeakForms(field, compute_k)
 
     # ----------------------------------------------
     # Simulations
     # ----------------------------------------------
 
-    simu = simulations.WeakForms(mesh, weakForms)
+    simu = simulations.WeakForms(mesh, weak_forms)
 
-    simu.add_dirichlet(nodesX0, [0] * dim, simu.get_unknowns())
-    simu.add_surf_load(nodesXL, [F / h**2], ["y"])
+    simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())
+    simu.add_surf_load(nodes_xl, [F / h**2], ["y"])
 
     simu.solve()
 
@@ -95,7 +95,7 @@ if __name__ == "__main__":
     viz.matplotlib.plot(simu, "uy", 10, plot_mesh=True)
 
     def von_mises_stress(u):
-        Stress = S(u)
+        Stress = s(u)
         if dim == 2:
             xx = Stress[..., 0, 0]
             yy = Stress[..., 1, 1]

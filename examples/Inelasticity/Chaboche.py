@@ -60,7 +60,7 @@ laws = {
 }
 
 
-def Behaviour(kinematic):
+def make_behaviour(kinematic):
     C_X, gamma = zip(*kinematic)
     return models.inelastic.Chaboche(
         elastic,
@@ -85,7 +85,7 @@ path = np.concatenate(
 
 ax = viz.matplotlib.init_axes()
 for label, kinematic in laws.items():
-    res = MP(Behaviour(kinematic)).run(strain={"xx": path})
+    res = MP(make_behaviour(kinematic)).run(strain={"xx": path})
     ax.plot(res["strain"][:, 0] * 100, res["stress"][:, 0], lw=1.2, label=label)
 
 ax.set_xlabel("axial strain [%]")
@@ -97,7 +97,7 @@ ax.grid(alpha=0.3)
 # ----------------------------------------------
 # The components that make it up
 # ----------------------------------------------
-behaviour = Behaviour(components)
+behaviour = make_behaviour(components)
 res = MP(behaviour).run(strain={"xx": path})
 
 ax = viz.matplotlib.init_axes()

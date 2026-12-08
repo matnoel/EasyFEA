@@ -27,7 +27,7 @@ if __name__ == "__main__":
 
     R = 10  # block size
     thickness = R / 3  # out-of-plane extent (3D)
-    meshSize = R / 20 if dim == 2 else R / 8
+    mesh_size = R / 20 if dim == 2 else R / 8
 
     N = 10  # load steps
     delta = 0.1
@@ -41,7 +41,7 @@ if __name__ == "__main__":
     body = Domain(
         (-R / 2, 0),
         (R / 2, R),
-        meshSize,
+        mesh_size,
     )
     if dim == 2:
         mesh = body.mesh_2d(
@@ -50,7 +50,7 @@ if __name__ == "__main__":
             is_organised=True,
         )
     else:
-        nz = max(1, round(thickness / meshSize))
+        nz = max(1, round(thickness / mesh_size))
         mesh = body.mesh_extrude(
             [],
             [0, 0, thickness],
@@ -108,7 +108,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Results
     # ----------------------------------------------
-    def Plot_Iter(plotter, n):
+    def plot_iter(plotter, n):
         simu.set_iter(n)
         viz.pyvista.plot(
             simu,
@@ -125,9 +125,9 @@ if __name__ == "__main__":
         )
         viz.pyvista._set_camera_position(plotter, mesh.in_dim)
 
-    viz.pyvista.movie_func(Plot_Iter, N, folder=folder, filename=f"{result}.gif")
+    viz.pyvista.movie_func(plot_iter, N, folder=folder, filename=f"{result}.gif")
 
     plotter = viz.pyvista._plotter()
     result = "uy"
-    Plot_Iter(plotter, -1)
+    plot_iter(plotter, -1)
     plotter.show()

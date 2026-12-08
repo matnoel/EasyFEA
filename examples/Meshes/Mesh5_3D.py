@@ -21,7 +21,7 @@ if __name__ == "__main__":
     terminal.clear()
 
     L = 1
-    openCrack = True
+    open_crack = True
 
     contour = Domain(Point(), Point(L, L))
 
@@ -29,9 +29,9 @@ if __name__ == "__main__":
     # CRACK
     # ----------------------------------------------
 
-    line1 = Line(Point(L / 4, L / 2), Point(3 * L / 4, L / 2), is_open=openCrack)
+    line1 = Line(Point(L / 4, L / 2), Point(3 * L / 4, L / 2), is_open=open_crack)
     line2 = Line(line1.pt2, line1.pt2 + [0, 0.25, L])
-    line3 = Line(line2.pt2, line1.pt1 + [0, 0.25, L], is_open=openCrack)
+    line3 = Line(line2.pt2, line1.pt1 + [0, 0.25, L], is_open=open_crack)
     line4 = Line(line3.pt2, line1.pt1)
     crack1 = Points(
         [
@@ -42,7 +42,7 @@ if __name__ == "__main__":
         is_open=True,
     )
 
-    cracks = [Contour([line1, line2, line3, line4], is_open=openCrack), crack1]
+    cracks = [Contour([line1, line2, line3, line4], is_open=open_crack), crack1]
 
     viz.pyvista.plot_geoms([contour, *cracks]).show()
 

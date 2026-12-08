@@ -36,10 +36,10 @@ terminal.clear()
 # Options
 # ----------------------------------------------
 
-plot_dN = True
-plot_ddN = True
-plot_dddN = True
-plot_ddddN = True
+plot_d_n = True
+plot_dd_n = True
+plot_ddd_n = True
+plot_dddd_n = True
 
 # coords = sympy.symbols("x, y, z")
 coords = sympy.symbols("r, s, t")
@@ -49,7 +49,7 @@ coords = sympy.symbols("r, s, t")
 # ----------------------------------------------
 
 
-def Compute_and_Print(polynom, *args, useSimplify=True, useFactor=True):
+def compute_and_print(polynom, *args, use_simplify=True, use_factor=True):
     """Compute and print shape functions and their derivatives for a given polynom.
 
     Parameters
@@ -58,45 +58,45 @@ def Compute_and_Print(polynom, *args, useSimplify=True, useFactor=True):
         Polynomial basis function taking 1, 2, or 3 arguments.
     args : tuple
         Coordinates (1, 2, or 3 lists of x, y, z).
-    useSimplify : bool, optional
+    use_simplify : bool, optional
         Simplify the shape functions. Default is True.
-    useFactor : bool, optional
+    use_factor : bool, optional
         Factor the shape functions. Default is True.
     """
 
-    local_coords, dim = __Get_local_coords_and_dim(*args)
+    local_coords, dim = __get_local_coords_and_dim(*args)
 
-    shape_functions = __Get_shape_functions(
+    shape_functions = __get_shape_functions(
         polynom,
         local_coords,
         dim,
-        useSimplify,
-        useFactor,
+        use_simplify,
+        use_factor,
     )
 
-    __Print_functions(shape_functions, dim, "N")
+    __print_functions(shape_functions, dim, "N")
 
     # derivative_shape_functions
-    if plot_dN:
-        dN_functions = __Get_derivative_functions(shape_functions, dim, 1)
-        __Print_functions(dN_functions, dim, "dN")
+    if plot_d_n:
+        d_n_functions = __get_derivative_functions(shape_functions, dim, 1)
+        __print_functions(d_n_functions, dim, "dN")
 
-    if plot_ddN:
-        ddN_functions = __Get_derivative_functions(shape_functions, dim, 2)
-        __Print_functions(ddN_functions, dim, "ddN")
+    if plot_dd_n:
+        dd_n_functions = __get_derivative_functions(shape_functions, dim, 2)
+        __print_functions(dd_n_functions, dim, "ddN")
 
-    if plot_dddN:
-        dddN_functions = __Get_derivative_functions(shape_functions, dim, 3)
-        __Print_functions(dddN_functions, dim, "dddN")
+    if plot_ddd_n:
+        ddd_n_functions = __get_derivative_functions(shape_functions, dim, 3)
+        __print_functions(ddd_n_functions, dim, "dddN")
 
-    if plot_ddddN:
-        ddddN_functions = __Get_derivative_functions(shape_functions, dim, 4)
-        __Print_functions(ddddN_functions, dim, "ddddN")
+    if plot_dddd_n:
+        dddd_n_functions = __get_derivative_functions(shape_functions, dim, 4)
+        __print_functions(dddd_n_functions, dim, "ddddN")
 
 
-def Plot_Nodes(title: str, *args):
-    local_coords, dim = __Get_local_coords_and_dim(*args)
-    nPe = local_coords.shape[0]
+def plot_nodes(title: str, *args):
+    local_coords, dim = __get_local_coords_and_dim(*args)
+    npe = local_coords.shape[0]
 
     list_x, list_y, list_z = local_coords.T
 
@@ -109,7 +109,7 @@ def Plot_Nodes(title: str, *args):
         ax.axis("equal")
 
         ax.scatter(list_x, list_y, list_z)
-        [ax.text(list_x[i], list_y[i], list_z[i], i) for i in range(nPe)]
+        [ax.text(list_x[i], list_y[i], list_z[i], i) for i in range(npe)]
     else:
         ax = viz.matplotlib.init_axes(2)
         ax.set_xlabel("x")
@@ -119,7 +119,7 @@ def Plot_Nodes(title: str, *args):
         ax.grid(zorder=-10)
 
         ax.scatter(list_x, list_y)
-        [ax.text(list_x[i], list_y[i], i + 1) for i in range(nPe)]
+        [ax.text(list_x[i], list_y[i], i + 1) for i in range(npe)]
 
 
 # ----------------------------------------------
@@ -127,22 +127,22 @@ def Plot_Nodes(title: str, *args):
 # ----------------------------------------------
 
 
-def __Get_local_coords_and_dim(*args):
+def __get_local_coords_and_dim(*args):
     # Get dim
     dim = len(args)
     assert dim in [1, 2, 3], "The number of lists in args must be 1, 2, or 3."
 
     # Get coordinates
     list_x = args[0]
-    nPe = len(list_x)
+    npe = len(list_x)
 
-    list_y = args[1] if dim > 1 else [0] * nPe
-    assert len(list_y) == nPe, (
+    list_y = args[1] if dim > 1 else [0] * npe
+    assert len(list_y) == npe, (
         "The length of list_y must be equal to the length of list_x."
     )
 
-    list_z = args[2] if dim > 2 else [0] * nPe
-    assert len(list_z) == nPe, (
+    list_z = args[2] if dim > 2 else [0] * npe
+    assert len(list_z) == npe, (
         "The length of list_z must be equal to the length of list_x."
     )
 
@@ -151,26 +151,26 @@ def __Get_local_coords_and_dim(*args):
     return local_coords, dim
 
 
-def __Get_shape_functions(
+def __get_shape_functions(
     polynom,
     local_coords: np.ndarray,
     dim: int,
-    useSimplify=True,
-    useFactor=True,
+    use_simplify=True,
+    use_factor=True,
 ) -> list:
-    nPe = local_coords.shape[0]
+    npe = local_coords.shape[0]
 
     # construct matrix a
-    matrix_A = __Get_matrix_A(polynom, local_coords, dim)
+    matrix_A = __get_matrix_a(polynom, local_coords, dim)
 
     # Get symbols and coords symbols
-    symbols = sympy.symbols(f"x0:{nPe}")
+    symbols = sympy.symbols(f"x0:{npe}")
 
     functions = []
 
-    for i in range(nPe):
+    for i in range(npe):
         # construct vector b
-        vector_b = np.zeros(nPe)
+        vector_b = np.zeros(npe)
         vector_b[i] = 1
         coefs = polynom(*coords[:dim])
 
@@ -186,9 +186,9 @@ def __Get_shape_functions(
 
         # apply function display properties
         function = __chop(function)
-        if useSimplify:
+        if use_simplify:
             function = function.nsimplify()
-        if useFactor:
+        if use_factor:
             function = function.factor()
 
         functions.append(function)
@@ -196,18 +196,18 @@ def __Get_shape_functions(
     return functions
 
 
-def __Get_matrix_A(polynom, local_coords: np.ndarray, dim: int):
-    nPe = local_coords.shape[0]
+def __get_matrix_a(polynom, local_coords: np.ndarray, dim: int):
+    npe = local_coords.shape[0]
 
-    matrix_A = np.zeros((nPe, nPe))
+    matrix_A = np.zeros((npe, npe))
 
-    for n in range(nPe):
+    for n in range(npe):
         matrix_A[n] = polynom(*local_coords[n, :dim])
 
     return matrix_A
 
 
-def __Get_derivative_functions(functions, dim, order):
+def __get_derivative_functions(functions, dim, order):
     assert isinstance(functions, list), "functions must be a list"
     assert dim in [1, 2, 3]
     assert order >= 1 and isinstance(order, int), "order must be >= 1"
@@ -230,7 +230,7 @@ def __Get_derivative_functions(functions, dim, order):
     return derivative_functions
 
 
-def __Print_functions(functions: list, dim: int, name="", printArray=False):
+def __print_functions(functions: list, dim: int, name="", print_array=False):
     # lamba string (e.g. lamda r, s)
     lambda_str = f"lambda {', '.join(str(coord) for coord in coords[:dim])}"
 
@@ -244,11 +244,11 @@ def __Print_functions(functions: list, dim: int, name="", printArray=False):
             print(f"{name}{i + 1} = {lambda_str} : {function}")
 
     print()
-    if printArray:
+    if print_array:
         end = ".reshape(-1, 1)" if len(np.shape(functions)) == 1 else ""
-        nF = len(functions)
+        num_f = len(functions)
         print(
-            f"{name} = np.array([{', '.join(f'{name}{i + 1}' for i in range(nF))}]){end}\n"
+            f"{name} = np.array([{', '.join(f'{name}{i + 1}' for i in range(num_f))}]){end}\n"
         )
 
 
@@ -271,7 +271,7 @@ def __chop(expr):
 # ----------------------------------------------
 
 
-def Do_Segments():
+def do_segments():
     # ----------------------------------------------
     # SEG 2
     # ----------------------------------------------
@@ -286,10 +286,10 @@ def Do_Segments():
     terminal.section(name)
 
     list_x = [-1, 1]
-    Plot_Nodes(name, list_x)
+    plot_nodes(name, list_x)
 
     polynom = lambda x: [x, 1]
-    Compute_and_Print(polynom, list_x)
+    compute_and_print(polynom, list_x)
 
     # ----------------------------------------------
     # SEG 3
@@ -305,10 +305,10 @@ def Do_Segments():
     terminal.section(name)
 
     list_x = [-1, 1, 0]
-    Plot_Nodes(name, list_x)
+    plot_nodes(name, list_x)
 
     polynom = lambda x: [x**2, x, 1]
-    Compute_and_Print(polynom, list_x)
+    compute_and_print(polynom, list_x)
 
     # ----------------------------------------------
     # SEG 4
@@ -324,10 +324,10 @@ def Do_Segments():
     terminal.section(name)
 
     list_x = [-1, 1, -1 / 3, 1 / 3]
-    Plot_Nodes(name, list_x)
+    plot_nodes(name, list_x)
 
     polynom = lambda x: [x**3, x**2, x, 1]
-    Compute_and_Print(polynom, list_x, useFactor=False)
+    compute_and_print(polynom, list_x, use_factor=False)
 
     # ----------------------------------------------
     # SEG 5
@@ -343,11 +343,11 @@ def Do_Segments():
     terminal.section(name)
 
     list_x = [-1, 1, -1 / 2, 0, 1 / 2]
-    Plot_Nodes(name, list_x)
+    plot_nodes(name, list_x)
 
     polynom = lambda x: [x**4, x**3, x**2, x, 1]
 
-    Compute_and_Print(polynom, list_x, useFactor=False)
+    compute_and_print(polynom, list_x, use_factor=False)
 
 
 # ----------------------------------------------
@@ -355,7 +355,7 @@ def Do_Segments():
 # ----------------------------------------------
 
 
-def Do_Triangles():
+def do_triangles():
     # ----------------------------------------------
     # TRI3
     # ----------------------------------------------
@@ -376,11 +376,11 @@ def Do_Triangles():
 
     list_x = [0, 1, 0]
     list_y = [0, 0, 1]
-    Plot_Nodes(name, list_x, list_y)
+    plot_nodes(name, list_x, list_y)
 
     polynom = lambda x, y: [x, y, 1]
 
-    Compute_and_Print(polynom, list_x, list_y)
+    compute_and_print(polynom, list_x, list_y)
 
     # ----------------------------------------------
     # TRI6
@@ -402,11 +402,11 @@ def Do_Triangles():
 
     list_x = [0, 1, 0, 0.5, 0.5, 0]
     list_y = [0, 0, 1, 0, 0.5, 0.5]
-    Plot_Nodes(name, list_x, list_y)
+    plot_nodes(name, list_x, list_y)
 
     polynom = lambda x, y: [x**2, y**2, x * y, x, y, 1]
 
-    Compute_and_Print(polynom, list_x, list_y)
+    compute_and_print(polynom, list_x, list_y)
 
     # ----------------------------------------------
     # TRI10
@@ -442,11 +442,11 @@ def Do_Triangles():
         1/3
     ]
     # fmt: off
-    Plot_Nodes(name, list_x, list_y)
+    plot_nodes(name, list_x, list_y)
 
     polynom = lambda x, y: [x**3, y**3, x**2 * y, x * y**2, x**2, y**2, x * y, x, y, 1]
 
-    Compute_and_Print(polynom, list_x, list_y, useFactor=False)
+    compute_and_print(polynom, list_x, list_y, use_factor=False)
 
     # ----------------------------------------------
     # TRI15
@@ -482,7 +482,7 @@ def Do_Triangles():
         1/4,1/4,1/2
     ]
     # fmt: on
-    Plot_Nodes(name, list_x, list_y)
+    plot_nodes(name, list_x, list_y)
 
     polynom = lambda x, y: [
         x**4,
@@ -502,7 +502,7 @@ def Do_Triangles():
         1,
     ]
 
-    Compute_and_Print(polynom, list_x, list_y, useFactor=False)
+    compute_and_print(polynom, list_x, list_y, use_factor=False)
 
 
 # ----------------------------------------------
@@ -510,7 +510,7 @@ def Do_Triangles():
 # ----------------------------------------------
 
 
-def Do_Quadrangles():
+def do_quadrangles():
     # ----------------------------------------------
     # QUAD4
     # ----------------------------------------------
@@ -531,11 +531,11 @@ def Do_Quadrangles():
 
     list_x = [-1, 1, 1, -1]
     list_y = [-1, -1, 1, 1]
-    Plot_Nodes(name, list_x, list_y)
+    plot_nodes(name, list_x, list_y)
 
     polynom = lambda x, y: [x * y, x, y, 1]
 
-    Compute_and_Print(polynom, list_x, list_y)
+    compute_and_print(polynom, list_x, list_y)
 
     # ----------------------------------------------
     # QUAD8
@@ -557,11 +557,11 @@ def Do_Quadrangles():
 
     list_x = [-1, 1, 1, -1, 0, 1, 0, -1]
     list_y = [-1, -1, 1, 1, -1, 0, 1, 0]
-    Plot_Nodes(name, list_x, list_y)
+    plot_nodes(name, list_x, list_y)
 
     polynom = lambda x, y: [x**2 * y, y**2 * x, x**2, y**2, x * y, x, y, 1]
 
-    Compute_and_Print(polynom, list_x, list_y, useFactor=True)
+    compute_and_print(polynom, list_x, list_y, use_factor=True)
 
     # ----------------------------------------------
     # QUAD9
@@ -583,11 +583,11 @@ def Do_Quadrangles():
 
     list_x = [-1, 1, 1, -1, 0, 1, 0, -1, 0]
     list_y = [-1, -1, 1, 1, -1, 0, 1, 0, 0]
-    Plot_Nodes(name, list_x, list_y)
+    plot_nodes(name, list_x, list_y)
 
     polynom = lambda x, y: [x**2 * y**2, x**2 * y, y**2 * x, x**2, y**2, x * y, x, y, 1]
 
-    Compute_and_Print(polynom, list_x, list_y, useFactor=True)
+    compute_and_print(polynom, list_x, list_y, use_factor=True)
 
 
 # ----------------------------------------------
@@ -595,7 +595,7 @@ def Do_Quadrangles():
 # ----------------------------------------------
 
 
-def Do_Tetrahedron():
+def do_tetrahedron():
     # ----------------------------------------------
     # TETRA4
     # ----------------------------------------------
@@ -625,11 +625,11 @@ def Do_Tetrahedron():
     list_x = [0, 1, 0, 0]
     list_y = [0, 0, 1, 0]
     list_z = [0, 0, 0, 1]
-    Plot_Nodes(name, list_x, list_y, list_z)
+    plot_nodes(name, list_x, list_y, list_z)
 
     polynom = lambda x, y, z: [x, y, z, 1]
 
-    Compute_and_Print(polynom, list_x, list_y, list_z)
+    compute_and_print(polynom, list_x, list_y, list_z)
 
     # ----------------------------------------------
     # TETRA10
@@ -660,11 +660,11 @@ def Do_Tetrahedron():
     list_x = [0, 1, 0, 0, 0.5, 0.5, 0, 0, 0, 0.5]
     list_y = [0, 0, 1, 0, 0, 0.5, 0.5, 0, 0.5, 0]
     list_z = [0, 0, 0, 1, 0, 0, 0, 0.5, 0.5, 0.5]
-    Plot_Nodes(name, list_x, list_y, list_z)
+    plot_nodes(name, list_x, list_y, list_z)
 
     polynom = lambda x, y, z: [x**2, y**2, z**2, x * y, x * z, y * z, x, y, z, 1]
 
-    Compute_and_Print(polynom, list_x, list_y, list_z)
+    compute_and_print(polynom, list_x, list_y, list_z)
 
 
 # ----------------------------------------------
@@ -672,7 +672,7 @@ def Do_Tetrahedron():
 # ----------------------------------------------
 
 
-def Do_Hexahedron():
+def do_hexahedron():
     # ----------------------------------------------
     # HEXA8
     # ----------------------------------------------
@@ -696,11 +696,11 @@ def Do_Hexahedron():
     list_x = [-1, 1, 1, -1, -1, 1, 1, -1]
     list_y = [-1, -1, 1, 1, -1, -1, 1, 1]
     list_z = [-1, -1, -1, -1, 1, 1, 1, 1]
-    Plot_Nodes(name, list_x, list_y, list_z)
+    plot_nodes(name, list_x, list_y, list_z)
 
     polynom = lambda x, y, z: [x * y * z, x * y, x * z, y * z, x, y, z, 1]
 
-    Compute_and_Print(polynom, list_x, list_y, list_z)
+    compute_and_print(polynom, list_x, list_y, list_z)
 
     # ----------------------------------------------
     # HEXA20
@@ -739,7 +739,7 @@ def Do_Hexahedron():
             0,-1,0,0,
             1,1,1,1]
     # fmt: on
-    Plot_Nodes(name, list_x, list_y, list_z)
+    plot_nodes(name, list_x, list_y, list_z)
 
     polynom = lambda x, y, z: [
         x**2 * y * z,
@@ -764,7 +764,9 @@ def Do_Hexahedron():
         1,
     ]
 
-    Compute_and_Print(polynom, list_x, list_y, list_z, useSimplify=True, useFactor=True)
+    compute_and_print(
+        polynom, list_x, list_y, list_z, use_simplify=True, use_factor=True
+    )
 
     # ----------------------------------------------
     # HEXA27
@@ -815,7 +817,7 @@ def Do_Hexahedron():
         0,1,0
     ]
     # fmt: on
-    Plot_Nodes(name, list_x, list_y, list_z)
+    plot_nodes(name, list_x, list_y, list_z)
 
     polynom = lambda x, y, z: [
         x**2 * z**2 * y,
@@ -847,7 +849,9 @@ def Do_Hexahedron():
         1,
     ]
 
-    Compute_and_Print(polynom, list_x, list_y, list_z, useSimplify=True, useFactor=True)
+    compute_and_print(
+        polynom, list_x, list_y, list_z, use_simplify=True, use_factor=True
+    )
 
 
 # ----------------------------------------------
@@ -855,7 +859,7 @@ def Do_Hexahedron():
 # ----------------------------------------------
 
 
-def Do_Prism():
+def do_prism():
     # ----------------------------------------------
     # PRISM6
     # ----------------------------------------------
@@ -885,11 +889,11 @@ def Do_Prism():
     list_x = [0, 1, 0, 0, 1, 0]
     list_y = [0, 0, 1, 0, 0, 1]
     list_z = [-1, -1, -1, 1, 1, 1]
-    Plot_Nodes(name, list_x, list_y, list_z)
+    plot_nodes(name, list_x, list_y, list_z)
 
     polynom = lambda x, y, z: [x * z, y * z, x, y, z, 1]
 
-    Compute_and_Print(polynom, list_x, list_y, list_z)
+    compute_and_print(polynom, list_x, list_y, list_z)
 
     # ----------------------------------------------
     # PRISM15
@@ -920,7 +924,7 @@ def Do_Prism():
     list_x = [0, 1, 0, 0, 1, 0, 0.5, 0, 0, 0.5, 1, 0, 0.5, 0, 0.5]
     list_y = [0, 0, 1, 0, 0, 1, 0, 0.5, 0, 0.5, 0, 1, 0, 0.5, 0.5]
     list_z = [-1, -1, -1, 1, 1, 1, -1, -1, 0, -1, 0, 0, 1, 1, 1]
-    Plot_Nodes(name, list_x, list_y, list_z)
+    plot_nodes(name, list_x, list_y, list_z)
 
     polynom = lambda x, y, z: [
         x**2 * z,
@@ -940,7 +944,7 @@ def Do_Prism():
         1,
     ]
 
-    Compute_and_Print(polynom, list_x, list_y, list_z)
+    compute_and_print(polynom, list_x, list_y, list_z)
 
     # ----------------------------------------------
     # PRISM18
@@ -971,7 +975,7 @@ def Do_Prism():
     list_x = [0, 1, 0, 0, 1, 0, 0.5, 0, 0, 0.5, 1, 0, 0.5, 0, 0.5, 0.5, 0, 0.5]
     list_y = [0, 0, 1, 0, 0, 1, 0, 0.5, 0, 0.5, 0, 1, 0, 0.5, 0.5, 0, 0.5, 0.5]
     list_z = [-1, -1, -1, 1, 1, 1, -1, -1, 0, -1, 0, 0, 1, 1, 1, 0, 0, 0]
-    Plot_Nodes(name, list_x, list_y, list_z)
+    plot_nodes(name, list_x, list_y, list_z)
 
     polynom = lambda x, y, z: [
         x**2,
@@ -994,7 +998,7 @@ def Do_Prism():
         z**2,
     ]
 
-    Compute_and_Print(polynom, list_x, list_y, list_z)
+    compute_and_print(polynom, list_x, list_y, list_z)
 
 
 # ----------------------------------------------
@@ -1002,16 +1006,16 @@ def Do_Prism():
 # ----------------------------------------------
 
 if __name__ == "__main__":
-    Do_Segments()
+    do_segments()
 
-    Do_Triangles()
+    do_triangles()
 
-    Do_Quadrangles()
+    do_quadrangles()
 
-    Do_Tetrahedron()
+    do_tetrahedron()
 
-    Do_Hexahedron()
+    do_hexahedron()
 
-    Do_Prism()
+    do_prism()
 
     plt.show()

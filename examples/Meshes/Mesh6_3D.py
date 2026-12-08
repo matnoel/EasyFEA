@@ -19,20 +19,20 @@ if __name__ == "__main__":
     terminal.clear()
 
     L = 1
-    meshSize = L / 4
+    mesh_size = L / 4
 
-    contour = Domain((0, 0), (L, L), meshSize)
-    circle = Circle((L / 2, L / 2), L / 3, meshSize)
+    contour = Domain((0, 0), (L, L), mesh_size)
+    circle = Circle((L / 2, L / 2), L / 3, mesh_size)
     inclusions = [circle]
 
-    refine1 = Domain((0, L), (L, L * 0.8), meshSize / 8)
-    refine2 = Circle(circle.center, L / 2, meshSize / 8)
-    refine3 = Circle((0, 0), L / 2, meshSize / 8)
-    refineGeoms = [refine1, refine2, refine3]
+    refine1 = Domain((0, L), (L, L * 0.8), mesh_size / 8)
+    refine2 = Circle(circle.center, L / 2, mesh_size / 8)
+    refine3 = Circle((0, 0), L / 2, mesh_size / 8)
+    refine_geoms = [refine1, refine2, refine3]
 
-    viz.pyvista.plot_geoms([contour, circle, *refineGeoms]).show()
+    viz.pyvista.plot_geoms([contour, circle, *refine_geoms]).show()
 
     mesh = contour.mesh_extrude(
-        inclusions, [0, 0, -L], [5], ElemType.PRISM15, refine_geoms=refineGeoms
+        inclusions, [0, 0, -L], [5], ElemType.PRISM15, refine_geoms=refine_geoms
     )
     viz.pyvista.plot_mesh(mesh).show()

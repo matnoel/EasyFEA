@@ -70,10 +70,10 @@ if __name__ == "__main__":
     # Update coords
     # ----------------------------------------------
 
-    oldArea = mesh.area
+    old_area = mesh.area
     mesh.rotate(-45, mesh.center)
-    assert np.abs(mesh.area - oldArea) / oldArea <= 1e-12
+    assert np.abs(mesh.area - old_area) / old_area <= 1e-12
     mesh.rotate(45, mesh.center, (1, 0))
-    assert np.abs(mesh.area - oldArea) / oldArea <= 1e-12
+    assert np.abs(mesh.area - old_area) / old_area <= 1e-12
 
     viz.pyvista.plot_mesh(mesh).show()

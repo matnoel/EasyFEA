@@ -45,7 +45,7 @@ Q, b = 150.0, 30.0  # Voce
 K, n, eps0 = 600.0, 0.2, 1e-4  # Swift, with the default pre-strain
 
 
-def Exact(eps: np.ndarray, R) -> np.ndarray:
+def exact(eps: np.ndarray, R) -> np.ndarray:
     """Uniaxial tension: sigma = E (eps - p), with p from sigma = sigma_y + R(p)."""
     out = np.where(E * eps <= sigma_y, E * eps, 0.0)
     for i, e in enumerate(eps):
@@ -97,14 +97,14 @@ for i, (label, (hardening, R)) in enumerate(hardenings.items()):
     res = models.inelastic.MaterialPoint(law).run(strain={"xx": path})
     eps, sig = res["strain"][:, 0], res["stress"][:, 0]
 
-    err = np.max(np.abs(sig - Exact(eps, R))) / sigma_y
+    err = np.max(np.abs(sig - exact(eps, R))) / sigma_y
     worst = max(worst, err)
     print(f"{label:28s} max |error| = {err:.2e} of sigma_y")
 
     ax.plot(eps * 100, sig, lw=1.4, label=label.value)
     ax.plot(
         eps * 100,
-        Exact(eps, R),
+        exact(eps, R),
         "k--",
         lw=0.8,
         label="closed form" if i == 0 else None,

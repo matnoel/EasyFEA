@@ -30,27 +30,27 @@ if __name__ == "__main__":
     mu = 1.0
 
     # load
-    uyMax = -0.25 * L
+    uy_max = -0.25 * L
     num_steps = 8
 
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    meshSize = h / 2
+    mesh_size = h / 2
 
-    contour = Domain((0, 0), (L, h), meshSize)
+    contour = Domain((0, 0), (L, h), mesh_size)
 
     # u on the HEXA27 nodes, p on their HEXA8 vertices
     mesh = contour.mesh_extrude(
         [],
         [0, 0, h],
-        [h / meshSize],
+        [h / mesh_size],
         ElemType.HEXA27,
         is_organised=True,
     )
 
-    nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodesRight = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_left = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_right = mesh.nodes_conditions(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Simulation
@@ -64,8 +64,8 @@ if __name__ == "__main__":
 
     for step in range(1, num_steps + 1):
         simu.bc_init()
-        simu.add_dirichlet(nodesLeft, [0, 0, 0], unknowns)
-        simu.add_dirichlet(nodesRight, [0, uyMax * step / num_steps, 0], unknowns)
+        simu.add_dirichlet(nodes_left, [0, 0, 0], unknowns)
+        simu.add_dirichlet(nodes_right, [0, uy_max * step / num_steps, 0], unknowns)
 
         simu.solve()
         simu.save_iter()

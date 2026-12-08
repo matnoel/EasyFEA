@@ -32,7 +32,7 @@ if __name__ == "__main__":
     # model
     E = 210000
     v = 0.3
-    beamDim = 2  # must be >= 2
+    beam_dim = 2  # must be >= 2
 
     # load
     F = -800
@@ -41,7 +41,7 @@ if __name__ == "__main__":
     # Section
     # ----------------------------------------------
 
-    def DoSym(p: Point, n: np.ndarray) -> Point:
+    def do_sym(p: Point, n: np.ndarray) -> Point:
         pc = p.copy()
         pc.symmetry(n=n)
         return pc
@@ -50,14 +50,14 @@ if __name__ == "__main__":
     p2 = Point(b / 2, -h / 2)
     p3 = Point(b / 2, -h / 2 + e)
     p4 = Point(e / 2, -h / 2 + e, r=e)
-    p5 = DoSym(p4, (0, 1))
-    p6 = DoSym(p3, (0, 1))
-    p7 = DoSym(p2, (0, 1))
-    p8 = DoSym(p1, (0, 1))
-    p9 = DoSym(p6, (1, 0))
-    p10 = DoSym(p5, (1, 0))
-    p11 = DoSym(p4, (1, 0))
-    p12 = DoSym(p3, (1, 0))
+    p5 = do_sym(p4, (0, 1))
+    p6 = do_sym(p3, (0, 1))
+    p7 = do_sym(p2, (0, 1))
+    p8 = do_sym(p1, (0, 1))
+    p9 = do_sym(p6, (1, 0))
+    p10 = do_sym(p5, (1, 0))
+    p11 = do_sym(p4, (1, 0))
+    p12 = do_sym(p3, (1, 0))
     contour = Points([p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12], e / 3)
     section = Mesher().mesh_2d(contour, elem_type=ElemType.TRI3)
 
@@ -66,13 +66,13 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     p1 = Point()
-    pL = Point(x=L * 0.75)
+    p_l = Point(x=L * 0.75)
     p2 = Point(x=L)
     line = Line(p1, p2, L / 9)
-    beam = models.beam.Isotropic(beamDim, line, section, E, v)
+    beam = models.beam.Isotropic(beam_dim, line, section, E, v)
 
     list_beam = [beam]
-    mesh = Mesher().mesh_beams(list_beam, additional_points=[pL])
+    mesh = Mesher().mesh_beams(list_beam, additional_points=[p_l])
 
     # ----------------------------------------------
     # Simulation
@@ -85,7 +85,7 @@ if __name__ == "__main__":
     # Apply boundary conditions
     simu.add_dirichlet(mesh.nodes_point(p1), [0] * dof_n, simu.get_unknowns())
     simu.add_dirichlet(mesh.nodes_point(p2), [0] * dof_n, simu.get_unknowns())
-    simu.add_neumann(mesh.nodes_point(pL), [F], ["y"])
+    simu.add_neumann(mesh.nodes_point(p_l), [F], ["y"])
 
     # Solve the beam problem and get displacement results
     sol = simu.solve()
@@ -110,8 +110,8 @@ if __name__ == "__main__":
     G = beam.mu
     A = section.area
 
-    # general reactions and fixed-end moment (valid for arbitrary pL.x)
-    a = pL.x
+    # general reactions and fixed-end moment (valid for arbitrary p_l.x)
+    a = p_l.x
     b = L - a
     Ra = -F * b**2 * (3 * a + b) / L**3  # upward reaction at x=0
     Rb = -F * a**2 * (a + 3 * b) / L**3  # upward reaction at x=L
@@ -140,38 +140,38 @@ if __name__ == "__main__":
     # Mz
     # ------------------------
 
-    def Mz_x(x):
+    def mz_x(x):
         x = np.asarray(x)
         Ma_plus_Ra_x = Ma + Ra * x
         return np.where(x <= a, Ma_plus_Ra_x, Ma_plus_Ra_x + F * (x - a))
 
     Mz = simu.result("Mz", at_nodes=False)
-    err_Mz = np.abs(Mz_x(x_e) - Mz).max() / np.abs(Mz_x(x_e)).max()
-    terminal.print_color(f"\nerr Mz : {err_Mz * 100:.2e} %")
+    err_mz = np.abs(mz_x(x_e) - Mz).max() / np.abs(mz_x(x_e)).max()
+    terminal.print_color(f"\nerr Mz : {err_mz * 100:.2e} %")
 
-    axMz = viz.matplotlib.init_axes()
-    axMz.plot(x, Mz_x(x), label="Analytical", c="blue")
-    axMz.scatter(x_e, Mz, label="FE", c="red", marker="x", zorder=2)
-    axMz.set_title("$M_z(x)$")
-    axMz.legend()
+    ax_mz = viz.matplotlib.init_axes()
+    ax_mz.plot(x, mz_x(x), label="Analytical", c="blue")
+    ax_mz.scatter(x_e, Mz, label="FE", c="red", marker="x", zorder=2)
+    ax_mz.set_title("$M_z(x)$")
+    ax_mz.legend()
 
     # ------------------------
     # Ty
     # ------------------------
 
-    def Ty_x(x):
+    def ty_x(x):
         x = np.asarray(x)
         return np.where(x < a, -Ra, Rb)
 
     Ty = simu.result("Ty", at_nodes=False)
-    err_Ty = np.abs(Ty_x(x_e) - Ty).max() / max(Ra, Rb)
-    terminal.print_color(f"\nerr Ty : {err_Ty * 100:.2e} %")
+    err_ty = np.abs(ty_x(x_e) - Ty).max() / max(Ra, Rb)
+    terminal.print_color(f"\nerr Ty : {err_ty * 100:.2e} %")
 
-    ax_Ty = viz.matplotlib.init_axes()
-    ax_Ty.step(x, Ty_x(x), label="Analytical", c="blue", where="mid")
-    ax_Ty.scatter(x_e, Ty, label="FE", c="red", marker="x", zorder=2)
-    ax_Ty.set_title("$T_y(x)$")
-    ax_Ty.legend()
+    ax_ty = viz.matplotlib.init_axes()
+    ax_ty.step(x, ty_x(x), label="Analytical", c="blue", where="mid")
+    ax_ty.scatter(x_e, Ty, label="FE", c="red", marker="x", zorder=2)
+    ax_ty.set_title("$T_y(x)$")
+    ax_ty.legend()
 
     print(simu)
 

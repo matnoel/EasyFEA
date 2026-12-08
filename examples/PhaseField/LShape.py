@@ -32,21 +32,21 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # simu options
-    doSimu = True
-    meshTest = True
-    optimMesh = True
+    do_simu = True
+    mesh_test = True
+    optim_mesh = True
 
     # outputs
     folder = paths.results_dir()
-    pltIter = False
-    pltLoad = False
-    makeMovie = True
-    makeParaview = False
+    plt_iter = False
+    plt_load = False
+    make_movie = True
+    make_paraview = False
 
     # geom
     dim = 2
     L = 250  # mm
-    nL = 50
+    num_l = 50
     ep = 100
 
     # model
@@ -59,16 +59,16 @@ if __name__ == "__main__":
     Gc *= 1000 / 1e6  # mJ/mm2
 
     # convergence
-    tolConv = 1e-0
-    convOption = 2
+    tol_conv = 1e-0
+    conv_option = 2
 
     # load
-    uMax = 1  # mm
-    inc0 = uMax / 25
+    u_max = 1  # mm
+    inc0 = u_max / 25
     inc1 = inc0 / 2
 
     config = f"""
-    uMax = {uMax}
+    uMax = {u_max}
     inc0 = {inc0}
     inc1 = {inc1}
 
@@ -84,13 +84,13 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    l0 = L / nL
+    l0 = L / num_l
 
-    if meshTest:
-        hC = l0
+    if mesh_test:
+        h_c = l0
     else:
-        hC = 0.5
-        # hC = 0.25
+        h_c = 0.5
+        # h_c = 0.25
 
     p1 = Point()
     p2 = Point(L, 0)
@@ -99,23 +99,23 @@ if __name__ == "__main__":
     p5 = Point(2 * L, L)
     p6 = Point(2 * L, 2 * L)
     p7 = Point(0, 2 * L)
-    if optimMesh:
+    if optim_mesh:
         h = 100
-        refineDomain = Domain(Point(0, L - h / 3), Point(L + h / 3, L + h), hC)
-        hD = hC * 5
+        refine_domain = Domain(Point(0, L - h / 3), Point(L + h / 3, L + h), h_c)
+        h_d = h_c * 5
     else:
-        refineDomain = None
-        hD = hC
+        refine_domain = None
+        h_d = h_c
 
-    contour = Points([p1, p2, p3, p4, p5, p6, p7], hD)
+    contour = Points([p1, p2, p3, p4, p5, p6, p7], h_d)
 
     circle = Circle(p5, 100)
 
     if dim == 2:
-        mesh = contour.mesh_2d([], ElemType.TRI3, refine_geoms=[refineDomain])
+        mesh = contour.mesh_2d([], ElemType.TRI3, refine_geoms=[refine_domain])
     else:
         mesh = contour.mesh_extrude(
-            [], [0, 0, -ep], [3], ElemType.HEXA8, refine_geoms=[refineDomain]
+            [], [0, 0, -ep], [3], ElemType.HEXA8, refine_geoms=[refine_domain]
         )
 
     # viz.matplotlib.plot_mesh(mesh)
@@ -142,34 +142,34 @@ if __name__ == "__main__":
         pfm.split,
         pfm.regularization,
         "",
-        tolConv,
+        tol_conv,
         "",
-        meshTest,
-        optimMesh,
-        num_l0=nL,
+        mesh_test,
+        optim_mesh,
+        num_l0=num_l,
     )
 
     terminal.print_color(folder_save, "green", end="\n")
 
-    if doSimu:
+    if do_simu:
         simu = simulations.PhaseField(mesh, pfm, folder=folder_save)
         simu.results_set_bc_summary(config)
 
-        dofsY_load = simu.bc_dofs_nodes(nodes_load, ["y"])
+        dofs_y_load = simu.bc_dofs_nodes(nodes_load, ["y"])
 
-        if pltIter:
-            axIter = viz.matplotlib.plot(simu, "damage")
+        if plt_iter:
+            ax_iter = viz.matplotlib.plot(simu, "damage")
 
-            axLoad = viz.matplotlib.init_axes()
-            axLoad.set_xlabel("displacement [mm]")
-            axLoad.set_ylabel("load [kN]")
+            ax_load = viz.matplotlib.init_axes()
+            ax_load.set_xlabel("displacement [mm]")
+            ax_load.set_ylabel("load [kN]")
 
         list_ud = []
         list_f = []
         ud = -inc0
         iter = -1
 
-        while ud <= uMax:
+        while ud <= u_max:
             # update displacement
             iter += 1
             ud += inc0 if simu.damage.max() < 0.6 else inc1
@@ -181,27 +181,27 @@ if __name__ == "__main__":
             simu.add_dirichlet(nodes_load, [ud], ["y"])
 
             # solve
-            u, d, convergence = simu.solve(tolConv, 500, convOption)
+            u, d, convergence = simu.solve(tol_conv, 500, conv_option)
             # calc load
-            f = simu.compute_resultant(dofsY_load)
+            f = simu.compute_resultant(dofs_y_load)
 
             # saves load and displacement
             list_ud.append(ud)
             list_f.append(f)
 
             # print iter
-            simu.results_set_iteration_summary(iter, ud, "mm", ud / uMax, True)
+            simu.results_set_iteration_summary(iter, ud, "mm", ud / u_max, True)
 
             # saves iteration
             simu.save_iter()
 
-            if pltIter:
-                plt.figure(axIter.figure)
-                viz.matplotlib.plot(simu, "damage", ax=axIter)
+            if plt_iter:
+                plt.figure(ax_iter.figure)
+                viz.matplotlib.plot(simu, "damage", ax=ax_iter)
                 plt.pause(1e-12)
 
-                plt.figure(axLoad.figure)
-                axLoad.scatter(ud, f / 1000, c="black")
+                plt.figure(ax_load.figure)
+                ax_load.scatter(ud, f / 1000, c="black")
                 plt.pause(1e-12)
 
             if not convergence or simu.detect_damage(nodes_edges):
@@ -227,33 +227,33 @@ if __name__ == "__main__":
     viz.matplotlib.plot_mesh(simu)
     viz.matplotlib.plot_boundary_conditions(simu)
 
-    axLoad = viz.matplotlib.init_axes()
-    axLoad.set_xlabel("displacement [mm]")
-    axLoad.set_ylabel("load [kN]")
-    axLoad.plot(list_ud, np.abs(list_f) / 1000, c="blue")
+    ax_load = viz.matplotlib.init_axes()
+    ax_load.set_xlabel("displacement [mm]")
+    ax_load.set_ylabel("load [kN]")
+    ax_load.plot(list_ud, np.abs(list_f) / 1000, c="blue")
     viz.matplotlib.save_fig(folder_save, "forcedep")
 
     viz.matplotlib.plot_iter_summary(simu, folder_save)
 
-    if makeMovie:
+    if make_movie:
         simu.set_iter(-1)
-        deformFactor = L * 0.05 / simu.result("displacement_norm").max()
+        deform_factor = L * 0.05 / simu.result("displacement_norm").max()
 
         num_iterations = simu.num_iterations
         iterations = np.arange(0, num_iterations, num_iterations // 20)
 
-        def Func(plotter, iter):
+        def func(plotter, iter):
             simu.set_iter(iterations[iter])
-            thresh = viz.pyvista._pv_mesh(simu, "damage", deformFactor).threshold(
+            thresh = viz.pyvista._pv_mesh(simu, "damage", deform_factor).threshold(
                 (0, 0.8)
             )
             viz.pyvista.plot(
                 thresh, "damage", plot_mesh=True, plotter=plotter, clim=(0, 1)
             )
 
-        viz.pyvista.movie_func(Func, iterations.size, folder_save, "damage.gif")
+        viz.pyvista.movie_func(func, iterations.size, folder_save, "damage.gif")
 
-    if makeParaview:
+    if make_paraview:
         io.paraview.save_simu(simu, folder_save)
 
     plt.show()

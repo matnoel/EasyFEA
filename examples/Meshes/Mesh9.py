@@ -25,9 +25,9 @@ if __name__ == "__main__":
     dim = 2
 
     if dim == 2:
-        elemType = ElemType.QUAD4
+        elem_type = ElemType.QUAD4
     else:
-        elemType = ElemType.HEXA8
+        elem_type = ElemType.HEXA8
 
     terminal.clear()
 
@@ -40,10 +40,10 @@ if __name__ == "__main__":
     e = 20
 
     N = 5  # divisions on every curve
-    mS = (np.pi / 4 * D / 2) / N  # one arc, divided N times
+    m_s = (np.pi / 4 * D / 2) / N  # one arc, divided N times
 
-    circle = Circle((L / 2, H / 2), D, mS)
-    domain = Domain((0, 0), (L, H), mS)
+    circle = Circle((L / 2, H / 2), D, m_s)
+    domain = Domain((0, 0), (L, H), m_s)
 
     # corners and edge midpoints, counterclockwise from the middle of the right edge, so
     # that they follow the same order as the arc ends and midpoints they are joined to
@@ -72,14 +72,14 @@ if __name__ == "__main__":
     # ----------------------------------------------
     if dim == 2:
         mesh = domain.mesh_2d(
-            [circle], elemType, is_organised=True, additional_lines=radials
+            [circle], elem_type, is_organised=True, additional_lines=radials
         )
     else:
         mesh = domain.mesh_extrude(
             [circle],
             extrude=(0, 0, e),
             layers=[3],
-            elem_type=elemType,
+            elem_type=elem_type,
             is_organised=True,
             additional_lines=radials,
         )

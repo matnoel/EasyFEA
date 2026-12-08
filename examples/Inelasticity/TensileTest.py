@@ -37,24 +37,24 @@ E, v = 210000.0, 0.3  # MPa
 sigma_y, Q, b = 250.0, 150.0, 30.0  # MPa, von Mises with Voce hardening
 
 eps_y = sigma_y / E
-uMax = 5 * eps_y * H
-nStep = 10
+u_max = 5 * eps_y * H
+num_step = 10
 
 # ----------------------------------------------
 # Mesh
 # ----------------------------------------------
 p1, p2 = Point(-L / 2), Point(L / 2)
 p3, p4 = p2 + [0, H], p1 + [0, H]
-meshSize = L / 2
+mesh_size = L / 2
 contour = Contour(
     [
-        Line(p1, p2, mesh_size=meshSize),
-        CircleArc(p2, p3, P=(e / 2, H / 2), mesh_size=meshSize),
-        Line(p3, p4, mesh_size=meshSize),
-        CircleArc(p4, p1, P=(-e / 2, H / 2), mesh_size=meshSize),
+        Line(p1, p2, mesh_size=mesh_size),
+        CircleArc(p2, p3, P=(e / 2, H / 2), mesh_size=mesh_size),
+        Line(p3, p4, mesh_size=mesh_size),
+        CircleArc(p4, p1, P=(-e / 2, H / 2), mesh_size=mesh_size),
     ]
 )
-grip1 = Domain(p1 - [0, L], p2, is_filled=True, mesh_size=meshSize)
+grip1 = Domain(p1 - [0, L], p2, is_filled=True, mesh_size=mesh_size)
 grip2 = grip1.translate(dy=H + L, copy=True)
 
 mesh = contour.mesh_extrude(
@@ -80,7 +80,7 @@ material = models.inelastic.Plasticity(
 )
 simu = simulations.InElastic(mesh, material)
 
-for u in np.linspace(uMax / nStep, uMax, nStep):
+for u in np.linspace(u_max / num_step, u_max, num_step):
     simu.bc_init()
     simu.add_dirichlet(bottom, [0, 0, 0], ["x", "y", "z"])
     simu.add_dirichlet(top, [0, u, 0], ["x", "y", "z"])

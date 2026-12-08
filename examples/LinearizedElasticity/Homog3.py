@@ -18,7 +18,7 @@ import numpy as np
 from easyfea import terminal, viz, models, geoms, ElemType, simulations
 from easyfea.fem import FeArray, MatrixType
 
-from Homog1 import Compute_ukl, Plot_Paired_Nodes
+from Homog1 import compute_ukl, plot_paired_nodes
 
 if __name__ == "__main__":
     terminal.clear()
@@ -27,7 +27,7 @@ if __name__ == "__main__":
     # Configuration
     # ----------------------------------------------
     # use Periodic boundary conditions ?
-    usePBC = True
+    use_pbc = True
 
     # geom
     L = 120  # mm
@@ -35,11 +35,11 @@ if __name__ == "__main__":
     b = 13
 
     # inclusions
-    nL = 40  # number of inclusions following x
-    nH = 4  # number of inclusions following y
-    cL = L / (2 * nL)
-    cH = h / (2 * nH)
-    isFilled = False
+    num_l = 40  # number of inclusions following x
+    num_h = 4  # number of inclusions following y
+    c_l = L / (2 * num_l)
+    c_h = h / (2 * num_h)
+    is_filled = False
 
     # model
     E = 210000
@@ -51,61 +51,61 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    elemType = ElemType.TRI6
-    meshSize = h / 10
+    elem_type = ElemType.TRI6
+    mesh_size = h / 10
 
     pt1 = geoms.Point()
     pt2 = geoms.Point(L, 0)
     pt3 = geoms.Point(L, h)
     pt4 = geoms.Point(0, h)
 
-    domain = geoms.Domain(pt1, pt2, meshSize)
+    domain = geoms.Domain(pt1, pt2, mesh_size)
 
     inclusions = []
-    for i in range(nL):
-        x = cL + cL * (2 * i)
-        for j in range(nH):
-            y = cH + cH * (2 * j)
+    for i in range(num_l):
+        x = c_l + c_l * (2 * i)
+        for j in range(num_h):
+            y = c_h + c_h * (2 * j)
 
-            ptd1 = geoms.Point(x - cL / 2, y - cH / 2)
-            ptd2 = geoms.Point(x + cL / 2, y + cH / 2)
+            ptd1 = geoms.Point(x - c_l / 2, y - c_h / 2)
+            ptd2 = geoms.Point(x + c_l / 2, y + c_h / 2)
 
-            inclusion = geoms.Domain(ptd1, ptd2, meshSize, isFilled)
+            inclusion = geoms.Domain(ptd1, ptd2, mesh_size, is_filled)
 
             inclusions.append(inclusion)
 
-    inclusion = geoms.Domain(ptd1, ptd2, meshSize)
+    inclusion = geoms.Domain(ptd1, ptd2, mesh_size)
 
-    points = geoms.Points([pt1, pt2, pt3, pt4], meshSize)
+    points = geoms.Points([pt1, pt2, pt3, pt4], mesh_size)
 
     # mesh with inclusions
-    mesh_inclusions = points.mesh_2d(inclusions, elemType)
+    mesh_inclusions = points.mesh_2d(inclusions, elem_type)
 
     # mesh without inclusions
-    mesh = points.mesh_2d([], elemType)
+    mesh = points.mesh_2d([], elem_type)
 
-    ptI1 = geoms.Point(-cL, -cH)
-    ptI2 = geoms.Point(cL, -cH)
-    ptI3 = geoms.Point(cL, cH)
-    ptI4 = geoms.Point(-cL, cH)
+    pt_i1 = geoms.Point(-c_l, -c_h)
+    pt_i2 = geoms.Point(c_l, -c_h)
+    pt_i3 = geoms.Point(c_l, c_h)
+    pt_i4 = geoms.Point(-c_l, c_h)
 
-    pointsI = geoms.Points([ptI1, ptI2, ptI3, ptI4], meshSize / 4)
+    points_i = geoms.Points([pt_i1, pt_i2, pt_i3, pt_i4], mesh_size / 4)
 
-    mesh_RVE = pointsI.mesh_2d(
+    mesh_rve = points_i.mesh_2d(
         [
             geoms.Domain(
-                geoms.Point(-cL / 2, -cH / 2),
-                geoms.Point(cL / 2, cH / 2),
-                meshSize / 4,
-                isFilled,
+                geoms.Point(-c_l / 2, -c_h / 2),
+                geoms.Point(c_l / 2, c_h / 2),
+                mesh_size / 4,
+                is_filled,
             )
         ],
-        elemType,
+        elem_type,
     )
-    area = 4 * cL * cH
+    area = 4 * c_l * c_h
 
     viz.matplotlib.plot_mesh(mesh_inclusions, title="non hom")
-    viz.matplotlib.plot_mesh(mesh_RVE, title="RVE")
+    viz.matplotlib.plot_mesh(mesh_rve, title="RVE")
     viz.matplotlib.plot_mesh(mesh, title="hom")
 
     # ----------------------------------------------
@@ -119,16 +119,16 @@ if __name__ == "__main__":
     CMandel = material_inclsuion.C
 
     material = models.elastic.Anisotropic(2, CMandel, False)
-    testC = np.linalg.norm(material_inclsuion.C - material.C) / np.linalg.norm(
+    test_c = np.linalg.norm(material_inclsuion.C - material.C) / np.linalg.norm(
         material_inclsuion.C
     )
-    assert testC < 1e-12, "the matrices are different"
+    assert test_c < 1e-12, "the matrices are different"
 
     # ----------------------------------------------
     # Homogenization
     # ----------------------------------------------
     simu_inclusions = simulations.Elastic(mesh_inclusions, material_inclsuion)
-    simu_VER = simulations.Elastic(mesh_RVE, material_inclsuion)
+    simu_ver = simulations.Elastic(mesh_rve, material_inclsuion)
     simu = simulations.Elastic(mesh, material)
 
     r2 = np.sqrt(2)
@@ -136,35 +136,35 @@ if __name__ == "__main__":
     E22 = np.array([[0, 0], [0, 1]])
     E12 = np.array([[0, 1 / r2], [1 / r2, 0]])
 
-    if usePBC:
-        nodes_kubc = mesh_RVE.nodes_tags(["P0", "P1", "P2", "P3"])
-        paired_nodes = Plot_Paired_Nodes(mesh_RVE, nodes_kubc)
+    if use_pbc:
+        nodes_kubc = mesh_rve.nodes_tags(["P0", "P1", "P2", "P3"])
+        paired_nodes = plot_paired_nodes(mesh_rve, nodes_kubc)
     else:
-        nodes_kubc = mesh_RVE.nodes_tags(["L0", "L1", "L2", "L3"])
+        nodes_kubc = mesh_rve.nodes_tags(["L0", "L1", "L2", "L3"])
         paired_nodes = None
 
-    u11 = Compute_ukl(simu_VER, nodes_kubc, E11, paired_nodes)
-    u22 = Compute_ukl(simu_VER, nodes_kubc, E22, paired_nodes)
-    u12 = Compute_ukl(simu_VER, nodes_kubc, E12, paired_nodes, True)
+    u11 = compute_ukl(simu_ver, nodes_kubc, E11, paired_nodes)
+    u22 = compute_ukl(simu_ver, nodes_kubc, E22, paired_nodes)
+    u12 = compute_ukl(simu_ver, nodes_kubc, E12, paired_nodes, True)
 
-    matrixType = MatrixType.MASS
+    matrix_type = MatrixType.MASS
     u_e = np.stack(
-        [mesh_RVE.locates_sol_e(u) for u in (u11, u22, u12)], axis=-1
+        [mesh_rve.locates_sol_e(u) for u in (u11, u22, u12)], axis=-1
     )  # (ne, npe·dim, 3)
 
-    groupElem = mesh_RVE.group_elem
-    wJ_e_pg = groupElem.get_weighted_jacobian(matrixType)
-    B_e_pg = groupElem.get_strain_matrix(matrixType)
+    group_elem = mesh_rve.group_elem
+    wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)
+    B_e_pg = group_elem.get_strain_matrix(matrix_type)
     u_e_pg = FeArray.from_e(u_e, B_e_pg.shape[1])
 
-    C_hom = (wJ_e_pg * CMandel @ B_e_pg @ u_e_pg).sum((0, 1)) / area
+    C_hom = (wJ_e_q * CMandel @ B_e_pg @ u_e_pg).sum((0, 1)) / area
 
     # print(np.linalg.eigvals(C_hom))
 
     # ----------------------------------------------
     # Comparison
     # ----------------------------------------------
-    def Simulation(simu: simulations._Simu, title=""):
+    def simulation(simu: simulations._Simu, title=""):
         simu.bc_init()
 
         simu.add_dirichlet(simu.mesh.nodes_tags(["L3"]), [0, 0], ["x", "y"])
@@ -180,16 +180,16 @@ if __name__ == "__main__":
             f"{title}: dy = {np.max(simu.result('uy')[simu.mesh.nodes_point(geoms.Point(L, 0))]):.3f}"
         )
 
-    Simulation(simu_inclusions, "inclusions")
-    Simulation(simu, "non hom")
+    simulation(simu_inclusions, "inclusions")
+    simulation(simu, "non hom")
 
-    testSym = np.linalg.norm(C_hom.T - C_hom) / np.linalg.norm(C_hom)
+    test_sym = np.linalg.norm(C_hom.T - C_hom) / np.linalg.norm(C_hom)
 
-    if testSym >= 1e-12 and testSym <= 1e-3:
+    if test_sym >= 1e-12 and test_sym <= 1e-3:
         C_hom = 1 / 2 * (C_hom.T + C_hom)
 
     material.set_c(C_hom, False)
-    Simulation(simu, "hom")
+    simulation(simu, "hom")
 
     # ax = viz.matplotlib.plot(simu, "uy")
     # viz.matplotlib.plot(simuInclusions, "uy", ax=ax)

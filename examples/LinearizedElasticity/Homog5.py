@@ -18,7 +18,7 @@ import numpy as np
 from easyfea import terminal, paths, models, simulations, io, viz
 from easyfea.fem import FeArray, MatrixType
 
-from Homog4 import Compute_ukl, Get_nodes, Get_pairedNodes
+from Homog4 import compute_ukl, get_nodes, get_paired_nodes
 
 if __name__ == "__main__":
     terminal.clear()
@@ -28,19 +28,19 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # use Periodic boundary conditions ?
-    usePBC = True
-    plotPBC = False
-    plotSurfaces = False
+    use_pbc = True
+    plot_pbc = False
+    plot_surfaces = False
 
-    folderResults = paths.results_dir()
+    folder_results = paths.results_dir()
     meshes_dir = paths.join(paths.dirname(n=2), "_meshes")
 
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
 
-    gmshFile = paths.join(meshes_dir, "octet_truss.msh")
-    mesh = io.gmsh.load_mesh(gmshFile)
+    gmsh_file = paths.join(meshes_dir, "octet_truss.msh")
+    mesh = io.gmsh.load_mesh(gmsh_file)
     mesh.translate(*-mesh.center)  # center mesh on 0,0,0
 
     plotter = viz.pyvista.plot_mesh(mesh)
@@ -52,14 +52,14 @@ if __name__ == "__main__":
     # Get paired nodes
     # ----------------------------------------------
 
-    tuple_nodes = Get_nodes(mesh, plotSurfaces=plotSurfaces)
-    if usePBC:
-        nodesKUBC = None
-        pairedNodes = Get_pairedNodes(mesh, *tuple_nodes, plotPBC=plotPBC)
+    tuple_nodes = get_nodes(mesh, plot_surfaces=plot_surfaces)
+    if use_pbc:
+        nodes_kubc = None
+        paired_nodes = get_paired_nodes(mesh, *tuple_nodes, plot_pbc=plot_pbc)
     else:
-        nodesKUBC = set(np.concatenate(tuple_nodes))
-        nodesKUBC = list(nodesKUBC)
-        pairedNodes = None
+        nodes_kubc = set(np.concatenate(tuple_nodes))
+        nodes_kubc = list(nodes_kubc)
+        paired_nodes = None
 
     # ----------------------------------------------
     # Material and Simulation
@@ -115,14 +115,14 @@ if __name__ == "__main__":
         ]
     )
 
-    u11 = Compute_ukl(simu, E1, nodesKUBC, pairedNodes, True)
-    u22 = Compute_ukl(simu, E2, nodesKUBC, pairedNodes)
-    u33 = Compute_ukl(simu, E3, nodesKUBC, pairedNodes)
-    u12 = Compute_ukl(simu, E12, nodesKUBC, pairedNodes, True)
-    u13 = Compute_ukl(simu, E13, nodesKUBC, pairedNodes)
-    u23 = Compute_ukl(simu, E23, nodesKUBC, pairedNodes)
+    u11 = compute_ukl(simu, E1, nodes_kubc, paired_nodes, True)
+    u22 = compute_ukl(simu, E2, nodes_kubc, paired_nodes)
+    u33 = compute_ukl(simu, E3, nodes_kubc, paired_nodes)
+    u12 = compute_ukl(simu, E12, nodes_kubc, paired_nodes, True)
+    u13 = compute_ukl(simu, E13, nodes_kubc, paired_nodes)
+    u23 = compute_ukl(simu, E23, nodes_kubc, paired_nodes)
 
-    matrixType = MatrixType.MASS
+    matrix_type = MatrixType.MASS
     u_e = np.stack(
         [mesh.locates_sol_e(u) for u in (u11, u22, u33, u23, u13, u12)],
         axis=-1,
@@ -131,18 +131,18 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Effective elasticity tensor (C_hom)
     # ----------------------------------------------
-    wJ_e_pg = mesh.group_elem.get_weighted_jacobian(matrixType)
-    B_e_pg = mesh.group_elem.get_strain_matrix(matrixType)
+    wJ_e_q = mesh.group_elem.get_weighted_jacobian(matrix_type)
+    B_e_pg = mesh.group_elem.get_strain_matrix(matrix_type)
 
-    ne, nPg, nS, _ = B_e_pg.shape
-    u_e_pg = FeArray.from_e(u_e, nPg)
-    C_Mat = FeArray.broadcast(material.C, ne, nPg, tensor_shape=(nS, nS))
+    ne, nq, num_s, _ = B_e_pg.shape
+    u_e_pg = FeArray.from_e(u_e, nq)
+    C_Mat = FeArray.broadcast(material.C, ne, nq, tensor_shape=(num_s, num_s))
 
-    xMin, yMin, zMin = mesh.coord.min(axis=0)
-    xMax, yMax, zMax = mesh.coord.max(axis=0)
-    volume = (xMax - xMin) * (yMax - yMin) * (zMax - zMin)
+    x_min, y_min, z_min = mesh.coord.min(axis=0)
+    x_max, y_max, z_max = mesh.coord.max(axis=0)
+    volume = (x_max - x_min) * (y_max - y_min) * (z_max - z_min)
 
-    C_hom = (wJ_e_pg * C_Mat @ B_e_pg @ u_e_pg).sum((0, 1)) / volume
+    C_hom = (wJ_e_q * C_Mat @ B_e_pg @ u_e_pg).sum((0, 1)) / volume
 
     formatted_array = ""
     for i in range(6):

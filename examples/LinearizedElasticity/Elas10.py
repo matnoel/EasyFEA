@@ -34,21 +34,21 @@ if __name__ == "__main__":
 
     # outputs
     folder = paths.results_dir()
-    plotModel = False
-    plotIter = False
-    makeMovie = True
+    plot_model = False
+    plot_iter = False
+    make_movie = True
     result = "speed_norm"
 
     # Define geometric parameters
     a = 1
-    meshSize = a / 50
+    mesh_size = a / 50
     diam = a / 10
     r = diam / 2
 
     # Time parameters
-    tMax = 1e-6
+    t_max = 1e-6
     num_times = 10
-    dt = tMax / num_times
+    dt = t_max / num_times
 
     # Load parameters
     load = 1e-3
@@ -61,19 +61,19 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # Define the domain and create the mesh
-    domain = Domain((-a / 2, -a / 2), (a / 2, a / 2), meshSize)
-    circle = Circle((0, 0), diam, meshSize, is_filled=True)
+    domain = Domain((-a / 2, -a / 2), (a / 2, a / 2), mesh_size)
+    circle = Circle((0, 0), diam, mesh_size, is_filled=True)
     line = Line((0, 0), (diam / 4, 0))
     mesh = domain.mesh_2d([circle], ElemType.TRI6, cracks=[line])
 
     # Plot the model if specified
-    if plotModel:
+    if plot_model:
         viz.matplotlib.plot_tags(mesh)
         plt.show()
 
     # Get nodes for boundary conditions and loading
-    nodesBorders = mesh.nodes_tags(["L0", "L1", "L2", "L3"])
-    nodesLoad = mesh.nodes_point((0, 0))
+    nodes_borders = mesh.nodes_tags(["L0", "L1", "L2", "L3"])
+    nodes_load = mesh.nodes_point((0, 0))
 
     # ----------------------------------------------
     # Simulation
@@ -92,7 +92,7 @@ if __name__ == "__main__":
     simu.solver_set_hyperbolic_algorithm(beta=1 / 4, gamma=1 / 2, dt=dt)
 
     # Plot the result at the initial iteration if specified
-    if plotIter:
+    if plot_iter:
         ax = viz.matplotlib.plot(simu, result, at_nodes=True, title=result)
 
     # Create a timer object
@@ -100,15 +100,15 @@ if __name__ == "__main__":
 
     # Time loop
     t = 0
-    while t <= tMax:
+    while t <= t_max:
         simu.bc_init()
 
         # Set displacement boundary conditions
-        simu.add_dirichlet(nodesBorders, [0, 0], ["x", "y"], description="[0,0]")
+        simu.add_dirichlet(nodes_borders, [0, 0], ["x", "y"], description="[0,0]")
 
         # Set Neumann boundary conditions (loading) at t = t0
         if t == t0:
-            simu.add_neumann(nodesLoad, [load], ["x"])
+            simu.add_neumann(nodes_load, [load], ["x"])
 
         # Solve the simulation
         simu.solve()
@@ -117,10 +117,10 @@ if __name__ == "__main__":
         simu.save_iter()
 
         # Print the progress
-        print(f"{t / tMax * 100:.3f}  %", end="\r")
+        print(f"{t / t_max * 100:.3f}  %", end="\r")
 
         # Update the plot at each iteration if specified
-        if plotIter:
+        if plot_iter:
             ax = viz.matplotlib.plot(simu, result, at_nodes=True, ax=ax, title=result)
             plt.pause(1e-12)
 
@@ -130,7 +130,7 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    if makeMovie:
+    if make_movie:
         viz.pyvista.movie_simu(
             simu,
             f"{result}",

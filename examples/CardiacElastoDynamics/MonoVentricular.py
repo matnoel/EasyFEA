@@ -13,9 +13,9 @@ Combines a ``Holzapfel-Ogden`` orthotropic law (fiber + sheet directions), an ``
 
 Reproduces *Benchmark 1: monoventricular mechanics* (§3) of the cardiac elastodynamics benchmark published in Comput. Methods Appl. Mech. Engrg.: https://www.sciencedirect.com/science/article/pii/S0045782524007394
 
-The ``mesh.msh`` / ``fiber.vtu`` / ``sheet.vtu`` files read for ``fiberSource="vtu"`` are generated beforehand with the `cardiac_benchmark_toolkit <https://github.com/Reidmen/cardiac_benchmark_toolkit>`_ — see the module docstring of ``utils.py`` for the exact procedure. (``fiberSource="analytic"`` builds the fibers/sheets directly in EasyFEA and needs no external data.)
+The ``mesh.msh`` / ``fiber.vtu`` / ``sheet.vtu`` files read for ``fiber_source="vtu"`` are generated beforehand with the `cardiac_benchmark_toolkit <https://github.com/Reidmen/cardiac_benchmark_toolkit>`_ — see the module docstring of ``utils.py`` for the exact procedure. (``fiber_source="analytic"`` builds the fibers/sheets directly in EasyFEA and needs no external data.)
 
-With ``useCoarseConfig=False`` this becomes a large 3D, non-linear, transient problem for which the default direct solver is slow. In that case it is recommended to run it either in parallel with MPI and PETSc (e.g. ``mpiexec -n <N> python MonoVentricular.py`` with a PETSc-backed solver), or, on a single process, with the ``pypardiso`` solver — both markedly cut the solve time. The default ``useCoarseConfig=True`` is light enough to run as-is.
+With ``use_coarse_config=False`` this becomes a large 3D, non-linear, transient problem for which the default direct solver is slow. In that case it is recommended to run it either in parallel with MPI and PETSc (e.g. ``mpiexec -n <N> python MonoVentricular.py`` with a PETSc-backed solver), or, on a single process, with the ``pypardiso`` solver — both markedly cut the solve time. The default ``use_coarse_config=True`` is light enough to run as-is.
 """
 
 from enum import Enum
@@ -27,17 +27,17 @@ from easyfea import terminal, viz, paths, MatrixType, simulations
 from utils import (
     RESULTS_DIR,
     DATA_DIR,
-    Get_config_ellipsoid,
-    Get_material,
+    get_config_ellipsoid,
+    get_material,
     MonoVentricle,
-    Get_stresses,
-    Get_pressures,
+    get_stresses,
+    get_pressures,
 )
 
 
 class Config(str, Enum):
-    step0A = "step0A"  # active_stress
-    step0B = "step0B"  # pressure
+    step_0a = "step0A"  # active_stress
+    step_0b = "step0B"  # pressure
     step1 = "step1"  # active_stress + pressure
 
 
@@ -48,44 +48,44 @@ if __name__ == "__main__":
     # Config
     # ----------------------------------------------
 
-    useCoarseConfig = True
+    use_coarse_config = True
 
-    meshName = "ellipsoid0.03" if useCoarseConfig else "ellipsoid0.005"
+    mesh_name = "ellipsoid0.03" if use_coarse_config else "ellipsoid0.005"
 
     config = Config.step1
 
-    fiberSource = "analytic"
-    # fiberSource = "vtu"
+    fiber_source = "analytic"
+    # fiber_source = "vtu"
 
-    matrixType = MatrixType.RIGI
-    # matrixType = MatrixType.MASS
-    # matrixType = MatrixType.order(5)  # 15 points on TETRA4
+    matrix_type = MatrixType.RIGI
+    # matrix_type = MatrixType.MASS
+    # matrix_type = MatrixType.order(5)  # 15 points on TETRA4
 
     order = 1
     # order = 2  # P2 displacement on the TETRA4 geometry
 
-    results_dir = paths.join(RESULTS_DIR, config.name, meshName)
+    results_dir = paths.join(RESULTS_DIR, config.name, mesh_name)
 
-    doSimu = True
-    plotGraph = False
-    plotParticles = True
-    saveParticles = True
-    makeMovie = True
+    do_simu = True
+    plot_graph = False
+    plot_particles = True
+    save_particles = True
+    make_movie = True
 
     # ----------------------------------------------
-    # time-history needed for plotting in both doSimu / load_simu flows
+    # time-history needed for plotting in both do_simu / load_simu flows
 
-    num_times = 80 if useCoarseConfig else 1000
+    num_times = 80 if use_coarse_config else 1000
 
     times = np.linspace(0, 1, num_times + 1)
     dt = times[1] - times[0]
 
-    stresses = Get_stresses(times)
-    pressures = Get_pressures(times)
+    stresses = get_stresses(times)
+    pressures = get_pressures(times)
 
-    results_dir += f"_dt{dt}_{fiberSource}_{matrixType}_P{order}"
+    results_dir += f"_dt{dt}_{fiber_source}_{matrix_type}_P{order}"
 
-    if plotGraph:
+    if plot_graph:
         ax = viz.matplotlib.init_axes()
         ax.grid()
         ax.set_xlabel(r"$t$ [s]")
@@ -102,24 +102,24 @@ if __name__ == "__main__":
         name = "pressure"
         viz.matplotlib.save_fig(results_dir, name)
 
-    if config is Config.step0B:
+    if config is Config.step_0b:
         stresses *= 0
-    if config is Config.step0A:
+    if config is Config.step_0a:
         pressures *= 0
 
-    if doSimu:
+    if do_simu:
         # ----------------------------------------------
         # Mesh, fibers and sheets
         # ----------------------------------------------
 
-        mesh, fibers_e_pg, sheets_e_pg = Get_config_ellipsoid(
-            paths.join(DATA_DIR, meshName),
-            matrixType=matrixType,
-            fiberSource=fiberSource,
+        mesh, fibers_e_pg, sheets_e_pg = get_config_ellipsoid(
+            paths.join(DATA_DIR, mesh_name),
+            matrix_type=matrix_type,
+            fiber_source=fiber_source,
             order=order,
-            plotMesh=False,
-            plotTags=False,
-            plotFibers=False,
+            plot_mesh=False,
+            plot_tags=False,
+            plot_fibers=False,
         )
 
         # ----------------------------------------------
@@ -129,14 +129,14 @@ if __name__ == "__main__":
         # solid
         a, a_f, a_fs, a_s = 59.0, 18472.0, 216.0, 2481.0
 
-        material = Get_material(
+        material = get_material(
             fibers_e_pg,
             sheets_e_pg,
             a,
             a_f,
             a_fs,
             a_s,
-            useJax=False,
+            use_jax=False,
         )
 
         # ----------------------------------------------
@@ -147,7 +147,7 @@ if __name__ == "__main__":
             mesh,
             material,
             dt,
-            matrixType=matrixType,
+            matrix_type=matrix_type,
             folder=results_dir,
         )
 
@@ -165,16 +165,16 @@ if __name__ == "__main__":
 
     simu._gather()
 
-    if plotParticles and simu.is_gathered:
+    if plot_particles and simu.is_gathered:
         coords = [(0.025, 0.03, 0), (0, 0.03, 0)]
-        evalCoords = np.array(coords)
+        eval_coords = np.array(coords)
 
         num_iterations = simu.num_iterations
         values = np.empty((num_iterations, len(coords), 3))
         for i in range(num_iterations):
             simu.set_iter(i)
             values[i] = simu.mesh.evaluate_dofs_values_at_coordinates(
-                evalCoords, simu.displacement, simu.problem_type
+                eval_coords, simu.displacement, simu.problem_type
             )
 
         times = times[:num_iterations]
@@ -199,7 +199,7 @@ if __name__ == "__main__":
         ax.figure.set_size_inches(width * 1.5, height * 2.5)
         viz.matplotlib.save_fig(results_dir, "particles")
 
-    if saveParticles and simu.is_gathered:
+    if save_particles and simu.is_gathered:
         # per-iteration deformed volume, on the displacement's own elements (TETRA10 cells for P2)
         deformed = simu.mesh._get_function_space(simu.problem_type).get_mesh()
         coord = deformed.coord
@@ -229,7 +229,7 @@ if __name__ == "__main__":
         }
         simulations.save_pickle(dict_particles, results_dir, "particles")
 
-    if makeMovie:
+    if make_movie:
         values = [simu.result("ux", iter=i) for i in range(simu.num_iterations)]
         clim = (np.min(values), np.max(values))
         viz.pyvista.movie_simu(

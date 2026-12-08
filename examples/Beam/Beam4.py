@@ -38,7 +38,7 @@ if __name__ == "__main__":
     # Mesh
     # ----------------------------------------------
 
-    elemType = ElemType.SEG2
+    elem_type = ElemType.SEG2
 
     # Create a section object for the beam mesh
     mesher = Mesher()
@@ -53,7 +53,7 @@ if __name__ == "__main__":
     beam2 = models.beam.Isotropic(3, line2, section, E, v)
     list_beam = [beam1, beam2]
 
-    mesh = mesher.mesh_beams(list_beam, elem_type=elemType)
+    mesh = mesher.mesh_beams(list_beam, elem_type=elem_type)
 
     # ----------------------------------------------
     # Simulation

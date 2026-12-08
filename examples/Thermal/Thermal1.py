@@ -35,9 +35,9 @@ if __name__ == "__main__":
     else:
         mesh = domain.mesh_extrude([circle], [0, 0, -a], [4], ElemType.PRISM18)
 
-    nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodesXa = mesh.nodes_conditions(lambda x, y, z: x == a)
-    nodesCircle = mesh.nodes_cylinder(circle, direction=[0, 0, -1])
+    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_xa = mesh.nodes_conditions(lambda x, y, z: x == a)
+    nodes_circle = mesh.nodes_cylinder(circle, direction=[0, 0, -1])
 
     if dim == 3:
         print(f"Volume: {mesh.volume:.3}")
@@ -45,12 +45,12 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
-    thermalModel = models.Thermal(k=1, c=1, thickness=1)
-    simu = simulations.Thermal(mesh, thermalModel)
+    thermal_model = models.Thermal(k=1, c=1, thickness=1)
+    simu = simulations.Thermal(mesh, thermal_model)
     simu.rho = 1
 
-    simu.add_dirichlet(nodesX0, [0], ["t"])
-    simu.add_dirichlet(nodesXa, [40], ["t"])
+    simu.add_dirichlet(nodes_x0, [0], ["t"])
+    simu.add_dirichlet(nodes_xa, [40], ["t"])
 
     simu.solve()
 

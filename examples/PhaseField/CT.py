@@ -34,16 +34,16 @@ if __name__ == "__main__":
     dim = 2
 
     # simu options
-    doSimu = True
-    meshTest = True
-    optimMesh = True
+    do_simu = True
+    mesh_test = True
+    optim_mesh = True
 
     # outputs
     folder = paths.results_dir()
-    plotGeom = False
-    plotIter = False
-    makeParaview = False
-    makeMovie = True
+    plot_geom = False
+    plot_iter = False
+    make_paraview = False
+    make_movie = True
 
     # geom
     L = 60  # mm
@@ -56,13 +56,22 @@ if __name__ == "__main__":
 
     # model
     Gc = 100
-    nL = 100
-    l0 = L / nL
+    num_l = 100
+    l0 = L / num_l
     split = models.PhaseField.SplitType.Miehe
     regu = models.PhaseField.ReguType.AT1
 
     folder_save = simulations.PhaseField.folder(
-        f"{folder}{dim}D", "", split, regu, "", 1, "", meshTest, optimMesh, num_l0=nL
+        f"{folder}{dim}D",
+        "",
+        split,
+        regu,
+        "",
+        1,
+        "",
+        mesh_test,
+        optim_mesh,
+        num_l0=num_l,
     )
 
     terminal.print_color(folder_save, "green", end="\n")
@@ -70,9 +79,9 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Geom
     # ----------------------------------------------
-    clC = l0 if meshTest else l0 / 2  # meshSize on the crack
-    clD = l0 * 2 if optimMesh else clC
-    mS = l0 / 2
+    cl_c = l0 if mesh_test else l0 / 2  # meshSize on the crack
+    cl_d = l0 * 2 if optim_mesh else cl_c
+    m_s = l0 / 2
 
     pt1 = Point(0, -L / 2)
     pt2 = Point(L, -L / 2)
@@ -82,14 +91,14 @@ if __name__ == "__main__":
     pt6 = Point(t + r, e / 2, r=r)
     pt7 = Point(t + r, -e / 2, r=r)
     pt8 = Point(0, -e / 2)
-    points = Points([pt1, pt2, pt3, pt4, pt5, pt6, pt7, pt8], clD)
+    points = Points([pt1, pt2, pt3, pt4, pt5, pt6, pt7, pt8], cl_d)
 
     contour = points.get_contour()
 
-    circle1 = Circle(Point(t2, -L / 2 + t2), diam, clD)
-    circle2 = Circle(Point(t2, L / 2 - t2), diam, clD)
+    circle1 = Circle(Point(t2, -L / 2 + t2), diam, cl_d)
+    circle2 = Circle(Point(t2, L / 2 - t2), diam, cl_d)
 
-    if plotGeom:
+    if plot_geom:
         ax = viz.matplotlib.plot_geoms(contour)
         viz.matplotlib.plot_geoms([circle1, circle2], ax=ax)
 
@@ -97,51 +106,51 @@ if __name__ == "__main__":
     # Mesh
     # ----------------------------------------------
 
-    refineGeom = (
-        Domain(Point(t, -e * 1.5), Point(L, e * 1.5, thickness), clC)
-        if optimMesh
+    refine_geom = (
+        Domain(Point(t, -e * 1.5), Point(L, e * 1.5, thickness), cl_c)
+        if optim_mesh
         else None
     )
 
-    if plotGeom:
-        viz.matplotlib.plot_geoms(refineGeom, ax=ax)
+    if plot_geom:
+        viz.matplotlib.plot_geoms(refine_geom, ax=ax)
 
     if dim == 2:
         crack = Line(
-            Point(t + r, 0, is_open=True), Point(t + r + 6, 0), clC, is_open=True
+            Point(t + r, 0, is_open=True), Point(t + r + 6, 0), cl_c, is_open=True
         )
 
         mesh = contour.mesh_2d(
             [circle1, circle2],
             ElemType.TRI3,
             cracks=[crack],
-            refine_geoms=[refineGeom],
+            refine_geoms=[refine_geom],
         )
     else:
-        elemType = ElemType.PRISM6
+        elem_type = ElemType.PRISM6
 
         pc1 = Point(t + r, 0, 0, True)
         pc2 = Point(t + r + 6, 0, 0)
         pc3 = pc2 + [0, 0, thickness]
         pc4 = Point(t + r, 0, thickness, True)
-        line1 = Line(pc1, pc2, clC, True)
-        line2 = Line(pc2, pc3, clC, False)
-        line3 = Line(pc3, pc4, clC, True)
-        line4 = Line(pc4, pc1, clC, True)
+        line1 = Line(pc1, pc2, cl_c, True)
+        line2 = Line(pc2, pc3, cl_c, False)
+        line3 = Line(pc3, pc4, cl_c, True)
+        line4 = Line(pc4, pc1, cl_c, True)
         crack = Contour([line1, line2, line3, line4], is_open=True)
         cracks = [crack]
 
-        if plotGeom:
+        if plot_geom:
             viz.matplotlib.plot_geoms(crack, ax=ax)
 
         mesh = contour.mesh_extrude(
             [circle1, circle2],
             [0, 0, thickness],
             [4],
-            elemType,
+            elem_type,
             cracks=cracks,
             additional_lines=[line1],
-            refine_geoms=[refineGeom],
+            refine_geoms=[refine_geom],
         )
 
     # viz.pyvista.plot_mesh(mesh).show()
@@ -149,7 +158,7 @@ if __name__ == "__main__":
     nodes_1 = mesh.nodes_cylinder(circle1)
     nodes_2 = mesh.nodes_cylinder(circle2)
 
-    nodes_xL = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_x_l = mesh.nodes_conditions(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Simu
@@ -159,7 +168,7 @@ if __name__ == "__main__":
 
     pfm = models.PhaseField(mat, split, regu, Gc, l0)
 
-    if doSimu:
+    if do_simu:
         displacements = np.linspace(0, L / 40, 30)
 
         config = """
@@ -178,7 +187,7 @@ if __name__ == "__main__":
         simu = simulations.PhaseField(mesh, pfm, folder=folder_save)
         simu.results_set_bc_summary(config)
 
-        if plotIter:
+        if plot_iter:
             ax = viz.matplotlib.plot(simu, "damage", 1, plot_mesh=True)
 
         for i, dep in enumerate(displacements):
@@ -203,10 +212,10 @@ if __name__ == "__main__":
 
             simu.save_iter()
 
-            if simu.detect_damage(nodes_xL, 1):
+            if simu.detect_damage(nodes_x_l, 1):
                 break
 
-            if plotIter:
+            if plot_iter:
                 viz.matplotlib.plot(simu, "damage", 1, plot_mesh=True, ax=ax)
                 plt.pause(1e-12)
 
@@ -219,26 +228,26 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    if makeParaview:
+    if make_paraview:
         io.paraview.save_simu(simu, folder_save)
 
-    if makeMovie:
+    if make_movie:
         simu.set_iter(-1)
-        deformFactor = L * 0.05 / simu.result("displacement_norm").max()
+        deform_factor = L * 0.05 / simu.result("displacement_norm").max()
 
         num_iterations = simu.num_iterations
         iterations = np.arange(0, num_iterations, num_iterations // 20)
 
-        def Func(plotter, iter):
+        def func(plotter, iter):
             simu.set_iter(iterations[iter])
-            thresh = viz.pyvista._pv_mesh(simu, "damage", deformFactor).threshold(
+            thresh = viz.pyvista._pv_mesh(simu, "damage", deform_factor).threshold(
                 (0, 0.8)
             )
             viz.pyvista.plot(
                 thresh, "damage", plot_mesh=True, plotter=plotter, clim=(0, 1)
             )
 
-        viz.pyvista.movie_func(Func, iterations.size, folder_save, "damage.gif")
+        viz.pyvista.movie_func(func, iterations.size, folder_save, "damage.gif")
 
     viz.matplotlib.plot(simu, "damage", folder=folder_save)
     viz.matplotlib.plot(simu, "uy", deform_factor=1)

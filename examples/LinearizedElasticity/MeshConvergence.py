@@ -25,7 +25,7 @@ from easyfea import (
 )
 from easyfea.geoms import Domain, Point
 
-from MeshOptim1 import ZZ1
+from MeshOptim1 import zz1_error
 
 if __name__ == "__main__":
     terminal.clear()
@@ -37,8 +37,8 @@ if __name__ == "__main__":
 
     # outputs
     folder = paths.results_dir() + f"{dim}D"
-    plotResult = True
-    makeParaview = False
+    plot_result = True
+    make_paraview = False
 
     # geom
     L = 120  # mm
@@ -59,53 +59,53 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    isOrganised = True
+    is_organised = True
 
     # List of mesh sizes (number of elements) to investigate convergence
     if dim == 2:
-        list_N = np.arange(1, 10, 1)
+        list_divisions = np.arange(1, 10, 1)
     else:
-        list_N = np.arange(1, 8, 2)
+        list_divisions = np.arange(1, 8, 2)
 
     # Lists to store data for plotting
-    times_elem_N = []  # times for element type and N size
-    wDef_elem_N = []  # energy
-    dofs_elem_N = []  # dofs
-    zz1_elem_N = []  # zz1
+    times_elem_div = []  # times for element type and N size
+    w_def_elem_n = []  # energy
+    dofs_elem_div = []  # dofs
+    zz1_elem_div = []  # zz1
 
     # ----------------------------------------------
     # Simulations
     # ----------------------------------------------
 
     # Loop over each element type for both 2D and 3D simulations
-    elemTypes = ElemType.get_2d()[:] if dim == 2 else ElemType.get_3d()
+    elem_types = ElemType.get_2d()[:] if dim == 2 else ElemType.get_3d()
 
-    # elemTypes = [elem.name for elem in elemTypes.copy()]
+    # elem_types = [elem.name for elem in elem_types.copy()]
 
-    for e, elemType in enumerate(elemTypes):
-        times_N = []
-        wDef_N = []
-        dofs_N = []
-        zz1_N = []
+    for e, elem_type in enumerate(elem_types):
+        times_div = []
+        w_def_n = []
+        dofs_div = []
+        zz1_div = []
 
         # Loop over each mesh size (number of elements)
-        for N in list_N:
-            meshSize = b / N
+        for N in list_divisions:
+            mesh_size = b / N
 
             # Define the domain for the mesh
-            domain = Domain(Point(), Point(x=L, y=h), meshSize)
+            domain = Domain(Point(), Point(x=L, y=h), mesh_size)
 
             # Generate the mesh using Gmsh
             if dim == 2:
-                mesh = domain.mesh_2d([], elemType, is_organised=isOrganised)
+                mesh = domain.mesh_2d([], elem_type, is_organised=is_organised)
                 volume = mesh.area * material.thickness
             else:
                 mesh = domain.mesh_extrude(
                     [],
-                    elem_type=elemType,
+                    elem_type=elem_type,
                     extrude=[0, 0, b],
                     layers=[4],
-                    is_organised=isOrganised,
+                    is_organised=is_organised,
                 )
                 volume = mesh.volume
             # Ensure that the volume matches the expected value (L * h * b)
@@ -113,10 +113,10 @@ if __name__ == "__main__":
 
             # Define nodes on the left boundary (x=0) and right boundary (x=L)
             nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-            nodes_xL = mesh.nodes_conditions(lambda x, y, z: x == L)
+            nodes_x_l = mesh.nodes_conditions(lambda x, y, z: x == L)
 
             # Create or update the simulation object with the current mesh
-            if e == 0 and N == list_N[0]:
+            if e == 0 and N == list_divisions[0]:
                 simu = simulations.Elastic(mesh, material)
             else:
                 simu.bc_init()
@@ -125,7 +125,7 @@ if __name__ == "__main__":
             # Set displacement boundary conditions
             simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())
             # Set surface load on the right boundary (y-direction)
-            simu.add_surf_load(nodes_xL, [-P / h / b], ["y"])
+            simu.add_surf_load(nodes_x_l, [-P / h / b], ["y"])
 
             tic = Tic()
 
@@ -139,12 +139,12 @@ if __name__ == "__main__":
             Wdef = simu.result("Wdef")
 
             # Store the results for the current mesh size
-            times_N.append(time)
-            wDef_N.append(Wdef)
-            dofs_N.append(mesh.num_nodes * dim)
-            zz1_N.append(ZZ1(simu)[0])
+            times_div.append(time)
+            w_def_n.append(Wdef)
+            dofs_div.append(mesh.num_nodes * dim)
+            zz1_div.append(zz1_error(simu)[0])
 
-            if elemType != mesh.elem_type:
+            if elem_type != mesh.elem_type:
                 print("Error in mesh generation")
 
             print(
@@ -153,67 +153,67 @@ if __name__ == "__main__":
             )
 
         # Store the results for the current element type
-        times_elem_N.append(times_N)
-        wDef_elem_N.append(wDef_N)
-        dofs_elem_N.append(dofs_N)
-        zz1_elem_N.append(zz1_N)
+        times_elem_div.append(times_div)
+        w_def_elem_n.append(w_def_n)
+        dofs_elem_div.append(dofs_div)
+        zz1_elem_div.append(zz1_div)
 
     # ----------------------------------------------
     # Results
     # ----------------------------------------------
     # Display the convergence of deformation energy
-    ax_Wdef = viz.matplotlib.init_axes()
+    ax_wdef = viz.matplotlib.init_axes()
     ax_error = viz.matplotlib.init_axes()
     ax_times = viz.matplotlib.init_axes()
     ax_zz1 = viz.matplotlib.init_axes()
 
     print(f"\nWSA = {np.round(WdefRef, 4)} mJ")
 
-    for e, elemType in enumerate(elemTypes):
+    for e, elem_type in enumerate(elem_types):
         # Convergence of deformation energy
-        ax_Wdef.plot(dofs_elem_N[e], wDef_elem_N[e])
+        ax_wdef.plot(dofs_elem_div[e], w_def_elem_n[e])
 
         # Error in deformation energy
-        Wdef = np.array(wDef_elem_N[e])
+        Wdef = np.array(w_def_elem_n[e])
         error = (WdefRef - Wdef) / WdefRef * 100
-        ax_error.loglog(dofs_elem_N[e], error)
+        ax_error.loglog(dofs_elem_div[e], error)
 
         # Computation time
-        ax_times.loglog(dofs_elem_N[e], times_elem_N[e])
+        ax_times.loglog(dofs_elem_div[e], times_elem_div[e])
         # ax_Times.plot(listDofs_e_nb[e], listTimes_e_nb[e])
         # ax_Times.set_xscale('log')
 
         # ZZ1
-        if elemType == elemTypes[0]:
-            last = ax_zz1.loglog(dofs_elem_N[e], error, label=f"{elemType}")
+        if elem_type == elem_types[0]:
+            last = ax_zz1.loglog(dofs_elem_div[e], error, label=f"{elem_type}")
             ax_zz1.loglog(
-                dofs_elem_N[e],
-                zz1_elem_N[e],
+                dofs_elem_div[e],
+                zz1_elem_div[e],
                 ls="--",
                 color=last[0]._color,
-                label=f"{elemType} (ZZ1)",
+                label=f"{elem_type} (ZZ1)",
             )
 
-    WdefRefArray = np.ones_like(dofs_elem_N[0]) * WdefRef
+    WdefRefArray = np.ones_like(dofs_elem_div[0]) * WdefRef
     WdefRefArray5 = WdefRefArray * 0.95
     # WdefRefArray5 = WdefRefArray * 1
 
     # Deformation energy
-    ax_Wdef.grid()
-    ax_Wdef.set_xlim([-10, np.max(dofs_elem_N[0])])
-    ax_Wdef.set_xlabel("Degrees of Freedom (DOF)")
-    ax_Wdef.set_ylabel("Strain energy W [mJ]")
-    ax_Wdef.legend(elemTypes)
-    # ax_Wdef.fill_between(dofs_N, WdefRefArray, WdefRefArray5, alpha=0.5, color='red')
-    ax_Wdef.fill_between(dofs_N, WdefRefArray, WdefRefArray5, alpha=0.5, color="red")
-    plt.figure(ax_Wdef.figure)
+    ax_wdef.grid()
+    ax_wdef.set_xlim([-10, np.max(dofs_elem_div[0])])
+    ax_wdef.set_xlabel("Degrees of Freedom (DOF)")
+    ax_wdef.set_ylabel("Strain energy W [mJ]")
+    ax_wdef.legend(elem_types)
+    # ax_wdef.fill_between(dofs_div, WdefRefArray, WdefRefArray5, alpha=0.5, color='red')
+    ax_wdef.fill_between(dofs_div, WdefRefArray, WdefRefArray5, alpha=0.5, color="red")
+    plt.figure(ax_wdef.figure)
     viz.matplotlib.save_fig(folder, "Energy")
 
     # Error in deformation energy
     ax_error.grid()
     ax_error.set_xlabel("Degrees of Freedom (DOF)")
     ax_error.set_ylabel("Error W [%]")
-    ax_error.legend(elemTypes)
+    ax_error.legend(elem_types)
     plt.figure(ax_error.figure)
     viz.matplotlib.save_fig(folder, "Error")
 
@@ -229,14 +229,14 @@ if __name__ == "__main__":
     ax_times.grid()
     ax_times.set_xlabel("Degrees of Freedom (DOF)")
     ax_times.set_ylabel("Computation Time [s]")
-    ax_times.legend(elemTypes)
+    ax_times.legend(elem_types)
     plt.figure(ax_times.figure)
     viz.matplotlib.save_fig(folder, "Time")
 
     # Plot the von Mises stress result using 20 color levels
     viz.matplotlib.plot(simu, "Svm", num_colors=20)
 
-    if makeParaview:
+    if make_paraview:
         # Generate Paraview files for visualization
         io.paraview.save_simu(simu, folder, details=True)
 

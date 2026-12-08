@@ -29,12 +29,12 @@ if __name__ == "__main__":
     w = 50
 
     # load
-    sigMax = 8 * 1e6 / (w * thickness)
+    sig_max = 8 * 1e6 / (w * thickness)
 
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    meshSize = L / 10
+    mesh_size = L / 10
 
     p1 = Point(0, 0)
     p2 = Point(L, 0)
@@ -45,7 +45,7 @@ if __name__ == "__main__":
     p7 = Point(2 * L - w, 2 * L)
     p8 = Point(0, 2 * L)
 
-    contour = Points([p1, p2, p3, p4, p5, p6, p7, p8], meshSize)
+    contour = Points([p1, p2, p3, p4, p5, p6, p7, p8], mesh_size)
 
     if dim == 2:
         mesh = contour.mesh_2d([], ElemType.TRI3)
@@ -53,7 +53,7 @@ if __name__ == "__main__":
         mesh = contour.mesh_extrude([], [0, 0, -thickness], [3], ElemType.PRISM6)
 
     nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
-    nodes_Load = mesh.nodes_conditions(lambda x, y, z: x == 2 * L)
+    nodes_load = mesh.nodes_conditions(lambda x, y, z: x == 2 * L)
 
     # ----------------------------------------------
     # Simulation
@@ -66,7 +66,7 @@ if __name__ == "__main__":
     simu = simulations.HyperElastic(mesh, material)
 
     simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_unknowns())
-    simu.add_surf_load(nodes_Load, [sigMax], ["y"])
+    simu.add_surf_load(nodes_load, [sig_max], ["y"])
 
     simu.solve()
 

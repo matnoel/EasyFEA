@@ -19,7 +19,7 @@ if __name__ == "__main__":
     terminal.clear()
 
     L = 1
-    openCrack = True
+    open_crack = True
 
     contour = Domain(Point(), Point(L, L))
 
@@ -27,14 +27,14 @@ if __name__ == "__main__":
     # CRACK
     # ----------------------------------------------
 
-    crack1 = Line(Point(L / 4, L / 2), Point(3 * L / 4, L / 2), is_open=openCrack)
+    crack1 = Line(Point(L / 4, L / 2), Point(3 * L / 4, L / 2), is_open=open_crack)
     crack2 = Line(
-        Point(0, L / 3, is_open=openCrack), Point(L / 2, L / 3), is_open=openCrack
+        Point(0, L / 3, is_open=open_crack), Point(L / 2, L / 3), is_open=open_crack
     )
     crack3 = Line(
-        Point(0, 2 * L / 3, is_open=openCrack),
+        Point(0, 2 * L / 3, is_open=open_crack),
         Point(L / 2, 2 * L / 3),
-        is_open=openCrack,
+        is_open=open_crack,
     )
     crack4 = Line(Point(0, 4 * L / 5), Point(L, 4 * L / 5), is_open=False)
     crack5 = Points(

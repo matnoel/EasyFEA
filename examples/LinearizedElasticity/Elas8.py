@@ -41,19 +41,19 @@ if __name__ == "__main__":
     model = models.elastic.Isotropic(3, E=210000, v=0.3)
     simu = simulations.Elastic(mesh, model)
 
-    nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    simu.add_dirichlet(nodesX0, [0] * 3, ["x", "y", "z"])
+    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    simu.add_dirichlet(nodes_x0, [0] * 3, ["x", "y", "z"])
 
-    nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
-    yC, zC = 0, 0
+    nodes_xl = mesh.nodes_conditions(lambda x, y, z: x == L)
+    y_c, z_c = 0, 0
     T = 10  # N.mm
     J = np.pi * D**4 / 32  # polar second moment of area
     p = T / J  # so that the traction t = p * r integrates to a moment M_x = c
     simu.add_surf_load(
-        nodesXL,
+        nodes_xl,
         [
-            lambda x, y, z: -p * (z - zC),
-            lambda x, y, z: p * (y - yC),
+            lambda x, y, z: -p * (z - z_c),
+            lambda x, y, z: p * (y - y_c),
         ],
         ["y", "z"],
     )
@@ -68,10 +68,10 @@ if __name__ == "__main__":
 
     # numerical twist from the tip-face nodes: a rigid rotation theta about x
     # gives uy = -theta*dz, uz = theta*dy, so theta = (dy*uz - dz*uy) / r^2
-    uy = simu.result("uy")[nodesXL]
-    uz = simu.result("uz")[nodesXL]
-    dy = mesh.coord[nodesXL, 1] - yC
-    dz = mesh.coord[nodesXL, 2] - zC
+    uy = simu.result("uy")[nodes_xl]
+    uz = simu.result("uz")[nodes_xl]
+    dy = mesh.coord[nodes_xl, 1] - y_c
+    dz = mesh.coord[nodes_xl, 2] - z_c
     r2 = dy**2 + dz**2
     phi_num = np.mean((dy * uz - dz * uy) / r2, where=r2 > 2)
 

@@ -41,14 +41,14 @@ def rel(a, b) -> float:
 
 
 # same names as ComputeHyperelasticLaws.py, the sympy source of the hand-written derivatives
-def Invariants(C):
+def invariants(C):
     I1 = jnp.trace(C)
     I2 = (I1**2 - jnp.trace(C @ C)) / 2
     I3 = jnp.linalg.det(C)
     return I1, I2, I3
 
 
-def Reduced(I1, I2, I3):
+def reduced(I1, I2, I3):
     J1 = I1 * I3 ** (-1 / 3)
     J2 = I2 * I3 ** (-2 / 3)
     J3 = jnp.sqrt(I3)
@@ -64,20 +64,20 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # The five shipped laws, each as one function of physics
     # ----------------------------------------------
-    def NeoHookean(C):
-        J1, _, _ = Reduced(*Invariants(C))
+    def neo_hookean(C):
+        J1, _, _ = reduced(*invariants(C))
         return K * (J1 - 3)
 
-    def MooneyRivlin(C):
-        J1, J2, J = Reduced(*Invariants(C))
+    def mooney_rivlin(C):
+        J1, J2, J = reduced(*invariants(C))
         return K1 * (J1 - 3) + K2 * (J2 - 3) + K * (J - 1) ** 2
 
-    def CiarletGeymonat(C):
-        J1, J2, J = Reduced(*Invariants(C))
+    def ciarlet_geymonat(C):
+        J1, J2, J = reduced(*invariants(C))
         return K1 * (J1 - 3) + K2 * (J2 - 3) + K * (J - 1 - jnp.log(J))
 
-    def SaintVenantKirchhoff(C):
-        I1, I2, I3 = Invariants(C)
+    def saint_venant_kirchhoff(C):
+        I1, I2, I3 = invariants(C)
         return (
             I1**2 * (lmbda / 8 + mu / 4)
             - I1 * (3 * lmbda / 4 + mu / 2)
@@ -96,9 +96,9 @@ if __name__ == "__main__":
         K=1e6, Mu1=0.0, Mu2=0.0, ks=100.0,
     )  # fmt: skip
 
-    def HolzapfelOgden(C, T1, T2):
+    def holzapfel_ogden(C, T1, T2):
         """13 parameters, 6 invariants, a sigmoid switch."""
-        J1, J2, J = Reduced(*Invariants(C))
+        J1, J2, J = reduced(*invariants(C))
         I4 = T1 @ C @ T1
         I6 = T2 @ C @ T2
         I8 = T1 @ C @ T2
@@ -127,11 +127,11 @@ if __name__ == "__main__":
     kinematics = Kinematics(mesh.group_elem, u, MatrixType.RIGI)
 
     # a fibre field, not a constant. FeArray, or a bare (ne, nq, 3) reads as one big tensor.
-    ne, nPg = (
+    ne, nq = (
         mesh.num_elements,
         mesh.group_elem.get_gauss(MatrixType.RIGI).num_quadrature_points,
     )
-    angle = np.linspace(-np.pi / 3, np.pi / 3, ne)[:, None] * np.ones((1, nPg))
+    angle = np.linspace(-np.pi / 3, np.pi / 3, ne)[:, None] * np.ones((1, nq))
     zero = np.zeros_like(angle)
     T1 = FeArray.asfearray(np.stack([np.cos(angle), np.sin(angle), zero], axis=-1))
     T2 = FeArray.asfearray(np.stack([-np.sin(angle), np.cos(angle), zero], axis=-1))
@@ -140,20 +140,20 @@ if __name__ == "__main__":
     # Every law, autodiff vs hand-written
     # ----------------------------------------------
     LAWS = (
-        (NeoHookean, models.hyperelastic.NeoHookean(3, K=K), ()),
-        (MooneyRivlin, models.hyperelastic.MooneyRivlin(3, K1=K1, K2=K2, K=K), ()),
+        (neo_hookean, models.hyperelastic.NeoHookean(3, K=K), ()),
+        (mooney_rivlin, models.hyperelastic.MooneyRivlin(3, K1=K1, K2=K2, K=K), ()),
         (
-            CiarletGeymonat,
+            ciarlet_geymonat,
             models.hyperelastic.CiarletGeymonat(3, K1=K1, K2=K2, K=K),
             (),
         ),
         (
-            SaintVenantKirchhoff,
+            saint_venant_kirchhoff,
             models.hyperelastic.SaintVenantKirchhoff(3, lmbda=lmbda, mu=mu, K=K),
             (),
         ),  # fmt: skip
         (
-            HolzapfelOgden,
+            holzapfel_ogden,
             models.hyperelastic.HolzapfelOgden(3, T1=T1, T2=T2, **HO),
             (T1, T2),
         ),  # fmt: skip

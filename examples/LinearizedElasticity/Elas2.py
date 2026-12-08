@@ -57,7 +57,7 @@ if __name__ == "__main__":
         mesh = contour.mesh_extrude([], [0, 0, -h], [4], elem_type=ElemType.TETRA10)
 
     nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodes_xL = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_x_l = mesh.nodes_conditions(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Simulation
@@ -67,7 +67,7 @@ if __name__ == "__main__":
     simu = simulations.Elastic(mesh, material)
 
     simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())
-    simu.add_surf_load(nodes_xL, [-800 / (h * h)], ["y"])
+    simu.add_surf_load(nodes_x_l, [-800 / (h * h)], ["y"])
 
     sol = simu.solve()
     simu.save_iter()

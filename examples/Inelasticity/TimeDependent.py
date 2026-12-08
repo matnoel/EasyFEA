@@ -37,10 +37,10 @@ elastic = models.elastic.Isotropic(3, E=E, v=v)
 eps_y = sigma_y / E
 
 # hold a fixed strain and let time pass; the first sample is one step in, not at t = 0
-dt, nStep = 0.5, 60
+dt, num_step = 0.5, 60
 eps_0 = 3.0 * eps_y
-hold = np.full(nStep, eps_0)
-time = (np.arange(nStep) + 1) * dt
+hold = np.full(num_step, eps_0)
+time = (np.arange(num_step) + 1) * dt
 
 # ----------------------------------------------
 # Viscoelastic relaxation — no yield surface at all
@@ -76,7 +76,7 @@ for label, branches in chains.items():
     # what is left once every branch has relaxed: the lone spring
     equilibrium = E * eps_0 * (1 - sum(g for g, _ in branches))
     # backward Euler turns exp(-t/tau) into (1 + dt/tau)^-n, so this is exact, not approximate
-    n = np.arange(nStep) + 1
+    n = np.arange(num_step) + 1
     prony = equilibrium + E * eps_0 * sum(
         g * (1 + dt / tau) ** -n for g, tau in branches
     )
@@ -103,7 +103,7 @@ ax.grid(alpha=0.3)
 # ----------------------------------------------
 # whatever the rate, the overstress is gone in the end, so all three land on the
 # rate-independent answer: sigma = sigma_y + Hm p with eps_0 = sigma/E + p
-rateIndependent = (sigma_y + Hm * eps_0) / (1 + Hm / E)
+rate_independent = (sigma_y + Hm * eps_0) / (1 + Hm / E)
 
 ax = viz.matplotlib.init_axes()
 for A in (1e-3, 1e-2, 1e-1):
@@ -120,14 +120,14 @@ for A in (1e-3, 1e-2, 1e-1):
     ]
     ax.plot(time, sig, label=f"Norton, $A$ = {A:g}")
     print(
-        f"Norton A = {A:<6g} ends at {sig[-1]:7.3f}, rate-independent {rateIndependent:7.3f}"
+        f"Norton A = {A:<6g} ends at {sig[-1]:7.3f}, rate-independent {rate_independent:7.3f}"
     )
-    assert abs(sig[-1] - rateIndependent) < 1e-6, (
+    assert abs(sig[-1] - rate_independent) < 1e-6, (
         "relaxation missed the rate-independent limit"
     )
 
-ax.axhline(rateIndependent, ls=":", c="k", lw=0.8)
-ax.text(time[-1], rateIndependent, "rate-independent limit ", ha="right", va="top")
+ax.axhline(rate_independent, ls=":", c="k", lw=0.8)
+ax.text(time[-1], rate_independent, "rate-independent limit ", ha="right", va="top")
 ax.set_xlabel("time")
 ax.set_ylabel(r"$\sigma_{xx}$ [MPa]")
 ax.set_title("Viscoplastic relaxation: same limit, reached at different rates")
@@ -152,8 +152,8 @@ for held in (1.2 * sigma_y, 1.4 * sigma_y):
     # here, so the state stays uniaxial. Pinning yy instead would constrain the lateral
     # contraction and make it biaxial, which changes the answer.
     res = models.inelastic.MaterialPoint(law).run(
-        strain={"yz": np.zeros(nStep)},
-        stress={"xx": np.full(nStep, held)},
+        strain={"yz": np.zeros(num_step)},
+        stress={"xx": np.full(num_step, held)},
         dt=dt,
     )
     eps = res["strain"][:, 0]

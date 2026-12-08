@@ -28,11 +28,11 @@ from easyfea import terminal, viz, paths, MatrixType, simulations
 from utils import (
     RESULTS_DIR,
     DATA_DIR,
-    Get_biventricular,
-    Get_material,
+    get_biventricular,
+    get_material,
     BiVentricle,
-    Get_stresses,
-    Get_pressures,
+    get_stresses,
+    get_pressures,
 )
 
 
@@ -49,27 +49,27 @@ if __name__ == "__main__":
     # Config
     # ----------------------------------------------
 
-    useCoarseConfig = True
+    use_coarse_config = True
 
-    meshName = "biventricularCoarse" if useCoarseConfig else "biventricularFine"
+    mesh_name = "biventricularCoarse" if use_coarse_config else "biventricularFine"
 
     config = Config.A
 
-    matrixType = MatrixType.RIGI
-    # matrixType = MatrixType.MASS
+    matrix_type = MatrixType.RIGI
+    # matrix_type = MatrixType.MASS
 
-    results_dir = paths.join(RESULTS_DIR, config.name, meshName)
+    results_dir = paths.join(RESULTS_DIR, config.name, mesh_name)
 
-    doSimu = True
-    plotGraph = False
-    plotParticles = False
-    saveParticles = True
-    makeMovie = True
+    do_simu = True
+    plot_graph = False
+    plot_particles = False
+    save_particles = True
+    make_movie = True
 
     # ----------------------------------------------
-    # time-history needed for plotting in both doSimu / load_simu flows
+    # time-history needed for plotting in both do_simu / load_simu flows
 
-    num_times = 80 if useCoarseConfig else 1000
+    num_times = 80 if use_coarse_config else 1000
 
     times = np.linspace(0, 1, num_times + 1)
     dt = times[1] - times[0]
@@ -80,15 +80,15 @@ if __name__ == "__main__":
         Config.C: 2 * 1e5,
     }[config]
 
-    stresses = Get_stresses(times, sig_0=sig_0, t_sys=0.163, t_dias=0.5)
-    pressures_lv = Get_pressures(times, alpha_mid=15, sig_pre=12000)
-    pressures_rv = Get_pressures(
+    stresses = get_stresses(times, sig_0=sig_0, t_sys=0.163, t_dias=0.5)
+    pressures_lv = get_pressures(times, alpha_mid=15, sig_pre=12000)
+    pressures_rv = get_pressures(
         times, alpha_pre=1, alpha_mid=10, sig_pre=3000, sig_mid=4000
     )
 
-    results_dir += f"_dt{dt}_{matrixType}"
+    results_dir += f"_dt{dt}_{matrix_type}"
 
-    if plotGraph:
+    if plot_graph:
         ax = viz.matplotlib.init_axes()
         ax.grid()
         ax.set_xlabel(r"$t$ [s]")
@@ -112,17 +112,17 @@ if __name__ == "__main__":
         name = "pressure"
         viz.matplotlib.save_fig(results_dir, name)
 
-    if doSimu:
+    if do_simu:
         # ----------------------------------------------
         # Mesh, fibers and sheets
         # ----------------------------------------------
 
-        mesh, fibers_e_pg, sheets_e_pg = Get_biventricular(
-            paths.join(DATA_DIR, meshName),
-            matrixType=matrixType,
-            plotMesh=False,
-            plotTags=False,
-            plotFibers=False,
+        mesh, fibers_e_pg, sheets_e_pg = get_biventricular(
+            paths.join(DATA_DIR, mesh_name),
+            matrix_type=matrix_type,
+            plot_mesh=False,
+            plot_tags=False,
+            plot_fibers=False,
         )
 
         # ----------------------------------------------
@@ -136,14 +136,14 @@ if __name__ == "__main__":
             Config.C: (19, 6157, 72, 827),
         }[config]
 
-        material = Get_material(
+        material = get_material(
             fibers_e_pg,
             sheets_e_pg,
             a,
             a_f,
             a_fs,
             a_s,
-            useJax=False,
+            use_jax=False,
         )
 
         # ----------------------------------------------
@@ -154,7 +154,7 @@ if __name__ == "__main__":
             mesh,
             material,
             dt,
-            matrixType=matrixType,
+            matrix_type=matrix_type,
             folder=results_dir,
         )
 
@@ -174,19 +174,19 @@ if __name__ == "__main__":
     simu._gather()
 
     num_iterations = simu.num_iterations
-    if plotParticles or saveParticles and simu.is_gathered:
+    if plot_particles or save_particles and simu.is_gathered:
         coords = [
             (0.025, 0.03, 0),
             (0, 0.03, 0),
             (0.025, 0, 0.072),
         ]
-        evalCoords = np.array(coords)
+        eval_coords = np.array(coords)
 
         values = np.empty((num_iterations, len(coords), 3))
         for i in range(num_iterations):
             simu.set_iter(i)
             values[i] = simu.mesh.evaluate_dofs_values_at_coordinates(
-                evalCoords, simu.displacement
+                eval_coords, simu.displacement
             )
 
         times = times[:num_iterations]
@@ -211,7 +211,7 @@ if __name__ == "__main__":
         ax.figure.set_size_inches(width * 1.5, height * 2.5)
         viz.matplotlib.save_fig(results_dir, "particles")
 
-    if saveParticles and simu.is_gathered:
+    if save_particles and simu.is_gathered:
         # per-iteration deformed volume
         volumes = np.empty(num_iterations)
         for i in range(num_iterations):
@@ -241,7 +241,7 @@ if __name__ == "__main__":
         }
         simulations.save_pickle(dict_particles, results_dir, "particles")
 
-    if makeMovie:
+    if make_movie:
         values = [simu.result("ux", iter=i) for i in range(simu.num_iterations)]
         clim = (np.min(values), np.max(values))
         viz.pyvista.movie_simu(

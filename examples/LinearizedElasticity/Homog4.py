@@ -20,12 +20,12 @@ from easyfea.geoms import Points, Circle
 from easyfea.fem import LagrangeCondition, FeArray, MatrixType
 
 
-def Compute_ukl(
+def compute_ukl(
     simu: simulations.Elastic,
     Ekl: np.ndarray,
-    nodesKUBC: np.ndarray | None = None,
-    pairedNodes: np.ndarray | None = None,
-    pltSol=False,
+    nodes_kubc: np.ndarray | None = None,
+    paired_nodes: np.ndarray | None = None,
+    plt_sol=False,
 ):
     simu.bc_init()
     mesh = simu.mesh
@@ -33,7 +33,7 @@ def Compute_ukl(
 
     directions = ["x", "y", "z"]
 
-    if nodesKUBC is not None:
+    if nodes_kubc is not None:
 
         def func_ux(x, y, z):
             return Ekl.dot([x, y, z])[0]
@@ -44,10 +44,10 @@ def Compute_ukl(
         def func_uz(x, y, z):
             return Ekl.dot([x, y, z])[2]
 
-        simu.add_dirichlet(nodesKUBC, [func_ux, func_uy, func_uz], directions)
+        simu.add_dirichlet(nodes_kubc, [func_ux, func_uy, func_uz], directions)
 
-    if pairedNodes is not None:
-        for n0, n1 in pairedNodes:
+    if paired_nodes is not None:
+        for n0, n1 in paired_nodes:
             nodes = np.array([n0, n1])
 
             delta = coord[n0] - coord[n1]
@@ -86,7 +86,7 @@ def Compute_ukl(
 
     simu.save_iter()
 
-    if pltSol:
+    if plt_sol:
         viz.pyvista.plot(simu, "ux", deform_factor=0.3).show()
         viz.pyvista.plot(simu, "uy", deform_factor=0.3).show()
 
@@ -97,29 +97,29 @@ def Compute_ukl(
     return ukl
 
 
-def Get_nodes(mesh: Mesh, tol=1e-6, plotSurfaces=False):
-    """Returns nodesXm, nodesXp, nodesYm, nodesYp, nodesZm, nodesZp"""
+def get_nodes(mesh: Mesh, tol=1e-6, plot_surfaces=False):
+    """Returns nodes_xm, nodes_xp, nodes_ym, nodes_yp, nodes_zm, nodes_zp"""
 
     # viz.pyvista.plot_tags(mesh).show()
     coord = mesh.coord
-    nodesXm = mesh.nodes_conditions(lambda x, y, z: x <= coord[:, 0].min() + tol)
-    nodesXp = mesh.nodes_conditions(lambda x, y, z: x >= coord[:, 0].max() - tol)
-    nodesYm = mesh.nodes_conditions(lambda x, y, z: y <= coord[:, 1].min() + tol)
-    nodesYp = mesh.nodes_conditions(lambda x, y, z: y >= coord[:, 1].max() - tol)
-    nodesZm = mesh.nodes_conditions(lambda x, y, z: z <= coord[:, 2].min() + tol)
-    nodesZp = mesh.nodes_conditions(lambda x, y, z: z >= coord[:, 2].max() - tol)
+    nodes_xm = mesh.nodes_conditions(lambda x, y, z: x <= coord[:, 0].min() + tol)
+    nodes_xp = mesh.nodes_conditions(lambda x, y, z: x >= coord[:, 0].max() - tol)
+    nodes_ym = mesh.nodes_conditions(lambda x, y, z: y <= coord[:, 1].min() + tol)
+    nodes_yp = mesh.nodes_conditions(lambda x, y, z: y >= coord[:, 1].max() - tol)
+    nodes_zm = mesh.nodes_conditions(lambda x, y, z: z <= coord[:, 2].min() + tol)
+    nodes_zp = mesh.nodes_conditions(lambda x, y, z: z >= coord[:, 2].max() - tol)
 
-    if plotSurfaces:
+    if plot_surfaces:
         plotter = viz.pyvista.plot(mesh, alpha=0.1)
         colors = plt.get_cmap("tab10").colors
 
         dict_nodes = {
-            f"{nodesXm=}".split("=")[0]: nodesXm,
-            f"{nodesXp=}".split("=")[0]: nodesXp,
-            f"{nodesYm=}".split("=")[0]: nodesYm,
-            f"{nodesYp=}".split("=")[0]: nodesYp,
-            f"{nodesZm=}".split("=")[0]: nodesZm,
-            f"{nodesZp=}".split("=")[0]: nodesZp,
+            f"{nodes_xm=}".split("=")[0]: nodes_xm,
+            f"{nodes_xp=}".split("=")[0]: nodes_xp,
+            f"{nodes_ym=}".split("=")[0]: nodes_ym,
+            f"{nodes_yp=}".split("=")[0]: nodes_yp,
+            f"{nodes_zm=}".split("=")[0]: nodes_zm,
+            f"{nodes_zp=}".split("=")[0]: nodes_zp,
         }
 
         for i, (name, nodes) in enumerate(dict_nodes.items()):
@@ -129,32 +129,32 @@ def Get_nodes(mesh: Mesh, tol=1e-6, plotSurfaces=False):
         plotter.add_legend()
         plotter.show()
 
-    return nodesXm, nodesXp, nodesYm, nodesYp, nodesZm, nodesZp
+    return nodes_xm, nodes_xp, nodes_ym, nodes_yp, nodes_zm, nodes_zp
 
 
-def Get_pairedNodes(
+def get_paired_nodes(
     mesh: Mesh,
-    nodesXm: np.ndarray,
-    nodesXp: np.ndarray,
-    nodesYm: np.ndarray,
-    nodesYp: np.ndarray,
-    nodesZm: np.ndarray,
-    nodesZp: np.ndarray,
-    plotPBC=False,
+    nodes_xm: np.ndarray,
+    nodes_xp: np.ndarray,
+    nodes_ym: np.ndarray,
+    nodes_yp: np.ndarray,
+    nodes_zm: np.ndarray,
+    nodes_zp: np.ndarray,
+    plot_pbc=False,
 ):
 
     # remove Xp nodes on Y nodes
-    nodesYp = np.array(list(set(nodesYp) - set(nodesXp)))
-    nodesYm = np.array(list(set(nodesYm) - set(nodesXp)))
+    nodes_yp = np.array(list(set(nodes_yp) - set(nodes_xp)))
+    nodes_ym = np.array(list(set(nodes_ym) - set(nodes_xp)))
 
     # remove Xp and Yp nodes on Z nodes
-    nodesZp = np.array(list(set(nodesZp) - set(nodesXp) - set(nodesYp)))
-    nodesZm = np.array(list(set(nodesZm) - set(nodesXp) - set(nodesYp)))
+    nodes_zp = np.array(list(set(nodes_zp) - set(nodes_xp) - set(nodes_yp)))
+    nodes_zm = np.array(list(set(nodes_zm) - set(nodes_xp) - set(nodes_yp)))
 
     list_tuple_nodes = [
-        (nodesXm, nodesXp),
-        (nodesYm, nodesYp),
-        (nodesZm, nodesZp),
+        (nodes_xm, nodes_xp),
+        (nodes_ym, nodes_yp),
+        (nodes_zm, nodes_zp),
     ]
 
     # get paired nodes
@@ -167,7 +167,7 @@ def Get_pairedNodes(
             sorted_nodes2[n] = nodes2[dist.argmin()]
         nodes2 = sorted_nodes2
 
-        if plotPBC:
+        if plot_pbc:
             plotter = viz.pyvista.plot_mesh(mesh, alpha=0.1)
             viz.pyvista.plot_nodes(mesh, nodes1, plotter=plotter)
             viz.pyvista.plot_nodes(mesh, nodes2, plotter=plotter)
@@ -181,13 +181,13 @@ def Get_pairedNodes(
             plotter.show()
 
         # set new paired nodes
-        newPairedNodes = np.array([nodes1, nodes2], dtype=int).T
+        new_paired_nodes = np.array([nodes1, nodes2], dtype=int).T
         if i == 0:
-            pairedNodes = newPairedNodes
+            paired_nodes = new_paired_nodes
         else:
-            pairedNodes = np.concatenate((pairedNodes, newPairedNodes))
+            paired_nodes = np.concatenate((paired_nodes, new_paired_nodes))
 
-    return pairedNodes
+    return paired_nodes
 
 
 if __name__ == "__main__":
@@ -198,30 +198,30 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # use Periodic boundary conditions ?
-    usePBC = True
-    plotPBC = False
-    plotSurfaces = False
+    use_pbc = True
+    plot_pbc = False
+    plot_surfaces = False
 
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    meshSize = 1 / 3
+    mesh_size = 1 / 3
 
     p0 = (-1 / 2, -1 / 2)
     p1 = (1 / 2, -1 / 2)
     p2 = (1 / 2, 1 / 2)
     p3 = (-1 / 2, 1 / 2)
     pts = [p0, p1, p2, p3]
-    contour = Points(pts, meshSize)
+    contour = Points(pts, mesh_size)
 
     # inclusion
     f = 0.4
     r = 1 * np.sqrt(f / np.pi)
-    inclusion = Circle((0, 0), 2 * r, meshSize, is_filled=True)
+    inclusion = Circle((0, 0), 2 * r, mesh_size, is_filled=True)
     # contour.plot_geoms([contour, inclusion])
 
-    elemType = ElemType.PRISM18
-    mesh = contour.mesh_extrude([inclusion], [0, 0, 1], [1 / meshSize], elemType)
+    elem_type = ElemType.PRISM18
+    mesh = contour.mesh_extrude([inclusion], [0, 0, 1], [1 / mesh_size], elem_type)
     mesh.translate(*-mesh.center)  # center mesh on 0,0,0
 
     plotter = viz.pyvista.plot_mesh(mesh)
@@ -233,14 +233,14 @@ if __name__ == "__main__":
     # Get paired nodes
     # ----------------------------------------------
 
-    tuple_nodes = Get_nodes(mesh, plotSurfaces=plotSurfaces)
-    if usePBC:
-        nodesKUBC = None
-        pairedNodes = Get_pairedNodes(mesh, *tuple_nodes, plotPBC=plotPBC)
+    tuple_nodes = get_nodes(mesh, plot_surfaces=plot_surfaces)
+    if use_pbc:
+        nodes_kubc = None
+        paired_nodes = get_paired_nodes(mesh, *tuple_nodes, plot_pbc=plot_pbc)
     else:
-        nodesKUBC = set(np.concatenate(tuple_nodes))
-        nodesKUBC = list(nodesKUBC)
-        pairedNodes = None
+        nodes_kubc = set(np.concatenate(tuple_nodes))
+        nodes_kubc = list(nodes_kubc)
+        paired_nodes = None
 
     # ----------------------------------------------
     # Material and Simulation
@@ -314,14 +314,14 @@ if __name__ == "__main__":
         ]
     )
 
-    u11 = Compute_ukl(simu, E1, nodesKUBC, pairedNodes, True)
-    u22 = Compute_ukl(simu, E2, nodesKUBC, pairedNodes)
-    u33 = Compute_ukl(simu, E3, nodesKUBC, pairedNodes)
-    u12 = Compute_ukl(simu, E12, nodesKUBC, pairedNodes, True)
-    u13 = Compute_ukl(simu, E13, nodesKUBC, pairedNodes)
-    u23 = Compute_ukl(simu, E23, nodesKUBC, pairedNodes)
+    u11 = compute_ukl(simu, E1, nodes_kubc, paired_nodes, True)
+    u22 = compute_ukl(simu, E2, nodes_kubc, paired_nodes)
+    u33 = compute_ukl(simu, E3, nodes_kubc, paired_nodes)
+    u12 = compute_ukl(simu, E12, nodes_kubc, paired_nodes, True)
+    u13 = compute_ukl(simu, E13, nodes_kubc, paired_nodes)
+    u23 = compute_ukl(simu, E23, nodes_kubc, paired_nodes)
 
-    matrixType = MatrixType.MASS
+    matrix_type = MatrixType.MASS
     u_e = np.stack(
         [mesh.locates_sol_e(u) for u in (u11, u22, u33, u23, u13, u12)],
         axis=-1,
@@ -330,18 +330,18 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Effective elasticity tensor (C_hom)
     # ----------------------------------------------
-    wJ_e_pg = mesh.group_elem.get_weighted_jacobian(matrixType)
-    B_e_pg = mesh.group_elem.get_strain_matrix(matrixType)
+    wJ_e_q = mesh.group_elem.get_weighted_jacobian(matrix_type)
+    B_e_pg = mesh.group_elem.get_strain_matrix(matrix_type)
 
-    ne, nPg, nS, _ = B_e_pg.shape
-    u_e_pg = FeArray.from_e(u_e, nPg)
-    C_Mat = FeArray.broadcast(material.C, ne, nPg, tensor_shape=(nS, nS))
+    ne, nq, num_s, _ = B_e_pg.shape
+    u_e_pg = FeArray.from_e(u_e, nq)
+    C_Mat = FeArray.broadcast(material.C, ne, nq, tensor_shape=(num_s, num_s))
 
-    xMin, yMin, zMin = mesh.coord.min(axis=0)
-    xMax, yMax, zMax = mesh.coord.max(axis=0)
-    volume = (xMax - xMin) * (yMax - yMin) * (zMax - zMin)
+    x_min, y_min, z_min = mesh.coord.min(axis=0)
+    x_max, y_max, z_max = mesh.coord.max(axis=0)
+    volume = (x_max - x_min) * (y_max - y_min) * (z_max - z_min)
 
-    C_hom = (wJ_e_pg * C_Mat @ B_e_pg @ u_e_pg).sum((0, 1)) / volume
+    C_hom = (wJ_e_q * C_Mat @ B_e_pg @ u_e_pg).sum((0, 1)) / volume
 
     formatted_array = ""
     for i in range(6):

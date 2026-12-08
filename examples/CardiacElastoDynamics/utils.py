@@ -59,20 +59,20 @@ class EllipsoidGeometry:
 ELLIPSOID = EllipsoidGeometry()
 
 
-def __Compute_transmural_distance(
+def __compute_transmural_distance(
     mesh: Mesh,
-    endoNodes: IntArray,
-    epiNodes: IntArray,
+    endo_nodes: IntArray,
+    epi_nodes: IntArray,
 ) -> FloatArray:
     """Solve the transmural Laplace problem `-div(grad t) = 0` with `t = 0` on the endocardium and `t = 1` on the epicardium. Returns the nodal field `t in [0, 1]` (shape `(nn,)`), the normalised wall coordinate that drives the fibre rotation. Posed as a steady heat-conduction problem (`k = 1`, `c = 0`, no source), so it reduces to the same Laplace operator as `transmural_distance_problem` in cardiac_benchmark_toolkit."""
-    thermalModel = models.Thermal(k=1.0, c=0.0)
-    simu = simulations.Thermal(mesh, thermalModel)
-    simu.add_dirichlet(endoNodes, [0.0], ["t"])
-    simu.add_dirichlet(epiNodes, [1.0], ["t"])
+    thermal_model = models.Thermal(k=1.0, c=0.0)
+    simu = simulations.Thermal(mesh, thermal_model)
+    simu.add_dirichlet(endo_nodes, [0.0], ["t"])
+    simu.add_dirichlet(epi_nodes, [1.0], ["t"])
     return simu.solve()  # (nn,)
 
 
-def __Compute_fiber_directions(
+def __compute_fiber_directions(
     coord: FloatArray,
     td: FloatArray,
     geom: EllipsoidGeometry = ELLIPSOID,
@@ -124,27 +124,27 @@ def __Compute_fiber_directions(
     return f0, s0, n0
 
 
-def _Get_rule(mesh: Mesh, matrixType: MatrixType) -> MatrixType:
-    """Rule the displacement integrates `matrixType` at on the volume group (rigi, P2 on TETRA4: TETRA10's 4 points), valid on the geometry too: fibres sampled at it land on the term's points."""
+def _get_rule(mesh: Mesh, matrix_type: MatrixType) -> MatrixType:
+    """Rule the displacement integrates `matrix_type` at on the volume group (rigi, P2 on TETRA4: TETRA10's 4 points), valid on the geometry too: fibres sampled at it land on the term's points."""
     space = mesh._get_function_space(simulations.HyperElastic.U)
-    return space.get_rule(space.get_list_group_elem(3)[0], matrixType)
+    return space.get_rule(space.get_list_group_elem(3)[0], matrix_type)
 
 
 def _fibers_from_vtu(
     mesh: Mesh,
     path: str,
-    matrixType: MatrixType,
+    matrix_type: MatrixType,
 ) -> tuple[FeArray, FeArray]:
     """`fiber.vtu` / `sheet.vtu` source: read the FEniCS-generated nodal `f0` / `s0` on the mesh's nodes (`mesh.global_nodes` under MPI), interpolate them to the Gauss points, then Gram-Schmidt to restore `f _|_ s` (interpolation through the shape functions bends the alignment)."""
     nodes = mesh.global_nodes
 
-    fiberFile = paths.join(path, "fiber.vtu")
-    fibers_n = meshio.vtu.read(fiberFile).point_data["f0"][nodes]
-    sheetFile = paths.join(path, "sheet.vtu")
-    sheets_n = meshio.vtu.read(sheetFile).point_data["s0"][nodes]
+    fiber_file = paths.join(path, "fiber.vtu")
+    fibers_n = meshio.vtu.read(fiber_file).point_data["f0"][nodes]
+    sheet_file = paths.join(path, "sheet.vtu")
+    sheets_n = meshio.vtu.read(sheet_file).point_data["s0"][nodes]
 
-    fibers_e_pg = mesh.group_elem.interpolate_e_q(fibers_n, matrixType)
-    sheets_e_pg = mesh.group_elem.interpolate_e_q(sheets_n, matrixType)
+    fibers_e_pg = mesh.group_elem.interpolate_e_q(fibers_n, matrix_type)
+    sheets_e_pg = mesh.group_elem.interpolate_e_q(sheets_n, matrix_type)
 
     # re-normalise the interpolated fibre (needed for higher-order elements where N_pg bends its magnitude), then project it out of the sheet
     fibers_e_pg = fibers_e_pg / norm(fibers_e_pg, axis=-1)
@@ -157,79 +157,79 @@ def _fibers_from_vtu(
 
 def _fibers_analytic(
     mesh: Mesh,
-    endoNodes: IntArray,
-    epiNodes: IntArray,
-    matrixType: MatrixType,
+    endo_nodes: IntArray,
+    epi_nodes: IntArray,
+    matrix_type: MatrixType,
 ) -> tuple[FeArray, FeArray]:
     """Analytic source: solve the transmural distance, interpolate it to the Gauss points, then evaluate the analytic triad directly at the Gauss-point coordinates. The frame is exact and orthonormal at every quadrature point, so no node->Gauss interpolation of the vectors and no Gram-Schmidt are needed."""
-    td_n = __Compute_transmural_distance(mesh, endoNodes, epiNodes)
+    td_n = __compute_transmural_distance(mesh, endo_nodes, epi_nodes)
 
     coord_e_pg = np.asarray(
-        mesh.group_elem.get_quadrature_coordinates(matrixType)
+        mesh.group_elem.get_quadrature_coordinates(matrix_type)
     )  # (ne, nq, 3)
-    td_e_pg = np.asarray(mesh.group_elem.interpolate_e_q(td_n, matrixType))  # (ne, nq)
+    td_e_pg = np.asarray(mesh.group_elem.interpolate_e_q(td_n, matrix_type))  # (ne, nq)
 
-    fibers_e_pg, sheets_e_pg, _ = __Compute_fiber_directions(coord_e_pg, td_e_pg)
+    fibers_e_pg, sheets_e_pg, _ = __compute_fiber_directions(coord_e_pg, td_e_pg)
 
     return FeArray(fibers_e_pg), FeArray(sheets_e_pg)
 
 
-def Get_config_ellipsoid(
+def get_config_ellipsoid(
     path: str,
-    matrixType: MatrixType = MatrixType.RIGI,
-    fiberSource: Literal["vtu", "analytic"] = "vtu",
+    matrix_type: MatrixType = MatrixType.RIGI,
+    fiber_source: Literal["vtu", "analytic"] = "vtu",
     order: int = 1,
-    plotMesh=False,
-    plotTags=False,
-    plotFibers=False,
+    plot_mesh=False,
+    plot_tags=False,
+    plot_fibers=False,
 ) -> tuple[Mesh, FeArray, FeArray]:
-    """TETRA4 ellipsoid with its tags, the displacement on the Lagrange elements of `order` (2: TETRA10 over the TETRA4 geometry), and the fibers/sheets at the rule it integrates `matrixType` at."""
+    """TETRA4 ellipsoid with its tags, the displacement on the Lagrange elements of `order` (2: TETRA10 over the TETRA4 geometry), and the fibers/sheets at the rule it integrates `matrix_type` at."""
 
     # Mesh -------------------------
 
     mesh = Mesher().mesh_import_mesh(paths.join(path, "mesh.msh"))
 
-    if plotMesh:
+    if plot_mesh:
         viz.pyvista.plot_mesh(mesh).show()
 
     assert mesh.elem_type == ElemType.TETRA4
 
     # tags 3d
-    groupElem3D = mesh.get_list_group_elem(3)[0]
-    groupElem3D.set_tag(mesh.nodes_tags(["V1", "V2", "V3", "V4"]), "volume")
+    group_elem_3d = mesh.get_list_group_elem(3)[0]
+    group_elem_3d.set_tag(mesh.nodes_tags(["V1", "V2", "V3", "V4"]), "volume")
     # tags 2d
-    groupElem2D = mesh.get_list_group_elem(2)[0]
-    groupElem2D.set_tag(mesh.nodes_tags(["S15", "S32", "S49", "S66"]), "epi")
-    groupElem2D.set_tag(mesh.nodes_tags(["S22", "S39", "S56", "S73"]), "endo")
-    groupElem2D.set_tag(mesh.nodes_tags(["S19", "S36", "S53", "S70"]), "top")
+    group_elem_2d = mesh.get_list_group_elem(2)[0]
+    group_elem_2d.set_tag(mesh.nodes_tags(["S15", "S32", "S49", "S66"]), "epi")
+    group_elem_2d.set_tag(mesh.nodes_tags(["S22", "S39", "S56", "S73"]), "endo")
+    group_elem_2d.set_tag(mesh.nodes_tags(["S19", "S36", "S53", "S70"]), "top")
 
-    if plotTags:
+    if plot_tags:
         viz.pyvista.plot_tags(mesh, use_color_cycler=True).show()
 
     mesh = mesh._with_function_space(simulations.HyperElastic.U, order)
 
     # fiber + sheet on the Gauss points -------------------------
-    matrixType = _Get_rule(mesh, matrixType)
-    if fiberSource == "vtu":
-        fibers_e_pg, sheets_e_pg = _fibers_from_vtu(mesh, path, matrixType)
-    elif fiberSource == "analytic":
+    matrix_type = _get_rule(mesh, matrix_type)
+    if fiber_source == "vtu":
+        fibers_e_pg, sheets_e_pg = _fibers_from_vtu(mesh, path, matrix_type)
+    elif fiber_source == "analytic":
         fibers_e_pg, sheets_e_pg = _fibers_analytic(
             mesh,
             mesh.nodes_tags("endo", problem_type=simulations.HyperElastic.U),
             mesh.nodes_tags("epi", problem_type=simulations.HyperElastic.U),
-            matrixType,
+            matrix_type,
         )
     else:
         raise ValueError(
-            f"Unknown fiberSource '{fiberSource}' (expected 'vtu' or 'analytic')."
+            f"Unknown fiberSource '{fiber_source}' (expected 'vtu' or 'analytic')."
         )
 
     # f _|_ s at every Gauss point (analytic: by construction; vtu: after Gram-Schmidt)
     assert np.all(np.abs(fibers_e_pg @ sheets_e_pg) < 1e-12)
 
-    if plotFibers:
+    if plot_fibers:
         coord = np.asarray(
-            mesh.group_elem.get_quadrature_coordinates(matrixType)
+            mesh.group_elem.get_quadrature_coordinates(matrix_type)
         ).reshape(-1, 3)
         plotter = viz.pyvista.plot(mesh, color="gray", alpha=0.1)
         coef = mesh.get_mesh_size().mean() * 0.5
@@ -259,36 +259,36 @@ def Get_config_ellipsoid(
 # --------------------------------------------
 
 
-def __Dolfin_xdmf_to_meshio(xdmfFile: str) -> meshio.Mesh:
+def __dolfin_xdmf_to_meshio(xdmf_file: str) -> meshio.Mesh:
     """Convert a dolfin-written XDMF biventricular mesh to meshio."""
 
-    h5File = os.path.splitext(xdmfFile)[0] + ".h5"
-    with h5py.File(h5File, "r") as h5:
+    h5_file = os.path.splitext(xdmf_file)[0] + ".h5"
+    with h5py.File(h5_file, "r") as h5:
         points = h5["/Mesh/mesh/geometry"][:]
         tetra = h5["/Mesh/mesh/topology"][:]
         tri = h5["/MeshFunction/0/mesh/topology"][:]
-        triTags = h5["/MeshFunction/0/values"][:].ravel().astype(np.int32)
+        tri_tags = h5["/MeshFunction/0/values"][:].ravel().astype(np.int32)
 
     # keep only the marked boundary facets (drop interior facets, tag 0)
-    keep = triTags != 0
-    tri, triTags = tri[keep], triTags[keep]
+    keep = tri_tags != 0
+    tri, tri_tags = tri[keep], tri_tags[keep]
 
-    volTags = np.zeros(len(tetra), dtype=np.int32)
+    vol_tags = np.zeros(len(tetra), dtype=np.int32)
     cells = [("triangle", tri), ("tetra", tetra)]
     cell_data = {
-        "gmsh:physical": [triTags, volTags],
-        "gmsh:geometrical": [triTags, volTags],
+        "gmsh:physical": [tri_tags, vol_tags],
+        "gmsh:geometrical": [tri_tags, vol_tags],
     }
 
     return meshio.Mesh(points, cells, cell_data=cell_data)
 
 
-def Get_biventricular(
+def get_biventricular(
     folder: str,
-    matrixType: MatrixType = MatrixType.RIGI,
-    plotMesh=False,
-    plotTags=False,
-    plotFibers=False,
+    matrix_type: MatrixType = MatrixType.RIGI,
+    plot_mesh=False,
+    plot_tags=False,
+    plot_fibers=False,
 ) -> tuple[Mesh, FeArray, FeArray]:
     """Load the biventricular EasyFEA mesh, building a cached gmsh ``.msh`` from the dolfin XDMF on first use.
 
@@ -297,48 +297,48 @@ def Get_biventricular(
     assert paths.exists(folder)
     name = Path(folder).name
 
-    saveFolder = paths.join(RESULTS_DIR, name)
+    save_folder = paths.join(RESULTS_DIR, name)
 
-    xdmfFile = paths.join(folder, "mesh.xdmf")
-    gmshFile = paths.join(saveFolder, "mesh.msh", mkdir=True)
-    dataFile = paths.join(folder, "data.vtk")
-    fiberFile = paths.join(saveFolder, "fiber_n.pickle")
-    sheetFile = paths.join(saveFolder, "sheet_n.pickle")
+    xdmf_file = paths.join(folder, "mesh.xdmf")
+    gmsh_file = paths.join(save_folder, "mesh.msh", mkdir=True)
+    data_file = paths.join(folder, "data.vtk")
+    fiber_file = paths.join(save_folder, "fiber_n.pickle")
+    sheet_file = paths.join(save_folder, "sheet_n.pickle")
 
     if RANK == 0:
-        if not all(paths.exists(f) for f in (gmshFile, fiberFile, sheetFile)):
-            print(f"Building gmsh mesh from dolfin XDMF: {gmshFile}")
-            meshioMesh = __Dolfin_xdmf_to_meshio(xdmfFile)
-            meshio.write(gmshFile, meshioMesh, file_format="gmsh22")
+        if not all(paths.exists(f) for f in (gmsh_file, fiber_file, sheet_file)):
+            print(f"Building gmsh mesh from dolfin XDMF: {gmsh_file}")
+            meshio_mesh = __dolfin_xdmf_to_meshio(xdmf_file)
+            meshio.write(gmsh_file, meshio_mesh, file_format="gmsh22")
 
-            dataVtk = viz.pyvista.pv.read(dataFile)
+            data_vtk = viz.pyvista.pv.read(data_file)
 
             # idx: (nn,), maps vtk-index to mesh-node
-            _, idx = KDTree(dataVtk.points).query(meshioMesh.points)
-            fiber_n = dataVtk["f0"][idx]
-            sheet_n = dataVtk["s0"][idx]
-            simulations.save_pickle(fiber_n, saveFolder, "fiber_n")
-            simulations.save_pickle(sheet_n, saveFolder, "sheet_n")
+            _, idx = KDTree(data_vtk.points).query(meshio_mesh.points)
+            fiber_n = data_vtk["f0"][idx]
+            sheet_n = data_vtk["s0"][idx]
+            simulations.save_pickle(fiber_n, save_folder, "fiber_n")
+            simulations.save_pickle(sheet_n, save_folder, "sheet_n")
     if SIZE > 1:
         COMM.Barrier()
 
-    mesh = Mesher().mesh_import_mesh(gmshFile)
+    mesh = Mesher().mesh_import_mesh(gmsh_file)
 
-    if plotMesh:
+    if plot_mesh:
         viz.pyvista.plot_mesh(mesh).show()
 
     # set tags
 
-    if plotTags:
+    if plot_tags:
         # loop used to construct tag_converter
-        for groupElem in mesh.dict_group_elem.values():
-            elemTags = groupElem.element_tags
-            print(elemTags)
-            for tag in elemTags:
-                pltr = viz.pyvista.plot(groupElem, alpha=0.1)
+        for group_elem in mesh.dict_group_elem.values():
+            elem_tags = group_elem.element_tags
+            print(elem_tags)
+            for tag in elem_tags:
+                pltr = viz.pyvista.plot(group_elem, alpha=0.1)
                 viz.pyvista.plot_elements(
-                    groupElem,
-                    groupElem.get_nodes_tag(tag),
+                    group_elem,
+                    group_elem.get_nodes_tag(tag),
                     dim_elem=2,
                     plotter=pltr,
                 )
@@ -360,11 +360,11 @@ def Get_biventricular(
 
     # get fibers
     nodes = mesh.global_nodes
-    fiber_n = simulations.load_pickle(saveFolder, "fiber_n")[nodes]
-    sheet_n = simulations.load_pickle(saveFolder, "sheet_n")[nodes]
+    fiber_n = simulations.load_pickle(save_folder, "fiber_n")[nodes]
+    sheet_n = simulations.load_pickle(save_folder, "sheet_n")[nodes]
 
-    fibers_e_pg = mesh.group_elem.interpolate_e_q(fiber_n, matrixType)
-    sheets_e_pg = mesh.group_elem.interpolate_e_q(sheet_n, matrixType)
+    fibers_e_pg = mesh.group_elem.interpolate_e_q(fiber_n, matrix_type)
+    sheets_e_pg = mesh.group_elem.interpolate_e_q(sheet_n, matrix_type)
 
     # re-normalise the interpolated fibre (needed for higher-order elements where N_pg bends its magnitude), then project it out of the sheet
     fibers_e_pg = fibers_e_pg / norm(fibers_e_pg, axis=-1)
@@ -372,9 +372,9 @@ def Get_biventricular(
         (fibers_e_pg @ sheets_e_pg) / norm(fibers_e_pg, axis=-1) ** 2 * fibers_e_pg
     )
 
-    if plotFibers:
+    if plot_fibers:
         coord = np.asarray(
-            mesh.group_elem.get_quadrature_coordinates(matrixType)
+            mesh.group_elem.get_quadrature_coordinates(matrix_type)
         ).reshape(-1, 3)
         plotter = viz.pyvista.plot(mesh, color="gray", alpha=0.1)
         coef = mesh.get_mesh_size().mean() * 0.5
@@ -399,7 +399,7 @@ def Get_biventricular(
     return mesh, fibers_e_pg, sheets_e_pg
 
 
-def Get_stresses(
+def get_stresses(
     times: np.ndarray,
     sig_0=1.5 * 1e5,
     gamma=0.005,
@@ -429,7 +429,7 @@ def Get_stresses(
     return values
 
 
-def Get_pressures(
+def get_pressures(
     times: np.ndarray,
     alpha_min=-30,
     alpha_max=5,
@@ -475,7 +475,7 @@ def Get_pressures(
     return values
 
 
-def _Holzapfel_ogden(C, T1, T2, *, C0, C1, C2, C3, C4, C5, C6, C7, K, Mu1, Mu2, ks):
+def _holzapfel_ogden(C, T1, T2, *, C0, C1, C2, C3, C4, C5, C6, C7, K, Mu1, Mu2, ks):
     """The passive myocardium potential, at one material point.
 
     Module level, with its parameters bound by :func:`functools.partial`, so the law stays picklable.
@@ -503,7 +503,7 @@ def _Holzapfel_ogden(C, T1, T2, *, C0, C1, C2, C3, C4, C5, C6, C7, K, Mu1, Mu2, 
     )
 
 
-def Get_material(
+def get_material(
     fibers_e_pg: FeArray,
     sheets_e_pg: FeArray,
     a: float,
@@ -511,11 +511,11 @@ def Get_material(
     a_fs: float,
     a_s: float,
     eta: float = 100.0,
-    useJax: bool = False,
+    use_jax: bool = False,
 ) -> models.hyperelastic._HyperElastic:
     """Holzapfel-Ogden for passive myocardium, with the active-stress direction registered.
 
-    ``useJax=True`` derives the stress and tangent by automatic differentiation instead: same answer to ~1e-16, and faster on large meshes. Needs ``pip install easyfea[jax]``.
+    ``use_jax=True`` derives the stress and tangent by automatic differentiation instead: same answer to ~1e-16, and faster on large meshes. Needs ``pip install easyfea[jax]``.
 
     Parameters
     ----------
@@ -525,7 +525,7 @@ def Get_material(
         isotropic, fiber, fiber-sheet and sheet moduli, in Pa
     eta : float, optional
         Kelvin-Voigt viscosity, by default 100.0
-    useJax : bool, optional
+    use_jax : bool, optional
         derive the stress and tangent by autodiff, by default False
     """
     b, b_f, b_fs, b_s = 8.023, 16.026, 11.436, 11.12
@@ -539,14 +539,14 @@ def Get_material(
     T1 = normalize(fibers_e_pg)
     T2 = normalize(sheets_e_pg)
 
-    if useJax:
+    if use_jax:
         from easyfea.models._autodiff import enable_x64
 
         # without this the exponentials overflow to NaN: jax defaults to float32
         enable_x64()
 
         W = partial(
-            _Holzapfel_ogden,
+            _holzapfel_ogden,
             C0=C0, C1=C1, C2=C2, C3=C3, C4=C4, C5=C5, C6=C6, C7=C7,
             K=K, Mu1=Mu1, Mu2=Mu2, ks=ks,
         )  # fmt: skip
@@ -574,7 +574,7 @@ class _Ventricle(simulations.HyperElastic):
 
     The springs `α·u + β·u̇ = 0` hold the heart in place without clamping it: isotropic on the basal surface (`top`), normal-direction on the epicardium (`epi`). Each is integrated once on the reference surface and scaled into `K` and `C`.
 
-    `matrixType` must be the one the fibers were sampled with: both integrate at the displacement's rule (`_Get_rule`).
+    `matrixType` must be the one the fibers were sampled with: both integrate at the displacement's rule (`_get_rule`).
     """
 
     alpha_top = _params.PositiveScalarParameter()
@@ -587,7 +587,7 @@ class _Ventricle(simulations.HyperElastic):
         mesh: Mesh,
         material: models.hyperelastic._HyperElastic,
         dt: float,
-        matrixType: MatrixType = MatrixType.RIGI,
+        matrix_type: MatrixType = MatrixType.RIGI,
         folder: str = "",
         alpha_top: float = 1e5,
         alpha_epi: float = 1e8,
@@ -595,14 +595,14 @@ class _Ventricle(simulations.HyperElastic):
         beta_epi: float = 5e3,
     ):
         super().__init__(mesh, material, folder=folder)
-        self.matrix_type = _Get_rule(mesh, matrixType)
+        self.matrix_type = _get_rule(mesh, matrix_type)
         self.solver_set_hyperbolic_algorithm(dt, time_schemes.hyperbolic.Midpoint)
         self.rho = 1000
         self.alpha_top, self.alpha_epi = alpha_top, alpha_epi
         self.beta_top, self.beta_epi = beta_top, beta_epi
 
     def get_terms(
-        self, x: UnknownValues, problemType: ProblemType | None = None
+        self, x: UnknownValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
         top = Term(
             "K",
@@ -619,22 +619,22 @@ class _Ventricle(simulations.HyperElastic):
             tag="epi",
             constant=True,
         )
-        return super().get_terms(x, problemType) + [
+        return super().get_terms(x, problem_type) + [
             top.scaled(self.alpha_top),
             top.scaled(self.beta_top, "C"),
             epi.scaled(self.alpha_epi),
             epi.scaled(self.beta_epi, "C"),
         ]
 
-    def _Pressure(
+    def _pressure(
         self,
         x: UnknownValues,
-        problemType: ProblemType | None,
+        problem_type: ProblemType | None,
         tag: str,
         pressure: float,
     ) -> Term:
         """Follower pressure on `tag` at `x`: it tracks the deformed normal, so it is rebuilt at every Newton iteration."""
-        u_t, _, _ = self._get_trial_fields_at_t(problemType, x)
+        u_t, _, _ = self._get_trial_fields_at_t(problem_type, x)
         return Term(
             "KR",
             operators.nonlinear.following_pressure,
@@ -656,7 +656,7 @@ class MonoVentricle(_Ventricle):
         mesh: Mesh,
         material: models.hyperelastic._HyperElastic,
         dt: float,
-        matrixType: MatrixType = MatrixType.RIGI,
+        matrix_type: MatrixType = MatrixType.RIGI,
         folder: str = "",
         alpha_top: float = 1e5,
         alpha_epi: float = 1e8,
@@ -667,7 +667,7 @@ class MonoVentricle(_Ventricle):
             mesh,
             material,
             dt,
-            matrixType,
+            matrix_type,
             folder,
             alpha_top,
             alpha_epi,
@@ -677,10 +677,10 @@ class MonoVentricle(_Ventricle):
         self.pressure = 0.0
 
     def get_terms(
-        self, x: UnknownValues, problemType: ProblemType | None = None
+        self, x: UnknownValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
-        return super().get_terms(x, problemType) + [
-            self._Pressure(x, problemType, "endo", self.pressure)
+        return super().get_terms(x, problem_type) + [
+            self._pressure(x, problem_type, "endo", self.pressure)
         ]
 
 
@@ -695,7 +695,7 @@ class BiVentricle(_Ventricle):
         mesh: Mesh,
         material: models.hyperelastic._HyperElastic,
         dt: float,
-        matrixType: MatrixType = MatrixType.RIGI,
+        matrix_type: MatrixType = MatrixType.RIGI,
         folder: str = "",
         alpha_top: float = 1e6,
         alpha_epi: float = 1e8,
@@ -706,7 +706,7 @@ class BiVentricle(_Ventricle):
             mesh,
             material,
             dt,
-            matrixType,
+            matrix_type,
             folder,
             alpha_top,
             alpha_epi,
@@ -717,9 +717,9 @@ class BiVentricle(_Ventricle):
         self.pressure_rv = 0.0
 
     def get_terms(
-        self, x: UnknownValues, problemType: ProblemType | None = None
+        self, x: UnknownValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
-        return super().get_terms(x, problemType) + [
-            self._Pressure(x, problemType, "endo_lv", self.pressure_lv),
-            self._Pressure(x, problemType, "endo_rv", self.pressure_rv),
+        return super().get_terms(x, problem_type) + [
+            self._pressure(x, problem_type, "endo_lv", self.pressure_lv),
+            self._pressure(x, problem_type, "endo_rv", self.pressure_rv),
         ]

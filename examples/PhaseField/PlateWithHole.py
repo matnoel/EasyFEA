@@ -30,18 +30,18 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # simu options
-    doSimu = True
-    meshTest = True
-    optimMesh = True
+    do_simu = True
+    mesh_test = True
+    optim_mesh = True
 
     # outputs
     folder = paths.results_dir()
-    plotMesh = False
-    plotIter = False
-    plotEnergy = False
+    plot_mesh = False
+    plot_iter = False
+    plot_energy = False
 
-    makeParaview = False
-    makeMovie = True
+    make_paraview = False
+    make_movie = True
 
     # Available splits: Bourdin, Amor, Miehe, Stress (isotropic)
     #                   He, AnisotStrain, AnisotStress, Zhang (anisotropic)
@@ -56,12 +56,12 @@ if __name__ == "__main__":
     solver = (
         models.PhaseField.SolverType.History
     )  # History, HistoryDamage, BoundConstrain
-    maxIter = 1000
-    tolConv = 1e-0
+    max_iter = 1000
+    tol_conv = 1e-0
 
     # load units
-    unitU = "μm"
-    unitF = "kN/mm"
+    unit_u = "μm"
+    unit_f = "kN/mm"
     unit = 1e6
 
     # ----------------------------------------------
@@ -80,36 +80,36 @@ if __name__ == "__main__":
     Gc = 1.4  # J/m2
 
     folder_save = simulations.PhaseField.folder(
-        folder, "", split, regu, "", tolConv, solver, meshTest, optimMesh
+        folder, "", split, regu, "", tol_conv, solver, mesh_test, optim_mesh
     )
     terminal.print_color(folder_save, "green", end="\n")
 
-    if doSimu:
+    if do_simu:
         # ----------------------------------------------
         # Mesh
         # ----------------------------------------------
-        clC = l0 * 2 if meshTest else l0 / 2
-        if optimMesh:
-            clD = l0 * 4
-            refineZone = diam * 1.5 / 2
+        cl_c = l0 * 2 if mesh_test else l0 / 2
+        if optim_mesh:
+            cl_d = l0 * 4
+            refine_zone = diam * 1.5 / 2
             if split in (
                 models.PhaseField.SplitType.Bourdin,
                 models.PhaseField.SplitType.Amor,
             ):
-                refineGeom = Domain(
-                    (0, h / 2 - refineZone), (L, h / 2 + refineZone), clC
+                refine_geom = Domain(
+                    (0, h / 2 - refine_zone), (L, h / 2 + refine_zone), cl_c
                 )
             else:
-                refineGeom = Domain(
-                    (L / 2 - refineZone, 0), (L / 2 + refineZone, h), clC
+                refine_geom = Domain(
+                    (L / 2 - refine_zone, 0), (L / 2 + refine_zone, h), cl_c
                 )
         else:
-            clD = l0 if meshTest else l0 / 2
-            refineGeom = None
+            cl_d = l0 if mesh_test else l0 / 2
+            refine_geom = None
 
-        domain = Domain((0, 0), (L, h), clD)
-        circle = Circle((L / 2, h / 2), diam, clD)
-        mesh = domain.mesh_2d([circle], ElemType.TRI3, refine_geoms=[refineGeom])
+        domain = Domain((0, 0), (L, h), cl_d)
+        circle = Circle((L / 2, h / 2), diam, cl_d)
+        mesh = domain.mesh_2d([circle], ElemType.TRI3, refine_geoms=[refine_geom])
 
         # Nodes
         nodes_lower = mesh.nodes_conditions(lambda x, y, z: y == 0)
@@ -130,8 +130,8 @@ if __name__ == "__main__":
         # ----------------------------------------------
         threshold = 0.6
         u_max = 25e-6
-        uinc0 = 8e-7 if meshTest else 8e-8
-        uinc1 = 2e-7 if meshTest else 2e-8
+        uinc0 = 8e-7 if mesh_test else 8e-8
+        uinc1 = 2e-7 if mesh_test else 2e-8
 
         config = f"""
         uinc0 = {uinc0:.1e};  uinc1 = {uinc1:.1e}
@@ -151,9 +151,9 @@ if __name__ == "__main__":
         simu = simulations.PhaseField(mesh, pfm, folder=folder_save)
         simu.results_set_bc_summary(config)
 
-        dofsY_upper = simu.bc_dofs_nodes(nodes_upper, ["y"])
+        dofs_y_upper = simu.bc_dofs_nodes(nodes_upper, ["y"])
 
-        def Apply_BC(ud: float):
+        def apply_bc(ud: float):
             simu.bc_init()
             simu.add_dirichlet(nodes_lower, [0], ["y"])
             simu.add_dirichlet(nodes_x0y0, [0], ["x"])
@@ -163,48 +163,50 @@ if __name__ == "__main__":
         list_f = []
         ud = -uinc0
         iter = 0
-        nDetect = 0
+        num_detect = 0
 
-        if plotIter:
-            axIter = viz.matplotlib.plot(simu, "damage", at_nodes=True)
-            _, axLoad = plt.subplots()
-            axLoad.set_xlabel(f"ud [{unitU}]")
-            axLoad.set_ylabel(f"f [{unitF}]")
-            axLoad.grid()
+        if plot_iter:
+            ax_iter = viz.matplotlib.plot(simu, "damage", at_nodes=True)
+            _, ax_load = plt.subplots()
+            ax_load.set_xlabel(f"ud [{unit_u}]")
+            ax_load.set_ylabel(f"f [{unit_f}]")
+            ax_load.grid()
 
         while ud <= u_max:
             iter += 1
             ud += uinc0 if simu.damage.max() < threshold else uinc1
 
-            Apply_BC(ud)
+            apply_bc(ud)
 
-            u, d, convergence = simu.solve(tolConv, maxIter)
+            u, d, convergence = simu.solve(tol_conv, max_iter)
             simu.save_iter()
 
             if not convergence:
                 break
 
-            f = simu.compute_resultant(dofsY_upper)
-            simu.results_set_iteration_summary(iter, ud * unit, unitU, ud / u_max, True)
+            f = simu.compute_resultant(dofs_y_upper)
+            simu.results_set_iteration_summary(
+                iter, ud * unit, unit_u, ud / u_max, True
+            )
 
             if simu.detect_damage(nodes_edges, 1):
-                nDetect += 1
-                if nDetect == 10:
+                num_detect += 1
+                if num_detect == 10:
                     break
 
             list_dep.append(ud)
             list_f.append(f)
 
-            if plotIter:
-                viz.matplotlib.plot(simu, "damage", at_nodes=True, ax=axIter)
-                plt.figure(axIter.figure)
+            if plot_iter:
+                viz.matplotlib.plot(simu, "damage", at_nodes=True, ax=ax_iter)
+                plt.figure(ax_iter.figure)
                 plt.pause(1e-12)
-                axLoad.clear()
-                axLoad.plot(np.abs(list_dep * unit), np.abs(list_f / unit), c="blue")
-                axLoad.set_xlabel(f"ud [{unitU}]")
-                axLoad.set_ylabel(f"f [{unitF}]")
-                axLoad.grid()
-                plt.figure(axLoad.figure)
+                ax_load.clear()
+                ax_load.plot(np.abs(list_dep * unit), np.abs(list_f / unit), c="blue")
+                ax_load.set_xlabel(f"ud [{unit_u}]")
+                ax_load.set_ylabel(f"f [{unit_f}]")
+                ax_load.grid()
+                plt.figure(ax_load.figure)
                 plt.pause(1e-12)
 
         # ----------------------------------------------
@@ -221,7 +223,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Results
     # ----------------------------------------------
-    if plotEnergy:
+    if plot_energy:
         viz.matplotlib.plot_energy(
             simu, list_f, list_dep, num_samples=400, folder=folder_save
         )
@@ -240,36 +242,36 @@ if __name__ == "__main__":
 
     ax = viz.matplotlib.init_axes()
     ax.plot(np.abs(list_dep) * unit, np.abs(list_f) / unit, c="blue")
-    ax.set_xlabel(f"ud [{unitU}]")
-    ax.set_ylabel(f"f [{unitF}]")
+    ax.set_xlabel(f"ud [{unit_u}]")
+    ax.set_ylabel(f"f [{unit_f}]")
     ax.grid()
     viz.matplotlib.save_fig(folder_save, "force-displacement")
 
-    if plotMesh:
+    if plot_mesh:
         viz.matplotlib.plot_mesh(simu.mesh)
 
-    if makeParaview:
+    if make_paraview:
         io.paraview.save_simu(simu, folder_save)
 
-    if makeMovie:
+    if make_movie:
         simu.set_iter(-1)
-        deformFactor = L * 0.05 / simu.result("displacement_norm").max()
+        deform_factor = L * 0.05 / simu.result("displacement_norm").max()
 
         num_iterations = simu.num_iterations
         iterations = np.arange(0, num_iterations, num_iterations // 20)
 
-        def Func(plotter, iter):
+        def func(plotter, iter):
             simu.set_iter(iterations[iter])
-            thresh = viz.pyvista._pv_mesh(simu, "damage", deformFactor).threshold(
+            thresh = viz.pyvista._pv_mesh(simu, "damage", deform_factor).threshold(
                 (0, 0.8)
             )
             viz.pyvista.plot(
                 thresh, "damage", plot_mesh=True, plotter=plotter, clim=(0, 1)
             )
 
-        viz.pyvista.movie_func(Func, iterations.size, folder_save, "damage.gif")
+        viz.pyvista.movie_func(func, iterations.size, folder_save, "damage.gif")
 
-    if doSimu:
+    if do_simu:
         viz.matplotlib.plot_tic_history(folder_save, details=False)
 
     plt.show()

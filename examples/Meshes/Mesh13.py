@@ -26,15 +26,15 @@ if __name__ == "__main__":
     L = 1
 
     # mesh
-    elemType = ElemType.TRI3
-    meshSize = L / 20
+    elem_type = ElemType.TRI3
+    mesh_size = L / 20
 
     # ----------------------------------------------
     # Functions
     # ----------------------------------------------
 
-    def Create_Crack(
-        pt1: tuple[float, float], pt2: tuple[float, float], isOpen=True
+    def create_crack(
+        pt1: tuple[float, float], pt2: tuple[float, float], is_open=True
     ) -> Line:
         """Creates a crack.
 
@@ -44,7 +44,7 @@ if __name__ == "__main__":
             Point 1 (x, y)
         pt2 : tuple[float, float]
             Point 2 (x, y)
-        isOpen : bool, optional
+        is_open : bool, optional
             The crack is open, by default True
 
         Returns
@@ -59,9 +59,9 @@ if __name__ == "__main__":
         pt1 = Point(*pt1)
         pt2 = Point(*pt2)
 
-        return Line(pt1, pt2, meshSize, isOpen)
+        return Line(pt1, pt2, mesh_size, is_open)
 
-    def Create_Circle(pt: tuple[float, float], diam: float, isFilled=True) -> Circle:
+    def create_circle(pt: tuple[float, float], diam: float, is_filled=True) -> Circle:
         """Creates a circle.
 
         Parameters
@@ -70,7 +70,7 @@ if __name__ == "__main__":
             center point (x, y)
         diam : float
             diameter
-        isFilled : bool, optional
+        is_filled : bool, optional
             the enclosed region is filled (solid inclusion), by default True
 
         Returns
@@ -83,29 +83,29 @@ if __name__ == "__main__":
 
         center = Point(*pt)
 
-        return Circle(center, diam, meshSize / 2, is_filled=isFilled)
+        return Circle(center, diam, mesh_size / 2, is_filled=is_filled)
 
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
 
     # contour
-    contour = Domain(Point(), Point(L, L), meshSize)
+    contour = Domain(Point(), Point(L, L), mesh_size)
 
     # circles
-    circle1 = Create_Circle((L / 4, L / 4), L / 10)
-    circle2 = Create_Circle((3 * L / 4, L / 4), L / 8)
-    circle3 = Create_Circle((3 * L / 4, 3 * L / 4), L / 6)
-    circle4 = Create_Circle((L / 4, 3 * L / 4), L / 5)
-    circle5 = Create_Circle((L / 2, L / 2), L / 3, isFilled=False)
-    circle6 = Create_Circle((L, L), L / 6, isFilled=False)
+    circle1 = create_circle((L / 4, L / 4), L / 10)
+    circle2 = create_circle((3 * L / 4, L / 4), L / 8)
+    circle3 = create_circle((3 * L / 4, 3 * L / 4), L / 6)
+    circle4 = create_circle((L / 4, 3 * L / 4), L / 5)
+    circle5 = create_circle((L / 2, L / 2), L / 3, is_filled=False)
+    circle6 = create_circle((L, L), L / 6, is_filled=False)
 
     inclusions = [circle1, circle2, circle3, circle4, circle5]
 
     # cracks
-    crack1 = Create_Crack((3 * L / 5, L / 10), (4 * L / 5, L / 10))
-    crack2 = Create_Crack((L / 10, L / 2), (2 * L / 10, L / 2 - L / 10))
-    crack3 = Create_Crack(
+    crack1 = create_crack((3 * L / 5, L / 10), (4 * L / 5, L / 10))
+    crack2 = create_crack((L / 10, L / 2), (2 * L / 10, L / 2 - L / 10))
+    crack3 = create_crack(
         (8 * L / 10, 5 * L / 10), (8 * L / 10 + L / 20, 5 * L / 10 + L / 20)
     )
 
@@ -114,7 +114,7 @@ if __name__ == "__main__":
     viz.pyvista.plot_geoms([contour, *inclusions, *cracks, circle6]).show()
 
     # mesh
-    mesh = contour.mesh_2d(inclusions, elemType, cracks, additional_surfaces=[circle6])
+    mesh = contour.mesh_2d(inclusions, elem_type, cracks, additional_surfaces=[circle6])
 
     # ----------------------------------------------
     # Display

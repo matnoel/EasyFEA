@@ -20,7 +20,7 @@ except ModuleNotFoundError as err:
     raise Exception("sympy must be installed!") from err
 
 
-def Compute(W, params: list, details=True):
+def compute(W, params: list, details=True):
     print(f"W = {W}\n")
 
     # dW
@@ -58,14 +58,14 @@ def Compute(W, params: list, details=True):
 
         for param_j in params:
             p_j = str(param_j)
-            d2WdIiIj = sympy.diff(dWdIi, param_j)
-            if d2WdIiIj != 0:
+            d2_wd_ii_ij = sympy.diff(dWdIi, param_j)
+            if d2_wd_ii_ij != 0:
                 d2W2 += " + "
                 if details:
-                    print(f"d2Wd{p_i}d{p_j} = {d2WdIiIj}")
+                    print(f"d2Wd{p_i}d{p_j} = {d2_wd_ii_ij}")
                     d2W2 += f"d2Wd{p_i}d{p_j} * tensor_prod(d{p_i}dC, d{p_j}dC)"
                 else:
-                    d2W2 += f"({d2WdIiIj}) * tensor_prod(d{p_i}dC, d{p_j}dC)"
+                    d2W2 += f"({d2_wd_ii_ij}) * tensor_prod(d{p_i}dC, d{p_j}dC)"
 
     if d2W2 == "":
         d2W = f"d2W = 4 * ({d2W1})"
@@ -95,7 +95,7 @@ if __name__ == "__main__":
 
     W = K * (J1 - 3)
 
-    Compute(W, [I1, I2, I3])
+    compute(W, [I1, I2, I3])
 
     # -------------------------------------
     # Mooney-Rivlin
@@ -107,7 +107,7 @@ if __name__ == "__main__":
 
     W = K1 * (J1 - 3) + K2 * (J2 - 3) + K * (J - 1) ** 2
 
-    Compute(W, [I1, I2, I3])
+    compute(W, [I1, I2, I3])
 
     # -------------------------------------
     # Ciarlet-Geymonat
@@ -117,7 +117,7 @@ if __name__ == "__main__":
 
     W = K1 * (J1 - 3) + K2 * (J2 - 3) + K * (J - 1 - sympy.log(J))
 
-    Compute(W, [I1, I2, I3])
+    compute(W, [I1, I2, I3])
 
     # -------------------------------------
     # Saint-Venant-Kirchhoff
@@ -137,7 +137,7 @@ if __name__ == "__main__":
         + 1 / 2 * K * (I3 - 1) ** 2
     )
 
-    Compute(W, [I1, I2, I3])
+    compute(W, [I1, I2, I3])
 
     # -------------------------------------
     # Holzapfel-Ogden
@@ -162,4 +162,4 @@ if __name__ == "__main__":
         + mu2 * (J2 - 3)
     )
 
-    Compute(W, [I1, I2, I3, I4, I6, I8])
+    compute(W, [I1, I2, I3, I4, I6, I8])

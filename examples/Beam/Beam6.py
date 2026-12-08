@@ -32,13 +32,13 @@ if __name__ == "__main__":
 
     # outputs
     folder = paths.results_dir()
-    makeParaview = False
-    makeMovie = True
+    make_paraview = False
+    make_movie = True
     result = "uy"
 
     # geom
     L = 120
-    nL = 10
+    num_l = 10
     h = 13
     b = 13
     e = 3
@@ -47,7 +47,7 @@ if __name__ == "__main__":
     E = 210000
     v = 0.3
     rho = 7850 * 1e-9
-    beamDim = 2  # must be >= 2
+    beam_dim = 2  # must be >= 2
 
     # load
     load = 800
@@ -68,8 +68,8 @@ if __name__ == "__main__":
 
     p1 = (0, 0)
     p2 = (L, 0)
-    line = Line(p1, p2, L / nL)
-    beam = models.beam.Isotropic(beamDim, line, section, E, v)
+    line = Line(p1, p2, L / num_l)
+    beam = models.beam.Isotropic(beam_dim, line, section, E, v)
 
     list_beam = [beam]
     mesh = Mesher().mesh_beams(list_beam)
@@ -105,11 +105,11 @@ if __name__ == "__main__":
 
     viz.matplotlib.plot_boundary_conditions(simu)
 
-    if makeParaview:
+    if make_paraview:
         io.paraview.save_simu(simu, folder)
 
     deform = 10
-    if makeMovie:
+    if make_movie:
         viz.pyvista.movie_simu(
             simu,
             f"{result}",

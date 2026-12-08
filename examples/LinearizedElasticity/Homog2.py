@@ -19,7 +19,7 @@ from easyfea import terminal, viz, models, ElemType, simulations
 from easyfea.geoms import Point, Points, Line
 from easyfea.fem import FeArray, MatrixType
 
-from Homog1 import Compute_ukl, Plot_Paired_Nodes
+from Homog1 import compute_ukl, plot_paired_nodes
 
 if __name__ == "__main__":
     terminal.clear()
@@ -29,19 +29,19 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # use Periodic boundary conditions ?
-    usePBC = True
+    use_pbc = True
 
     geom = "D666"  # hexagon
     # geom = "D2"  # rectangle
     # geom = "D6"
 
-    hollowInclusion = True
+    hollow_inclusion = True
 
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
     N = 5
-    elemType = ElemType.TRI6
+    elem_type = ElemType.TRI6
 
     if geom == "D666":
         a = 1
@@ -73,21 +73,21 @@ if __name__ == "__main__":
         p9 = Point(0, -(R - r))
         p10 = Point(cos_phi * (R - r), -sin_phi * (R - r))
         p11 = Point(cos_phi * (R - r), sin_phi * (R - r))
-        inclusions = [Points([p6, p7, p8, p9, p10, p11], s / N, not hollowInclusion)]
+        inclusions = [Points([p6, p7, p8, p9, p10, p11], s / N, not hollow_inclusion)]
 
     elif geom == "D2":
         a = 1  # width
         b = 1.4  # height
         e = 1 / 10  # thickness
         area = a * b
-        meshSize = e / N * 2
+        mesh_size = e / N * 2
 
         # Create the contour geometry
         p0 = Point(-a / 2, b / 2)
         p1 = Point(-a / 2, -b / 2)
         p2 = Point(a / 2, -b / 2)
         p3 = Point(a / 2, b / 2)
-        contour = Points([p0, p1, p2, p3], meshSize)
+        contour = Points([p0, p1, p2, p3], mesh_size)
         corners = contour.points
 
         # Create the inclusion geometry
@@ -95,7 +95,7 @@ if __name__ == "__main__":
         p5 = p1 + [e, e]
         p6 = p2 + [-e, e]
         p7 = p3 + [-e, -e]
-        inclusions = [Points([p4, p5, p6, p7], meshSize, hollowInclusion)]
+        inclusions = [Points([p4, p5, p6, p7], mesh_size, hollow_inclusion)]
 
     elif geom == "D6":
         a = 1  # height
@@ -120,10 +120,10 @@ if __name__ == "__main__":
         hy = e / sin_phi / 4
 
         # symmetry functions
-        def Sym_x(point: Point) -> Point:
+        def sym_x(point: Point) -> Point:
             return Point(-point.x, point.y)
 
-        def Sym_y(point: Point) -> Point:
+        def sym_y(point: Point) -> Point:
             return Point(point.x, -point.y)
 
         # points in the non-rotated base
@@ -132,17 +132,17 @@ if __name__ == "__main__":
         )
         p1 = p0 + [-e * cos_alpha, e * sin_alpha]
         p2 = Point(l1 / 2 - hy, hx)
-        p3 = Sym_x(p2)
-        p4 = Sym_x(p1)
-        p5 = Sym_x(p0)
+        p3 = sym_x(p2)
+        p4 = sym_x(p1)
+        p5 = sym_x(p0)
         p6 = Point(-l1 / 2 - np.sqrt(hx**2 + hy**2))
-        p7 = Sym_y(p5)
-        p8 = Sym_y(p4)
-        p9 = Sym_y(p3)
-        p10 = Sym_y(p2)
-        p11 = Sym_y(p1)
-        p12 = Sym_y(p0)
-        p13 = Sym_x(p6)
+        p7 = sym_y(p5)
+        p8 = sym_y(p4)
+        p9 = sym_y(p3)
+        p10 = sym_y(p2)
+        p11 = sym_y(p1)
+        p12 = sym_y(p0)
+        p13 = sym_x(p6)
 
         # do some tests to check if the geometry has been created correctly
         t1 = Line(p2, p10).length
@@ -170,16 +170,16 @@ if __name__ == "__main__":
         ):
             assert isinstance(point, Point)
 
-            newCoord = rot @ point.coord
+            new_coord = rot @ point.coord
 
-            ax.scatter(*newCoord[:2], c="black")
-            ax.text(*newCoord[:2], f"p{p}", c="black")
+            ax.scatter(*new_coord[:2], c="black")
+            ax.text(*new_coord[:2], f"p{p}", c="black")
 
-            rotate_points.append(Point(*newCoord))
+            rotate_points.append(Point(*new_coord))
 
         corners = [rotate_points[p] for p in [0, 1, 4, 5, 7, 8, 11, 12]]
 
-        hollowInclusion = True  # dont change
+        hollow_inclusion = True  # dont change
 
         contour = Points(rotate_points, e / N * 2)
 
@@ -188,7 +188,7 @@ if __name__ == "__main__":
     else:
         raise Exception("Unknown geom")
 
-    mesh = contour.mesh_2d(inclusions, elemType)
+    mesh = contour.mesh_2d(inclusions, elem_type)
 
     viz.matplotlib.plot_mesh(mesh, title="RVE")
     # viz.matplotlib.plot_tags(mesh)
@@ -196,16 +196,16 @@ if __name__ == "__main__":
     nodes_matrix = mesh.nodes_tags(["S0"])
     elements_matrix = mesh.elements_nodes(nodes_matrix)
 
-    if not hollowInclusion:
+    if not hollow_inclusion:
         nodes_inclusion = mesh.nodes_tags(["S1"])
         elements_inclusion = mesh.elements_nodes(nodes_inclusion)
 
-    nCorners = len(corners)
-    nEdges = nCorners // 2
+    num_corners = len(corners)
+    num_edges = num_corners // 2
 
-    if usePBC:
+    if use_pbc:
         nodes_kubc = mesh.nodes_point(corners)
-        paired_nodes = Plot_Paired_Nodes(mesh, nodes_kubc)
+        paired_nodes = plot_paired_nodes(mesh, nodes_kubc)
     else:
         nodes_kubc = mesh.nodes_tags([f"L{i}" for i in range(6)])
         paired_nodes = None
@@ -216,7 +216,7 @@ if __name__ == "__main__":
     E = np.ones(mesh.num_elements) * 70 * 1e9
     v = np.ones(mesh.num_elements) * 0.45
 
-    if not hollowInclusion:
+    if not hollow_inclusion:
         E[elements_inclusion] = 200 * 1e9
         v[elements_inclusion] = 0.3
 
@@ -235,11 +235,11 @@ if __name__ == "__main__":
     E22 = np.array([[0, 0], [0, 1]])
     E12 = np.array([[0, 1 / r2], [1 / r2, 0]])
 
-    u11 = Compute_ukl(simu, nodes_kubc, E11, paired_nodes)
-    u22 = Compute_ukl(simu, nodes_kubc, E22, paired_nodes)
-    u12 = Compute_ukl(simu, nodes_kubc, E12, paired_nodes, True)
+    u11 = compute_ukl(simu, nodes_kubc, E11, paired_nodes)
+    u22 = compute_ukl(simu, nodes_kubc, E22, paired_nodes)
+    u12 = compute_ukl(simu, nodes_kubc, E12, paired_nodes, True)
 
-    matrixType = MatrixType.MASS
+    matrix_type = MatrixType.MASS
     u_e = np.stack(
         [mesh.locates_sol_e(u) for u in (u11, u22, u12)],
         axis=-1,
@@ -248,14 +248,14 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Effective elasticity tensor (C_hom)
     # ----------------------------------------------
-    wJ_e_pg = mesh.group_elem.get_weighted_jacobian(matrixType)
-    B_e_pg = mesh.group_elem.get_strain_matrix(matrixType)
+    wJ_e_q = mesh.group_elem.get_weighted_jacobian(matrix_type)
+    B_e_pg = mesh.group_elem.get_strain_matrix(matrix_type)
 
-    ne, nPg, nS, _ = B_e_pg.shape
-    u_e_pg = FeArray.from_e(u_e, nPg)
-    C_Mat = FeArray.broadcast(material.C, ne, nPg, tensor_shape=(nS, nS))
+    ne, nq, num_s, _ = B_e_pg.shape
+    u_e_pg = FeArray.from_e(u_e, nq)
+    C_Mat = FeArray.broadcast(material.C, ne, nq, tensor_shape=(num_s, num_s))
 
-    C_hom = (wJ_e_pg * C_Mat @ B_e_pg @ u_e_pg).sum((0, 1)) / area
+    C_hom = (wJ_e_q * C_Mat @ B_e_pg @ u_e_pg).sum((0, 1)) / area
 
     print(f"c1111 = {C_hom[0, 0]}")
     print(f"c1122 = {C_hom[0, 1]}")

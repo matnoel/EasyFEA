@@ -30,12 +30,12 @@ class RigidContact(simulations.Elastic):
     def get_terms(self, x: UnknownValues, problem_type=None) -> list[Term]:
         u_t, _, _ = self._get_trial_fields_at_t(problem_type, x)
         return super().get_terms(x, problem_type) + [
-            Term("KR", self.__Contact, dim=self.dim - 1, u=u_t)
+            Term("KR", self.__contact, dim=self.dim - 1, u=u_t)
         ]
 
-    def __Contact(
+    def __contact(
         self,
-        groupElem: _GroupElem,
+        group_elem: _GroupElem,
         u: _types.FloatArray,
     ) -> tuple[np.ndarray, np.ndarray]:
         """Penalty-contact tangent/force on one surface group of the body.
@@ -44,44 +44,44 @@ class RigidContact(simulations.Elastic):
         """
         indenter: Mesh = self._contactMesh
         assert indenter is not None
-        matrixType = MatrixType.MASS
+        matrix_type = MatrixType.MASS
 
         # deformed contact-surface Gauss coordinates x = X + u
-        N_pg = groupElem.get_shape_functions_ref(matrixType)[:, 0, :]
-        x_e_pg = groupElem.get_quadrature_coordinates(matrixType).copy()
-        u_e = u.reshape(-1, self.dim)[groupElem.connect]
+        N_pg = group_elem.get_shape_functions_ref(matrix_type)[:, 0, :]
+        x_e_pg = group_elem.get_quadrature_coordinates(matrix_type).copy()
+        u_e = u.reshape(-1, self.dim)[group_elem.connect]
         x_e_pg[..., : self.dim] += FeArray.asfearray(
             np.einsum("pn,enc->epc", N_pg, u_e)
         )
 
-        contactGroups = indenter.get_list_group_elem(indenter.dim - 1)
-        assert len(contactGroups) > 0, (
+        contact_groups = indenter.get_list_group_elem(indenter.dim - 1)
+        assert len(contact_groups) > 0, (
             f"the indenter has no {indenter.dim - 1}D group to project onto."
         )
 
         contributions = []
-        for contactGroup in contactGroups:
+        for contact_group in contact_groups:
             # `obstacle` indexes the *indenter*'s elements
             obstacle = (
-                contactGroup.get_elements_tag("contact")
-                if "contact" in contactGroup.element_tags
+                contact_group.get_elements_tag("contact")
+                if "contact" in contact_group.element_tags
                 else None
             )
 
-            gap_e_pg, normal_e_pg = contactGroup._get_gap_and_normal(
+            gap_e_pg, normal_e_pg = contact_group._get_gap_and_normal(
                 x_e_pg,
                 elements=obstacle,
                 coord=indenter.center,
-                matrix_type=matrixType,
+                matrix_type=matrix_type,
             )
 
             contributions.append(
                 operators.nonlinear.penalty_contact(
-                    group_elem=groupElem,
+                    group_elem=group_elem,
                     penalty=self.penalty,
                     gap_e_q=gap_e_pg,
                     normal_e_q=normal_e_pg,
-                    matrix_type=matrixType,
+                    matrix_type=matrix_type,
                 )
             )
 

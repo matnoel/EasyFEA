@@ -23,6 +23,6 @@ if __name__ == "__main__":
     viz.pyvista.plot_geoms([contour, circle]).show()
 
     # "TRI3", "TRI6", "TRI10", "TRI15", "QUAD4", "QUAD8",  "QUAD9"
-    elemType = ElemType.TRI6
-    mesh = contour.mesh_2d([circle], elemType)
+    elem_type = ElemType.TRI6
+    mesh = contour.mesh_2d([circle], elem_type)
     viz.pyvista.plot_mesh(mesh).show()

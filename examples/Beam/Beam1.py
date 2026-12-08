@@ -25,7 +25,7 @@ if __name__ == "__main__":
 
     # geom
     L = 10
-    nL = 10
+    num_l = 10
     h = 0.1
     b = 0.1
 
@@ -33,7 +33,7 @@ if __name__ == "__main__":
     E = 200000e6
     v = 0.3
     rho = 7800
-    beamDim = 1
+    beam_dim = 1
 
     # load
     g = 10
@@ -50,8 +50,8 @@ if __name__ == "__main__":
 
     p1 = (0, 0)
     p2 = (L, 0)
-    line = Line(p1, p2, L / nL)
-    beam = models.beam.Isotropic(beamDim, line, section, E, v)
+    line = Line(p1, p2, L / num_l)
+    beam = models.beam.Isotropic(beam_dim, line, section, E, v)
 
     list_beam = [beam]
     mesh = mesher.mesh_beams(list_beam, elem_type=ElemType.SEG2)
@@ -94,11 +94,11 @@ if __name__ == "__main__":
     err_ux = np.abs(ux_x(x_n) - ux).max() / np.abs(ux_x(L))
     terminal.print_color(f"\nerr ux: {err_ux * 100:.2e}%")
 
-    axUx = viz.matplotlib.init_axes()
-    axUx.plot(x, ux_x(x), label="Analytical", c="blue")
-    axUx.scatter(x_n, ux, label="FE", c="red", marker="x", zorder=2)
-    axUx.set_title("$u_x(x)$")
-    axUx.legend()
+    ax_ux = viz.matplotlib.init_axes()
+    ax_ux.plot(x, ux_x(x), label="Analytical", c="blue")
+    ax_ux.scatter(x_n, ux, label="FE", c="red", marker="x", zorder=2)
+    ax_ux.set_title("$u_x(x)$")
+    ax_ux.legend()
 
     # ------------------------
     # N
@@ -108,14 +108,14 @@ if __name__ == "__main__":
 
     x_e = x_n[mesh.connect].mean(1)  # element centroid x-coords
     N = simu.result("N", at_nodes=False)
-    err_N = np.abs(N_x(x_e) - N).max() / np.abs(N_x(x_e)).max()
-    terminal.print_color(f"\nerr N: {err_N * 100:.2e}%")
+    err_n = np.abs(N_x(x_e) - N).max() / np.abs(N_x(x_e)).max()
+    terminal.print_color(f"\nerr N: {err_n * 100:.2e}%")
 
-    axN = viz.matplotlib.init_axes()
-    axN.plot(x, N_x(x), label="Analytical", c="blue")
-    axN.scatter(x_e, N, label="FE", c="red", marker="x", zorder=2)
-    axN.set_title("$N(x)$")
-    axN.legend()
+    ax_n = viz.matplotlib.init_axes()
+    ax_n.plot(x, N_x(x), label="Analytical", c="blue")
+    ax_n.scatter(x_e, N, label="FE", c="red", marker="x", zorder=2)
+    ax_n.set_title("$N(x)$")
+    ax_n.legend()
 
     print(simu)
 

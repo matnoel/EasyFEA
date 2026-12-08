@@ -53,7 +53,7 @@ kappa_e = 2 * sigma_y / (E * h)  # curvature at first yield
 print(f"M_e = {M_e:.0f} N.mm, M_p = {M_p:.0f} N.mm, shape factor = {M_p / M_e:.3f}")
 
 
-def Exact(ratio):
+def exact_moment(ratio):
     """M/M_e as a function of kappa/kappa_e; linear until the outer fibre yields."""
     return np.where(ratio <= 1.0, ratio, 1.5 - 0.5 / np.maximum(ratio, 1e-12) ** 2)
 
@@ -70,14 +70,14 @@ mesh = domain.mesh_2d(
 )
 # mesh = domain.mesh_2d([], ElemType.QUAD8, is_organised=True)
 
-nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
-nodesMid = mesh.nodes_conditions(lambda x, y, z: np.isclose(x, L / 2))
+nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+nodes_xl = mesh.nodes_conditions(lambda x, y, z: x == L)
+nodes_mid = mesh.nodes_conditions(lambda x, y, z: np.isclose(x, L / 2))
 origin = mesh.nodes_conditions(lambda x, y, z: (x == 0) & (np.abs(y) < 1e-9))
 
-yMid = mesh.coord[nodesMid, 1]
-order = np.argsort(yMid)
-yMid = yMid[order]
+y_mid = mesh.coord[nodes_mid, 1]
+order = np.argsort(y_mid)
+y_mid = y_mid[order]
 
 # ----------------------------------------------
 # Simulation
@@ -96,30 +96,30 @@ moments, profiles = [], {}
 for ratio in ratios:
     kappa = ratio * kappa_e
     simu.bc_init()
-    simu.add_dirichlet(nodesX0, [0], ["x"])
+    simu.add_dirichlet(nodes_x0, [0], ["x"])
     simu.add_dirichlet(origin, [0], ["y"])
     # plane sections stay plane: u_x = -kappa * L * y at the far end
-    simu.add_dirichlet(nodesXL, [lambda x, y, z: -kappa * L * y], ["x"])
+    simu.add_dirichlet(nodes_xl, [lambda x, y, z: -kappa * L * y], ["x"])
     simu.solve()
     simu.save_iter()
 
-    sig_xx = simu.result("Sxx")[nodesMid][order]
+    sig_xx = simu.result("Sxx")[nodes_mid][order]
     # Simpson, since sig_xx * y is quadratic in y while the section is elastic
-    moments.append(abs(simpson(sig_xx * yMid, x=yMid) * w))
+    moments.append(abs(simpson(sig_xx * y_mid, x=y_mid) * w))
     profiles[ratio] = sig_xx
 
 moments = np.array(moments)
-exact = Exact(ratios)
+exact = exact_moment(ratios)
 
 errors = 100 * np.abs(moments / M_e - exact) / exact
 
-shapeFactor = moments[-1] / M_e
+shape_factor = moments[-1] / M_e
 print(f"worst error over the sweep: {errors.max():.2f} %")
-print(f"M/M_e reaches {shapeFactor:.4f}, approaching the shape factor 1.5")
+print(f"M/M_e reaches {shape_factor:.4f}, approaching the shape factor 1.5")
 
 # only the shape factor is asserted: it is a pure number, independent of material, size and
 # mesh, where the error against the closed form moves with any mesh change
-assert 1.4 < shapeFactor < 1.5, "the shape factor is not approached"
+assert 1.4 < shape_factor < 1.5, "the shape factor is not approached"
 
 # ----------------------------------------------
 # Results
@@ -127,14 +127,14 @@ assert 1.4 < shapeFactor < 1.5, "the shape factor is not approached"
 viz.pyvista.plot_boundary_conditions(simu).show()
 
 # the two curves lie on top of each other, so the error gets a panel of its own
-fig, (ax, axErr) = viz.matplotlib.plt.subplots(
+fig, (ax, ax_err) = viz.matplotlib.plt.subplots(
     2, 1, sharex=True, figsize=(6.4, 6.0), gridspec_kw={"height_ratios": [3, 1]}
 )
 
 fine = np.linspace(0.05, ratios[-1], 400)
 ax.axvspan(0, 1, color="0.93", zorder=0)
 ax.text(0.5, 0.07, "elastic", ha="center", fontsize=8, color="0.4")
-ax.plot(fine, Exact(fine), "k-", lw=1.2, label="Chakrabarty")
+ax.plot(fine, exact_moment(fine), "k-", lw=1.2, label="Chakrabarty")
 ax.plot(ratios, moments / M_e, "o", ms=6, mfc="none", mew=1.3, label="EasyFEA")
 ax.axhline(1.5, ls="--", c="r", lw=0.9)
 ax.text(
@@ -147,28 +147,28 @@ ax.set_title("Moment-curvature of a rectangular section")
 ax.legend(fontsize=8, loc="lower right")
 ax.grid(alpha=0.3)
 
-axErr.axvspan(0, 1, color="0.93", zorder=0)
-axErr.plot(ratios, errors, "o-", ms=4, lw=1)
-axErr.set_xlabel(r"$\kappa/\kappa_e$")
-axErr.set_ylabel("error [%]")
-axErr.set_ylim(0, max(1.05 * errors.max(), 0.5))
-axErr.grid(alpha=0.3)
+ax_err.axvspan(0, 1, color="0.93", zorder=0)
+ax_err.plot(ratios, errors, "o-", ms=4, lw=1)
+ax_err.set_xlabel(r"$\kappa/\kappa_e$")
+ax_err.set_ylabel("error [%]")
+ax_err.set_ylim(0, max(1.05 * errors.max(), 0.5))
+ax_err.grid(alpha=0.3)
 fig.align_ylabels()
 
 # the plastic front eating into the section
 ax = viz.matplotlib.init_axes()
-yFine = np.linspace(-h / 2, h / 2, 400)
+y_fine = np.linspace(-h / 2, h / 2, 400)
 for i, ratio in enumerate((0.8, 1.6, 2.4, 4.0)):
     idx = int(np.argmin(np.abs(ratios - ratio)))
     ax.plot(
-        profiles[ratios[idx]], yMid, label=rf"$\kappa/\kappa_e$ = {ratios[idx]:.1f}"
+        profiles[ratios[idx]], y_mid, label=rf"$\kappa/\kappa_e$ = {ratios[idx]:.1f}"
     )
     # exact: linear inside the elastic core of half-depth c, saturated at sigma_y outside.
     # the imposed u_x = -kappa L y puts the top fibre in compression, hence the sign
     core = h / (2 * ratios[idx])
     ax.plot(
-        -sigma_y * np.clip(yFine / core, -1, 1),
-        yFine,
+        -sigma_y * np.clip(y_fine / core, -1, 1),
+        y_fine,
         "k--",
         lw=0.8,
         label="exact" if i == 0 else None,

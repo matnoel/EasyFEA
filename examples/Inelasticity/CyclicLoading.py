@@ -83,7 +83,7 @@ laws = {
 }
 
 
-def Elastic_span(res) -> float:
+def elastic_span(res) -> float:
     """Stress drop from the first peak until plastic flow resumes, i.e. the elastic range."""
     top = len(quarter) - 1
     p = np.asarray(res["p"])
@@ -101,21 +101,21 @@ for label, law in laws.items():
 # monotonic: a Prager back-stress of modulus C hardens exactly like isotropic Linear(C)
 n = len(quarter)
 
-stressIsotropic = runs[Laws.Isotropic]["stress"][:n, 0]
-stressPrager = runs[Laws.Prager]["stress"][:n, 0]
-mono = np.max(np.abs(stressIsotropic - stressPrager))
+stress_isotropic = runs[Laws.Isotropic]["stress"][:n, 0]
+stress_prager = runs[Laws.Prager]["stress"][:n, 0]
+mono = np.max(np.abs(stress_isotropic - stress_prager))
 print(f"monotonic branch, isotropic vs Prager: max |difference| = {mono:.2e} MPa")
 assert mono < 1e-6, "the two mechanisms are meant to be identical in monotonic tension"
 
 # on reversal they part: kinematic keeps an elastic range of 2 sigma_y, isotropic has grown one
 print("\nelastic range on the first reversal:")
 for label, res in runs.items():
-    print(f"  {label!s:22s} {Elastic_span(res):8.1f} MPa")
+    print(f"  {label!s:22s} {elastic_span(res):8.1f} MPa")
 print(f"  {'exact, for kinematic':22s} {2 * sigma_y:8.1f} MPa")
 
 # the Bauschinger effect: with a back-stress, reverse yielding comes earlier
 for label in (Laws.Prager, Laws.ArmstrongFrederick):
-    assert Elastic_span(runs[label]) < Elastic_span(runs[Laws.Isotropic]), (
+    assert elastic_span(runs[label]) < elastic_span(runs[Laws.Isotropic]), (
         f"{label} lost the Bauschinger effect"
     )
 

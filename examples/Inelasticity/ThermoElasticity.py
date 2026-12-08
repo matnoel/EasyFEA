@@ -52,17 +52,17 @@ contour = Contour(
 )
 mesh = contour.mesh_2d([], ElemType.QUAD9, is_organised=True)
 
-nodesSides = mesh.nodes_conditions(lambda x, y, z: (x == 0) | (x == L))
-nodesCold = mesh.nodes_conditions(lambda x, y, z: (x == 0) | (x == L) | (y == 0))
-nodesHot = mesh.nodes_conditions(lambda x, y, z: (y == H) & (0 < x) & (x < L))
+nodes_sides = mesh.nodes_conditions(lambda x, y, z: (x == 0) | (x == L))
+nodes_cold = mesh.nodes_conditions(lambda x, y, z: (x == 0) | (x == L) | (y == 0))
+nodes_hot = mesh.nodes_conditions(lambda x, y, z: (y == H) & (0 < x) & (x < L))
 
 
 # ----------------------------------------------
 # Thermal problem
 # ----------------------------------------------
 thermal = simulations.Thermal(mesh, models.Thermal(k=1.0))
-thermal.add_dirichlet(nodesCold, [0], ["t"])
-thermal.add_dirichlet(nodesHot, [dT], ["t"])
+thermal.add_dirichlet(nodes_cold, [0], ["t"])
+thermal.add_dirichlet(nodes_hot, [dT], ["t"])
 thermal.solve()
 
 # ----------------------------------------------
@@ -106,7 +106,7 @@ material = ThermoElastic(
 )
 simu = simulations.InElastic(mesh, material)
 simu.set_external(T=thermal.thermal)
-simu.add_dirichlet(nodesSides, [0, 0], ["x", "y"])
+simu.add_dirichlet(nodes_sides, [0, 0], ["x", "y"])
 
 simu.solve()
 simu.save_iter()

@@ -25,14 +25,14 @@ if __name__ == "__main__":
 
     # geom
     L = 120
-    nL = 10
+    num_l = 10
     h = 13
     b = 13
 
     # model
     E = 210000
     v = 0.3
-    beamDim = 2  # must be >= 2
+    beam_dim = 2  # must be >= 2
     formulation = models.beam.formulations.Timoshenko
 
     # load
@@ -48,9 +48,9 @@ if __name__ == "__main__":
 
     p1 = (0, 0)
     p2 = (L, 0)
-    line = Line(p1, p2, L / nL)
+    line = Line(p1, p2, L / num_l)
     beam = models.beam.Isotropic(
-        beamDim,
+        beam_dim,
         line,
         section,
         E,
@@ -108,11 +108,11 @@ if __name__ == "__main__":
     err_uy = np.abs(uy_x(x_n) - uy).max() / np.abs(uy_x(L))
     terminal.print_color(f"\nerr uy: {err_uy * 100:.2e}%")
 
-    axUy = viz.matplotlib.init_axes()
-    axUy.plot(x, uy_x(x), label="Analytical", c="blue")
-    axUy.scatter(x_n, uy, label="FE", c="red", marker="x", zorder=2)
-    axUy.set_title("$u_y(x)$")
-    axUy.legend()
+    ax_uy = viz.matplotlib.init_axes()
+    ax_uy.plot(x, uy_x(x), label="Analytical", c="blue")
+    ax_uy.scatter(x_n, uy, label="FE", c="red", marker="x", zorder=2)
+    ax_uy.set_title("$u_y(x)$")
+    ax_uy.legend()
 
     # ------------------------
     # rz
@@ -124,11 +124,11 @@ if __name__ == "__main__":
     err_rz = np.abs(rz_x(x_n) - rz).max() / np.abs(rz_x(L))
     terminal.print_color(f"\nerr rz: {err_rz * 100:.2e}%")
 
-    axRz = viz.matplotlib.init_axes()
-    axRz.plot(x, rz_x(x), label="Analytical", c="blue")
-    axRz.scatter(x_n, rz, label="FE", c="red", marker="x", zorder=2)
-    axRz.set_title("$r_z(x)$")
-    axRz.legend()
+    ax_rz = viz.matplotlib.init_axes()
+    ax_rz.plot(x, rz_x(x), label="Analytical", c="blue")
+    ax_rz.scatter(x_n, rz, label="FE", c="red", marker="x", zorder=2)
+    ax_rz.set_title("$r_z(x)$")
+    ax_rz.legend()
 
     # ------------------------
     # Mz
@@ -138,29 +138,29 @@ if __name__ == "__main__":
 
     x_e = x_n[mesh.connect].mean(1)  # element centroid x-coords
     Mz = simu.result("Mz", at_nodes=False)
-    err_Mz = np.abs(Mz_x(x_e) - Mz).max() / np.abs(Mz_x(x_e)).max()
-    terminal.print_color(f"\nerr Mz: {err_Mz * 100:.2e}%")
+    err_mz = np.abs(Mz_x(x_e) - Mz).max() / np.abs(Mz_x(x_e)).max()
+    terminal.print_color(f"\nerr Mz: {err_mz * 100:.2e}%")
 
-    axMz = viz.matplotlib.init_axes()
-    axMz.plot(x, Mz_x(x), label="Analytical", c="blue")
-    axMz.scatter(x_e, Mz, label="FE", c="red", marker="x", zorder=2)
-    axMz.set_title("$M_z(x)$")
-    axMz.legend()
+    ax_mz = viz.matplotlib.init_axes()
+    ax_mz.plot(x, Mz_x(x), label="Analytical", c="blue")
+    ax_mz.scatter(x_e, Mz, label="FE", c="red", marker="x", zorder=2)
+    ax_mz.set_title("$M_z(x)$")
+    ax_mz.legend()
 
     # ------------------------
     # Ty
     # ------------------------
 
     Ty = simu.result("Ty", at_nodes=False)
-    err_Ty = np.abs(F - Ty).max() / np.abs(F)
-    terminal.print_color(f"\nerr Ty: {err_Ty * 100:.2e}%")
+    err_ty = np.abs(F - Ty).max() / np.abs(F)
+    terminal.print_color(f"\nerr Ty: {err_ty * 100:.2e}%")
 
-    axTy = viz.matplotlib.init_axes()
-    axTy.axhline(F, label="Analytical", c="blue")
-    axTy.scatter(x_e, Ty, label="FE", c="red", marker="x", zorder=2)
-    axTy.set_ylim(min(1.5 * F, -0.5 * F), max(1.5 * F, -0.5 * F))
-    axTy.set_title("$T_y(x)$")
-    axTy.legend()
+    ax_ty = viz.matplotlib.init_axes()
+    ax_ty.axhline(F, label="Analytical", c="blue")
+    ax_ty.scatter(x_e, Ty, label="FE", c="red", marker="x", zorder=2)
+    ax_ty.set_ylim(min(1.5 * F, -0.5 * F), max(1.5 * F, -0.5 * F))
+    ax_ty.set_title("$T_y(x)$")
+    ax_ty.legend()
 
     print(simu)
 

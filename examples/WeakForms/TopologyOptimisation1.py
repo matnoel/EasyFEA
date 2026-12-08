@@ -33,35 +33,35 @@ if __name__ == "__main__":
     # L, H = 120, 60
 
     # optim topo
-    iterMax = 60
-    volFrac = 0.4
+    iter_max = 60
+    vol_frac = 0.4
     penal = 3
-    rMin = 3
+    r_min = 3
 
     # outputs
-    generateMovie = True
+    generate_movie = True
     folder = paths.results_dir()
 
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
 
-    meshSize = 1 if dim == 2 else H / 10
-    contour = Domain((0, 0), (L, H), meshSize)
-    assert H / meshSize % 2 == 0
+    mesh_size = 1 if dim == 2 else H / 10
+    contour = Domain((0, 0), (L, H), mesh_size)
+    assert H / mesh_size % 2 == 0
 
     if dim == 2:
         mesh = contour.mesh_2d([], ElemType.QUAD4, is_organised=True)
     else:
         mesh = contour.mesh_extrude(
-            [], [0, 0, H], [H / meshSize], ElemType.HEXA8, is_organised=True
+            [], [0, 0, H], [H / mesh_size], ElemType.HEXA8, is_organised=True
         )
 
-    nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
 
-    zMean = 0 if dim == 2 else H / 2
-    nodesLoad = mesh.nodes_point((L, H / 2, zMean))
-    # nodesLoad = mesh.nodes_conditions(lambda x, y, z: y == H)
+    z_mean = 0 if dim == 2 else H / 2
+    nodes_load = mesh.nodes_point((L, H / 2, z_mean))
+    # nodes_load = mesh.nodes_conditions(lambda x, y, z: y == H)
 
     # ----------------------------------------------
     # Mesh-Independence Sensitivity Filter (Sigmund, 1998)
@@ -74,7 +74,7 @@ if __name__ == "__main__":
     elements = mesh.group_elem.elements
     Hij = np.array(
         [
-            np.maximum(0, rMin - np.linalg.norm(coord_e[i] - coord_e, axis=-1) + 1e-12)
+            np.maximum(0, r_min - np.linalg.norm(coord_e[i] - coord_e, axis=-1) + 1e-12)
             for i in range(mesh.num_elements)
         ]
     )
@@ -95,25 +95,25 @@ if __name__ == "__main__":
     mu = elastic.get_mu()
     lmbda = elastic.get_lambda()
 
-    def S(u: Field) -> FeArray:
+    def s(u: Field) -> FeArray:
         Eps = sym_grad(u)
         return 2 * mu * Eps + lmbda * trace(Eps) * np.eye(dim)
 
-    p_e = np.ones(mesh.num_elements, dtype=float) * volFrac
+    p_e = np.ones(mesh.num_elements, dtype=float) * vol_frac
 
     @BiLinearForm
-    def ComputeK(u: Field, v: Field):
-        Sig = S(u)
+    def compute_k(u: Field, v: Field):
+        Sig = s(u)
         Eps = sym_grad(v)
         return Sig.ddot(Eps)
 
     @BiLinearForm
-    def ComputePenalizedK(u: Field, v: Field):
-        simpScaling = FeArray.asfearray(np.reshape(p_e**penal, (-1, 1)))
-        return simpScaling * ComputeK(u, v)
+    def compute_penalized_k(u: Field, v: Field):
+        simp_scaling = FeArray.asfearray(np.reshape(p_e**penal, (-1, 1)))
+        return simp_scaling * compute_k(u, v)
 
     field = Field(mesh.group_elem, dim)
-    model = models.WeakForms(field, ComputePenalizedK, thickness=H)
+    model = models.WeakForms(field, compute_penalized_k, thickness=H)
 
     # ----------------------------------------------
     # Simulation
@@ -121,8 +121,8 @@ if __name__ == "__main__":
 
     simu = simulations.WeakForms(mesh, model)
 
-    simu.add_dirichlet(nodesX0, [0] * dim, simu.get_unknowns())
-    simu.add_neumann(nodesLoad, [-1], ["y"])
+    simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())
+    simu.add_neumann(nodes_load, [-1], ["y"])
 
     # ----------------------------------------------
     # Optim topo
@@ -133,9 +133,9 @@ if __name__ == "__main__":
     list_p_e: list[np.ndarray] = []
     iter = 0
 
-    while err > 0.005 and iter < iterMax:
+    while err > 0.005 and iter < iter_max:
         iter += 1
-        pOld_e = p_e.copy()
+        p_old_e = p_e.copy()
 
         # solve u
         simu.need_update()
@@ -144,7 +144,7 @@ if __name__ == "__main__":
 
         # compute compliance for elements
         u_e = field.group_elem.locates_sol_e(u, dim)
-        K_e = ComputeK.integrate_e(field)
+        K_e = compute_k.integrate_e(field)
         uKu_e = np.einsum("ei,eij,ej->e", u_e, K_e, u_e, optimize="optimal")
         c = (p_e**penal * uKu_e).sum()
 
@@ -160,13 +160,13 @@ if __name__ == "__main__":
         lmin, lmax = 0.0, 1e5
         pmin, pmax = 0.001, 1.0
         move = 0.2
-        pNew_e = p_e.copy()
+        p_new_e = p_e.copy()
 
         while (lmax - lmin) > 1e-4 * (lmax + lmin + 1e-16):
             lmid = 0.5 * (lmax + lmin)
             candidate = p_e * np.sqrt(np.maximum(-dCdP_e / lmid, 1e-9))
             # Apply move limits and physical bounds [pmin, pmax]
-            pNew_e = np.maximum(
+            p_new_e = np.maximum(
                 pmin,
                 np.maximum(
                     p_e - move,
@@ -174,21 +174,21 @@ if __name__ == "__main__":
                 ),
             )
             # update lambda to fit volume fraction
-            if pNew_e.sum() - volFrac * mesh.num_elements > 0:
+            if p_new_e.sum() - vol_frac * mesh.num_elements > 0:
                 lmin = lmid
             else:
                 lmax = lmid
 
         # get updated density and compliance
-        p_e = pNew_e
+        p_e = p_new_e
         list_p_e.append(p_e)
         list_compliance.append(c)
 
-        # compute relative error : || p_e - pOld_e || / || pOld_e ||
-        err = np.linalg.norm(p_e - pOld_e) / np.linalg.norm(pOld_e)
+        # compute relative error : || p_e - p_old_e || / || p_old_e ||
+        err = np.linalg.norm(p_e - p_old_e) / np.linalg.norm(p_old_e)
 
         terminal.print_color(
-            f"Iteration {str(iter).zfill(len(str(iterMax)))}, compliance = {c:.3e}, volume fraction = {p_e.mean():.3f}, err = {err:.3e}",
+            f"Iteration {str(iter).zfill(len(str(iter_max)))}, compliance = {c:.3e}, volume fraction = {p_e.mean():.3f}, err = {err:.3e}",
             end="\r",
         )
 
@@ -196,10 +196,10 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    axC = viz.matplotlib.init_axes()
-    axC.plot(range(len(list_compliance)), list_compliance, ls="-", marker=".")
-    axC.set_xlabel("Iteration")
-    axC.set_ylabel("Compliance")
+    ax_c = viz.matplotlib.init_axes()
+    ax_c.plot(range(len(list_compliance)), list_compliance, ls="-", marker=".")
+    ax_c.set_xlabel("Iteration")
+    ax_c.set_ylabel("Compliance")
     plt.show()
 
     viz.pyvista.plot_boundary_conditions(simu).show()
@@ -215,14 +215,14 @@ if __name__ == "__main__":
     viz.pyvista.plot(thresh, color="k").show()
     viz.pyvista.plot(thresh, "uy").show()
 
-    if generateMovie:
+    if generate_movie:
 
-        def Func(plotter: viz.pyvista.pv.Plotter, iter):
+        def func(plotter: viz.pyvista.pv.Plotter, iter):
             simu.set_iter(iter)
             thresh = get_thresh(list_p_e[iter])
             plotter.add_title(
-                f"{str(iter + 1).zfill(len(str(iterMax)))}/{len(list_compliance)}"
+                f"{str(iter + 1).zfill(len(str(iter_max)))}/{len(list_compliance)}"
             )
             viz.pyvista.plot(thresh, color="k", plotter=plotter)
 
-        viz.pyvista.movie_func(Func, len(list_compliance), folder, "optim.gif")
+        viz.pyvista.movie_func(func, len(list_compliance), folder, "optim.gif")

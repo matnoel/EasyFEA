@@ -29,7 +29,7 @@ if __name__ == "__main__":
     dim = 3
 
     # outputs
-    isFixed = True
+    is_fixed = True
     num_modes = 3
 
     # ----------------------------------------------
@@ -44,8 +44,8 @@ if __name__ == "__main__":
         mesh = contour.mesh_extrude(
             [], [0, 0, -thickness], [2], ElemType.HEXA27, is_organised=True
         )
-    nodesY0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
-    nodesSupY0 = mesh.nodes_conditions(lambda x, y, z: y > 0)
+    nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
+    nodes_sup_y0 = mesh.nodes_conditions(lambda x, y, z: y > 0)
 
     viz.pyvista.plot_mesh(mesh).show()
 
@@ -60,58 +60,58 @@ if __name__ == "__main__":
 
     K, C, M, F = simu.assembly()
 
-    if isFixed:
-        simu.add_dirichlet(nodesY0, [0] * dim, simu.get_unknowns())
+    if is_fixed:
+        simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_unknowns())
         known, unknown = simu.bc_dofs_known_unknown(simu.problem_type)
         K_t = K[unknown, :].tocsc()[:, unknown].tocsr()
         M_t = M[unknown, :].tocsc()[:, unknown].tocsr()
-        nRigid = 0
+        num_rigid = 0
 
     else:
         K_t, M_t = K, M
         # free-free: 2 translations + 1 rotation in 2D, 3 + 3 in 3D
-        nRigid = 3 if dim == 2 else 6
+        num_rigid = 3 if dim == 2 else 6
 
     # shift below the spectrum, so that K - sigma M = K + |sigma| M stays definite even when K is singular
     sigma = -1e-3 * K_t.diagonal().sum() / M_t.diagonal().sum()
-    eigenValues, eigenVectors = linalg.eigsh(
-        K_t, nRigid + num_modes, M_t, sigma=sigma, which="LM"
+    eigen_values, eigen_vectors = linalg.eigsh(
+        K_t, num_rigid + num_modes, M_t, sigma=sigma, which="LM"
     )
 
     # sort and drop the rigid-body modes
-    modes = np.argsort(eigenValues)[nRigid:]
-    eigenValues = eigenValues[modes]
-    eigenVectors = eigenVectors[:, modes]
-    freq_t = np.sqrt(eigenValues) / 2 / np.pi
+    modes = np.argsort(eigen_values)[num_rigid:]
+    eigen_values = eigen_values[modes]
+    eigen_vectors = eigen_vectors[:, modes]
+    freq_t = np.sqrt(eigen_values) / 2 / np.pi
 
     # ----------------------------------------------
     # Plot modes
     # ----------------------------------------------
-    for n in range(eigenValues.size):
-        if isFixed:
+    for n in range(eigen_values.size):
+        if is_fixed:
             mode = np.zeros((mesh.num_nodes, dim))
-            mode[nodesSupY0, :] = np.reshape(eigenVectors[:, n], (-1, dim))
+            mode[nodes_sup_y0, :] = np.reshape(eigen_vectors[:, n], (-1, dim))
         else:
-            mode = np.reshape(eigenVectors[:, n], (-1, dim))
+            mode = np.reshape(eigen_vectors[:, n], (-1, dim))
 
         simu._set_dofs_values(simu.problem_type, mode.ravel())
         simu.save_iter()
 
         sol = np.linalg.norm(mode, axis=1)
-        deformFactor = 1 / 5 / np.abs(sol).max()
+        deform_factor = 1 / 5 / np.abs(sol).max()
 
         plotter = viz.pyvista.plot(simu, alpha=0.5)
         viz.pyvista.plot(
-            simu, None, deformFactor, alpha=0.8, color="r", plotter=plotter
+            simu, None, deform_factor, alpha=0.8, color="r", plotter=plotter
         )
         plotter.add_title(f"mode {n + 1}")
         plotter.show()
 
-    axModes = viz.matplotlib.init_axes()
-    axModes.plot(np.arange(eigenValues.size), freq_t, ls="", marker=".")
-    axModes.set_xlabel("modes")
-    axModes.set_xticks(np.arange(eigenValues.size))
-    axModes.set_ylabel("freq [Hz]")
-    axModes.grid()
+    ax_modes = viz.matplotlib.init_axes()
+    ax_modes.plot(np.arange(eigen_values.size), freq_t, ls="", marker=".")
+    ax_modes.set_xlabel("modes")
+    ax_modes.set_xticks(np.arange(eigen_values.size))
+    ax_modes.set_ylabel("freq [Hz]")
+    ax_modes.grid()
 
     plt.show()
