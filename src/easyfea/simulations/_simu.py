@@ -2497,10 +2497,10 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             for u, unknown in enumerate(unknowns):
                 if isinstance(values[u], (int, float)) or callable(values[u]):
                     # evaluate on gauss points (ne, nq)
-                    eval_e_p = self.__bc_evaluate(coord_e_p, values[u], option="gauss")
+                    eval_e_q = self.__bc_evaluate(coord_e_p, values[u], option="gauss")
                     # integrate the elements (ne, nq, npe)
-                    values_e_p = np.einsum(
-                        "ep,ep,pin->epn", wj_e_q, eval_e_p, N_q, optimize="optimal"
+                    values_e_q = np.einsum(
+                        "ep,ep,pin->epn", wj_e_q, eval_e_q, N_q, optimize="optimal"
                     )
 
                 else:
@@ -2520,12 +2520,12 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                         )[:, 0]
                         eval_e = eval_e @ N.T
                     # integrate the elements (ne, nq, npe)
-                    values_e_p = np.einsum(
+                    values_e_q = np.einsum(
                         "ep,en,pin->epn", wj_e_q, eval_e, N_q, optimize="optimal"
                     )
 
                 # set calculated (sum on integration points) values and dofs
-                dofs_values_u[:, u] = np.sum(values_e_p, axis=1).ravel()
+                dofs_values_u[:, u] = np.sum(values_e_q, axis=1).ravel()
                 dofs_u[:, u] = self.bc_dofs_nodes(
                     space_nodes.ravel(), [unknown], problem_type
                 )
