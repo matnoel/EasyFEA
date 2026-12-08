@@ -101,7 +101,7 @@ class Kinematics:
         return self.__group_elem.get_gradient(self.__displacement, self.__matrix_type)
 
     @cache_computed_values
-    def compute_f(self) -> FeArray.FeArrayALike:
+    def compute_jacobian_matrix(self) -> FeArray.FeArrayALike:
         """Deformation gradient ``F(u) = I + ∇u`` at the Gauss points, padded to ``3×3``.
 
         Returns
@@ -147,7 +147,7 @@ class Kinematics:
             J_e_q of shape (ne, nq)
         """
 
-        F_e_q = self.compute_f()
+        F_e_q = self.compute_jacobian_matrix()
 
         J_e_q = det(F_e_q)
 
@@ -186,7 +186,7 @@ class Kinematics:
             Shape: ``(ne, nq, 3, 3)``.
         """
 
-        F_e_q = self.compute_f()
+        F_e_q = self.compute_jacobian_matrix()
 
         C_e_q = transpose(F_e_q) @ F_e_q
 
@@ -376,7 +376,7 @@ class Kinematics:
 
         Shape: ``(ne, nq, 3, 4)`` in 2D, ``(ne, nq, 6, 9)`` in 3D.
         """
-        return self.__build_de(self.compute_f())
+        return self.__build_de(self.compute_jacobian_matrix())
 
     def compute_deta(self, velocity: _types.FloatArray) -> FeArray.FeArrayALike:
         r"""Configuration derivative of the Green-Lagrange strain rate.
@@ -435,7 +435,7 @@ class Kinematics:
 
         return I1_e_q
 
-    def compute_di1_dc(self) -> FeArray.FeArrayALike:
+    def compute_dI1dC(self) -> FeArray.FeArrayALike:
         """Computes dI1dC(u)
 
         Returns
@@ -451,7 +451,7 @@ class Kinematics:
             FeArray.broadcast(dI1dC, ne, nq, tensor_shape=dI1dC.shape), self.dim
         )
 
-    def compute_d2i1_dc(self) -> FeArray.FeArrayALike:
+    def compute_d2I1dC(self) -> FeArray.FeArrayALike:
         """Computes d2I1dC(u)
 
         Returns
@@ -483,7 +483,7 @@ class Kinematics:
         return I2_e_q
 
     @cache_computed_values
-    def compute_di2_dc(self) -> FeArray.FeArrayALike:
+    def compute_dI2dC(self) -> FeArray.FeArrayALike:
         """Computes dI2dC(u)
 
         Returns
@@ -509,7 +509,7 @@ class Kinematics:
 
         return _kelvin_mandel.reduce_vector(dI2dC_e_q, self.dim)
 
-    def compute_d2i2_dc(self) -> FeArray.FeArrayALike:
+    def compute_d2I2dC(self) -> FeArray.FeArrayALike:
         """Computes d2I2dC(u)
 
         Returns
@@ -561,7 +561,7 @@ class Kinematics:
         return I3_e_q
 
     @cache_computed_values
-    def compute_di3_dc(self) -> FeArray.FeArrayALike:
+    def compute_dI3dC(self) -> FeArray.FeArrayALike:
         """Computes dI3dC(u)
 
         Returns
@@ -588,7 +588,7 @@ class Kinematics:
         return _kelvin_mandel.reduce_vector(dI3dC_e_q, self.dim)
 
     @cache_computed_values
-    def compute_d2i3_dc(self) -> FeArray.FeArrayALike:
+    def compute_d2I3dC(self) -> FeArray.FeArrayALike:
         """Computes d2I3dC(u)
 
         Returns
@@ -722,7 +722,7 @@ class Kinematics:
 
         return self._compute_anisotropic_invariants(T, T)
 
-    def compute_di4_dc(self, T: _types.FloatArray) -> FeArray.FeArrayALike:
+    def compute_dI4dC(self, T: _types.FloatArray) -> FeArray.FeArrayALike:
         """Computes dI4dC(u)
 
         Parameters
@@ -738,7 +738,7 @@ class Kinematics:
 
         return self._compute_anisotropic_invariants_first_derivatives(T, T)
 
-    def compute_d2i4_dc(self) -> FeArray.FeArrayALike:
+    def compute_d2I4dC(self) -> FeArray.FeArrayALike:
         """Computes d2I4dC(u)
 
         Returns
@@ -771,7 +771,7 @@ class Kinematics:
 
         return self._compute_anisotropic_invariants(T, T)
 
-    def compute_di6_dc(self, T: _types.FloatArray) -> FeArray.FeArrayALike:
+    def compute_dI6dC(self, T: _types.FloatArray) -> FeArray.FeArrayALike:
         """Computes dI6dC(u)
 
         Parameters
@@ -785,9 +785,9 @@ class Kinematics:
             dI6dC_e_q of shape (ne, nq, d), where `d = 1, 3, 6` depending on whether the solution dimension is `1D`, `2D`, or `3D`.
         """
 
-        return self.compute_di4_dc(T)
+        return self.compute_dI4dC(T)
 
-    def compute_d2i6_dc(self) -> FeArray.FeArrayALike:
+    def compute_d2I6dC(self) -> FeArray.FeArrayALike:
         """Computes d2I6dC(u)
 
         Returns
@@ -796,7 +796,7 @@ class Kinematics:
             d2I6dC of shape (d, d), where `d = 1, 3, 6` depending on whether the solution dimension is `1D`, `2D`, or `3D`.
         """
 
-        return self.compute_d2i4_dc()
+        return self.compute_d2I4dC()
 
     # -------------------------------------
     # Compute I8
@@ -823,7 +823,7 @@ class Kinematics:
 
         return self._compute_anisotropic_invariants(T1, T2)
 
-    def compute_di8_dc(
+    def compute_dI8dC(
         self, T1: _types.FloatArray, T2: _types.FloatArray
     ) -> FeArray.FeArrayALike:
         """Computes dI8dC(u)
@@ -843,7 +843,7 @@ class Kinematics:
 
         return self._compute_anisotropic_invariants_first_derivatives(T1, T2)
 
-    def compute_d2i8_dc(self) -> FeArray.FeArrayALike:
+    def compute_d2I8dC(self) -> FeArray.FeArrayALike:
         """Computes d2I8dC(u)
 
         Returns
@@ -852,7 +852,7 @@ class Kinematics:
             d2I8dC of shape (d, d), where `d = 1, 3, 6` depending on whether the solution dimension is `1D`, `2D`, or `3D`.
         """
 
-        return self.compute_d2i4_dc()
+        return self.compute_d2I4dC()
 
 
 class _Kinematics3D(Kinematics):

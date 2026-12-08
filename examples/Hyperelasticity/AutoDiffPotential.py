@@ -164,7 +164,7 @@ if __name__ == "__main__":
         W, dWde, d2Wde = models.hyperelastic.hyper_elastic_potential(potential)
         errors = (
             rel(W(kinematics, *aux), shipped.compute_strain_energy(kinematics)),
-            rel(dWde(kinematics, *aux), shipped.compute_dw_de(kinematics)),
-            rel(d2Wde(kinematics, *aux), shipped.compute_d2w_de(kinematics)),
+            rel(dWde(kinematics, *aux), shipped.compute_dWde(kinematics)),
+            rel(d2Wde(kinematics, *aux), shipped.compute_d2Wde(kinematics)),
         )
         print(f"{type(shipped).__name__:24s}" + "".join(f"{e:12.2e}" for e in errors))

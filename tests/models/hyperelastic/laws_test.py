@@ -95,12 +95,12 @@ def test_saint_venant_kirchhoff_compute_strain_energy_is_its_closed_form(
 
 def test_saint_venant_kirchhoff_compute_dw_de_is_its_closed_form(affine3: Kinematics):
     dW = LMBDA * np.trace(E) * I_KELVIN + 2 * MU * mandel(E)
-    assert at_every_point(SVK.compute_dw_de(affine3), dW) < TOL
+    assert at_every_point(SVK.compute_dWde(affine3), dW) < TOL
 
 
 def test_saint_venant_kirchhoff_compute_d2w_de_is_its_closed_form(affine3: Kinematics):
     d2W = LMBDA * np.outer(I_KELVIN, I_KELVIN) + 2 * MU * np.eye(6)
-    assert at_every_point(SVK.compute_d2w_de(affine3), d2W) < TOL
+    assert at_every_point(SVK.compute_d2Wde(affine3), d2W) < TOL
 
 
 def test_hyperelastic_starts_undamped_and_passive():
@@ -131,7 +131,7 @@ def test_hyperelastic_k_held_as_a_field_is_each_point_own_law(
     for name, law in _laws_of_k().items():
         for shape, K_ in (("(Ne,)", K_e), ("(Ne, Nq)", K_e_q)):
             field = law(K_)
-            for compute in ("compute_strain_energy", "compute_dw_de", "compute_d2w_de"):
+            for compute in ("compute_strain_energy", "compute_dWde", "compute_d2Wde"):
                 with subtests.test(f"{name} {shape} {compute}"):
                     actual = getattr(field, compute)(at_points)
                     for e, q in ((0, 0), (0, nq - 1), (ne - 1, 0)):
@@ -326,7 +326,7 @@ def test_ciarlet_geymonat_compute_strain_energy_is_its_closed_form(affine3: Kine
     )
 
 
-METHODS = ["compute_strain_energy", "compute_dw_de", "compute_d2w_de"]
+METHODS = ["compute_strain_energy", "compute_dWde", "compute_d2Wde"]
 DIMS = (1, 2, 3)
 
 
@@ -348,11 +348,11 @@ def test_hyperelastic_compute_strain_energy_matches_autodiff_of_the_jax_potentia
 
 
 def test_hyperelastic_compute_dw_de_matches_autodiff_of_the_jax_potential(subtests):
-    _assert_matches_autodiff(subtests, "compute_dw_de")
+    _assert_matches_autodiff(subtests, "compute_dWde")
 
 
 def test_hyperelastic_compute_d2w_de_matches_autodiff_of_the_jax_potential(subtests):
-    _assert_matches_autodiff(subtests, "compute_d2w_de")
+    _assert_matches_autodiff(subtests, "compute_d2Wde")
 
 
 def test_hyperelastic_compute_strain_energy_is_zero_at_rest(subtests):
@@ -440,10 +440,10 @@ def test_hyperelastic_compute_active_stress_needs_a_direction(kinematics):
 
 
 def test_hyperelastic_compute_dw_de_ignores_the_active_stress(kinematics):
-    """compute_dw_de stays dW/de."""
+    """compute_dWde stays dW/de."""
     assert np.array_equal(
-        _active(kinematics).compute_dw_de(kinematics),
-        SaintVenantKirchhoff(3, LMBDA, MU).compute_dw_de(kinematics),
+        _active(kinematics).compute_dWde(kinematics),
+        SaintVenantKirchhoff(3, LMBDA, MU).compute_dWde(kinematics),
     )
 
 
@@ -469,9 +469,7 @@ def test_holzapfel_ogden_normalizes_its_fibres(kinematics: Kinematics):
     long = HolzapfelOgden(3, T1=3 * T1_e_q, T2=3 * T2_e_q, **HO)
 
     assert rel_error(long.T1, unit.T1) < TOL and rel_error(long.T2, unit.T2) < TOL
-    assert (
-        rel_error(long.compute_dw_de(kinematics), unit.compute_dw_de(kinematics)) < TOL
-    )
+    assert rel_error(long.compute_dWde(kinematics), unit.compute_dWde(kinematics)) < TOL
 
 
 def test_holzapfel_ogden_fibre_term_switches_off_in_compression(subtests):
@@ -558,7 +556,7 @@ def test_hyperelastic_compute_sigma_3d_is_the_3d_plane_strain_pk2(subtests):
 
             assert isinstance(sigma, FeArray) and sigma.shape == (1, 4, 6)
             assert np.abs(np.asarray(sigma)[..., ZZ]).max() > 0
-            expected = np.asarray(law(3).compute_dw_de(kinematics3))[0, 0]
+            expected = np.asarray(law(3).compute_dWde(kinematics3))[0, 0]
             assert at_every_point(sigma, expected) < TOL
 
 
@@ -568,7 +566,7 @@ def test_hyperelastic_compute_sigma_3d_in_plane_parts_are_compute_dw_de(subtests
         with subtests.test(name):
             material = law(2)
             sigma = material.compute_sigma_3d(kinematics)
-            expected = material.compute_dw_de(kinematics)
+            expected = material.compute_dWde(kinematics)
             assert rel_error(reduce_vector(sigma, 2), expected) < TOL
 
 

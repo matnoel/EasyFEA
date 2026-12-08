@@ -290,7 +290,7 @@ class _Mapping:
         )
 
     @cache_computed_values
-    def __get_jacobian(self) -> _types.FloatArray:
+    def __get_simplex_jacobian_matrix(self) -> _types.FloatArray:
         """Jacobian matrix of each linear simplex (ne, dim, ncols), plain."""
         group_elem = self.__group_elem
         dN = group_elem.get_shape_derivatives_ref(MatrixType.RIGI, 1)[0]  # (dim, npe)
@@ -308,25 +308,17 @@ class _Mapping:
     @cache_computed_values
     def __get_inverse_jacobian_plain(self) -> _types.FloatArray:
         """J⁻¹ of each linear simplex (ne, dim, dim), plain."""
-        return inv(self.__get_jacobian())
+        return inv(self.__get_simplex_jacobian_matrix())
 
     @cache_computed_values
     def __get_det_e(self) -> FeArray.FeArrayALike:
         """det J of each linear simplex (ne, 1)."""
-        return FeArray.asfearray(det(self.__get_jacobian())[:, None])
+        return FeArray.asfearray(det(self.__get_simplex_jacobian_matrix())[:, None])
 
     @cache_computed_values
-    def __get_inverse_jacobian(self) -> FeArray.FeArrayALike:
+    def __get_simplex_inverse_jacobian_matrix(self) -> FeArray.FeArrayALike:
         """J⁻¹ of each linear simplex (ne, 1, dim, dim)."""
         return FeArray.asfearray(self.__get_inverse_jacobian_plain()[:, None])
-
-    def get_shape_gradients_simplex(
-        self, matrix_type: MatrixType
-    ) -> FeArray.FeArrayALike | None:
-        """∂N/∂x of a linear simplex on the Gauss points (ne, nq, dim, npe); None off simplices."""
-        if not self.__is_simplex() or self.__group_elem.dim == 0:
-            return None
-        return self.__broadcast_q(self.__get_shape_gradients(), matrix_type)
 
     @cache_computed_values
     def __get_shape_gradients(self) -> FeArray.FeArrayALike:
@@ -351,18 +343,20 @@ class _Mapping:
         )
 
     @cache_computed_values
-    def get_jacobian(self, matrix_type: MatrixType) -> FeArray.FeArrayALike:
+    def get_jacobian_matrix(self, matrix_type: MatrixType) -> FeArray.FeArrayALike:
         """Jacobian matrix, one row per reference axis: ``J[k, d] = ∂x_d/∂ξ_k``, in the element frame for a line or face in space."""
         if self.__group_elem.dim == 0:
             return None  # type: ignore [return-value]
         if self.__is_simplex():
-            return self.__broadcast_q(self.__get_jacobian()[:, None], matrix_type)
+            return self.__broadcast_q(
+                self.__get_simplex_jacobian_matrix()[:, None], matrix_type
+            )
         return FeArray.asfearray(
             self.__get_tangents(matrix_type, self.__get_frame_coord_e())
         )
 
     @cache_computed_values
-    def get_jacobian_determinant(
+    def get_jacobian(
         self, matrix_type: MatrixType, absolute_values=True
     ) -> FeArray.FeArrayALike:
         """Jacobian: actual over reference length, area or volume; √det(T Tᵀ) of the tangents T = ∂x/∂ξ for a line or face in space, so a curved one keeps its curvature."""
@@ -376,7 +370,7 @@ class _Mapping:
                 if absolute_values:
                     det_e = np.abs(det_e)
                 return self.__broadcast_q(det_e, matrix_type)
-            jacobian_e_q = det(self.get_jacobian(matrix_type))
+            jacobian_e_q = det(self.get_jacobian_matrix(matrix_type))
             if absolute_values:
                 jacobian_e_q = np.abs(jacobian_e_q)
         else:
@@ -386,13 +380,52 @@ class _Mapping:
         return FeArray.asfearray(jacobian_e_q)
 
     @cache_computed_values
-    def get_inverse_jacobian(self, matrix_type: MatrixType) -> FeArray.FeArrayALike:
+    def get_inverse_jacobian_matrix(
+        self, matrix_type: MatrixType
+    ) -> FeArray.FeArrayALike:
         """Inverse Jacobian matrix: ``dN_e_q = invJ_e_q @ dN_q``."""
         if self.__group_elem.dim == 0:
             return None  # type: ignore [return-value]
         if self.__is_simplex():
-            return self.__broadcast_q(self.__get_inverse_jacobian(), matrix_type)
-        return inv(self.get_jacobian(matrix_type))
+            return self.__broadcast_q(
+                self.__get_simplex_inverse_jacobian_matrix(), matrix_type
+            )
+        return inv(self.get_jacobian_matrix(matrix_type))
+
+    @cache_computed_values
+    def get_shape_derivatives(
+        self, matrix_type: MatrixType, order: int
+    ) -> FeArray.FeArrayALike:
+        """Derivatives of ``order`` (1 or 2) of the shape functions in physical coordinates, ``(ne, nq, dim, npe)``: order 1 through the inverse Jacobian matrix (a linear simplex's is constant), order 2 by the chain rule on the full reference Hessian."""
+        group_elem = self.__group_elem
+
+        if order == 1:
+            if self.__is_simplex() and group_elem.dim > 0:
+                return self.__broadcast_q(self.__get_shape_gradients(), matrix_type)
+            invJ_e_q = self.get_inverse_jacobian_matrix(matrix_type)
+            dN_q = group_elem.get_shape_derivatives_ref(matrix_type, 1)
+            return invJ_e_q @ FeArray.from_q(dN_q, invJ_e_q.shape[0])
+
+        invJ_e_q = self.get_inverse_jacobian_matrix(matrix_type)  # (ne, nq, dim, dim)
+        dN_e_q = self.get_shape_derivatives(matrix_type, 1)  # (ne, nq, dim, npe)
+        hessian_q = self.__get_hessian_ref(matrix_type)  # (nq, dim, dim, npe)
+
+        # kl on one axis, so that stacked matmuls do the contractions, the fastest measured (nq, dim², npe)
+        ne, nq, dim = group_elem.num_elements, hessian_q.shape[0], group_elem.dim
+        hessian_q = hessian_q.reshape(nq, dim * dim, -1)
+
+        # ∂²x_m/∂ξ_k∂ξ_l (ne, nq, dim², dim)
+        coord_e = self.__get_frame_coord_e()
+        ddx_e_q = FeArray.asfearray(hessian_q @ coord_e[:, None])
+        # N,kl - ∂²x_m/∂ξ_k∂ξ_l N,m (ne, nq, dim², npe)
+        hessian_e_q = FeArray.from_q(hessian_q, ne) - ddx_e_q @ dN_e_q
+        # invJ_ak invJ_al (ne, nq, dim, dim²)
+        invJ2_e_q = (invJ_e_q[..., None] * invJ_e_q[..., None, :]).reshape(
+            ne, nq, dim, dim * dim
+        )
+
+        # N,aa = invJ_ak invJ_al (...)_kl
+        return invJ2_e_q @ hessian_e_q
 
     def __get_hessian_ref(self, matrix_type: MatrixType) -> _types.FloatArray:
         """Reference second derivatives ``N,kl`` (nq, dim, dim, npe): pure ones from ``_shape_derivatives(2)``, mixed ones by a 5-point stencil on ``_shape_derivatives(1)``, exact on these ≤ quartic bases."""
@@ -414,32 +447,6 @@ class _Mapping:
             hessian_q[:, d, d] = ddN_q[:, d]
 
         return hessian_q
-
-    @cache_computed_values
-    def get_shape_hessians(self, matrix_type: MatrixType) -> FeArray.FeArrayALike:
-        """Physical second derivatives ``N,xx N,yy N,zz`` (ne, nq, dim, npe), with the mixed reference derivatives and the curvature term ∂²x/∂ξ²."""
-        group_elem = self.__group_elem
-
-        invJ_e_q = self.get_inverse_jacobian(matrix_type)  # (ne, nq, dim, dim)
-        dN_e_q = group_elem.get_shape_derivatives(matrix_type, 1)  # (ne, nq, dim, npe)
-        hessian_q = self.__get_hessian_ref(matrix_type)  # (nq, dim, dim, npe)
-
-        # kl on one axis, so that stacked matmuls do the contractions, the fastest measured (nq, dim², npe)
-        ne, nq, dim = group_elem.num_elements, hessian_q.shape[0], group_elem.dim
-        hessian_q = hessian_q.reshape(nq, dim * dim, -1)
-
-        # ∂²x_m/∂ξ_k∂ξ_l (ne, nq, dim², dim)
-        coord_e = self.__get_frame_coord_e()
-        ddx_e_q = FeArray.asfearray(hessian_q @ coord_e[:, None])
-        # N,kl - ∂²x_m/∂ξ_k∂ξ_l N,m (ne, nq, dim², npe)
-        hessian_e_q = FeArray.from_q(hessian_q, ne) - ddx_e_q @ dN_e_q
-        # invJ_ak invJ_al (ne, nq, dim, dim²)
-        invJ2_e_q = (invJ_e_q[..., None] * invJ_e_q[..., None, :]).reshape(
-            ne, nq, dim, dim * dim
-        )
-
-        # N,aa = invJ_ak invJ_al (...)_kl
-        return invJ2_e_q @ hessian_e_q
 
     # --------------------------------------------------------------------------------------------
     # Inverse map

@@ -202,7 +202,9 @@ def _differentiate(
     """d/dx of `values_e_q` (ne, nq) given at `matrix_type`'s points, through their Legendre fit."""
     D_q = __get_derivative_ref(group_elem.elem_type, matrix_type)
     dvalues_e_q = np.asarray(values_e_q) @ D_q.T
-    invJ_e_q = np.asarray(group_elem._get_inverse_jacobian(matrix_type))[:, :, 0, 0]
+    invJ_e_q = np.asarray(group_elem._get_inverse_jacobian_matrix(matrix_type))[
+        :, :, 0, 0
+    ]
     return FeArray.asfearray(invJ_e_q * dvalues_e_q)
 
 
@@ -334,7 +336,7 @@ def __get_hermite_shape_functions(
         scale_e, len(H_q)
     )
     if derivative > 0:
-        invJ_e_q = group_elem._get_inverse_jacobian(matrix_type)[:, :, 0, 0]
+        invJ_e_q = group_elem._get_inverse_jacobian_matrix(matrix_type)[:, :, 0, 0]
         H_e_q = invJ_e_q**derivative * H_e_q
     return H_e_q
 

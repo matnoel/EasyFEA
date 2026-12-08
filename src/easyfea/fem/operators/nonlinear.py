@@ -121,8 +121,8 @@ def second_piola_kirchhoff_stress_tensor(
     The operator pulls
 
     - ``De_e_q`` from ``kinematics.compute_de()`` — kinematic operator,
-    - ``dWde_e_q`` from ``material.compute_dw_de(kinematics)`` — PK2 in Kelvin-Mandel vector form (strictly ``∂W/∂e``; the non-conservative stresses have their own operators),
-    - ``d2Wde_e_q`` from ``material.compute_d2w_de(kinematics)`` — consistent tangent in Kelvin-Mandel matrix form,
+    - ``dWde_e_q`` from ``material.compute_dWde(kinematics)`` — PK2 in Kelvin-Mandel vector form (strictly ``∂W/∂e``; the non-conservative stresses have their own operators),
+    - ``d2Wde_e_q`` from ``material.compute_d2Wde(kinematics)`` — consistent tangent in Kelvin-Mandel matrix form,
 
     and assembles::
 
@@ -137,7 +137,7 @@ def second_piola_kirchhoff_stress_tensor(
     Parameters
     ----------
     material
-        Hyperelastic constitutive law — supplies ``compute_dw_de(kinematics)`` and ``compute_d2w_de(kinematics)``.
+        Hyperelastic constitutive law — supplies ``compute_dWde(kinematics)`` and ``compute_d2Wde(kinematics)``.
     kinematics
         Hyperelastic kinematics — owns the mesh and the current displacement.
 
@@ -156,8 +156,8 @@ def second_piola_kirchhoff_stress_tensor(
     return __second_piola_block(
         wj_e_q,
         kinematics,
-        material.compute_dw_de(kinematics),
-        material.compute_d2w_de(kinematics),
+        material.compute_dWde(kinematics),
+        material.compute_d2Wde(kinematics),
     )
 
 
@@ -167,7 +167,7 @@ def active_stress_tensor(
 ) -> tuple[np.ndarray, np.ndarray]:
     r"""Active-stress contributions ``(Kgeo_e, R_e)`` for the fiber stress :math:`\Sigma_{act} = \tau \, \hat{T} \otimes \hat{T}`.
 
-    A contractile stress of magnitude ``τ`` (``material.active_stress``) along the unit fiber direction ``T̂``, typical of cardiac mechanics. It is **not** a derivative of the stored energy ``W``, so it is assembled here instead of being folded into ``material.compute_dw_de`` — the same separation Kelvin–Voigt viscosity gets in :func:`kelvin_voigt_damping`, and for the same reason: it keeps ``compute_dw_de == ∂(compute_strain_energy)/∂e``, which every energy-based algorithm relies on.
+    A contractile stress of magnitude ``τ`` (``material.active_stress``) along the unit fiber direction ``T̂``, typical of cardiac mechanics. It is **not** a derivative of the stored energy ``W``, so it is assembled here instead of being folded into ``material.compute_dWde`` — the same separation Kelvin–Voigt viscosity gets in :func:`kelvin_voigt_damping`, and for the same reason: it keeps ``compute_dWde == ∂(compute_strain_energy)/∂e``, which every energy-based algorithm relies on.
 
     Since ``Σ_act`` is independent of ``e`` there is **no material tangent**; it does however stiffen the structure geometrically::
 
@@ -237,9 +237,9 @@ def mixed_incompressibility(
 
     J_e_q = kinematics.compute_jacobian()
     # ∂J/∂I3 = 1/(2J), ∂I3/∂E = 2 ∂I3/∂C
-    dJdE_e_q = kinematics.compute_di3_dc() / J_e_q
+    dJdE_e_q = kinematics.compute_dI3dC() / J_e_q
     d2JdE_e_q = (
-        2 * kinematics.compute_d2i3_dc() - tensor_prod(dJdE_e_q, dJdE_e_q)
+        2 * kinematics.compute_d2I3dC() - tensor_prod(dJdE_e_q, dJdE_e_q)
     ) / J_e_q
     p_e_q = p_group_elem.interpolate_e_q(p_n, matrix_type)
 

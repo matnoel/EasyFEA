@@ -107,7 +107,7 @@ def _get_outward_face_normals(
         faces_n = csr_matrix(
             (np.ones(rows.size), (rows, columns)), (ne, group.num_nodes)
         )
-        shared = (faces_n @ group.get_connectivity()).tocoo()
+        shared = (faces_n @ group.get_connectivity_matrix()).tocoo()
         is_holder = shared.data == num_vertices
         rows, elements = shared.row[is_holder], shared.col[is_holder]
 

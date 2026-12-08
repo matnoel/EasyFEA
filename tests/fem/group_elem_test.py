@@ -77,12 +77,12 @@ def test_group_elem_rejects_a_node_without_coordinates():
 
 def test_group_elem__init_matrix_drops_the_cached_matrices():
     group_elem = reference_element(ElemType.QUAD4)
-    jacobian = group_elem.get_jacobian_determinant(MatrixType.RIGI)
-    assert group_elem.get_jacobian_determinant(MatrixType.RIGI) is jacobian
+    jacobian = group_elem.get_jacobian(MatrixType.RIGI)
+    assert group_elem.get_jacobian(MatrixType.RIGI) is jacobian
 
     group_elem._init_matrix()
 
-    assert group_elem.get_jacobian_determinant(MatrixType.RIGI) is not jacobian
+    assert group_elem.get_jacobian(MatrixType.RIGI) is not jacobian
 
 
 def test_group_elem_gmsh_id_is_the_gmsh_element_number(subtests):
@@ -346,7 +346,7 @@ def test_group_elem_deep_copy_stays_partitioned():
 def test_group_elem_get_connectivity_counts_the_elements_of_each_node():
     group_elem = _segments([(i, 0, 0) for i in range(4)])
 
-    connect_n_e = group_elem.get_connectivity()
+    connect_n_e = group_elem.get_connectivity_matrix()
 
     assert connect_n_e.shape == (4, 3)
     assert np.array_equal(connect_n_e @ np.ones(3), [1, 2, 2, 1])
@@ -874,7 +874,7 @@ def test_group_elem__get_jacobian_is_the_transposed_affine_map(subtests):
         with subtests.test(elem_type=str(elem_type)):
             group_elem, A = _affine(elem_type)
 
-            J_e_q = group_elem._get_jacobian(MatrixType.RIGI)
+            J_e_q = group_elem._get_jacobian_matrix(MatrixType.RIGI)
 
             expected = np.broadcast_to(A.T, J_e_q.shape)
             assert rel_error(J_e_q, expected) < 1e-12
@@ -888,7 +888,7 @@ def test_group_elem__get_jacobian_of_a_face_in_space_keeps_its_area(subtests):
         with subtests.test(elem_type=str(elem_type)):
             group_elem = reference_element(elem_type, R)
 
-            jacobian_e_q = group_elem.get_jacobian_determinant(MatrixType.RIGI)
+            jacobian_e_q = group_elem.get_jacobian(MatrixType.RIGI)
 
             assert group_elem.in_dim == 3
             assert rel_error(jacobian_e_q, 1.0) < 1e-12
@@ -897,22 +897,20 @@ def test_group_elem__get_jacobian_of_a_face_in_space_keeps_its_area(subtests):
 def test_group_elem__get_jacobian_of_a_point_is_none():
     group_elem = _point()
 
-    assert group_elem._get_jacobian(MatrixType.RIGI) is None
-    assert group_elem.get_jacobian_determinant(MatrixType.RIGI) is None
+    assert group_elem._get_jacobian_matrix(MatrixType.RIGI) is None
+    assert group_elem.get_jacobian(MatrixType.RIGI) is None
     assert group_elem.get_weighted_jacobian(MatrixType.RIGI) is None
-    assert group_elem._get_inverse_jacobian(MatrixType.RIGI) is None
+    assert group_elem._get_inverse_jacobian_matrix(MatrixType.RIGI) is None
 
 
-def test_group_elem_get_jacobian_determinant_is_the_determinant_of_the_map(subtests):
+def test_group_elem_get_jacobian_is_the_determinant_of_the_map(subtests):
     for elem_type in ALL:
         with subtests.test(elem_type=str(elem_type)):
             group_elem, A = _affine(elem_type)
             det = np.linalg.det(A)
 
-            jacobian_e_q = group_elem.get_jacobian_determinant(MatrixType.RIGI)
-            signed_e_q = group_elem.get_jacobian_determinant(
-                MatrixType.RIGI, absolute_values=False
-            )
+            jacobian_e_q = group_elem.get_jacobian(MatrixType.RIGI)
+            signed_e_q = group_elem.get_jacobian(MatrixType.RIGI, absolute_values=False)
 
             assert rel_error(jacobian_e_q, abs(det)) < 1e-12
             assert rel_error(signed_e_q, det) < 1e-12
@@ -935,7 +933,7 @@ def test_group_elem__get_inverse_jacobian_inverts_j(subtests):
         with subtests.test(elem_type=str(elem_type)):
             group_elem, A = _affine(elem_type)
 
-            invJ_e_q = group_elem._get_inverse_jacobian(MatrixType.RIGI)
+            invJ_e_q = group_elem._get_inverse_jacobian_matrix(MatrixType.RIGI)
 
             expected = np.broadcast_to(np.linalg.inv(A.T), invJ_e_q.shape)
             assert rel_error(invJ_e_q, expected) < 1e-12
@@ -948,7 +946,7 @@ def _curved(elem_type: ElemType, phi: Callable) -> _GroupElem:
     return GroupElemFactory.create(elem_type, connect, phi(xi))
 
 
-def test_group_elem_get_jacobian_determinant_of_a_curved_line_or_face_is_its_metric(
+def test_group_elem_get_jacobian_of_a_curved_line_or_face_is_its_metric(
     subtests,
 ):
     """x = (ξ, a(1 - ξ²), 0): |∂x/∂ξ| = √(1 + 4a²ξ²); x = (ξ, η, c(ξ² + η²)): √(1 + 4c²(ξ² + η²))."""
@@ -973,7 +971,7 @@ def test_group_elem_get_jacobian_determinant_of_a_curved_line_or_face_is_its_met
                 xi_q = group_elem.get_gauss(MatrixType.RIGI).coord
                 expected = np.sqrt(1 + 4 * c**2 * (xi_q**2).sum(1))
 
-            jacobian_e_q = group_elem.get_jacobian_determinant(MatrixType.RIGI)
+            jacobian_e_q = group_elem.get_jacobian(MatrixType.RIGI)
 
             assert group_elem.dim < group_elem.in_dim
             assert rel_error(jacobian_e_q[0], expected) < 1e-12

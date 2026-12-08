@@ -65,11 +65,11 @@ def test_mesh_needs_groups_sharing_their_coordinates(grid: Mesh):
 
 def test_mesh__reset_matrix_drops_every_cached_matrix(grid: Mesh):
     mesh = grid.copy()
-    jacobian = mesh.group_elem.get_jacobian_determinant(MatrixType.RIGI)
+    jacobian = mesh.group_elem.get_jacobian(MatrixType.RIGI)
 
     mesh._reset_matrix()
 
-    assert mesh.group_elem.get_jacobian_determinant(MatrixType.RIGI) is not jacobian
+    assert mesh.group_elem.get_jacobian(MatrixType.RIGI) is not jacobian
 
 
 def test_mesh_get_list_group_elem_filters_by_dimension(grid: Mesh):
@@ -245,8 +245,8 @@ def test_mesh_verbosity_prints_the_mesh(capsys, grid: Mesh):
 
 
 def test_mesh_get_connectivity_stacks_the_main_groups(grid: Mesh, mixed: Mesh):
-    assert grid.get_connectivity().shape == (grid.num_nodes, grid.num_elements)
-    connect_n_e = mixed.get_connectivity()
+    assert grid.get_connectivity_matrix().shape == (grid.num_nodes, grid.num_elements)
+    connect_n_e = mixed.get_connectivity_matrix()
     assert connect_n_e.shape == (mixed.num_nodes, mixed.num_elements)
     npe = np.concatenate(
         [

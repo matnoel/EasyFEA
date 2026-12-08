@@ -535,7 +535,7 @@ class Mesh(Observable):
         """the mesh can write in the terminal"""
         return self.__verbosity
 
-    def get_connectivity(self) -> sp.csr_matrix:
+    def get_connectivity_matrix(self) -> sp.csr_matrix:
         """Sparse matrix (nn, ne) of zeros and ones with ones when the node has the element such that:\n
         values_n = connect_n_e * values_e\n
         (nn,1) = (nn,ne) * (ne,1)\n
@@ -543,9 +543,9 @@ class Mesh(Observable):
         """
         list_group_elem = self.get_list_group_elem()
         if len(list_group_elem) == 1:
-            return list_group_elem[0].get_connectivity()
+            return list_group_elem[0].get_connectivity_matrix()
         return sp.hstack(
-            [group_elem.get_connectivity() for group_elem in list_group_elem],
+            [group_elem.get_connectivity_matrix() for group_elem in list_group_elem],
             format="csr",
         )
 
@@ -729,7 +729,7 @@ class Mesh(Observable):
             # here we want to get the normal vector on the nodes
             # need to get the nodes connectivity
             connect_n_e = (
-                group_elem.get_connectivity()[used_nodes, :]
+                group_elem.get_connectivity_matrix()[used_nodes, :]
                 .tocsc()[:, elements]
                 .tocsr()
             )
@@ -1060,7 +1060,7 @@ class Mesh(Observable):
         result_n = np.zeros((nn, n_cols), dtype=float)
 
         # connectivity of the nodes
-        connect_n_e = self.get_connectivity()[self.nodes]
+        connect_n_e = self.get_connectivity_matrix()[self.nodes]
         # get elements per nodes
         elements_n = np.reshape(connect_n_e.sum(axis=1), (-1, 1))
 
@@ -1323,7 +1323,7 @@ class Mesh(Observable):
 
         elif criteria == "jacobian":
             # jMax / jMin
-            jacobian_e_q = group_elem.get_jacobian_determinant(MatrixType.MASS)
+            jacobian_e_q = group_elem.get_jacobian(MatrixType.MASS)
             values_e = jacobian_e_q.max(1) / jacobian_e_q.min(1)
 
         else:

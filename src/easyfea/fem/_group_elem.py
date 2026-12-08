@@ -370,7 +370,7 @@ class _GroupElem:
         """connectivity matrix (ne, npe)"""
         return self.__connect.copy()
 
-    def get_connectivity(self) -> sparse.csr_matrix:
+    def get_connectivity_matrix(self) -> sparse.csr_matrix:
         """Sparse matrix (nn, ne) of zeros and ones with ones when the node has the element such that:
         values_n = connect_n_e * values_e\n
         (nn,1) = (nn,ne) * (ne,1)"""
@@ -446,9 +446,9 @@ class _GroupElem:
         displacement_matrix: _types.FloatArray | None = None,
         normalize: bool = True,
     ) -> FeArray:
-        """Returns the normals for each elements and gauss points (ne, nq, 3).
+        """Normals at the Gauss points, ``(ne, nq, 3)``.
 
-        With ``normalize=False`` the vectors are returned as computed, i.e. as the cross product of the surface tangents: their norm is then the surface jacobian, so ``weight_q * normals`` is the area-weighted normal ``wj_e_q * normals_e_q``. On the configuration selected by ``displacement_matrix`` this is the only route to a deformed surface measure, since ``get_weighted_jacobian`` reaches the coordinates through the cached ``get_jacobian_determinant`` / ``_get_jacobian`` and only ever knows the reference configuration.
+        With ``normalize=False`` they are the raw cross product of the surface tangents, whose norm is the surface jacobian: the only route to a deformed surface measure under ``displacement_matrix``, since ``get_weighted_jacobian`` only knows the reference configuration.
         """
         return self.__mapping.get_normals(matrix_type, displacement_matrix, normalize)
 
@@ -691,15 +691,15 @@ class _GroupElem:
     # Isoparametric elements
     # --------------------------------------------------------------------------------------------
 
-    def _get_jacobian(self, matrix_type: MatrixType) -> FeArray.FeArrayALike:
+    def _get_jacobian_matrix(self, matrix_type: MatrixType) -> FeArray.FeArrayALike:
         """Jacobian matrix, one row per reference axis: ``J[k, d] = ∂x_d/∂ξ_k``, in the element frame for a line or face in space."""
-        return self.__mapping.get_jacobian(matrix_type)
+        return self.__mapping.get_jacobian_matrix(matrix_type)
 
-    def get_jacobian_determinant(
+    def get_jacobian(
         self, matrix_type: MatrixType, absolute_values=True
     ) -> FeArray.FeArrayALike:
         """Jacobian ``det J``: actual over reference length, area or volume; √det(T Tᵀ) of the tangents T = ∂x/∂ξ for a line or face in space."""
-        return self.__mapping.get_jacobian_determinant(matrix_type, absolute_values)
+        return self.__mapping.get_jacobian(matrix_type, absolute_values)
 
     def _get_moments(self, rho: float | _types.FloatArray = 1.0) -> _types.FloatArray:
         """Per element (ne, 4): the integral of rho, then of rho times x, y and z."""
@@ -713,16 +713,18 @@ class _GroupElem:
         if self.dim == 0:
             return None  # type: ignore [return-value]
 
-        jacobian_e_q = self.get_jacobian_determinant(matrix_type)
+        jacobian_e_q = self.get_jacobian(matrix_type)
         weight_q = self.get_quadrature_weights(matrix_type)
 
         wj_e_q = np.asarray(jacobian_e_q) * weight_q
 
         return FeArray.asfearray(wj_e_q)
 
-    def _get_inverse_jacobian(self, matrix_type: MatrixType) -> FeArray.FeArrayALike:
+    def _get_inverse_jacobian_matrix(
+        self, matrix_type: MatrixType
+    ) -> FeArray.FeArrayALike:
         """Inverse jacobian matrix: ``dN_e_q = invJ_e_q @ dN_q``."""
-        return self.__mapping.get_inverse_jacobian(matrix_type)
+        return self.__mapping.get_inverse_jacobian_matrix(matrix_type)
 
     # --------------------------------------------------------------------------------------------
     # Finite element shape functions
@@ -833,26 +835,7 @@ class _GroupElem:
             raise ValueError(
                 f"order must be 1 or 2 in physical coordinates, not {order!r}."
             )
-        return self.__shape_derivatives(matrix_type, order)
-
-    @cache_computed_values
-    def __shape_derivatives(
-        self, matrix_type: MatrixType, order: int
-    ) -> FeArray.FeArrayALike:
-        if order == 2:
-            return self.__mapping.get_shape_hessians(matrix_type)
-
-        dN_e_q = self.__mapping.get_shape_gradients_simplex(matrix_type)
-        if dN_e_q is not None:
-            return dN_e_q
-
-        invJ_e_q = self._get_inverse_jacobian(matrix_type)
-
-        dN_q = self.get_shape_derivatives_ref(matrix_type, 1)
-        # Derivation of shape functions in the (x, y, z) coordinates
-        dN_e_q = invJ_e_q @ FeArray.from_q(dN_q, invJ_e_q.shape[0])
-
-        return dN_e_q
+        return self.__mapping.get_shape_derivatives(matrix_type, order)
 
     # --------------------------------------------------------------------------------------------
     # Finite element matrices
@@ -1105,7 +1088,7 @@ class _GroupElem:
     ) -> _types.IntArray:
         """Returns elements that exclusively or not use the specified nodes."""
         connect = self.__connect
-        connect_n_e = self.get_connectivity()
+        connect_n_e = self.get_connectivity_matrix()
 
         if isinstance(nodes, list):
             nodes = np.array(nodes)

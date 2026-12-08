@@ -282,11 +282,11 @@ def _get_values_per_group(
     if dim == mesh.dim:
         return dict(zip(group_elems, np.split(values_e, splits)))
 
-    connect_n_e = mesh.get_connectivity()
+    connect_n_e = mesh.get_connectivity_matrix()
 
     values_per_group: dict["_GroupElem", _types.FloatArray] = {}
     for group_elem in mesh.get_list_group_elem(dim):
-        counts = (group_elem.get_connectivity().T @ connect_n_e).tocoo()
+        counts = (group_elem.get_connectivity_matrix().T @ connect_n_e).tocoo()
         is_parent = counts.data == group_elem.num_nodes_per_element
         parents = sp.csr_matrix(
             (np.ones(is_parent.sum()), (counts.row[is_parent], counts.col[is_parent])),

@@ -120,7 +120,7 @@ def test_second_piola_kirchhoff_stress_tensor_residual_does_the_virtual_work_of_
             H = np.zeros((3, 3))
             H[:dim, :dim] = H3[:dim, :dim]
             dE = mandel(F.T @ H, dim)
-            S = np.asarray(mat.compute_dw_de(kinematics))[0, 0]
+            S = np.asarray(mat.compute_dWde(kinematics))[0, 0]
             assert (
                 rel_error(
                     element_dot(

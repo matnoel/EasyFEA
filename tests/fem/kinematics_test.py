@@ -203,7 +203,7 @@ def test_kinematics_compute_grad_u_is_computed_once(monkeypatch):
     monkeypatch.setattr(group_elem, "get_gradient", counting)
 
     grad_u = kinematics.compute_grad_u()
-    kinematics.compute_f()
+    kinematics.compute_jacobian_matrix()
     kinematics.compute_green_lagrange()
 
     assert kinematics.compute_grad_u() is grad_u
@@ -215,7 +215,7 @@ def test_kinematics_compute_f_is_identity_plus_the_gradient(
 ):
     for case in cases:
         with subtests.test(dim=case.dim):
-            case.assert_everywhere(case.kinematics.compute_f(), case.F)
+            case.assert_everywhere(case.kinematics.compute_jacobian_matrix(), case.F)
 
 
 def test_kinematics_compute_jacobian_is_the_determinant_of_f(
@@ -345,14 +345,14 @@ def test_kinematics_compute_di1_dc_is_the_identity(cases: list[Case], subtests):
     for case in cases:
         with subtests.test(dim=case.dim):
             case.assert_everywhere(
-                case.kinematics.compute_di1_dc(), mandel(np.eye(3), case.dim)
+                case.kinematics.compute_dI1dC(), mandel(np.eye(3), case.dim)
             )
 
 
 def test_kinematics_compute_d2i1_dc_is_zero(cases: list[Case], subtests):
     for case in cases:
         with subtests.test(dim=case.dim):
-            d2I1dC = case.kinematics.compute_d2i1_dc()
+            d2I1dC = case.kinematics.compute_d2I1dC()
 
             assert d2I1dC.shape[-1] == {1: 1, 2: 3, 3: 6}[case.dim]
             assert not np.any(d2I1dC)
@@ -372,7 +372,7 @@ def test_kinematics_compute_di2_dc_is_i1_i_minus_c(cases: list[Case], subtests):
         with subtests.test(dim=case.dim):
             C = case.C
 
-            dI2dC = case.kinematics.compute_di2_dc()
+            dI2dC = case.kinematics.compute_dI2dC()
 
             case.assert_everywhere(dI2dC, mandel(np.trace(C) * np.eye(3) - C, case.dim))
 
@@ -386,7 +386,7 @@ def test_kinematics_compute_d2i2_dc_differentiates_i1_i_minus_c(
                 case.dim, lambda dC: np.trace(dC) * np.eye(3) - dC
             )
 
-            case.assert_everywhere(case.kinematics.compute_d2i2_dc(), expected)
+            case.assert_everywhere(case.kinematics.compute_d2I2dC(), expected)
 
 
 def test_kinematics_compute_i3_is_the_determinant_of_c(cases: list[Case], subtests):
@@ -399,7 +399,7 @@ def test_kinematics_compute_di3_dc_is_the_cofactor_of_c(cases: list[Case], subte
     for case in cases:
         with subtests.test(dim=case.dim):
             case.assert_everywhere(
-                case.kinematics.compute_di3_dc(), mandel(_cofactor(case.C), case.dim)
+                case.kinematics.compute_dI3dC(), mandel(_cofactor(case.C), case.dim)
             )
 
 
@@ -416,7 +416,7 @@ def test_kinematics_compute_d2i3_dc_differentiates_the_cofactor(
 
             expected = _mandel_matrix(case.dim, dcof)
 
-            case.assert_everywhere(case.kinematics.compute_d2i3_dc(), expected)
+            case.assert_everywhere(case.kinematics.compute_d2I3dC(), expected)
 
 
 # ----------------------------------------------------------------------------
@@ -508,14 +508,14 @@ def test_kinematics_compute_di4_dc_is_t_outer_t(cases: list[Case], subtests):
             t = _in_dim(T1, case.dim)
 
             case.assert_everywhere(
-                case.kinematics.compute_di4_dc(T1), mandel(np.outer(t, t), case.dim)
+                case.kinematics.compute_dI4dC(T1), mandel(np.outer(t, t), case.dim)
             )
 
 
 def test_kinematics_compute_d2i4_dc_is_zero(cases: list[Case], subtests):
     for case in cases:
         with subtests.test(dim=case.dim):
-            assert not np.any(case.kinematics.compute_d2i4_dc())
+            assert not np.any(case.kinematics.compute_d2I4dC())
 
 
 def test_kinematics_compute_i6_is_t_c_t(cases: list[Case], subtests):
@@ -532,14 +532,14 @@ def test_kinematics_compute_di6_dc_is_t_outer_t(cases: list[Case], subtests):
             t = _in_dim(T2, case.dim)
 
             case.assert_everywhere(
-                case.kinematics.compute_di6_dc(T2), mandel(np.outer(t, t), case.dim)
+                case.kinematics.compute_dI6dC(T2), mandel(np.outer(t, t), case.dim)
             )
 
 
 def test_kinematics_compute_d2i6_dc_is_zero(cases: list[Case], subtests):
     for case in cases:
         with subtests.test(dim=case.dim):
-            assert not np.any(case.kinematics.compute_d2i6_dc())
+            assert not np.any(case.kinematics.compute_d2I6dC())
 
 
 def test_kinematics_compute_i8_is_t1_c_t2(cases: list[Case], subtests):
@@ -555,7 +555,7 @@ def test_kinematics_compute_di8_dc_is_sym_t1_outer_t2(cases: list[Case], subtest
         with subtests.test(dim=case.dim):
             t1, t2 = _in_dim(T1, case.dim), _in_dim(T2, case.dim)
 
-            dI8dC = case.kinematics.compute_di8_dc(T1, T2)
+            dI8dC = case.kinematics.compute_dI8dC(T1, T2)
 
             case.assert_everywhere(dI8dC, mandel(np.outer(t1, t2), case.dim))
 
@@ -563,7 +563,7 @@ def test_kinematics_compute_di8_dc_is_sym_t1_outer_t2(cases: list[Case], subtest
 def test_kinematics_compute_d2i8_dc_is_zero(cases: list[Case], subtests):
     for case in cases:
         with subtests.test(dim=case.dim):
-            assert not np.any(case.kinematics.compute_d2i8_dc())
+            assert not np.any(case.kinematics.compute_d2I8dC())
 
 
 def test_kinematics_refuses_a_size_no_displacement_has(subtests):
