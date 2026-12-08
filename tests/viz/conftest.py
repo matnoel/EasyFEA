@@ -40,7 +40,7 @@ def phasefield_simu(make_mesh_2d) -> simulations.PhaseField:
     """QUAD4 bar, its damage injected twice: half-way, then broken at x=L."""
     mesh = make_mesh_2d(L=L, H=H, elem_type=ElemType.QUAD4, is_organised=True)
     material = models.elastic.Isotropic(2, 210e3, 0.3, plane_stress=True)
-    pfm = models.PhaseField(material, "Bourdin", "AT2", 2.7, 0.1)
+    pfm = models.PhaseField(material, "BOURDIN", "AT2", 2.7, 0.1)
     simu = simulations.PhaseField(mesh, pfm)
     x = mesh.coord[:, 0]
     for d_max in (0.5, 1.0):

@@ -47,11 +47,11 @@ if __name__ == "__main__":
     # phasefield
     max_iter = 1000
     tol_conv = 1e-0  # 1e-1, 1e-2, 1e-3
-    pfm_solver = models.PhaseField.SolverType.History
+    pfm_solver = models.PhaseField.SolverType.HISTORY
 
     # Available splits: Bourdin, Amor, Miehe, Stress (isotropic)
     #                   He, AnisotStrain, AnisotStress, Zhang (anisotropic)
-    split = models.PhaseField.SplitType.Bourdin
+    split = models.PhaseField.SplitType.BOURDIN
 
     # Available regus: AT1, AT2
     regu = models.PhaseField.ReguType.AT1

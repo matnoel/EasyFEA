@@ -41,9 +41,9 @@ MATERIALS = {
 }
 
 TRACE_BASED = [
-    PhaseField.SplitType.Amor,
-    PhaseField.SplitType.Miehe,
-    PhaseField.SplitType.Stress,
+    PhaseField.SplitType.AMOR,
+    PhaseField.SplitType.MIEHE,
+    PhaseField.SplitType.STRESS,
 ]
 """Isotropic-only splits, branching on the sign of a trace."""
 
@@ -92,7 +92,7 @@ PSI = FeArray.asfearray(np.array([[0.0, 0.5, 3.0]]))
 AT1, AT2 = PhaseField.ReguType.AT1, PhaseField.ReguType.AT2
 
 
-def _isotropic(regularization=AT2, split=PhaseField.SplitType.Miehe) -> PhaseField:
+def _isotropic(regularization=AT2, split=PhaseField.SplitType.MIEHE) -> PhaseField:
     return PhaseField(Isotropic(2, plane_stress=False), split, regularization, GC, L0)
 
 
@@ -107,9 +107,9 @@ def test_phase_field_get_splits_lists_every_split():
 
 def test_phase_field_get_solvers_lists_every_solver():
     assert [str(s) for s in PhaseField.get_solvers()] == [
-        "History",
-        "HistoryDamage",
-        "BoundConstrain",
+        "HISTORY",
+        "HISTORY_DAMAGE",
+        "BOUND_CONSTRAIN",
     ]
 
 
@@ -117,7 +117,7 @@ def test_phase_field_rejects_an_isotropic_split_on_an_anisotropic_material():
     with pytest.raises(AssertionError, match="only implemented"):
         PhaseField(
             MATERIALS["Anisot-2D-coupled"](),
-            PhaseField.SplitType.Amor,
+            PhaseField.SplitType.AMOR,
             AT2,
             GC,
             L0,
@@ -128,7 +128,7 @@ def test_phase_field_material_is_the_given_one():
     material = Isotropic(2)
 
     assert (
-        PhaseField(material, PhaseField.SplitType.Bourdin, AT2, GC, L0).material
+        PhaseField(material, PhaseField.SplitType.BOURDIN, AT2, GC, L0).material
         is material
     )
 
@@ -203,7 +203,7 @@ def test_phase_field__eigen_values_vectors_projectors_rebuild_the_tensor(subtest
             affine = affine_kinematics(dim)
             pfm = PhaseField(
                 Isotropic(dim),
-                PhaseField.SplitType.Miehe,
+                PhaseField.SplitType.MIEHE,
                 AT2,
                 GC,
                 L0,
@@ -249,9 +249,9 @@ OUT_OF_PLANE = np.setdiff1d(IDX[3], IDX[2])
 """Kelvin indices of zz, yz, xz."""
 
 SPLIT = PhaseField.SplitType
-SIGMA_ZZ = [SPLIT.Bourdin, SPLIT.Miehe, SPLIT.Zhang, SPLIT.Stress]
+SIGMA_ZZ = [SPLIT.BOURDIN, SPLIT.MIEHE, SPLIT.ZHANG, SPLIT.STRESS]
 """Splits with a plane strain σzz."""
-EPSILON_ZZ = [SPLIT.Bourdin, SPLIT.Zhang]
+EPSILON_ZZ = [SPLIT.BOURDIN, SPLIT.ZHANG]
 """Splits with a plane stress εzz."""
 
 
@@ -280,10 +280,10 @@ def _offered(name: str, pfm: PhaseField) -> tuple[bool, bool]:
     sigma = plane_stress or (
         "Anisot-2D" not in name
         and pfm.split in SIGMA_ZZ
-        and (pfm.split != SPLIT.Zhang or z_symmetric)
+        and (pfm.split != SPLIT.ZHANG or z_symmetric)
     )
     epsilon = not plane_stress or (
-        pfm.split in EPSILON_ZZ and (pfm.split != SPLIT.Zhang or z_symmetric)
+        pfm.split in EPSILON_ZZ and (pfm.split != SPLIT.ZHANG or z_symmetric)
     )
     return sigma, epsilon
 
@@ -354,7 +354,7 @@ def test_phase_field_plane_strain_compute_sigma_3d_is_the_3d_split(subtests):
 
 
 def test_phase_field_miehe_plane_strain_sigma_zz_is_lambda_degraded_trace(subtests):
-    pfm = _isotropic(split=SPLIT.Miehe)
+    pfm = _isotropic(split=SPLIT.MIEHE)
     lamb = pfm.material.get_lambda()
     for scale in (1.0, -1.0):
         affine = affine_kinematics(2, scale=scale)

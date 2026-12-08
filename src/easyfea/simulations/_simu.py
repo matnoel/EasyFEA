@@ -154,7 +154,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     __dict_problem: dict[tuple[ProblemType, ...], Problem] = {}
     """By fields, their `Problem`; replaced, never written in place."""
     _resolution: ResolType | None = None
-    """overrides the resolution, r2 with Lagrange conditions else r1; for tests"""
+    """overrides the resolution, R2 with Lagrange conditions else R1; for tests"""
 
     # ----------------------------------------------
     # Abstract method

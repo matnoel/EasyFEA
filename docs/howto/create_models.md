@@ -339,7 +339,7 @@ mat_elas = models.elastic.Isotropic(dim=2, E=210000, v=0.3)
 
 mat = models.PhaseField(
     material=mat_elas,
-    split=models.PhaseField.SplitType.Bourdin,   # energy split
+    split=models.PhaseField.SplitType.BOURDIN,   # energy split
     regularization=models.PhaseField.ReguType.AT2,
     Gc=0.07,   # critical energy release rate [J/m²]
     l0=0.01,   # half crack width [m]

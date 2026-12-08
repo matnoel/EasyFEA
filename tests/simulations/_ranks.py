@@ -133,7 +133,7 @@ def _phasefield(folder: str = "") -> simulations.PhaseField:
     """Pulled until the damage grows around the crack, in one step, saved."""
     pfm = models.PhaseField(
         _steel(),
-        "Miehe",
+        "MIEHE",
         "AT2",
         2.7,
         0.1,

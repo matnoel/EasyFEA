@@ -99,7 +99,7 @@ Dirichlet conditions are not written into $\Arm$ and $\brm$.
 {py:meth}`~easyfea.solvers.System.solve` receives them as
 {py:class}`~easyfea.solvers.Constraints`, the known dofs with their values plus the
 Lagrange constraints, and applies them to the system it solves: the known dofs leave the
-unknowns and their values are lifted into $\brm$ (`ResolType.r1`); a Lagrange constraint
+unknowns and their values are lifted into $\brm$ (`ResolType.R1`); a Lagrange constraint
 (`r2`) adds one row; the penalty (`r3`) puts 1 on the diagonal of the known rows.
 
 (howto-pipeline-nonlinear-operators)=

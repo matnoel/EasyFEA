@@ -61,46 +61,46 @@ class PhaseField(_IModel):
         """Split Models."""
 
         # Isotropic
-        Bourdin = "Bourdin"  # [Bourdin 2000] DOI : 10.1016/S0022-5096(99)00028-9
-        Amor = "Amor"  # [Amor 2009] DOI : 10.1016/j.jmps.2009.04.011
-        Miehe = "Miehe"  # [Miehe 2010] DOI : 10.1016/j.cma.2010.04.011
+        BOURDIN = "BOURDIN"  # [Bourdin 2000] DOI : 10.1016/S0022-5096(99)00028-9
+        AMOR = "AMOR"  # [Amor 2009] DOI : 10.1016/j.jmps.2009.04.011
+        MIEHE = "MIEHE"  # [Miehe 2010] DOI : 10.1016/j.cma.2010.04.011
 
         # Anisotropic
-        He = "He"  # [He Shao 2019] DOI : 10.1115/1.4042217
-        Stress = "Stress"  # Miehe in stress
-        Zhang = "Zhang"  # [Zhang 2020] DOI : 10.1016/j.cma.2019.112643
+        HE = "HE"  # [He Shao 2019] DOI : 10.1115/1.4042217
+        STRESS = "STRESS"  # Miehe in stress
+        ZHANG = "ZHANG"  # [Zhang 2020] DOI : 10.1016/j.cma.2019.112643
 
         # spectral decomposition in strain
-        AnisotStrain = "AnisotStrain"
-        AnisotStrain_PM = "AnisotStrain_PM"
-        AnisotStrain_MP = "AnisotStrain_MP"
-        AnisotStrain_NoCross = "AnisotStrain_NoCross"
+        ANISOT_STRAIN = "ANISOT_STRAIN"
+        ANISOT_STRAIN_PM = "ANISOT_STRAIN_PM"
+        ANISOT_STRAIN_MP = "ANISOT_STRAIN_MP"
+        ANISOT_STRAIN_NO_CROSS = "ANISOT_STRAIN_NO_CROSS"
 
         # spectral decomposition in stress
-        AnisotStress = "AnisotStress"
-        AnisotStress_PM = "AnisotStress_PM"
-        AnisotStress_MP = "AnisotStress_MP"
-        AnisotStress_NoCross = "AnisotStress_NoCross"
+        ANISOT_STRESS = "ANISOT_STRESS"
+        ANISOT_STRESS_PM = "ANISOT_STRESS_PM"
+        ANISOT_STRESS_MP = "ANISOT_STRESS_MP"
+        ANISOT_STRESS_NO_CROSS = "ANISOT_STRESS_NO_CROSS"
 
         def __str__(self) -> str:
-            return self.name
+            return self.value
 
     @staticmethod
     def get_splits() -> list[SplitType]:
         """Returns splits available"""
         return list(PhaseField.SplitType)
 
-    __SPLITS_ISOT = [SplitType.Amor, SplitType.Miehe, SplitType.Stress]
+    __SPLITS_ISOT = [SplitType.AMOR, SplitType.MIEHE, SplitType.STRESS]
 
     class SolverType(str, Enum):
         """Solver used to manage crack irreversibility."""
 
-        History = "History"
-        HistoryDamage = "HistoryDamage"
-        BoundConstrain = "BoundConstrain"
+        HISTORY = "HISTORY"
+        HISTORY_DAMAGE = "HISTORY_DAMAGE"
+        BOUND_CONSTRAIN = "BOUND_CONSTRAIN"
 
         def __str__(self) -> str:
-            return self.name
+            return self.value
 
     @staticmethod
     def get_solvers() -> list[SolverType]:
@@ -147,7 +147,7 @@ class PhaseField(_IModel):
         regularization: ReguType,
         Gc: float | _types.FloatArray,
         l0: float,
-        solver=SolverType.History,
+        solver=SolverType.HISTORY,
         A: _types.FloatArray | None = None,
     ):
         """Creates a phase-field model.
@@ -165,7 +165,7 @@ class PhaseField(_IModel):
         l0 : float | np.ndarray
             half crack width
         solver : SolverType, optional
-            solver used to manage crack irreversibility, by default History (see SolverType)
+            solver used to manage crack irreversibility, by default HISTORY (see SolverType)
         A : _types.FloatArray, optional
             matrix characterizing the weak anisotropy in the crack surface density function.
         """
@@ -357,20 +357,20 @@ class PhaseField(_IModel):
             return True
         if not material.has_sigma3d:
             return False
-        if self.split == self.SplitType.Zhang:
+        if self.split == self.SplitType.ZHANG:
             return self.__z_is_symmetry_axis
-        if self.split == self.SplitType.Stress and isinstance(material, Isotropic):
+        if self.split == self.SplitType.STRESS and isinstance(material, Isotropic):
             return bool(np.all(np.asarray(material.v) >= 0))
-        return self.split in [self.SplitType.Bourdin, self.SplitType.Miehe]
+        return self.split in [self.SplitType.BOURDIN, self.SplitType.MIEHE]
 
     @property
     def has_epsilon3d(self) -> bool:
         """εzz is defined: plane stress only for Bourdin and Zhang (z a symmetry axis)."""
         if self.dim == 3 or not self.__material.plane_stress:
             return True
-        if self.split == self.SplitType.Zhang:
+        if self.split == self.SplitType.ZHANG:
             return self.__z_is_symmetry_axis
-        return self.split == self.SplitType.Bourdin
+        return self.split == self.SplitType.BOURDIN
 
     def compute_sigma_3d(
         self, kinematics: "Kinematics", d: _types.FloatArray
@@ -383,7 +383,7 @@ class PhaseField(_IModel):
             return expand_vector(self.compute_sigma(kinematics, d), self.dim)
 
         g_e_q = self.get_degradation(kinematics, d)
-        if self.split == self.SplitType.Bourdin:
+        if self.split == self.SplitType.BOURDIN:
             return g_e_q * material.compute_sigma_3d(kinematics)
 
         sigma_e_q = self.compute_sigma(kinematics, d)
@@ -392,12 +392,12 @@ class PhaseField(_IModel):
         def degrade(x):
             return g_e_q * np.maximum(x, 0) + np.minimum(x, 0)
 
-        if self.split == self.SplitType.Zhang:
+        if self.split == self.SplitType.ZHANG:
             sigma_zz = degrade(material.compute_sigma_3d(kinematics)[..., INDEX["zz"]])
         else:
             assert isinstance(material, Isotropic)
             lamb = FeArray.broadcast(material.get_lambda(), ne, nq, tensor_shape=())
-            if self.split == self.SplitType.Miehe:
+            if self.split == self.SplitType.MIEHE:
                 epsilon_e_q = kinematics.compute_epsilon()
                 sigma_zz = lamb * degrade(epsilon_e_q[..., 0] + epsilon_e_q[..., 1])
             else:  # Stress: g·ε⁺ + ε⁻, whose zz is 0 for ν ≥ 0
@@ -451,20 +451,20 @@ class PhaseField(_IModel):
             return self.__split_stress(kinematics, verif=verif)
 
         splits = {
-            S.Bourdin: lambda: self.__split_bourdin(kinematics),
-            S.Amor: lambda: self.__split_amor(kinematics),
-            S.He: lambda: self.__split_he(kinematics, verif=verif),
-            S.Miehe: strain,
-            S.AnisotStrain: strain,
-            S.AnisotStrain_PM: strain,
-            S.AnisotStrain_MP: strain,
-            S.AnisotStrain_NoCross: strain,
-            S.Stress: stress,
-            S.Zhang: stress,
-            S.AnisotStress: stress,
-            S.AnisotStress_PM: stress,
-            S.AnisotStress_MP: stress,
-            S.AnisotStress_NoCross: stress,
+            S.BOURDIN: lambda: self.__split_bourdin(kinematics),
+            S.AMOR: lambda: self.__split_amor(kinematics),
+            S.HE: lambda: self.__split_he(kinematics, verif=verif),
+            S.MIEHE: strain,
+            S.ANISOT_STRAIN: strain,
+            S.ANISOT_STRAIN_PM: strain,
+            S.ANISOT_STRAIN_MP: strain,
+            S.ANISOT_STRAIN_NO_CROSS: strain,
+            S.STRESS: stress,
+            S.ZHANG: stress,
+            S.ANISOT_STRESS: stress,
+            S.ANISOT_STRESS_PM: stress,
+            S.ANISOT_STRESS_MP: stress,
+            S.ANISOT_STRESS_NO_CROSS: stress,
         }
         return splits[self.split]()
 
@@ -551,7 +551,7 @@ class PhaseField(_IModel):
 
         tic = Tic()
 
-        if self.split == self.SplitType.Miehe:
+        if self.split == self.SplitType.MIEHE:
             # [Miehe 2010] DOI : 10.1016/j.cma.2010.04.011
 
             assert isinstance(material, Isotropic), (
@@ -589,19 +589,19 @@ class PhaseField(_IModel):
             Cmm = projMTc @ projM_e_q
             Cmp = projMTc @ projP_e_q
 
-            if self.split == self.SplitType.AnisotStrain:
+            if self.split == self.SplitType.ANISOT_STRAIN:
                 cP_e_q = Cpp + Cpm + Cmp
                 cM_e_q = Cmm
 
-            elif self.split == self.SplitType.AnisotStrain_PM:
+            elif self.split == self.SplitType.ANISOT_STRAIN_PM:
                 cP_e_q = Cpp + Cpm
                 cM_e_q = Cmm + Cmp
 
-            elif self.split == self.SplitType.AnisotStrain_MP:
+            elif self.split == self.SplitType.ANISOT_STRAIN_MP:
                 cP_e_q = Cpp + Cmp
                 cM_e_q = Cmm + Cpm
 
-            elif self.split == self.SplitType.AnisotStrain_NoCross:
+            elif self.split == self.SplitType.ANISOT_STRAIN_NO_CROSS:
                 cP_e_q = Cpp
                 cM_e_q = Cmm + Cpm + Cmp
 
@@ -629,7 +629,7 @@ class PhaseField(_IModel):
 
         tic = Tic()
 
-        if self.split == self.SplitType.Stress:
+        if self.split == self.SplitType.STRESS:
             assert isinstance(material, Isotropic)
 
             E = material.E
@@ -673,7 +673,7 @@ class PhaseField(_IModel):
             Cp_e_q = projP_e_q @ C_e_q
             Cm_e_q = projM_e_q @ C_e_q
 
-            if self.split == self.SplitType.Zhang:
+            if self.split == self.SplitType.ZHANG:
                 # [Zhang 2020] DOI : 10.1016/j.cma.2019.112643
                 cP_e_q = Cp_e_q
                 cM_e_q = Cm_e_q
@@ -694,19 +694,19 @@ class PhaseField(_IModel):
                 Cmm = ms @ Cm_e_q
                 Cmp = ms @ Cp_e_q
 
-                if self.split == self.SplitType.AnisotStress:
+                if self.split == self.SplitType.ANISOT_STRESS:
                     cP_e_q = Cpp + Cpm + Cmp
                     cM_e_q = Cmm
 
-                elif self.split == self.SplitType.AnisotStress_PM:
+                elif self.split == self.SplitType.ANISOT_STRESS_PM:
                     cP_e_q = Cpp + Cpm
                     cM_e_q = Cmm + Cmp
 
-                elif self.split == self.SplitType.AnisotStress_MP:
+                elif self.split == self.SplitType.ANISOT_STRESS_MP:
                     cP_e_q = Cpp + Cmp
                     cM_e_q = Cmm + Cpm
 
-                elif self.split == self.SplitType.AnisotStress_NoCross:
+                elif self.split == self.SplitType.ANISOT_STRESS_NO_CROSS:
                     cP_e_q = Cpp
                     cM_e_q = Cmm + Cpm + Cmp
 

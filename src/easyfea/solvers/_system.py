@@ -127,7 +127,7 @@ class System:
         dx[known_dofs] = constraints.known_values - x[known_dofs]
         # the known values of the ghosts from their owner
         self._scatter_forward(dx, comm)
-        if constraints.resolution == ResolType.r3:
+        if constraints.resolution == ResolType.R3:
             A, b, known = _penalty(A, b, dx, known)
         self.set_known(known, comm)
 

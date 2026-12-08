@@ -15,16 +15,16 @@ from ..utilities import _types
 class ResolType(str, Enum):
     """Resolution type."""
 
-    r1 = "r1"
+    R1 = "R1"
     r""":math:`\mathrm{x}_\irm = {\Arm_{\irm\irm}}^{-1} \cdot (b_\irm - \Arm_{\irm\crm} * \mathrm{x}_\crm)`,
     where :math:`\irm` and :math:`\crm` are unknown and known degrees of freedom."""
-    r2 = "r2"
+    R2 = "R2"
     """Lagrange multipliers"""
-    r3 = "r3"
+    R3 = "R3"
     """Penality"""
 
     def __str__(self) -> str:
-        return self.name
+        return self.value
 
 
 class LagrangeConstraint(NamedTuple):
@@ -37,7 +37,7 @@ class LagrangeConstraint(NamedTuple):
 
 @dataclass(frozen=True)
 class Constraints:
-    """The `known_dofs` (indices) at their `known_values`, the Lagrange constraints and the `resolution`, None = r2 with Lagrange constraints, r1 without."""
+    """The `known_dofs` (indices) at their `known_values`, the Lagrange constraints and the `resolution`, None = R2 with Lagrange constraints, R1 without."""
 
     known_dofs: _types.IntArray
     known_values: _types.FloatArray
@@ -48,10 +48,10 @@ class Constraints:
         assert self.known_values.size == self.known_dofs.size, "one value per known dof"
         if self.resolution is None:
             resolution = (
-                ResolType.r2 if self.list_lagrange_constraints else ResolType.r1
+                ResolType.R2 if self.list_lagrange_constraints else ResolType.R1
             )
             object.__setattr__(self, "resolution", resolution)
-        elif self.list_lagrange_constraints and self.resolution != ResolType.r2:
+        elif self.list_lagrange_constraints and self.resolution != ResolType.R2:
             raise NotImplementedError(
                 f"{self.resolution} does not support Lagrange constraints."
             )

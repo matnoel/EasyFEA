@@ -135,7 +135,7 @@ def _thermal(transient: bool = False) -> simulations.Thermal:
     return simu
 
 
-def _phasefield(split: str = "He") -> simulations.PhaseField:
+def _phasefield(split: str = "HE") -> simulations.PhaseField:
     material = models.elastic.Isotropic(2, E, v)
     pfm = models.PhaseField(
         material,
@@ -1099,7 +1099,7 @@ def test_simu_num_iter_counts_the_saved_iterations():
 def test_simu_get_lb_ub_bounds_only_a_bound_constrained_damage():
     simu = _phasefield()
     assert [b.size for b in simu.get_lb_ub(simu.D)] == [0, 0]
-    simu.phase_field_model.solver = simu.phase_field_model.SolverType.BoundConstrain
+    simu.phase_field_model.solver = simu.phase_field_model.SolverType.BOUND_CONSTRAIN
     solver = simu.solver
 
     lb, ub = simu.get_lb_ub(simu.D)
@@ -1565,8 +1565,8 @@ class _RecordingNewton:
 
 def _phasefield_bounded() -> simulations.PhaseField:
     """Unsplit (u linear given d), solved directly, the damage bounded by `lsq_linear`."""
-    simu = _phasefield("Bourdin")
-    simu.phase_field_model.solver = simu.phase_field_model.SolverType.BoundConstrain
+    simu = _phasefield("BOURDIN")
+    simu.phase_field_model.solver = simu.phase_field_model.SolverType.BOUND_CONSTRAIN
     simu.solver = SolverType.SCIPY
     return simu
 

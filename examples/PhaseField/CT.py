@@ -58,7 +58,7 @@ if __name__ == "__main__":
     Gc = 100
     num_l0 = 100
     l0 = L / num_l0
-    split = models.PhaseField.SplitType.Miehe
+    split = models.PhaseField.SplitType.MIEHE
     regu = models.PhaseField.ReguType.AT1
 
     folder_save = simulations.PhaseField.folder(

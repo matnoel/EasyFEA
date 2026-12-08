@@ -37,7 +37,7 @@ STRAIN = 0.02  # past the AT1 threshold, so both regularizations damage
 
 def _simu(
     mesh: Mesh,
-    split: str = "Bourdin",
+    split: str = "BOURDIN",
     regularization: str = "AT2",
     d: float = 0.0,
     strain: float = STRAIN,
@@ -71,7 +71,7 @@ def _simu(
 def test_phase_field_bounded_damage_refuses_a_nonlinear_strategy(make_mesh_2d):
     mesh = _quad4(make_mesh_2d)
     simu = _simu(mesh)
-    simu.phase_field_model.solver = models.PhaseField.SolverType.BoundConstrain
+    simu.phase_field_model.solver = models.PhaseField.SolverType.BOUND_CONSTRAIN
     simu.solver_set_nonlinear_strategy(Newton())
 
     with pytest.raises(NotImplementedError, match="bounds"):
@@ -83,11 +83,11 @@ def test_phase_field_refuses_bound_constrain_over_the_ranks(make_mesh_2d):
     pytest.importorskip("petsc4py")
     mesh = _quad4(make_mesh_2d)
     simu = _simu(mesh)
-    simu.phase_field_model.solver = models.PhaseField.SolverType.BoundConstrain
+    simu.phase_field_model.solver = models.PhaseField.SolverType.BOUND_CONSTRAIN
     nodes_clamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes_clamped, [0, 0], ["x", "y"])
 
-    with pytest.raises(NotImplementedError, match="BoundConstrain"):
+    with pytest.raises(NotImplementedError, match="BOUND_CONSTRAIN"):
         simu.solve()
 
 
@@ -167,11 +167,11 @@ def test_phase_field_phase_field_model_is_the_given_model(make_mesh_2d):
 CHANGES = {
     "E": lambda pfm: setattr(pfm.material, "E", 2 * pfm.material.E),
     "v": lambda pfm: setattr(pfm.material, "v", 0.1),
-    "split": lambda pfm: setattr(pfm, "split", "Miehe"),
+    "split": lambda pfm: setattr(pfm, "split", "MIEHE"),
     "regularization": lambda pfm: setattr(pfm, "regularization", "AT2"),
     "Gc": lambda pfm: setattr(pfm, "Gc", 10),
     "l0": lambda pfm: setattr(pfm, "l0", 1),
-    "solver": lambda pfm: setattr(pfm, "solver", pfm.SolverType.BoundConstrain),
+    "solver": lambda pfm: setattr(pfm, "solver", pfm.SolverType.BOUND_CONSTRAIN),
     "A": lambda pfm: setattr(pfm, "A", np.eye(2) * 3),
 }
 
@@ -310,7 +310,7 @@ def test_phase_field__compute_psi_ext_is_the_work_of_the_given_forces(make_mesh_
 
 def test_phase_field__compute_epsilon_is_per_group_and_matches_the_bar():
     mesh = bar_mesh("QUAD4+TRI3")
-    simu = _simu(mesh, "Amor", strain=1e-4)
+    simu = _simu(mesh, "AMOR", strain=1e-4)
 
     Exx = component(simu._compute_epsilon(), mesh, 0)
 
@@ -319,7 +319,7 @@ def test_phase_field__compute_epsilon_is_per_group_and_matches_the_bar():
 
 def test_phase_field__compute_sigma_is_per_group_and_uniaxial():
     mesh = bar_mesh("QUAD4+TRI3")
-    simu = _simu(mesh, "Amor", strain=1e-4)
+    simu = _simu(mesh, "AMOR", strain=1e-4)
 
     stress = simu._compute_sigma()
 
@@ -331,7 +331,7 @@ def test_phase_field__compute_sigma_of_a_uniaxial_3d_strain_is_finite_with_miehe
     make_mesh_3d,
 ):
     mesh = make_mesh_3d(elem_type=ElemType.HEXA8, is_organised=True)
-    simu = _simu(mesh, "Miehe", d=0.3)
+    simu = _simu(mesh, "MIEHE", d=0.3)
 
     assert np.isfinite(np.asarray(simu._compute_sigma())).all()
 
@@ -342,11 +342,11 @@ def test_phase_field_folder_names_the_run_after_its_options(tmp_path):
     path = simulations.PhaseField.folder(
         folder,
         "Steel",
-        "Miehe",
+        "MIEHE",
         "AT2",
         "CP",
         1e-3,
-        "HistoryDamage",
+        "HISTORY_DAMAGE",
         test=True,
         optim_mesh=True,
         close_crack=True,
@@ -354,7 +354,7 @@ def test_phase_field_folder_names_the_run_after_its_options(tmp_path):
         theta=30.0,
     )
 
-    name = "Steel_Miehe_AT2_CP_closeCrack_optimMesh_HistoryDamage_conv0.001"
+    name = "Steel_MIEHE_AT2_CP_closeCrack_optimMesh_HISTORY_DAMAGE_conv0.001"
     assert path == os.path.join(folder, "Test", f"{name} theta=30.0 nL=100")
     assert os.path.isdir(folder)
 
@@ -363,16 +363,16 @@ def test_phase_field_folder_omits_the_defaults(tmp_path):
     path = simulations.PhaseField.folder(
         str(tmp_path),
         "",
-        "He",
+        "HE",
         "AT1",
         "",
         1.0,
-        "History",
+        "HISTORY",
         test=False,
         num_l0=2.5,
     )
 
-    assert path == os.path.join(str(tmp_path), "He_AT1 nL=2.50")
+    assert path == os.path.join(str(tmp_path), "HE_AT1 nL=2.50")
 
 
 UNLOADED = [1, 3, 2, 1]
@@ -403,7 +403,7 @@ def _pulled_steps(
 
 def _two_groups() -> simulations.PhaseField:
     material = models.elastic.Isotropic(2, E, v, plane_stress=True)
-    pfm = models.PhaseField(material, "Bourdin", "AT2", GC, L0)
+    pfm = models.PhaseField(material, "BOURDIN", "AT2", GC, L0)
     return simulations.PhaseField(bar_mesh("QUAD4+TRI3"), pfm)
 
 
@@ -462,7 +462,7 @@ def _affine_phasefield(
 
 
 def test_phase_field_2d_plane_strain_results_are_the_3d_ones(subtests):
-    for split in ("Bourdin", "Miehe", "Zhang", "Stress"):
+    for split in ("BOURDIN", "MIEHE", "ZHANG", "STRESS"):
         with subtests.test(split):
             simu_2d = _affine_phasefield(unit_square(), split)
             simu_3d = _affine_phasefield(unit_slab(), split)
@@ -472,7 +472,7 @@ def test_phase_field_2d_plane_strain_results_are_the_3d_ones(subtests):
 
 
 def test_phase_field_miehe_plane_strain_szz_degrades_the_positive_trace():
-    simu = _affine_phasefield(unit_square(), "Miehe")
+    simu = _affine_phasefield(unit_square(), "MIEHE")
     lmbda = simu.phase_field_model.material.get_lambda()
     g = (1 - DAMAGE) ** 2
 
@@ -483,7 +483,7 @@ def test_phase_field_miehe_plane_strain_szz_degrades_the_positive_trace():
 
 
 def test_phase_field_plane_stress_ezz_is_the_undamaged_poisson_contraction(subtests):
-    for split in ("Bourdin", "Zhang"):
+    for split in ("BOURDIN", "ZHANG"):
         with subtests.test(split):
             simu = _affine_phasefield(unit_square(), split)
             simu.phase_field_model.material.plane_stress = True
@@ -495,12 +495,12 @@ def test_phase_field_plane_stress_ezz_is_the_undamaged_poisson_contraction(subte
 
 def test_phase_field_offers_zz_only_where_the_split_defines_it(subtests):
     cases = {
-        ("Amor", False): ("Svm", "Szz", "stress"),
-        ("He", False): ("Svm", "Szz", "stress"),
-        ("AnisotStrain", False): ("Svm", "Szz", "stress"),
-        ("AnisotStress", False): ("Svm", "Szz", "stress"),
-        ("Miehe", True): ("Evm", "Ezz", "strain"),
-        ("Stress", True): ("Evm", "Ezz", "strain"),
+        ("AMOR", False): ("Svm", "Szz", "stress"),
+        ("HE", False): ("Svm", "Szz", "stress"),
+        ("ANISOT_STRAIN", False): ("Svm", "Szz", "stress"),
+        ("ANISOT_STRESS", False): ("Svm", "Szz", "stress"),
+        ("MIEHE", True): ("Evm", "Ezz", "strain"),
+        ("STRESS", True): ("Evm", "Ezz", "strain"),
     }
     for (split, plane_stress), missing in cases.items():
         with subtests.test(split=split, plane_stress=plane_stress):

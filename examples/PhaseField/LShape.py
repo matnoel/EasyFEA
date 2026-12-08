@@ -53,7 +53,7 @@ if __name__ == "__main__":
     E = 2e4  # MPa
     v = 0.18
 
-    split = models.PhaseField.SplitType.Miehe
+    split = models.PhaseField.SplitType.MIEHE
     regu = models.PhaseField.ReguType.AT1
     Gc = 130  # J/m2
     Gc *= 1000 / 1e6  # mJ/mm2

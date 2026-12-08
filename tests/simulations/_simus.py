@@ -63,7 +63,7 @@ def he_at1_model() -> models.PhaseField:
     """2D He split, AT1, Gc = 1, l0 = 0.01."""
     return models.PhaseField(
         models.elastic.Isotropic(2),
-        "He",
+        "HE",
         "AT1",
         1,
         0.01,

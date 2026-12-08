@@ -52,11 +52,11 @@ if __name__ == "__main__":
 
     tol_conv = 1e-0  # 1e-1, 1e-2, 1e-3
 
-    pfm_solver = models.PhaseField.SolverType.History
+    pfm_solver = models.PhaseField.SolverType.HISTORY
 
     # Available splits: Bourdin, Amor, Miehe, Stress (isotropic)
     #                   He, AnisotStrain, AnisotStress, Zhang (anisotropic)
-    split = models.PhaseField.SplitType.Miehe
+    split = models.PhaseField.SplitType.MIEHE
 
     # Available regus: AT1, AT2
     regu = models.PhaseField.ReguType.AT1
@@ -97,7 +97,7 @@ if __name__ == "__main__":
         if optim_mesh:
             cl2 = cl1 * 4
             gap = L * 0.05
-            h = L if split == models.PhaseField.SplitType.Bourdin else L / 2 + gap
+            h = L if split == models.PhaseField.SplitType.BOURDIN else L / 2 + gap
             refine_domain = Domain(Point(L / 2 - gap, 0), Point(L, h, thickness), cl1)
         else:
             cl2 = cl1

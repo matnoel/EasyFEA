@@ -152,7 +152,7 @@ class PhaseField(_Simu):
     ) -> tuple[_types.FloatArray, _types.FloatArray]:
         if problem_type == self.D:
             solver = self.phase_field_model.solver
-            if solver == models.PhaseField.SolverType.BoundConstrain:
+            if solver == models.PhaseField.SolverType.BOUND_CONSTRAIN:
                 lb = self.damage
                 lb[np.where(lb >= 1)] = 1 - np.finfo(float).eps
                 ub = np.ones(lb.shape)
@@ -224,10 +224,10 @@ class PhaseField(_Simu):
         d_tn = self.damage
 
         solver = self.phase_field_model.solver
-        if solver == models.PhaseField.SolverType.BoundConstrain:
+        if solver == models.PhaseField.SolverType.BOUND_CONSTRAIN:
             if mpi.SIZE > 1:
                 raise NotImplementedError(
-                    "BoundConstrain bounds the damage with lsq_linear, which is serial: use History or HistoryDamage under MPI."
+                    "BOUND_CONSTRAIN bounds the damage with lsq_linear, which is serial: use HISTORY or HISTORY_DAMAGE under MPI."
                 )
             self._solver_set(SolverType.LSQ_LINEAR, self.D)
         else:
@@ -311,13 +311,13 @@ class PhaseField(_Simu):
 
         solver_types = models.PhaseField.SolverType
 
-        if solver == solver_types.HistoryDamage:
+        if solver == solver_types.HISTORY_DAMAGE:
             d_tn_and_d_new = np.zeros((d_new.shape[0], 2))
             d_tn_and_d_new[:, 0] = d_tn
             d_tn_and_d_new[:, 1] = d_new
             d_new = np.max(d_tn_and_d_new, 1)
 
-        elif solver not in [solver_types.History, solver_types.BoundConstrain]:
+        elif solver not in [solver_types.HISTORY, solver_types.BOUND_CONSTRAIN]:
             raise Exception("Unknown phase field solver.")
 
         time_iter = tic.tac("Resolution phase field", "Phase Field iteration", False)
@@ -415,7 +415,7 @@ class PhaseField(_Simu):
     def __compute_driving_energy(self, group_elem: _GroupElem) -> FeArray:
         """Damage driving energy on `group_elem` of the displacement's space: psi^+, with the History solver its running max with the committed history field H."""
         psip_e_q = self.__compute_psi_plus(group_elem)
-        if self.phase_field_model.solver != models.PhaseField.SolverType.History:
+        if self.phase_field_model.solver != models.PhaseField.SolverType.HISTORY:
             return psip_e_q
         # none before the first solve, nor on a new mesh's groups
         H_e_q = self._state.dict_internals.get(group_elem.elem_type, {}).get("H")
@@ -438,7 +438,7 @@ class PhaseField(_Simu):
 
     def _trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
         """The history field H per group of the displacement's space, with the History solver."""
-        if self.phase_field_model.solver != models.PhaseField.SolverType.History:
+        if self.phase_field_model.solver != models.PhaseField.SolverType.HISTORY:
             return {}
         return {
             group_elem: {"H": self.__compute_driving_energy(group_elem)}
@@ -793,7 +793,7 @@ class PhaseField(_Simu):
         if optim_mesh:
             name += "_optimMesh"
 
-        if solver != "History" and solver != "":
+        if solver != "HISTORY" and solver != "":
             assert solver in models.PhaseField.get_solvers()
             name += "_" + solver
 
