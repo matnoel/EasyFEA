@@ -19,7 +19,7 @@ from ._utils import (
     result_strain_or_stress_field_e,
     stress_names,
     strain_names,
-    _field_per_group_elem,
+    _concatenate,
 )
 
 if TYPE_CHECKING:
@@ -205,7 +205,7 @@ class HyperElastic(_Simu):
         """Tangent, internal force and damping of the elastic, active and viscous stresses at the time scheme's evaluation displacement `u`, guarded against an inverted element."""
         material = self.material
         kinematics = Kinematics(group_elem, u, self.matrix_type)
-        assert kinematics.compute_j().min() > 0, "det(F) < 0 - reduce load steps"
+        assert kinematics.compute_jacobian().min() > 0, "det(F) < 0 - reduce load steps"
 
         K_e, R_e = operators.nonlinear.second_piola_kirchhoff_stress_tensor(
             material, kinematics
@@ -248,87 +248,73 @@ class HyperElastic(_Simu):
             field = self._compute_green_lagrange()
             values_e = result_strain_or_stress_field_e(field, result)
         elif result == "strain_energy":
-            return self._compute_w()
+            return float(
+                self.mesh._sum_on_owned_elements_e(
+                    list(self._compute_strain_energy().values())
+                )
+            )
         elif result == "strain_energy_e":
-            values_e = self._compute_w(False)
+            values_e = _concatenate(self._compute_strain_energy())
         elif result == "J":
-            values_e = self._compute_j()
+            values_e = _concatenate(self._compute_jacobian())
         else:
             return super()._result(result, at_nodes)
         return self._results_from_elements(values_e, at_nodes)
 
-    def _compute_w(self, return_scalar=True, matrix_type=MatrixType.RIGI):
-        r"""Computes the hyperelastic strain energy.
-
-        .. math:: W = \int_{\Omega_0} W(\eb(\ub)) \, \dO
-
-        Parameters
-        ----------
-        return_scalar : bool, optional
-            If True returns the total energy as a float, otherwise the per-element energy (ne,), by default True.
-        matrix_type : MatrixType, optional
-            integration scheme, by default MatrixType.RIGI.
-        """
+    def _compute_strain_energy(self) -> dict[_GroupElem, _types.FloatArray]:
+        """Strain energy of each element, per group: ``∫ W dΩ``."""
         thickness = self.material.thickness if self.dim == 2 else 1
+        matrix_type = MatrixType.RIGI
+        u = self._get_node_values()
+        return {
+            group_elem: thickness
+            * (
+                group_elem.get_weighted_jacobian(matrix_type)
+                * self.material.compute_strain_energy(
+                    Kinematics(group_elem, u, matrix_type)
+                )
+            ).integrate()  # type: ignore [attr-defined]
+            for group_elem in self._get_list_group_elem()
+        }
 
-        # strain energy density W integrated group by group (each main-dimension
-        # group may have its own element type / number of Gauss points)
-        list_W = []
-        space = self._get_function_space()
-        u = space.get_node_values(self.displacement, self.dim)
-        for group_elem in space.get_list_group_elem(self.dim):
-            kinematics = Kinematics(group_elem, u, matrix_type)
-            wj_e_q = group_elem.get_weighted_jacobian(matrix_type)
-            W_e_q = wj_e_q * self.material.compute_w(kinematics)
-            list_W.append(thickness * W_e_q.integrate())
-
-        if not return_scalar:
-            return np.concatenate(list_W)
-        return float(self.mesh._sum_on_owned_elements_e(list_W))
-
-    def _compute_j(self, matrix_type: MatrixType | None = None) -> _types.FloatArray:
-        """Mean of det(F) on each element (ne,), at ``self.matrix_type`` by default."""
-        if matrix_type is None:
-            matrix_type = self.matrix_type
-        space = self._get_function_space()
-        u = space.get_node_values(self.displacement, self.dim)
-        return np.concatenate(
-            [
-                Kinematics(group_elem, u, matrix_type).compute_j().mean(1)
-                for group_elem in space.get_list_group_elem()
-            ]
-        )
+    def _compute_jacobian(
+        self, matrix_type: MatrixType | None = None
+    ) -> dict[_GroupElem, _types.FloatArray]:
+        """Mean of det(F) on each element, per group."""
+        matrix_type = matrix_type or self.matrix_type
+        u = self._get_node_values()
+        return {
+            group_elem: Kinematics(group_elem, u, matrix_type)
+            .compute_jacobian()
+            .mean(1)
+            for group_elem in self._get_list_group_elem()
+        }
 
     def _compute_green_lagrange(
         self, matrix_type: MatrixType | None = None
-    ) -> FeArray.FeArrayALike | dict:
-        """Green-Lagrange strain (ne, nq, 6) in Kelvin-Mandel form, at ``self.matrix_type`` by default: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
-        if matrix_type is None:
-            matrix_type = self.matrix_type
-        space = self._get_function_space()
-        u = space.get_node_values(self.displacement, self.dim)
-        return _field_per_group_elem(
-            lambda group_elem: self.material.compute_epsilon_3d(
+    ) -> dict[_GroupElem, FeArray.FeArrayALike]:
+        """Green-Lagrange strain (ne, nq, 6) per group."""
+        matrix_type = matrix_type or self.matrix_type
+        u = self._get_node_values()
+        return {
+            group_elem: self.material.compute_epsilon_3d(
                 Kinematics(group_elem, u, matrix_type)
-            ),
-            space.get_list_group_elem(),
-        )
+            )
+            for group_elem in self._get_list_group_elem()
+        }
 
     def _compute_second_piola_kirchhoff(
-        self, matrix_type=None
-    ) -> FeArray.FeArrayALike | dict:
-        """Total second Piola-Kirchhoff stress ``∂W/∂e`` + active stress (ne, nq, 6), at ``self.matrix_type`` by default: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
-        if matrix_type is None:
-            matrix_type = self.matrix_type
-
-        space = self._get_function_space()
-        u = space.get_node_values(self.displacement, self.dim)
-        return _field_per_group_elem(
-            lambda group_elem: self.material.compute_sigma_3d(
+        self, matrix_type: MatrixType | None = None
+    ) -> dict[_GroupElem, FeArray.FeArrayALike]:
+        """Second Piola-Kirchhoff stress ``∂W/∂e`` + active stress (ne, nq, 6) per group."""
+        matrix_type = matrix_type or self.matrix_type
+        u = self._get_node_values()
+        return {
+            group_elem: self.material.compute_sigma_3d(
                 Kinematics(group_elem, u, matrix_type)
-            ),
-            space.get_list_group_elem(),
-        )
+            )
+            for group_elem in self._get_list_group_elem()
+        }
 
     def results_displacement_matrix(self) -> _types.FloatArray:
         nn = self.mesh.num_nodes

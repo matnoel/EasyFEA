@@ -1824,7 +1824,9 @@ def test_group_elem_factory__get_2d_element_types_are_the_faces_of_the_mesh(subt
 
             types = GroupElemFactory._get_2d_element_types(elem_type)
 
-            assert {g.elem_type for g in mesh.get_list_group_elem(2)} == set(types)
+            assert {
+                group_elem.elem_type for group_elem in mesh.get_list_group_elem(2)
+            } == set(types)
 
 
 def test_group_elem_factory__get_2d_element_types_needs_a_volume():

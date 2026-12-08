@@ -706,7 +706,7 @@ def test_mesher_mesh_2d_keeps_the_area(subtests):
             # quads may leave a few triangles around the embedded line and point
             group_elems = mesh.get_list_group_elem(2)
             assert group_elems[0].elem_type == elem_type
-            area = sum(g.area for g in group_elems)
+            area = sum(group_elem.area for group_elem in group_elems)
             assert rel_error(area, 2 - 1 / 16 - 1 / 4) < 1e-9
             assert nodes_at(mesh, (0.75, 0.75, 0)).size == 1
 

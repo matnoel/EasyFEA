@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from easyfea import ElemType, Mesh, models, simulations, time_schemes
+from easyfea.simulations._utils import _concatenate
 from easyfea.fem import FeArray, Kinematics, MatrixType, operators
 from easyfea.geoms import Domain
 from easyfea.simulations import integrate_terms
@@ -191,7 +192,9 @@ def test_hyperelastic_accel_is_the_acceleration_dof_vector():
     assert np.array_equal(simu.accel, 3 * u)
 
 
-def test_hyperelastic__compute_w_of_a_svk_stretch_is_half_lmbda_2mu_exx2_v(subtests):
+def test_hyperelastic__compute_strain_energy_of_a_svk_stretch_is_half_lmbda_2mu_exx2_v(
+    subtests,
+):
     """W, written in the invariants of C, cancels O(lmbda) terms down to lmbda·eps²: stretched 1 % for a 1e-10 floor."""
     strain = 1e-2
     for mesh_name in ("TRI3", "HEXA8+PRISM6"):
@@ -201,25 +204,30 @@ def test_hyperelastic__compute_w_of_a_svk_stretch_is_half_lmbda_2mu_exx2_v(subte
             volume = measure(mesh)
             expected = (LMBDA + 2 * MU) * _exx(strain) ** 2 / 2 * volume
 
-            W_e = simu._compute_w(return_scalar=False)
+            W_e = _concatenate(simu._compute_strain_energy())
 
-            assert rel_error(simu._compute_w(), expected) < 1e-10
+            assert rel_error(simu.result("strain_energy"), expected) < 1e-10
             assert W_e.shape == (mesh.num_elements,)
             assert rel_error(W_e.sum(), expected) < 1e-10
 
 
-def test_hyperelastic__compute_j_of_a_stretch_is_the_volume_ratio(subtests):
+def test_hyperelastic__compute_jacobian_of_a_stretch_is_the_volume_ratio(subtests):
     strain = 1e-2
     for mesh_name in ("TRI3", "HEXA8+PRISM6"):
         with subtests.test(mesh=mesh_name):
             mesh = bar_mesh(mesh_name)
             simu = _svk_bar(mesh, strain)
 
-            J_e = simu._compute_j()
+            J_e = _concatenate(simu._compute_jacobian())
 
             assert J_e.shape == (mesh.num_elements,)
             assert np.abs(J_e - (1 + strain)).max() < 1e-12
-            assert np.abs(simu._compute_j(MatrixType.MASS) - J_e).max() < 1e-12
+            assert (
+                np.abs(
+                    _concatenate(simu._compute_jacobian(MatrixType.MASS)) - J_e
+                ).max()
+                < 1e-12
+            )
     with subtests.test(mesh="P2 on TRI3"):
         mesh = bar_mesh("TRI3")._with_function_space(HYPERELASTIC, 2)
         material = models.hyperelastic.SaintVenantKirchhoff(2, LMBDA, MU)
@@ -229,7 +237,9 @@ def test_hyperelastic__compute_j_of_a_stretch_is_the_volume_ratio(subtests):
         u[:, 0] = strain * coord[:, 0]
         simu._set_dofs_values(simu.problem_type, u.ravel())
 
-        assert np.abs(simu._compute_j() - (1 + strain)).max() < 1e-12
+        assert (
+            np.abs(_concatenate(simu._compute_jacobian()) - (1 + strain)).max() < 1e-12
+        )
 
 
 def test_hyperelastic__compute_green_lagrange_of_a_svk_stretch_is_per_group(subtests):
@@ -305,7 +315,7 @@ def test_hyperelastic_p2_on_tetra4_is_the_straight_tetra10():
     assert rel_error(K.toarray(), K_iso.toarray()) < 1e-12
     svm = simu.result("Svm", at_nodes=False)
     assert rel_error(svm, iso.result("Svm", at_nodes=False)) < 1e-12
-    assert rel_error(simu._compute_w(), iso._compute_w()) < 1e-12
+    assert rel_error(simu.result("strain_energy"), iso.result("strain_energy")) < 1e-12
 
 
 def test_hyperelastic_k_per_element_reaches_the_assembly(subtests):

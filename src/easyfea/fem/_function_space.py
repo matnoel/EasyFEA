@@ -98,7 +98,11 @@ class _FunctionSpace:
         """A group holding the space's node partition: a partner's, else the geometry's (iso)."""
         groups = self.__dict_group_elem
         return next(
-            (partner for g, partner in groups.items() if partner is not g),
+            (
+                partner
+                for group_elem, partner in groups.items()
+                if partner is not group_elem
+            ),
             next(iter(groups)),
         )
 
@@ -209,7 +213,11 @@ class _FunctionSpace:
         if partitioned:
             added = self.__gather_held(added)
             # the nodes of this rank's main-dimension elements
-            held = [p.nodes for g, p in groups.items() if g.dim == main_dim]
+            held = [
+                partner.nodes
+                for group_elem, partner in groups.items()
+                if group_elem.dim == main_dim
+            ]
             added = added[np.isin(added, np.concatenate(held))]
         return np.concatenate([nodes, added[~selected[added]]])
 
@@ -263,7 +271,9 @@ class _FunctionSpace:
             return values
         # the node values (nn, dpn), filled by the main-dimension groups
         dim = max(group_elem.dim for group_elem in groups)
-        node_values = np.zeros((max(g.num_nodes for g in groups), dpn))
+        node_values = np.zeros(
+            (max(group_elem.num_nodes for group_elem in groups), dpn)
+        )
         for group_elem, partner in groups.items():
             if group_elem.dim != dim:
                 continue
@@ -516,7 +526,9 @@ class _FunctionSpace:
     ) -> _types.IntArray:
         """The nodes carrying a DOF: all but the mesh nodes no partner reaches (TETRA10, 1 → the mid nodes)."""
         num_coords = max(group.num_nodes for group in partners.values())
-        reached = np.unique(np.concatenate([g.nodes for g in partners.values()]))
+        reached = np.unique(
+            np.concatenate([group_elem.nodes for group_elem in partners.values()])
+        )
         return np.concatenate([reached[reached < nn], np.arange(nn, num_coords)])
 
     @staticmethod

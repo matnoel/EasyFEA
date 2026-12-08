@@ -38,7 +38,7 @@ def test_get_triangles_splits_every_face_into_its_triangles(make_mesh_3d):
         axis=1,
     )
     np.testing.assert_allclose(
-        area.sum(), sum(g.area for g in mesh.get_list_group_elem(2))
+        area.sum(), sum(group_elem.area for group_elem in mesh.get_list_group_elem(2))
     )
 
 

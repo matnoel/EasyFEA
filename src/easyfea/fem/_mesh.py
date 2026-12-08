@@ -626,10 +626,14 @@ class Mesh(Observable):
     def is_partitioned(self, value: bool) -> None:
         groups = list(self.__dict_group_elem.values())
         for space in self.__dict_function_space.values():
-            groups += [g for dim in range(4) for g in space.get_list_group_elem(dim)]
-        assert not value or all(g._global_nodes is not None for g in groups), (
-            "Only a rank's partition is shared by the ranks."
-        )
+            groups += [
+                group_elem
+                for dim in range(4)
+                for group_elem in space.get_list_group_elem(dim)
+            ]
+        assert not value or all(
+            group_elem._global_nodes is not None for group_elem in groups
+        ), "Only a rank's partition is shared by the ranks."
         for group_elem in groups:
             group_elem.is_partitioned = value
 
@@ -1605,12 +1609,12 @@ def assemble_projector(
             old_mesh.coord[group_elem.connect].mean(1) for group_elem in list_group_elem
         ]
         group_e = np.concatenate(
-            [np.full(c.shape[0], g) for g, c in enumerate(centers)]
+            [np.full(c.shape[0], index_group) for index_group, c in enumerate(centers)]
         )
         element_e = np.concatenate([np.arange(c.shape[0]) for c in centers])
         nearest = cKDTree(np.concatenate(centers)).query(coord[remaining])[1]
-        for g, group_elem in enumerate(list_group_elem):
-            in_group = group_e[nearest] == g
+        for index_group, group_elem in enumerate(list_group_elem):
+            in_group = group_e[nearest] == index_group
             nodes, elements = remaining[in_group], element_e[nearest[in_group]]
             xi_n = group_elem._get_xi(coord[nodes], elements)
             failed = ~np.isfinite(xi_n).all(1)

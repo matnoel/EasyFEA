@@ -163,7 +163,7 @@ if __name__ == "__main__":
     for potential, shipped, aux in LAWS:
         W, dWde, d2Wde = models.hyperelastic.hyper_elastic_potential(potential)
         errors = (
-            rel(W(kinematics, *aux), shipped.compute_w(kinematics)),
+            rel(W(kinematics, *aux), shipped.compute_strain_energy(kinematics)),
             rel(dWde(kinematics, *aux), shipped.compute_dw_de(kinematics)),
             rel(d2Wde(kinematics, *aux), shipped.compute_d2w_de(kinematics)),
         )

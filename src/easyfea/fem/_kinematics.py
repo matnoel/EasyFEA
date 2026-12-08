@@ -138,7 +138,7 @@ class Kinematics:
         return F_e_q
 
     @cache_computed_values
-    def compute_j(self) -> FeArray.FeArrayALike:
+    def compute_jacobian(self) -> FeArray.FeArrayALike:
         """Computes the deformation gradient J = det(F)
 
         Returns

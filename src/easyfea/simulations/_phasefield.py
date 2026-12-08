@@ -20,7 +20,6 @@ from ._utils import (
     result_strain_or_stress_field_e,
     stress_names,
     strain_names,
-    _field_per_group_elem,
 )
 
 # simu
@@ -357,16 +356,12 @@ class PhaseField(_Simu):
         matrix_type = MatrixType.RIGI
         phase_field_model = self.phase_field_model
 
-        space_u = self._get_function_space(self.U)
-        space_d = self._get_function_space(self.D)
         kinematics = Kinematics(
             group_elem,
-            space_u.get_node_values(self.displacement, self.dim),
+            self._get_node_values(self.U),
             matrix_type,
         )
-        c_e_q = phase_field_model.compute_c(
-            kinematics, space_d.get_node_values(self.damage, 1)
-        )
+        c_e_q = phase_field_model.compute_c(kinematics, self._get_node_values(self.D))
 
         tic = Tic()
 
@@ -402,9 +397,8 @@ class PhaseField(_Simu):
 
         assert testu or testd, "Dimension problem."
 
-        space = self._get_function_space(self.U)
         kinematics = Kinematics(
-            group_elem, space.get_node_values(u, self.dim), self.__history_matrix_type
+            group_elem, self._get_node_values(self.U, u), self.__history_matrix_type
         )
 
         # Compute the elastic energy densities.
@@ -504,8 +498,7 @@ class PhaseField(_Simu):
         ...     if nDetect == 10:
         ...         break
         """
-        space = self._get_function_space(self.D)
-        d_nodes = space.get_node_values(self.damage, 1)[nodes]
+        d_nodes = self._get_node_values(self.D)[nodes]
         detected = int(d_nodes.size > 0 and np.any(d_nodes >= threshold))
         return bool(mpi.reduce_sum(detected, self.mesh.comm))
 
@@ -601,38 +594,30 @@ class PhaseField(_Simu):
 
         return psi_ext
 
-    def _compute_epsilon(
-        self, matrix_type: MatrixType = MatrixType.RIGI
-    ) -> FeArray.FeArrayALike | dict:
-        """Strain (ne, nq, 6), εzz 0 where undefined: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
-        space = self._get_function_space(self.U)
-        u = space.get_node_values(self.displacement, self.dim)
+    def _compute_epsilon(self) -> dict[_GroupElem, FeArray.FeArrayALike]:
+        """Strain (ne, nq, 6) per group, εzz 0 where undefined."""
         model = self.phase_field_model
+        u = self._get_node_values(self.U)
+        return {
+            group_elem: model.compute_epsilon_3d(Kinematics(group_elem, u))
+            if model.has_epsilon3d
+            else Kinematics(group_elem, u).compute_epsilon_3d()
+            for group_elem in self._get_list_group_elem(self.U)
+        }
 
-        def epsilon_e_q(group_elem: _GroupElem) -> FeArray.FeArrayALike:
-            kinematics = Kinematics(group_elem, u, matrix_type)
-            if model.has_epsilon3d:
-                return model.compute_epsilon_3d(kinematics)
-            return kinematics.compute_epsilon_3d()
-
-        return _field_per_group_elem(epsilon_e_q, space.get_list_group_elem())
-
-    def _compute_sigma(
-        self, matrix_type: MatrixType = MatrixType.RIGI
-    ) -> FeArray.FeArrayALike | dict:
-        """Damaged stress ``g(d)·σ⁺ + σ⁻`` (ne, nq, 6), σzz 0 where undefined: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
-        space_u = self._get_function_space(self.U)
-        u = space_u.get_node_values(self.displacement, self.dim)
-        d = self._get_function_space(self.D).get_node_values(self.damage, 1)
+    def _compute_sigma(self) -> dict[_GroupElem, FeArray.FeArrayALike]:
+        """Damaged stress ``g(d)·σ⁺ + σ⁻`` (ne, nq, 6) per group, σzz 0 where undefined."""
         model = self.phase_field_model
-
-        def sigma_e_q(group_elem: _GroupElem) -> FeArray.FeArrayALike:
-            kinematics = Kinematics(group_elem, u, matrix_type)
-            if model.has_sigma3d:
-                return model.compute_sigma_3d(kinematics, d)
-            return expand_vector(model.compute_sigma(kinematics, d), self.dim)
-
-        return _field_per_group_elem(sigma_e_q, space_u.get_list_group_elem())
+        u = self._get_node_values(self.U)
+        d = self._get_node_values(self.D)
+        return {
+            group_elem: model.compute_sigma_3d(Kinematics(group_elem, u), d)
+            if model.has_sigma3d
+            else expand_vector(
+                model.compute_sigma(Kinematics(group_elem, u), d), self.dim
+            )
+            for group_elem in self._get_list_group_elem(self.U)
+        }
 
     def results_set_bc_summary(self, config: str):
         assert isinstance(config, str)

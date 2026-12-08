@@ -229,7 +229,7 @@ def test_elastic_set_rayleigh_damping_coefs_builds_c_from_k_and_m(make_mesh_2d):
     assert rel_error(C.toarray(), expected.toarray()) < 1e-14
 
 
-def test_elastic__compute_element_psi_elas_of_a_pulled_bar_is_half_e_eps2_v(
+def test_elastic__compute_strain_energy_of_a_pulled_bar_is_half_e_eps2_v(
     make_mesh_2d,
 ):
     mesh = _quad4_bar(make_mesh_2d)

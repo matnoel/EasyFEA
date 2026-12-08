@@ -23,4 +23,6 @@ def owned_nodes(space) -> np.ndarray:
 
 def held_nodes(space) -> np.ndarray:
     """Node ids of this rank's main-dimension elements, ghosts included."""
-    return np.unique(np.concatenate([g.nodes for g in space.get_list_group_elem()]))
+    return np.unique(
+        np.concatenate([group_elem.nodes for group_elem in space.get_list_group_elem()])
+    )

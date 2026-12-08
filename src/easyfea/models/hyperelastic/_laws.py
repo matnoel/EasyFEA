@@ -44,7 +44,7 @@ class _HyperElastic(_IModel, ABC):
 
     active_stress: float | _types.FloatArray = _params.ScalarOrFieldParameter()
     """Active stress magnitude. ``0`` (default) → inactive.
-    When non-zero and the direction tensor has been registered via :meth:`set_active_stress_vec`, the PK2 contribution ``active_stress · (T̂ ⊗ T̂)`` is delivered by :func:`operators.nonlinear.active_stress_tensor` — **not** by :meth:`compute_dw_de`, which stays the derivative of :meth:`compute_w` (see :meth:`compute_active_stress`).
+    When non-zero and the direction tensor has been registered via :meth:`set_active_stress_vec`, the PK2 contribution ``active_stress · (T̂ ⊗ T̂)`` is delivered by :func:`operators.nonlinear.active_stress_tensor` — **not** by :meth:`compute_dw_de`, which stays the derivative of :meth:`compute_strain_energy` (see :meth:`compute_active_stress`).
     Typical cardiac use: precompute the fiber direction tensor once with :meth:`set_active_stress_vec`, then update only this scalar between :meth:`Solve` calls — ``material.active_stress = float(tau_values[i])``."""
 
     def __init__(self, dim: int, thickness: float):
@@ -75,7 +75,7 @@ class _HyperElastic(_IModel, ABC):
     def compute_active_stress(self, kinematics: Kinematics) -> FeArray:
         r"""Active PK2 contribution ``τ · (T̂ ⊗ T̂)`` in Kelvin-Mandel vector form, shape ``(ne, q, d)`` with ``d = 1, 3, 6`` for a `1D`, `2D` or `3D` solution — same layout as :meth:`compute_dw_de`.
 
-        Strain-independent, hence **not** derivable from :meth:`compute_w`: it is a non-conservative stress, delivered by its own operator :func:`operators.nonlinear.active_stress_tensor` exactly as Kelvin–Voigt viscosity is delivered by :func:`operators.nonlinear.kelvin_voigt_damping`. Folding it into :meth:`compute_dw_de` would break ``compute_dw_de == ∂(compute_w)/∂e`` and silently corrupt every energy-based algorithm.
+        Strain-independent, hence **not** derivable from :meth:`compute_strain_energy`: it is a non-conservative stress, delivered by its own operator :func:`operators.nonlinear.active_stress_tensor` exactly as Kelvin–Voigt viscosity is delivered by :func:`operators.nonlinear.kelvin_voigt_damping`. Folding it into :meth:`compute_dw_de` would break ``compute_dw_de == ∂(compute_strain_energy)/∂e`` and silently corrupt every energy-based algorithm.
 
         The direction is registered in 3D once and for all, so the kinematics — which knows the solution dimension — supplies the slice (in `2D` the out-of-plane fiber component drops out, as it does for the elastic stress under plane strain).
         """
@@ -125,7 +125,7 @@ class _HyperElastic(_IModel, ABC):
         if np.any(self.active_stress != 0.0):
             S_e_q = S_e_q + self.compute_active_stress(kinematics)
         if pressure is not None:
-            dJdE_e_q = kinematics.compute_di3_dc() / kinematics.compute_j()
+            dJdE_e_q = kinematics.compute_di3_dc() / kinematics.compute_jacobian()
             S_e_q = S_e_q - pressure * dJdE_e_q
         return S_e_q
 
@@ -150,7 +150,7 @@ class _HyperElastic(_IModel, ABC):
         return np.ndim(getattr(self, "K", 0.0)) > 0
 
     @abstractmethod
-    def compute_w(self, kinematics: Kinematics) -> FeArray:
+    def compute_strain_energy(self, kinematics: Kinematics) -> FeArray:
         """Computes the quadratic energy W(u).
 
         Parameters
@@ -170,7 +170,7 @@ class _HyperElastic(_IModel, ABC):
     def compute_dw_de(self, kinematics: Kinematics) -> FeArray:
         """Computes the second Piola-Kirchhoff tensor ``Σ = ∂W/∂e``.
 
-        **Invariant**: this is exactly the derivative of :meth:`compute_w`. Stress
+        **Invariant**: this is exactly the derivative of :meth:`compute_strain_energy`. Stress
         contributions that are not derivatives of ``W`` — Kelvin-Voigt viscosity
         ``η·ė``, active stress ``τ·(T̂⊗T̂)`` — must never be added here; they have
         their own operators (:func:`operators.nonlinear.kelvin_voigt_damping`,
@@ -191,7 +191,7 @@ class _HyperElastic(_IModel, ABC):
         """Computes the consistent tangent ``∂²W/∂e² = ∂Σ/∂e``.
 
         Same invariant as :meth:`compute_dw_de`: strictly the second derivative of
-        :meth:`compute_w`. The non-conservative contributions add nothing here
+        :meth:`compute_strain_energy`. The non-conservative contributions add nothing here
         anyway — both ``η·ė`` and ``τ·(T̂⊗T̂)`` are independent of ``e`` — but they
         do feed the *geometric* tangent, which their own operators assemble.
 
@@ -229,7 +229,7 @@ class NeoHookean(_HyperElastic):
 
         self.K = K
 
-    def compute_w(self, kinematics: Kinematics) -> FeArray:
+    def compute_strain_energy(self, kinematics: Kinematics) -> FeArray:
         K = kinematics.get_parameter(self.K)
 
         I1 = kinematics.compute_i1()
@@ -329,7 +329,7 @@ class MooneyRivlin(_HyperElastic):
         self.K2 = K2
         self.K = K
 
-    def compute_w(self, kinematics: Kinematics) -> FeArray:
+    def compute_strain_energy(self, kinematics: Kinematics) -> FeArray:
         K = kinematics.get_parameter(self.K)
         K1 = self.K1
         K2 = self.K2
@@ -464,7 +464,7 @@ class CiarletGeymonat(_HyperElastic):
         self.K2 = K2
         self.K = K
 
-    def compute_w(self, kinematics: Kinematics) -> FeArray:
+    def compute_strain_energy(self, kinematics: Kinematics) -> FeArray:
         K = kinematics.get_parameter(self.K)
         K1 = self.K1
         K2 = self.K2
@@ -596,7 +596,7 @@ class SaintVenantKirchhoff(_HyperElastic):
         self.mu = mu
         self.K = K
 
-    def compute_w(self, kinematics: Kinematics) -> FeArray:
+    def compute_strain_energy(self, kinematics: Kinematics) -> FeArray:
         lmbda = self.lmbda
         mu = self.mu
         K = kinematics.get_parameter(self.K)
@@ -776,7 +776,7 @@ class HolzapfelOgden(_HyperElastic):
 
         self.__ks = ks
 
-    def compute_w(self, kinematics: Kinematics) -> FeArray:
+    def compute_strain_energy(self, kinematics: Kinematics) -> FeArray:
         C0 = self.C0
         C1 = self.C1
         C2 = self.C2
@@ -1001,7 +1001,7 @@ def hyper_elastic_potential(
     def kelvin_c(kinematics: Kinematics) -> FeArray.FeArrayALike:
         return matrix_to_vector(kinematics.compute_c())
 
-    def compute_w(kinematics: Kinematics, *aux) -> FeArray:
+    def compute_strain_energy(kinematics: Kinematics, *aux) -> FeArray:
         return W_field(kelvin_c(kinematics), *aux)
 
     def compute_dw_de(kinematics: Kinematics, *aux) -> FeArray.FeArrayALike:
@@ -1014,7 +1014,7 @@ def hyper_elastic_potential(
             4 * d2W_field(kelvin_c(kinematics), *aux), kinematics.dim
         )
 
-    return (compute_w, compute_dw_de, compute_d2w_de)
+    return (compute_strain_energy, compute_dw_de, compute_d2w_de)
 
 
 class AutoDiff(_HyperElastic):
@@ -1070,7 +1070,7 @@ class AutoDiff(_HyperElastic):
         self.__dict__.update(state)
         self.__build()
 
-    def compute_w(self, kinematics: Kinematics) -> FeArray:
+    def compute_strain_energy(self, kinematics: Kinematics) -> FeArray:
         return self.__W(kinematics, *self.__aux)
 
     def compute_dw_de(self, kinematics: Kinematics) -> FeArray:

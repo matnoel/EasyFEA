@@ -115,7 +115,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         - dict_dof_fields = {U: ("displacement", "speed", "accel")}
 
-        The names of each problem type's fields in a saved iteration, by role: u, then v and a when the simulation has them. `save_iter` stores the roles the algorithm integrates (elliptic u, parabolic u and v, hyperbolic u, v and a), `set_iter` restores them, a role not saved as zero. The names are the keys of `get_results`.
+        The names of each problem type's fields in a saved iteration, by role: u, then v and a when the simulation has them. `save_iter` stores the roles the algorithm integrates (elliptic u, parabolic u and v, hyperbolic u, v and a), `set_iter` restores them, a role not saved as zero. The names are the keys of `_get_dict_results`.
 
         - def _trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
 
@@ -225,6 +225,26 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         if problem_type is None:
             problem_type = self.problem_type
         return self.mesh._get_function_space(problem_type)
+
+    def _get_list_group_elem(
+        self, problem_type: ProblemType | None = None
+    ) -> list[_GroupElem]:
+        """Groups of elements of the problem type's function space (`self.problem_type` by default)."""
+        return self._get_function_space(problem_type).get_list_group_elem()
+
+    def _get_node_values(
+        self,
+        problem_type: ProblemType | None = None,
+        values: _types.FloatArray | None = None,
+    ) -> _types.FloatArray:
+        """`values` of the problem type (its current unknowns by default) indexed by node id, the layout `Kinematics` reads."""
+        if problem_type is None:
+            problem_type = self.problem_type
+        if values is None:
+            values = self._get_u(problem_type)
+        return self._get_function_space(problem_type).get_node_values(
+            values, self.get_num_dofs_per_node(problem_type)
+        )
 
     def compute_energy(
         self,
@@ -340,7 +360,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         )
         self.__is_mesh_saved = True
 
-    def get_results(self, iter: int = -1) -> dict:
+    def _get_dict_results(self, iter: int = -1) -> dict:
         """Return the iteration dict at index ``iter``, under flat keys (dof field names, ``internal/<elem_type>/<name>``, ``external/<name>``, scalars), loading from disk if pickled. Pure read — no mutation of simulation state (use :meth:`set_iter` for that); collective on a partitioned mesh."""
         return self.__results(*self.__read(iter))
 
@@ -349,7 +369,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return _iterations.get_scalars(self.__list_results, iter, None)
 
     def set_iter(self, iter: int = -1) -> dict:
-        """Sets the simulation to the saved iteration `iter` (the last by default), dropping every problem's contributions, and returns its entries, as `get_results`; collective on a partitioned mesh."""
+        """Sets the simulation to the saved iteration `iter` (the last by default), dropping every problem's contributions, and returns its entries, as `_get_dict_results`; collective on a partitioned mesh."""
         saved, scalars = self.__read(iter)
         index_mesh = scalars["index_mesh"]
         if index_mesh != self.__index_mesh:
@@ -365,7 +385,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return self.__results(saved, scalars)
 
     def __results(self, saved: SimuState, scalars: dict[str, Any]) -> dict[str, Any]:
-        """`saved` and `scalars` under the flat keys of `get_results`."""
+        """`saved` and `scalars` under the flat keys of `_get_dict_results`."""
         roles = tuple(saved.dict_dofs_values)
         return {**saved.results(self.dict_dof_fields, roles), **scalars}
 
@@ -422,7 +442,10 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 * self.get_num_dofs_per_node(problem_type)
                 for problem_type in self.problem_types
             },
-            {g.elem_type: g.num_elements for g in (*groups, *space_groups)},
+            {
+                group_elem.elem_type: group_elem.num_elements
+                for group_elem in (*groups, *space_groups)
+            },
             mesh._get_function_space().num_nodes,
         )
 
@@ -1303,16 +1326,15 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         if x is None:
             x = self._get_committed_unknown_values()
 
-        u_tn, v_tn, a_tn = (
-            self.__state.get_dofs_values(role, problem_type) for role in ROLES
+        state = self.__state
+        u_t, v_t, a_t = self.time_scheme.evaluate_t(
+            x[problem_type],
+            *(state.get_dofs_values(role, problem_type) for role in ROLES),
         )
-        u_t, v_t, a_t = self.time_scheme.evaluate_t(x[problem_type], u_tn, v_tn, a_tn)
-        space = self._get_function_space(problem_type)
-        dpn = self.get_num_dofs_per_node(problem_type)
         return (
-            space.get_node_values(u_t, dpn),
-            None if v_t is None else space.get_node_values(v_t, dpn),
-            None if a_t is None else space.get_node_values(a_t, dpn),
+            self._get_node_values(problem_type, u_t),
+            None if v_t is None else self._get_node_values(problem_type, v_t),
+            None if a_t is None else self._get_node_values(problem_type, a_t),
         )
 
     def _get_committed_unknown_values(self) -> UnknownValues:

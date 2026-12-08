@@ -32,11 +32,8 @@ BAR_MESHES = ["TRI3", "QUAD4+TRI3", "HEXA8+PRISM6"]
 def component(
     field, mesh: Mesh, index: int, matrix_type: MatrixType = MatrixType.RIGI
 ) -> np.ndarray:
-    """Component `index` at every Gauss point, after checking `field` is an FeArray on one group and {group_elem: FeArray} on several."""
+    """Component `index` at every Gauss point, after checking `field` is {group_elem: FeArray} over the mesh's groups, one entry per group even for one."""
     groups = mesh.get_list_group_elem()
-    if len(groups) == 1:
-        assert isinstance(field, FeArray)
-        field = {groups[0]: field}
     assert isinstance(field, dict) and list(field) == groups
     for group_elem, field_e_q in field.items():
         assert isinstance(field_e_q, FeArray)

@@ -167,7 +167,7 @@ def active_stress_tensor(
 ) -> tuple[np.ndarray, np.ndarray]:
     r"""Active-stress contributions ``(Kgeo_e, R_e)`` for the fiber stress :math:`\Sigma_{act} = \tau \, \hat{T} \otimes \hat{T}`.
 
-    A contractile stress of magnitude ``τ`` (``material.active_stress``) along the unit fiber direction ``T̂``, typical of cardiac mechanics. It is **not** a derivative of the stored energy ``W``, so it is assembled here instead of being folded into ``material.compute_dw_de`` — the same separation Kelvin–Voigt viscosity gets in :func:`kelvin_voigt_damping`, and for the same reason: it keeps ``compute_dw_de == ∂(compute_w)/∂e``, which every energy-based algorithm relies on.
+    A contractile stress of magnitude ``τ`` (``material.active_stress``) along the unit fiber direction ``T̂``, typical of cardiac mechanics. It is **not** a derivative of the stored energy ``W``, so it is assembled here instead of being folded into ``material.compute_dw_de`` — the same separation Kelvin–Voigt viscosity gets in :func:`kelvin_voigt_damping`, and for the same reason: it keeps ``compute_dw_de == ∂(compute_strain_energy)/∂e``, which every energy-based algorithm relies on.
 
     Since ``Σ_act`` is independent of ``e`` there is **no material tangent**; it does however stiffen the structure geometrically::
 
@@ -235,7 +235,7 @@ def mixed_incompressibility(
             "kinematics at an explicit rule, MatrixType.order(n), that both share."
         )
 
-    J_e_q = kinematics.compute_j()
+    J_e_q = kinematics.compute_jacobian()
     # ∂J/∂I3 = 1/(2J), ∂I3/∂E = 2 ∂I3/∂C
     dJdE_e_q = kinematics.compute_di3_dc() / J_e_q
     d2JdE_e_q = (

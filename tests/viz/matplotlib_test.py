@@ -139,7 +139,7 @@ def test_plot_colors_the_faces_of_a_3d_mesh_with_their_nodal_mean(bar_simu_3d):
 
     (pc,) = _drawn(ax, Poly3DCollection)
     assert pc.get_array().size == sum(
-        g.num_elements for g in mesh.get_list_group_elem(2)
+        group_elem.num_elements for group_elem in mesh.get_list_group_elem(2)
     )
     assert np.allclose(
         pc.get_array(), viz.matplotlib._node_to_element_values(mesh, ux, 2)
@@ -340,7 +340,9 @@ def test_plot_mesh_draws_one_shape_per_element(subtests, mesh_of):
         with subtests.test(elem_type=elem_type):
             mesh = mesh_of(elem_type)
             dim = 2 if mesh.dim == 3 else mesh.dim
-            ne = sum(g.num_elements for g in mesh.get_list_group_elem(dim))
+            ne = sum(
+                group_elem.num_elements for group_elem in mesh.get_list_group_elem(dim)
+            )
 
             ax = viz.matplotlib.plot_mesh(mesh)
 

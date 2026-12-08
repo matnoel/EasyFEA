@@ -271,7 +271,7 @@ dict_dof_fields = {U: ("displacement", "speed", "accel")}
 parabolic, u, v and a when hyperbolic) and `set_iter` restores them, a role not saved as
 zero: neither is yours to write. A problem without time derivatives declares u alone,
 e.g. `{U: ("displacement",), P: ("pressure",)}`. The names are the keys of
-`simu.get_results(i)`, and the base results: each name the scheme integrates, then
+`simu._get_dict_results(i)`, and the base results: each name the scheme integrates, then
 `<name>_norm` and one component per unknown, `<role><unknown>` (`ux`, `vy`), when a node
 carries several dofs.
 
@@ -302,9 +302,9 @@ trial internal variables and the external variables set the committed
 `self._state.dict_internals` (keyed by `ElemType`) and `dict_solved_externals`, which
 the next solve integrates from and results read; a `Solve` override calls
 `_commit_internal_and_external_states()` once converged. `save_iter` stores the
-committed ones, by kind, beside the dof fields and the scalars (`simu.get_results(i)`
-shows them as `internal/<elem_type>/<name>` and `external/<name>`), `set_iter` restores
-copies and drops every problem's contributions.
+committed ones, by kind, beside the dof fields and the scalars
+(`simu._get_dict_results(i)` shows them as `internal/<elem_type>/<name>` and
+`external/<name>`), `set_iter` restores copies and drops every problem's contributions.
 
 Key the internal variables by the groups of the default problem's space, on which
 `set_iter` restores them. {py:class}`~easyfea.simulations.PhaseField` is the full

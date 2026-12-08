@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 import os
-from typing import Callable, Protocol
+from typing import Protocol
 
 from ..utilities import paths, _types
 from ..fem._fearray import FeArray
@@ -49,13 +49,9 @@ def load_pickle(folder: str, filename: str):
 # ----------------------------------------------
 
 
-def _field_per_group_elem(
-    field_e_q: Callable[..., FeArray.FeArrayALike], list_group_elem: list
-) -> FeArray.FeArrayALike | dict:
-    """``field_e_q(group_elem)`` as an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
-    if len(list_group_elem) == 1:
-        return field_e_q(list_group_elem[0])
-    return {group_elem: field_e_q(group_elem) for group_elem in list_group_elem}
+def _concatenate(per_group: dict) -> _types.FloatArray:
+    """The per-element values of ``{group_elem: (ne, ...)}``, groups in order."""
+    return np.concatenate([np.asarray(values) for values in per_group.values()])
 
 
 def __result_e_q(field_e_q: FeArray.FeArrayALike, result: str) -> _types.FloatArray:
@@ -122,12 +118,11 @@ def strain_names(model: _HasZz, tensor: str = "strain") -> list[str]:
 
 
 def result_strain_or_stress_field_e(
-    field: FeArray.FeArrayALike | dict,
+    field: dict,
     result: str,
 ) -> _types.FloatArray:
-    """Per-element ``result`` of a strain/stress ``field`` — one ``FeArray`` or ``{group_elem: FeArray}`` concatenated in its order — Gauss points averaged; ``result`` a name of `stress_names`/`strain_names`."""
+    """Per-element ``result`` of a strain/stress ``{group_elem: FeArray}`` field, groups concatenated in order, Gauss points averaged; ``result`` a name of `stress_names`/`strain_names`."""
     key = result if result in _TENSORS else result[1:]
-    fields = field.values() if isinstance(field, dict) else [field]
     return np.concatenate(
-        [__result_e_q(field_e_q, key).mean(1) for field_e_q in fields]
+        [__result_e_q(field_e_q, key).mean(1) for field_e_q in field.values()]
     )

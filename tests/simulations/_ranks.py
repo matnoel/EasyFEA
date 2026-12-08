@@ -300,7 +300,7 @@ def scalars_of(simu) -> np.ndarray:
     nodes_clamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
     scalars += _resultants(simu, nodes_clamped)
     if isinstance(simu, simulations.PhaseField):
-        scalars.append(simu.get_results()["damage_max"])
+        scalars.append(simu._get_dict_results()["damage_max"])
     if isinstance(simu, simulations.Elastic):
         nodes_pulled = mesh.nodes_conditions(lambda x, y, z: x == 2)
         scalars += _resultants(simu, nodes_pulled)

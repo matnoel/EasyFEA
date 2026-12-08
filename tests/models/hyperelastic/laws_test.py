@@ -78,7 +78,7 @@ def affine3() -> Kinematics:
 
 def _fibers(kinematics: Kinematics, scale: float = 1.0) -> tuple[FeArray, FeArray]:
     """In-plane fibre pairs rotating from element to element, `scale` long."""
-    ne, nq = kinematics.compute_j().shape
+    ne, nq = kinematics.compute_jacobian().shape
     angle = np.linspace(-np.pi / 3, np.pi / 3, ne)[:, None] * np.ones((1, nq))
     zero = np.zeros_like(angle)
     T1_e_q = np.stack([np.cos(angle), np.sin(angle), zero], -1)
@@ -86,9 +86,11 @@ def _fibers(kinematics: Kinematics, scale: float = 1.0) -> tuple[FeArray, FeArra
     return FeArray.asfearray(scale * T1_e_q), FeArray.asfearray(scale * T2_e_q)
 
 
-def test_saint_venant_kirchhoff_compute_w_is_its_closed_form(affine3: Kinematics):
+def test_saint_venant_kirchhoff_compute_strain_energy_is_its_closed_form(
+    affine3: Kinematics,
+):
     W = LMBDA / 2 * np.trace(E) ** 2 + MU * np.trace(E @ E)
-    assert at_every_point(SVK.compute_w(affine3), W) < TOL
+    assert at_every_point(SVK.compute_strain_energy(affine3), W) < TOL
 
 
 def test_saint_venant_kirchhoff_compute_dw_de_is_its_closed_form(affine3: Kinematics):
@@ -129,7 +131,7 @@ def test_hyperelastic_k_held_as_a_field_is_each_point_own_law(
     for name, law in _laws_of_k().items():
         for shape, K_ in (("(Ne,)", K_e), ("(Ne, Nq)", K_e_q)):
             field = law(K_)
-            for compute in ("compute_w", "compute_dw_de", "compute_d2w_de"):
+            for compute in ("compute_strain_energy", "compute_dw_de", "compute_d2w_de"):
                 with subtests.test(f"{name} {shape} {compute}"):
                     actual = getattr(field, compute)(at_points)
                     for e, q in ((0, 0), (0, nq - 1), (ne - 1, 0)):
@@ -145,9 +147,9 @@ def test_hyperelastic_k_field_of_another_shape_raises_at_the_computation(
     for name, law in _laws_of_k().items():
         with subtests.test(name):
             with pytest.raises(ValueError, match="leading axes"):
-                law(np.ones(ne + 1)).compute_w(kinematics)
+                law(np.ones(ne + 1)).compute_strain_energy(kinematics)
             with pytest.raises(ValueError, match="leading axes"):
-                law(np.ones((ne, 1, 2))).compute_w(kinematics)
+                law(np.ones((ne, 1, 2))).compute_strain_energy(kinematics)
 
 
 def test_hyperelastic_k_refuses_a_negative_entry(subtests):
@@ -299,23 +301,32 @@ I1, I2, I3 = (
 J1, J2, J = I1 * I3 ** (-1 / 3), I2 * I3 ** (-2 / 3), np.sqrt(I3)
 
 
-def test_neo_hookean_compute_w_is_k_j1_minus_3(affine3: Kinematics):
-    assert at_every_point(NeoHookean(3, K).compute_w(affine3), K * (J1 - 3)) < TOL
+def test_neo_hookean_compute_strain_energy_is_k_j1_minus_3(affine3: Kinematics):
+    assert (
+        at_every_point(NeoHookean(3, K).compute_strain_energy(affine3), K * (J1 - 3))
+        < TOL
+    )
 
 
-def test_mooney_rivlin_compute_w_is_its_closed_form(affine3: Kinematics):
+def test_mooney_rivlin_compute_strain_energy_is_its_closed_form(affine3: Kinematics):
     W = K1 * (J1 - 3) + K2 * (J2 - 3) + K * (J - 1) ** 2
 
-    assert at_every_point(MooneyRivlin(3, K1, K2, K).compute_w(affine3), W) < TOL
+    assert (
+        at_every_point(MooneyRivlin(3, K1, K2, K).compute_strain_energy(affine3), W)
+        < TOL
+    )
 
 
-def test_ciarlet_geymonat_compute_w_is_its_closed_form(affine3: Kinematics):
+def test_ciarlet_geymonat_compute_strain_energy_is_its_closed_form(affine3: Kinematics):
     W = K1 * (J1 - 3) + K2 * (J2 - 3) + K * (J - 1 - np.log(J))
 
-    assert at_every_point(CiarletGeymonat(3, K1, K2, K).compute_w(affine3), W) < TOL
+    assert (
+        at_every_point(CiarletGeymonat(3, K1, K2, K).compute_strain_energy(affine3), W)
+        < TOL
+    )
 
 
-METHODS = ["compute_w", "compute_dw_de", "compute_d2w_de"]
+METHODS = ["compute_strain_energy", "compute_dw_de", "compute_d2w_de"]
 DIMS = (1, 2, 3)
 
 
@@ -330,8 +341,10 @@ def _assert_matches_autodiff(subtests, method: str):
                 assert rel_error(reference(kinematics[dim], *aux), actual) < TOL
 
 
-def test_hyperelastic_compute_w_matches_autodiff_of_the_jax_potential(subtests):
-    _assert_matches_autodiff(subtests, "compute_w")
+def test_hyperelastic_compute_strain_energy_matches_autodiff_of_the_jax_potential(
+    subtests,
+):
+    _assert_matches_autodiff(subtests, "compute_strain_energy")
 
 
 def test_hyperelastic_compute_dw_de_matches_autodiff_of_the_jax_potential(subtests):
@@ -342,11 +355,11 @@ def test_hyperelastic_compute_d2w_de_matches_autodiff_of_the_jax_potential(subte
     _assert_matches_autodiff(subtests, "compute_d2w_de")
 
 
-def test_hyperelastic_compute_w_is_zero_at_rest(subtests):
+def test_hyperelastic_compute_strain_energy_is_zero_at_rest(subtests):
     kinematics = affine_kinematics(3, scale=0.0).kinematics
     for name in ("NeoHookean", "MooneyRivlin", "CiarletGeymonat"):
         with subtests.test(law=name):
-            W = LAWS[name][1](3).compute_w(kinematics)
+            W = LAWS[name][1](3).compute_strain_energy(kinematics)
             assert at_every_point(W, 0.0) < TOL
 
 
@@ -360,7 +373,7 @@ FIBER = np.array([1.0, 2.0, 2.0])
 
 def _active(kinematics: Kinematics, tau=TAU) -> _HyperElastic:
     """SVK with a fibre along `FIBER`, 3 long, under the active stress `tau`."""
-    ne, nq = kinematics.compute_j().shape
+    ne, nq = kinematics.compute_jacobian().shape
     material = SaintVenantKirchhoff(kinematics.dim, LMBDA, MU)
     material.set_active_stress_vec(
         FeArray.asfearray(np.broadcast_to(FIBER, (ne, nq, 3)))
@@ -394,7 +407,7 @@ def test_hyperelastic_compute_active_stress_is_tau_t_t_in_the_solution_dimension
 
 
 def test_hyperelastic_compute_active_stress_scales_by_a_field(kinematics, subtests):
-    ne, nq = kinematics.compute_j().shape
+    ne, nq = kinematics.compute_jacobian().shape
     fields = {
         "element": np.linspace(1.0, 2.0, ne),
         "point": np.linspace(1.0, 2.0, ne * nq).reshape(ne, nq),
@@ -411,7 +424,7 @@ def test_hyperelastic_compute_active_stress_scales_by_a_field(kinematics, subtes
 def test_hyperelastic_compute_active_stress_rejects_a_field_of_another_mesh(
     kinematics,
 ):
-    ne, _ = kinematics.compute_j().shape
+    ne, _ = kinematics.compute_jacobian().shape
     material = _active(kinematics, np.ones(ne + 1))
 
     with pytest.raises(AssertionError, match="active_stress is"):
@@ -468,8 +481,8 @@ def test_holzapfel_ogden_fibre_term_switches_off_in_compression(subtests):
     for scale, active in [(5.0, True), (-5.0, False)]:
         with subtests.test(scale=scale):
             stretched = affine_kinematics(3, scale=scale).kinematics
-            W = material.compute_w(stretched)
-            W_without = without.compute_w(stretched)
+            W = material.compute_strain_energy(stretched)
+            W_without = without.compute_strain_energy(stretched)
 
             assert (rel_error(W, W_without) > 1e-3) is active
             assert active or rel_error(W, W_without) < 1e-6
@@ -596,7 +609,7 @@ def test_hyperelastic_compute_sigma_3d_pressure_adds_minus_p_j_c_inverse():
 def test_hyperelastic_pure_pressure_has_no_von_mises():
     """At rest, S = −p·I: hydrostatic once Szz is kept, though (−p, −p, 0) is not."""
     kinematics, p = _plane_strain(2, scale=0.0), 3.0
-    ne, nq = kinematics.compute_j().shape
+    ne, nq = kinematics.compute_jacobian().shape
     p_e_q = FeArray.asfearray(np.full((ne, nq), p))
 
     sigma = NeoHookean(2, K).compute_sigma_3d(kinematics, p_e_q)

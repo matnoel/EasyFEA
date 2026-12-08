@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 
 from easyfea import ElemType, Mesh, models, simulations
+from easyfea.simulations._utils import _concatenate
 from easyfea.solvers import Newton
 
 from tests._numerics import nearest_rows, rel_error
@@ -149,7 +150,7 @@ def test_phase_field_save_iter_before_any_solve_saves_no_convergence(make_mesh_2
 
     simu.save_iter()
 
-    results = simu.get_results(0)
+    results = simu._get_dict_results(0)
     assert np.all(results["damage"] == 0.3)
     assert (
         results["num_staggered_iterations"],
@@ -333,7 +334,7 @@ def test_phase_field__compute_sigma_of_a_uniaxial_3d_strain_is_finite_with_miehe
     mesh = make_mesh_3d(elem_type=ElemType.HEXA8, is_organised=True)
     simu = _simu(mesh, "MIEHE", d=0.3)
 
-    assert np.isfinite(np.asarray(simu._compute_sigma())).all()
+    assert np.isfinite(_concatenate(simu._compute_sigma())).all()
 
 
 def test_phase_field_folder_names_the_run_after_its_options(tmp_path):

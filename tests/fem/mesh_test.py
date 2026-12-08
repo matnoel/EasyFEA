@@ -73,9 +73,15 @@ def test_mesh__reset_matrix_drops_every_cached_matrix(grid: Mesh):
 
 
 def test_mesh_get_list_group_elem_filters_by_dimension(grid: Mesh):
-    assert [g.elem_type for g in grid.get_list_group_elem()] == [ElemType.QUAD4]
-    assert [g.elem_type for g in grid.get_list_group_elem(1)] == [ElemType.SEG2]
-    assert [g.elem_type for g in grid.get_list_group_elem(0)] == [ElemType.POINT]
+    assert [group_elem.elem_type for group_elem in grid.get_list_group_elem()] == [
+        ElemType.QUAD4
+    ]
+    assert [group_elem.elem_type for group_elem in grid.get_list_group_elem(1)] == [
+        ElemType.SEG2
+    ]
+    assert [group_elem.elem_type for group_elem in grid.get_list_group_elem(0)] == [
+        ElemType.POINT
+    ]
     assert grid.get_list_group_elem(3) == []
 
 
@@ -97,7 +103,7 @@ def test_mesh_ne_counts_every_main_group(grid: Mesh, mixed: Mesh):
     assert grid.num_elements == 12
     assert (
         mixed.num_elements
-        == sum(g.num_elements for g in mixed.get_list_group_elem())
+        == sum(group_elem.num_elements for group_elem in mixed.get_list_group_elem())
         == 4 + 8
     )
 
@@ -244,8 +250,8 @@ def test_mesh_get_connectivity_stacks_the_main_groups(grid: Mesh, mixed: Mesh):
     assert connect_n_e.shape == (mixed.num_nodes, mixed.num_elements)
     npe = np.concatenate(
         [
-            [g.num_nodes_per_element] * g.num_elements
-            for g in mixed.get_list_group_elem()
+            [group_elem.num_nodes_per_element] * group_elem.num_elements
+            for group_elem in mixed.get_list_group_elem()
         ]
     )
     assert np.array_equal(np.ravel(connect_n_e.sum(0)), npe)
@@ -376,8 +382,10 @@ def test_mesh_elements_nodes_grows_by_neighbor_layers(grid: Mesh, mixed: Mesh, c
     # global numbering follows get_list_group_elem: the TRI3 square is at its offset
     groups = mixed.get_list_group_elem()
     offset = sum(
-        g.num_elements
-        for g in groups[: [g.elem_type for g in groups].index(ElemType.TRI3)]
+        group_elem.num_elements
+        for group_elem in groups[
+            : [group_elem.elem_type for group_elem in groups].index(ElemType.TRI3)
+        ]
     )
     right = mixed.elements_nodes(mixed.nodes_conditions(lambda x, y, z: x >= 1))
     assert np.array_equal(np.sort(right), offset + np.arange(8))
@@ -928,7 +936,8 @@ def test_mesh__with_function_space_is_the_complete_partner_of_each_group(
             mesh_pk = mesh._with_function_space(ELASTIC, order)
             space = mesh_pk._get_function_space(ELASTIC)
             partners = {
-                g.elem_type.topology: g for g in raised.dict_group_elem.values()
+                group_elem.elem_type.topology: group_elem
+                for group_elem in raised.dict_group_elem.values()
             }
 
             points, places = [], []
@@ -1047,7 +1056,9 @@ def test_mesh__with_function_space_choice_survives_save_load_mesh_and_a_mesh_swa
         reloaded.set_iter(0)
 
         _assert_same_numbering(reloaded.mesh, mesh_p2)
-        assert reloaded.displacement.size == simu.get_results(0)["displacement"].size
+        assert (
+            reloaded.displacement.size == simu._get_dict_results(0)["displacement"].size
+        )
 
 
 def test_mesh_coordinate_changes_leave_the_numbering(unit_box, subtests):
@@ -1096,7 +1107,11 @@ def test_mesh__get_function_space_rule_samples_the_geometry_where_the_field_inte
     mesh_p2 = mesh._with_function_space(ELASTIC, 2)
     tetra = mesh_p2.dict_group_elem[ElemType.TETRA4]
     partners = mesh_p2._get_function_space(ELASTIC).get_list_group_elem(3)
-    partner = next(g for g in partners if g.elem_type == ElemType.TETRA10)
+    partner = next(
+        group_elem
+        for group_elem in partners
+        if group_elem.elem_type == ElemType.TETRA10
+    )
     rule = mesh_p2._get_function_space(ELASTIC).get_rule(partner, MatrixType.RIGI)
     assert tetra.get_gauss(rule).num_quadrature_points == 4
 

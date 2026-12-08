@@ -77,7 +77,9 @@ def get_shear_correction_factors(section: "Mesh") -> tuple[float, float]:
         shape=(section.num_nodes, section.num_nodes),
     )
     # pinning one node removes the constant mode, which fᵀφ does not see (∫_S s dS = 0)
-    nodes = np.unique(np.concatenate([g.connect.ravel() for g in list_group_elem]))[1:]
+    nodes = np.unique(
+        np.concatenate([group_elem.connect.ravel() for group_elem in list_group_elem])
+    )[1:]
     phi = spsolve(K[nodes][:, nodes], f[nodes])
     energy = (f[nodes] * phi).sum(axis=0)
 

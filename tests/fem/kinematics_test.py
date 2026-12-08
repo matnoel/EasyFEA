@@ -218,10 +218,14 @@ def test_kinematics_compute_f_is_identity_plus_the_gradient(
             case.assert_everywhere(case.kinematics.compute_f(), case.F)
 
 
-def test_kinematics_compute_j_is_the_determinant_of_f(cases: list[Case], subtests):
+def test_kinematics_compute_jacobian_is_the_determinant_of_f(
+    cases: list[Case], subtests
+):
     for case in cases:
         with subtests.test(dim=case.dim):
-            case.assert_everywhere(case.kinematics.compute_j(), np.linalg.det(case.F))
+            case.assert_everywhere(
+                case.kinematics.compute_jacobian(), np.linalg.det(case.F)
+            )
 
 
 def test_kinematics_compute_c_is_ftf(cases: list[Case], subtests):

@@ -11,6 +11,7 @@ import pytest
 from scipy import linalg, sparse
 
 from easyfea import ElemType, Mesh, models, simulations
+from easyfea.simulations._utils import _concatenate
 from easyfea.fem import (
     GroupElemFactory,
     Kinematics,
@@ -825,7 +826,7 @@ def test_incompressible_hyperelastic_pressure_is_one_per_vertex(subtests):
             assert np.all(simu.pressure == _exact_stretch(simu.dim)[1])
 
 
-def test_incompressible_hyperelastic__compute_w_of_the_stretch_is_k_i1_minus_3_v(
+def test_incompressible_hyperelastic__compute_strain_energy_of_the_stretch_is_k_i1_minus_3_v(
     subtests,
 ):
     for name in ("QUAD9", "TRI6+QUAD9", "P2 on TETRA4"):
@@ -835,30 +836,33 @@ def test_incompressible_hyperelastic__compute_w_of_the_stretch_is_k_i1_minus_3_v
             I1 = STRETCH**2 + t**2 + (1 if simu.dim == 2 else t**2)
             expected = K_LAW * (I1 - 3) * measure(simu.mesh)
 
-            W_e = simu._compute_w(return_scalar=False)
+            W_e = _concatenate(simu._compute_strain_energy())
 
-            assert rel_error(simu._compute_w(), expected) < 1e-10
+            assert rel_error(simu.result("strain_energy"), expected) < 1e-10
             assert W_e.shape == (simu.mesh.num_elements,)
             assert rel_error(W_e.sum(), expected) < 1e-10
 
 
-def test_incompressible_hyperelastic__compute_j_of_the_stretch_is_one(subtests):
+def test_incompressible_hyperelastic__compute_jacobian_of_the_stretch_is_one(subtests):
     for name in ("QUAD9", "TRI6+QUAD9", "P2 on TETRA4"):
         with subtests.test(name):
             simu = _at_exact_stretch(PAIRS[name])
 
-            J_e = simu._compute_j()
+            J_e = _concatenate(simu._compute_jacobian())
 
             assert J_e.shape == (simu.mesh.num_elements,)
             assert np.abs(J_e - 1).max() < 1e-10
-            assert np.abs(simu._compute_j(MatrixType.RIGI) - 1).max() < 1e-10
+            assert (
+                np.abs(_concatenate(simu._compute_jacobian(MatrixType.RIGI)) - 1).max()
+                < 1e-10
+            )
 
 
 def _assert_sampled_at_the_rule(calc: Callable, group_elem: _GroupElem) -> None:
     """`calc(matrix_type)` holds one value per Gauss point of the rule."""
     for matrix_type in (MatrixType.RIGI, MatrixType.MASS):
         nq = group_elem.get_gauss(matrix_type).num_quadrature_points
-        assert calc(matrix_type).shape[1] == nq
+        assert all(v.shape[1] == nq for v in calc(matrix_type).values())
 
 
 def test_incompressible_hyperelastic__compute_green_lagrange_of_the_stretch(subtests):

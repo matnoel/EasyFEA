@@ -217,7 +217,7 @@ def test_inelastic_writing_into_the_live_state_leaves_the_saved_iteration_alone(
     simu.set_external(T=10.0)
     _pull(simu, mesh_2d, 0.0)
     simu.save_iter()
-    saved = {k: np.array(v) for k, v in simu.get_results(0).items() if "/" in k}
+    saved = {k: np.array(v) for k, v in simu._get_dict_results(0).items() if "/" in k}
 
     assert saved
 
@@ -230,7 +230,7 @@ def test_inelastic_writing_into_the_live_state_leaves_the_saved_iteration_alone(
         for v in simu._state.dict_solved_externals.values():
             v[:] = np.nan
 
-        for key, v in simu.get_results(0).items():
+        for key, v in simu._get_dict_results(0).items():
             if key in saved:
                 assert np.array_equal(v, saved[key]), (key, restore)
 

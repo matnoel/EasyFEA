@@ -17,7 +17,6 @@ from ._utils import (
     result_strain_or_stress_field_e,
     stress_names,
     strain_names,
-    _field_per_group_elem,
 )
 from ..models.inelastic._behavior import _Behavior
 
@@ -97,12 +96,8 @@ class InElastic(_Simu):
     # Integration
     # --------------------------------------------------------------------------
 
-    def __groups(self) -> list[_GroupElem]:
-        """The groups of the displacement's space, which the integration hands `__Assemble` and the internal variables live on."""
-        return self._get_function_space().get_list_group_elem(self.dim)
-
     def __node_values(self, u: _types.FloatArray) -> _types.FloatArray:
-        return self._get_function_space().get_node_values(u, self.dim)
+        return self._get_node_values(values=u)
 
     def __internal_e_q(self, group_elem: _GroupElem) -> dict[str, FeArray]:
         """The internal variables committed at the last converged solve, virgin before any."""
@@ -143,41 +138,39 @@ class InElastic(_Simu):
             **self.__external_e_q(group_elem, self._state.dict_next_externals),
         )
 
-    def _compute_epsilon(
-        self, matrix_type: MatrixType = MatrixType.RIGI
-    ) -> FeArray.FeArrayALike | dict:
-        """Total strain (ne, nq, 6) under the committed internal state: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
-        return _field_per_group_elem(
-            lambda group_elem: self.material.compute_epsilon_3d(
-                Kinematics(
-                    group_elem, self.__node_values(self.displacement), matrix_type
-                ),
-                self.__internal_e_q(group_elem),
-            ),
-            self.__groups(),
-        )
+    def _compute_epsilon(self) -> dict[_GroupElem, FeArray.FeArrayALike]:
+        """Total strain (ne, nq, 6) per group, under the committed internal state."""
+        u = self.__node_values(self.displacement)
+        return {
+            group_elem: self.material.compute_epsilon_3d(
+                Kinematics(group_elem, u), self.__internal_e_q(group_elem)
+            )
+            for group_elem in self._get_list_group_elem()
+        }
 
     def _compute_sigma(
         self, matrix_type: MatrixType = MatrixType.RIGI
-    ) -> FeArray.FeArrayALike | dict:
-        """Stress (ne, nq, 6) under the committed internal state: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
+    ) -> dict[_GroupElem, FeArray.FeArrayALike]:
+        """Stress (ne, nq, 6) per group, under the committed internal state."""
         assert matrix_type == MatrixType.RIGI, (
             "the internal state lives at the rigi points"
         )
-        return _field_per_group_elem(
-            lambda group_elem: self.material.compute_sigma_3d(
-                Kinematics(
-                    group_elem, self.__node_values(self.displacement), matrix_type
-                ),
+        u = self.__node_values(self.displacement)
+        return {
+            group_elem: self.material.compute_sigma_3d(
+                Kinematics(group_elem, u, matrix_type),
                 self.__internal_e_q(group_elem),
                 **self.__external_e_q(group_elem, self.__solved_externals()),
-            ),
-            self.__groups(),
-        )
+            )
+            for group_elem in self._get_list_group_elem()
+        }
 
     def _trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
         u = self.__node_values(self.displacement)
-        return {g: self.__integrate(u, g)[2] for g in self.__groups()}
+        return {
+            group_elem: self.__integrate(u, group_elem)[2]
+            for group_elem in self._get_list_group_elem()
+        }
 
     def get_terms(self, x: UnknownValues, problem_type=None) -> list[Term]:
         """One term: the tangent ``∫BᵀC_alg B`` and the internal force ``∫Bᵀσ``."""
@@ -229,8 +222,8 @@ class InElastic(_Simu):
         elif result in self.__scalar_states():
             values_e = np.concatenate(
                 [
-                    np.mean(self.__internal_e_q(g)[result], axis=1)
-                    for g in self.__groups()
+                    np.mean(self.__internal_e_q(group_elem)[result], axis=1)
+                    for group_elem in self._get_list_group_elem()
                 ]
             )
             return self._results_from_elements(values_e, at_nodes)

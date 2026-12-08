@@ -20,7 +20,7 @@ from ._utils import (
     result_strain_or_stress_field_e,
     stress_names,
     strain_names,
-    _field_per_group_elem,
+    _concatenate,
 )
 from ..models.elastic._laws import _Elastic
 
@@ -173,64 +173,53 @@ class Elastic(_Simu):
             values_e = result_strain_or_stress_field_e(self._compute_epsilon(), result)
         elif result == "strain_energy":
             return float(
-                self.mesh._sum_on_owned_elements_e(self._compute_element_psi_elas())
+                self.mesh._sum_on_owned_elements_e(
+                    list(self._compute_strain_energy().values())
+                )
             )
         elif result == "strain_energy_e":
-            values_e = np.concatenate(self._compute_element_psi_elas())
+            values_e = _concatenate(self._compute_strain_energy())
         else:
             return super()._result(result, at_nodes)
         return self._results_from_elements(values_e, at_nodes)
 
-    def _compute_element_psi_elas(self) -> list[_types.FloatArray]:
-        r"""Strain energy of each element, one array per group: :math:`\int_e \psi \, \dO` with :math:`\psi = \frac{1}{2} \Sig : \Eps`."""
-
+    def _compute_strain_energy(self) -> dict[_GroupElem, _types.FloatArray]:
+        """Strain energy of each element, per group: ``∫ ½ σ:ε dΩ``."""
         tic = Tic()
-
         thickness = self.material.thickness if self.dim == 2 else 1
         matrix_type = MatrixType.RIGI
-
-        space = self._get_function_space()
-        u = space.get_node_values(self.displacement, self.dim)
-        list_strain_energy_e = [
-            (
+        u = self._get_node_values()
+        strain_energy = {
+            group_elem: (
                 thickness
                 * group_elem.get_weighted_jacobian(matrix_type)
                 * self.material.compute_psi(Kinematics(group_elem, u, matrix_type))
             ).sum(1)
-            for group_elem in space.get_list_group_elem(self.dim)
-        ]
-
+            for group_elem in self._get_list_group_elem()
+        }
         tic.tac("PostProcessing", "Calc Psi Elas", False)
+        return strain_energy
 
-        return list_strain_energy_e
+    def _compute_epsilon(self) -> dict[_GroupElem, FeArray.FeArrayALike]:
+        """Strain (ne, nq, 6) per group."""
+        u = self._get_node_values()
+        return {
+            group_elem: self.material.compute_epsilon_3d(Kinematics(group_elem, u))
+            for group_elem in self._get_list_group_elem()
+        }
 
-    def _compute_epsilon(
-        self, matrix_type: MatrixType = MatrixType.RIGI
-    ) -> FeArray.FeArrayALike | dict:
-        """Strain (ne, nq, 6): an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
-        space = self._get_function_space()
-        u = space.get_node_values(self.displacement, self.dim)
-        return _field_per_group_elem(
-            lambda group_elem: self.material.compute_epsilon_3d(
-                Kinematics(group_elem, u, matrix_type)
-            ),
-            space.get_list_group_elem(),
-        )
-
-    def _compute_sigma(
-        self, matrix_type: MatrixType = MatrixType.RIGI
-    ) -> FeArray.FeArrayALike | dict:
-        """Stress (ne, nq, 6), σzz 0 where undefined: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
-        space = self._get_function_space()
-        u = space.get_node_values(self.displacement, self.dim)
-
-        def sigma_e_q(group_elem: _GroupElem) -> FeArray.FeArrayALike:
-            kinematics = Kinematics(group_elem, u, matrix_type)
-            if self.material.has_sigma3d:
-                return self.material.compute_sigma_3d(kinematics)
-            return expand_vector(self.material.compute_sigma(kinematics), self.dim)
-
-        return _field_per_group_elem(sigma_e_q, space.get_list_group_elem())
+    def _compute_sigma(self) -> dict[_GroupElem, FeArray.FeArrayALike]:
+        """Stress (ne, nq, 6) per group, σzz 0 where undefined."""
+        material = self.material
+        u = self._get_node_values()
+        return {
+            group_elem: material.compute_sigma_3d(Kinematics(group_elem, u))
+            if material.has_sigma3d
+            else expand_vector(
+                material.compute_sigma(Kinematics(group_elem, u)), self.dim
+            )
+            for group_elem in self._get_list_group_elem()
+        }
 
     def results_dict_energy(self) -> dict[str, float]:
         dict_energy = {r"$\Psi_{elas}$": float(self._result("strain_energy"))}

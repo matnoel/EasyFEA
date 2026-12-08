@@ -142,7 +142,13 @@ def _get_tag_name_positions(
     tree = None
     if len(lower_groups) > 0:
         tree = cKDTree(
-            coord[np.unique(np.hstack([g.connect.ravel() for g in lower_groups]))]
+            coord[
+                np.unique(
+                    np.hstack(
+                        [group_elem.connect.ravel() for group_elem in lower_groups]
+                    )
+                )
+            ]
         )
 
     center_e = np.mean(coord[group_elem.connect], axis=1)

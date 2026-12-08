@@ -470,7 +470,9 @@ def test_simu_save_iter_pins_memory_or_disk_per_entry(tmp_path):
     simu.save_iter()
 
     assert simu.num_iterations == 4
-    assert all("index_mesh" in simu.get_results(i) for i in range(simu.num_iterations))
+    assert all(
+        "index_mesh" in simu._get_dict_results(i) for i in range(simu.num_iterations)
+    )
     results_dir = os.path.join(simu.folder, "Results")
     assert sorted(os.listdir(results_dir)) == ["results2.pickle", "results3.pickle"]
 
@@ -546,7 +548,7 @@ def test_simu_mesh_edited_without_a_folder_is_seen_by_the_saved_iterations():
     simu.save_iter()
 
     assert simu.num_meshes == 1
-    assert {simu.get_results(i)["index_mesh"] for i in range(2)} == {0}
+    assert {simu._get_dict_results(i)["index_mesh"] for i in range(2)} == {0}
 
 
 def test_simu_save_iter_never_creates_or_rewrites_a_mesh_file(tmp_path):
@@ -561,7 +563,7 @@ def test_simu_save_iter_never_creates_or_rewrites_a_mesh_file(tmp_path):
 
 
 def _saved_iterations(simu: simulations._Simu) -> list[dict]:
-    return [simu.get_results(i) for i in range(simu.num_iterations)]
+    return [simu._get_dict_results(i) for i in range(simu.num_iterations)]
 
 
 def _assert_same_iterations(actual: list[dict], expected: list[dict]) -> None:
@@ -615,9 +617,9 @@ def test_simu_get_results_of_a_folder_run_is_a_copy_of_its_scalars(tmp_path):
     simu.folder = str(tmp_path)
     simu.save_iter({"loads": [1.0]})
 
-    simu.get_results(0)["loads"].append(2.0)
+    simu._get_dict_results(0)["loads"].append(2.0)
 
-    assert simu.get_results(0)["loads"] == [1.0]
+    assert simu._get_dict_results(0)["loads"] == [1.0]
 
 
 def test_simu_folder_changed_mid_run_keeps_earlier_iterations_readable(tmp_path):
@@ -642,7 +644,7 @@ def test_simu_save_iter_records_the_newton_convergence():
 
     simu.save_iter()
 
-    results = simu.get_results()
+    results = simu._get_dict_results()
     assert results["num_newton_iterations"] == len(results["list_residual_norms"]) > 0
 
 
@@ -655,7 +657,7 @@ def test_simu_set_iter_restores_what_its_iteration_recorded():
     simu.set_iter(0)
     simu.save_iter()
 
-    first, second, restored = (simu.get_results(i) for i in range(3))
+    first, second, restored = (simu._get_dict_results(i) for i in range(3))
     assert second["num_newton_iterations"] != first["num_newton_iterations"]
     assert restored["num_newton_iterations"] == first["num_newton_iterations"]
     assert restored["list_residual_norms"] == first["list_residual_norms"]
@@ -665,11 +667,11 @@ def test_simu_get_results_is_a_copy_of_a_saved_iteration():
     simu = _elastic_bar()
     simu.save_iter()
 
-    simu.get_results(0)["displacement"] = None
+    simu._get_dict_results(0)["displacement"] = None
 
-    assert simu.get_results(-1)["displacement"] is not None
+    assert simu._get_dict_results(-1)["displacement"] is not None
     with pytest.raises(AssertionError, match="iter"):
-        simu.get_results(1)
+        simu._get_dict_results(1)
 
 
 def test_simu_set_iter_restores_the_saved_solution():
@@ -770,7 +772,7 @@ SAVED_KEYS = {
     "InElastic": {"displacement"} | NEWTON_KEYS,
     "IncompressibleHyperElastic": {"displacement", "pressure"} | NEWTON_KEYS,
 }
-"""`get_results` keys of each simulation, saved before any solve, internal and external variables aside."""
+"""`_get_dict_results` keys of each simulation, saved before any solve, internal and external variables aside."""
 
 
 EVERY_SIMULATION = {
@@ -788,7 +790,7 @@ def test_simu_get_results_keeps_the_key_names_of_each_simulation(subtests):
 
             keys = {
                 key
-                for key in simu.get_results()
+                for key in simu._get_dict_results()
                 if not key.startswith(("internal/", "external/"))
             }
             assert keys == SAVED_KEYS[name] | {"index_mesh"}
@@ -853,7 +855,7 @@ def test_simu_set_iter_shares_no_array_with_the_saved_iteration():
     simu.set_iter(0)
     live = _u_v_a(simu)
 
-    for value in simu.get_results(0).values():
+    for value in simu._get_dict_results(0).values():
         if isinstance(value, np.ndarray):
             value[:] = np.nan
 
@@ -967,10 +969,10 @@ def test_simu_save_iter_of_phase_field_stores_the_max_of_the_damage_it_saves():
     simu.set_iter(0)
     simu.save_iter()
 
-    damage = [simu.get_results(i)["damage"] for i in range(simu.num_iterations)]
+    damage = [simu._get_dict_results(i)["damage"] for i in range(simu.num_iterations)]
     assert damage[1].max() != damage[0].max()
     for i, d in enumerate(damage):
-        assert simu.get_results(i)["damage_max"] == d.max()
+        assert simu._get_dict_results(i)["damage_max"] == d.max()
 
 
 def test_simu_results_iter_summary_of_a_folder_run_reads_no_result_file(tmp_path):
@@ -1081,7 +1083,7 @@ def test_simu_folder_is_created_and_can_be_unset(tmp_path):
     simu.save_iter()
 
     assert os.path.isdir(folder)
-    assert all("index_mesh" in simu.get_results(i) for i in range(2))
+    assert all("index_mesh" in simu._get_dict_results(i) for i in range(2))
     with pytest.raises(AssertionError):
         simu.folder = None
 
@@ -1840,7 +1842,7 @@ def test_simu_dict_dof_fields_are_the_saved_dof_vectors(subtests):
     ):
         with subtests.test(name):
             simu.save_iter()
-            results = simu.get_results()
+            results = simu._get_dict_results()
 
             for problem_type, names in simu.dict_dof_fields.items():
                 saved = [key for key in names if key in results]
@@ -2635,7 +2637,10 @@ def test_load_simu_restores_the_saved_results(tmp_path):
 
     assert loaded.num_iterations == 2 and loaded.num_meshes == 2
     loaded.set_iter(0)
-    assert rel_error(loaded.displacement, simu.get_results(0)["displacement"]) < 1e-15
+    assert (
+        rel_error(loaded.displacement, simu._get_dict_results(0)["displacement"])
+        < 1e-15
+    )
 
 
 def test_load_simu_rejects_a_missing_simulation(tmp_path):
