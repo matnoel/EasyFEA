@@ -5,7 +5,7 @@
 
 import numpy as np
 
-from EasyFEA.fem import ElemType, MatrixType, GroupElemFactory
+from easyfea.fem import ElemType, MatrixType, GroupElemFactory
 
 
 def test_POINT_has_no_shape_functions():

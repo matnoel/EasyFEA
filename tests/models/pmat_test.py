@@ -6,7 +6,7 @@
 import pytest
 import numpy as np
 
-from EasyFEA.models import get_pmat, apply_pmat
+from easyfea.models import get_pmat, apply_pmat
 
 from tests._numerics import isotropic_stiffness, mandel, rel_error
 

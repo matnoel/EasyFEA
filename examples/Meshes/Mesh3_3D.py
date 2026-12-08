@@ -12,17 +12,17 @@ Meshing a 3D domain with hole.
 
 # sphinx_gallery_thumbnail_number = 2
 
-from EasyFEA import terminal, ElemType, PyVista
-from EasyFEA.geoms import Domain, Circle
+from easyfea import terminal, ElemType, viz
+from easyfea.geoms import Domain, Circle
 
 if __name__ == "__main__":
     terminal.clear()
 
     contour = Domain((0, 0), (1, 1), 1 / 10)
     circle = Circle((1 / 2, 1 / 2), 1 / 3, 1 / 10, is_filled=False)
-    PyVista.plot_geoms([contour, circle]).show()
+    viz.pyvista.plot_geoms([contour, circle]).show()
 
     # "TETRA4", "TETRA10", "HEXA8", "HEXA20", "HEXA27", "PRISM6", "PRISM15", "PRISM18"
     elemType = ElemType.PRISM15
     mesh = contour.mesh_extrude([circle], [0, 0, 0.5], [3], elemType, is_organised=True)
-    PyVista.plot_mesh(mesh).show()
+    viz.pyvista.plot_mesh(mesh).show()

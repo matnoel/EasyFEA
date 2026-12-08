@@ -11,7 +11,7 @@ import pytest
 
 import numpy as np
 
-from EasyFEA.fem import (
+from easyfea.fem import (
     ElemType,
     MatrixType,
     Mesh,
@@ -20,7 +20,7 @@ from EasyFEA.fem import (
     GroupElemFactory,
     _GroupElem,
 )
-from EasyFEA.geoms import Line, Domain, Circle, Points
+from easyfea.geoms import Line, Domain, Circle, Points
 from tests._owned import owned_elements
 
 from tests._builders import element_mesh

@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 import pyvista as pv
 
-from EasyFEA import ElemType, io
+from easyfea import ElemType, io
 
 from ._meshes import check_mesh, get_tags, main_group_only
 

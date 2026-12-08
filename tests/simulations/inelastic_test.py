@@ -8,21 +8,21 @@
 import numpy as np
 import pytest
 
-from EasyFEA import ElemType, Mesh, models, simulations
-from EasyFEA.fem import MatrixType
-from EasyFEA.solvers import Newton
-from EasyFEA.geoms import Domain
-from EasyFEA.models.elastic import Isotropic
-from EasyFEA.models.inelastic import (
+from easyfea import ElemType, Mesh, models, simulations
+from easyfea.fem import MatrixType
+from easyfea.solvers import Newton
+from easyfea.geoms import Domain
+from easyfea.models.elastic import Isotropic
+from easyfea.models.inelastic import (
     _Behavior,
     MaterialPoint,
     Maxwell,
     Norton,
     Plasticity,
 )
-from EasyFEA.models.inelastic.isotropic_hardening import Linear as LinearHardening
-from EasyFEA.models.inelastic.isotropic_hardening import Perfect
-from EasyFEA.models.inelastic.yield_surfaces import VonMises
+from easyfea.models.inelastic.isotropic_hardening import Linear as LinearHardening
+from easyfea.models.inelastic.isotropic_hardening import Perfect
+from easyfea.models.inelastic.yield_surfaces import VonMises
 
 from tests._numerics import rel_error, nearest_rows
 from tests.models._reference import ALPHA, ThermoElastic

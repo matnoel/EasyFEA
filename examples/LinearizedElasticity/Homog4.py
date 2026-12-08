@@ -15,9 +15,9 @@ Conduct 3d homogenization on a simple RVE.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, models, Mesh, ElemType, simulations, PyVista
-from EasyFEA.geoms import Points, Circle
-from EasyFEA.fem import LagrangeCondition, FeArray, MatrixType
+from easyfea import terminal, models, Mesh, ElemType, simulations, viz
+from easyfea.geoms import Points, Circle
+from easyfea.fem import LagrangeCondition, FeArray, MatrixType
 
 
 def Compute_ukl(
@@ -87,12 +87,12 @@ def Compute_ukl(
     simu.save_iter()
 
     if pltSol:
-        PyVista.plot(simu, "ux", deform_factor=0.3).show()
-        PyVista.plot(simu, "uy", deform_factor=0.3).show()
+        viz.pyvista.plot(simu, "ux", deform_factor=0.3).show()
+        viz.pyvista.plot(simu, "uy", deform_factor=0.3).show()
 
-        PyVista.plot(simu, "Sxx", deform_factor=0.3).show()
-        PyVista.plot(simu, "Syy", deform_factor=0.3).show()
-        PyVista.plot(simu, "Sxy", deform_factor=0.3).show()
+        viz.pyvista.plot(simu, "Sxx", deform_factor=0.3).show()
+        viz.pyvista.plot(simu, "Syy", deform_factor=0.3).show()
+        viz.pyvista.plot(simu, "Sxy", deform_factor=0.3).show()
 
     return ukl
 
@@ -100,7 +100,7 @@ def Compute_ukl(
 def Get_nodes(mesh: Mesh, tol=1e-6, plotSurfaces=False):
     """Returns nodesXm, nodesXp, nodesYm, nodesYp, nodesZm, nodesZp"""
 
-    # PyVista.plot_tags(mesh).show()
+    # viz.pyvista.plot_tags(mesh).show()
     coord = mesh.coord
     nodesXm = mesh.nodes_conditions(lambda x, y, z: x <= coord[:, 0].min() + tol)
     nodesXp = mesh.nodes_conditions(lambda x, y, z: x >= coord[:, 0].max() - tol)
@@ -110,7 +110,7 @@ def Get_nodes(mesh: Mesh, tol=1e-6, plotSurfaces=False):
     nodesZp = mesh.nodes_conditions(lambda x, y, z: z >= coord[:, 2].max() - tol)
 
     if plotSurfaces:
-        plotter = PyVista.plot(mesh, alpha=0.1)
+        plotter = viz.pyvista.plot(mesh, alpha=0.1)
         colors = plt.get_cmap("tab10").colors
 
         dict_nodes = {
@@ -123,7 +123,7 @@ def Get_nodes(mesh: Mesh, tol=1e-6, plotSurfaces=False):
         }
 
         for i, (name, nodes) in enumerate(dict_nodes.items()):
-            PyVista.plot_elements(
+            viz.pyvista.plot_elements(
                 mesh, nodes, 2, color=colors[i], label=name, plotter=plotter
             )
         plotter.add_legend()
@@ -168,9 +168,9 @@ def Get_pairedNodes(
         nodes2 = sorted_nodes2
 
         if plotPBC:
-            plotter = PyVista.plot_mesh(mesh, alpha=0.1)
-            PyVista.plot_nodes(mesh, nodes1, plotter=plotter)
-            PyVista.plot_nodes(mesh, nodes2, plotter=plotter)
+            plotter = viz.pyvista.plot_mesh(mesh, alpha=0.1)
+            viz.pyvista.plot_nodes(mesh, nodes1, plotter=plotter)
+            viz.pyvista.plot_nodes(mesh, nodes2, plotter=plotter)
             plotter.add_lines(
                 np.concatenate(
                     (mesh.coord[nodes1], mesh.coord[nodes2]), axis=1
@@ -224,7 +224,7 @@ if __name__ == "__main__":
     mesh = contour.mesh_extrude([inclusion], [0, 0, 1], [1 / meshSize], elemType)
     mesh.translate(*-mesh.center)  # center mesh on 0,0,0
 
-    plotter = PyVista.plot_mesh(mesh)
+    plotter = viz.pyvista.plot_mesh(mesh)
     plotter.show_grid()
     plotter.add_title("RVE")
     plotter.show()
@@ -264,8 +264,8 @@ if __name__ == "__main__":
 
     simu = simulations.Elastic(mesh, material)
 
-    PyVista.plot(simu, E, at_nodes=False, colorbar_title="E [MPa]").show()
-    PyVista.plot(simu, v, at_nodes=False, colorbar_title="v").show()
+    viz.pyvista.plot(simu, E, at_nodes=False, colorbar_title="E [MPa]").show()
+    viz.pyvista.plot(simu, v, at_nodes=False, colorbar_title="v").show()
 
     # ----------------------------------------------
     # Homogenization

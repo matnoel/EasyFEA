@@ -6,11 +6,11 @@
 
 import numpy as np
 
-from EasyFEA import simulations
-from EasyFEA.fem import operators, Mesh, MatrixType, _GroupElem, FeArray
-from EasyFEA.utilities import _params, _types
-from EasyFEA.simulations import Term, UnknownValues
-from EasyFEA.solvers import Newton
+from easyfea import simulations
+from easyfea.fem import operators, Mesh, MatrixType, _GroupElem, FeArray
+from easyfea.utilities import _params, _types
+from easyfea.simulations import Term, UnknownValues
+from easyfea.solvers import Newton
 
 
 class RigidContact(simulations.Elastic):

@@ -14,17 +14,16 @@ Wave propagation.
 
 import matplotlib.pyplot as plt
 
-from EasyFEA import (
+from easyfea import (
     paths,
     terminal,
-    Matplotlib,
+    viz,
     models,
     Tic,
     ElemType,
     simulations,
-    PyVista,
 )
-from EasyFEA.geoms import Domain, Circle, Line
+from easyfea.geoms import Domain, Circle, Line
 
 if __name__ == "__main__":
     terminal.clear()
@@ -69,7 +68,7 @@ if __name__ == "__main__":
 
     # Plot the model if specified
     if plotModel:
-        Matplotlib.plot_tags(mesh)
+        viz.matplotlib.plot_tags(mesh)
         plt.show()
 
     # Get nodes for boundary conditions and loading
@@ -94,7 +93,7 @@ if __name__ == "__main__":
 
     # Plot the result at the initial iteration if specified
     if plotIter:
-        ax = Matplotlib.plot(simu, result, at_nodes=True, title=result)
+        ax = viz.matplotlib.plot(simu, result, at_nodes=True, title=result)
 
     # Create a timer object
     tic = Tic()
@@ -122,7 +121,7 @@ if __name__ == "__main__":
 
         # Update the plot at each iteration if specified
         if plotIter:
-            ax = Matplotlib.plot(simu, result, at_nodes=True, ax=ax, title=result)
+            ax = viz.matplotlib.plot(simu, result, at_nodes=True, ax=ax, title=result)
             plt.pause(1e-12)
 
         t += dt
@@ -132,7 +131,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     if makeMovie:
-        PyVista.movie_simu(
+        viz.pyvista.movie_simu(
             simu,
             f"{result}",
             folder,

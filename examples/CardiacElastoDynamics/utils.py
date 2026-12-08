@@ -20,20 +20,20 @@ except ModuleNotFoundError as err:
     raise Exception("h5py must be installed!") from err
 import meshio
 
-from EasyFEA import (
+from easyfea import (
     paths,
     MatrixType,
     Mesher,
     models,
-    PyVista,
+    viz,
     simulations,
     time_schemes,
 )
-from EasyFEA.fem import ElemType, FeArray, Mesh, norm, normalize, operators
-from EasyFEA.simulations import ProblemType, Term, UnknownValues
-from EasyFEA.utilities import _params
-from EasyFEA.utilities.mpi import COMM, RANK, SIZE
-from EasyFEA.utilities._types import FloatArray, IntArray
+from easyfea.fem import ElemType, FeArray, Mesh, norm, normalize, operators
+from easyfea.simulations import ProblemType, Term, UnknownValues
+from easyfea.utilities import _params
+from easyfea.utilities.mpi import COMM, RANK, SIZE
+from easyfea.utilities._types import FloatArray, IntArray
 
 RESULTS_DIR = paths.join(paths.dirname(), "results")
 
@@ -190,7 +190,7 @@ def Get_config_ellipsoid(
     mesh = Mesher().mesh_import_mesh(paths.join(path, "mesh.msh"))
 
     if plotMesh:
-        PyVista.plot_mesh(mesh).show()
+        viz.pyvista.plot_mesh(mesh).show()
 
     assert mesh.elem_type == ElemType.TETRA4
 
@@ -204,7 +204,7 @@ def Get_config_ellipsoid(
     groupElem2D.set_tag(mesh.nodes_tags(["S19", "S36", "S53", "S70"]), "top")
 
     if plotTags:
-        PyVista.plot_tags(mesh, use_color_cycler=True).show()
+        viz.pyvista.plot_tags(mesh, use_color_cycler=True).show()
 
     mesh = mesh._with_function_space(simulations.HyperElastic.U, order)
 
@@ -231,7 +231,7 @@ def Get_config_ellipsoid(
         coord = np.asarray(
             mesh.group_elem.get_quadrature_coordinates(matrixType)
         ).reshape(-1, 3)
-        plotter = PyVista.plot(mesh, color="gray", alpha=0.1)
+        plotter = viz.pyvista.plot(mesh, color="gray", alpha=0.1)
         coef = mesh.get_mesh_size().mean() * 0.5
         plotter.add_arrows(
             coord,
@@ -311,7 +311,7 @@ def Get_biventricular(
             meshioMesh = __Dolfin_xdmf_to_meshio(xdmfFile)
             meshio.write(gmshFile, meshioMesh, file_format="gmsh22")
 
-            dataVtk = PyVista.pv.read(dataFile)
+            dataVtk = viz.pyvista.pv.read(dataFile)
 
             # idx: (Nn,), maps vtk-index to mesh-node
             _, idx = KDTree(dataVtk.points).query(meshioMesh.points)
@@ -325,7 +325,7 @@ def Get_biventricular(
     mesh = Mesher().mesh_import_mesh(gmshFile)
 
     if plotMesh:
-        PyVista.plot_mesh(mesh).show()
+        viz.pyvista.plot_mesh(mesh).show()
 
     # set tags
 
@@ -335,8 +335,8 @@ def Get_biventricular(
             elemTags = groupElem.element_tags
             print(elemTags)
             for tag in elemTags:
-                pltr = PyVista.plot(groupElem, alpha=0.1)
-                PyVista.plot_elements(
+                pltr = viz.pyvista.plot(groupElem, alpha=0.1)
+                viz.pyvista.plot_elements(
                     groupElem,
                     groupElem.get_nodes_tag(tag),
                     dim_elem=2,
@@ -376,7 +376,7 @@ def Get_biventricular(
         coord = np.asarray(
             mesh.group_elem.get_quadrature_coordinates(matrixType)
         ).reshape(-1, 3)
-        plotter = PyVista.plot(mesh, color="gray", alpha=0.1)
+        plotter = viz.pyvista.plot(mesh, color="gray", alpha=0.1)
         coef = mesh.get_mesh_size().mean() * 0.5
         plotter.add_arrows(
             coord,
@@ -540,7 +540,7 @@ def Get_material(
     T2 = normalize(sheets_e_pg)
 
     if useJax:
-        from EasyFEA.models._autodiff import enable_x64
+        from easyfea.models._autodiff import enable_x64
 
         # without this the exponentials overflow to NaN: jax defaults to float32
         enable_x64()

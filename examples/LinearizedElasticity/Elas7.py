@@ -20,8 +20,8 @@ This example comes from:
 
 import numpy as np
 
-from EasyFEA import terminal, paths, models, ElemType, simulations, PyVista, io
-from EasyFEA.geoms import Points, Point, Circle
+from easyfea import terminal, paths, models, ElemType, simulations, viz, io
+from easyfea.geoms import Points, Point, Circle
 
 if __name__ == "__main__":
     terminal.clear()
@@ -102,7 +102,7 @@ if __name__ == "__main__":
     nodesCircle4 = mesh.nodes_cylinder(circle4)
     fixedNodes = np.concat((nodesCircle2, nodesCircle3, nodesCircle4))
 
-    # PyVista.plot_mesh(mesh).show()
+    # viz.pyvista.plot_mesh(mesh).show()
 
     # ----------------------------------------------
     # Simulation
@@ -136,12 +136,14 @@ if __name__ == "__main__":
 
     print(simu)
 
-    PyVista.plot_boundary_conditions(simu).show()
+    viz.pyvista.plot_boundary_conditions(simu).show()
 
-    PyVista.plot(simu, "Svm", deform_factor=200, plot_mesh=True, at_nodes=False).show()
+    viz.pyvista.plot(
+        simu, "Svm", deform_factor=200, plot_mesh=True, at_nodes=False
+    ).show()
 
     if makeMovie:
-        PyVista.movie_simu(
+        viz.pyvista.movie_simu(
             simu,
             "Svm",
             folder,

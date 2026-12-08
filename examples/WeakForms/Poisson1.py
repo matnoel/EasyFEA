@@ -14,9 +14,9 @@ Reference: https://scikit-fem.readthedocs.io/en/latest/listofexamples.html#examp
 
 import matplotlib.pyplot as plt
 
-from EasyFEA import terminal, Matplotlib, ElemType, models, simulations
-from EasyFEA.fem import Field, BiLinearForm, LinearForm
-from EasyFEA.geoms import Domain
+from easyfea import terminal, viz, ElemType, models, simulations
+from easyfea.fem import Field, BiLinearForm, LinearForm
+from easyfea.geoms import Domain
 
 if __name__ == "__main__":
     terminal.clear()
@@ -61,6 +61,6 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    Matplotlib.plot(simu, "u")
+    viz.matplotlib.plot(simu, "u")
 
     plt.show()

@@ -14,8 +14,8 @@ Mesh of a 3D cracked part.
 
 import matplotlib.pyplot as plt
 
-from EasyFEA import terminal, ElemType, models, simulations, PyVista
-from EasyFEA.geoms import Point, Line, Points, Domain, Contour
+from easyfea import terminal, ElemType, models, simulations, viz
+from easyfea.geoms import Point, Line, Points, Domain, Contour
 
 if __name__ == "__main__":
     terminal.clear()
@@ -44,14 +44,14 @@ if __name__ == "__main__":
 
     cracks = [Contour([line1, line2, line3, line4], is_open=openCrack), crack1]
 
-    PyVista.plot_geoms([contour, *cracks]).show()
+    viz.pyvista.plot_geoms([contour, *cracks]).show()
 
     # WARNING:
     # only works with TETRA4 and TETRA10
     # only works with nLayers = []
     mesh = contour.mesh_extrude([], [0, 0, L], [], ElemType.TETRA4, cracks)
 
-    PyVista.plot_tags(mesh).show()
+    viz.pyvista.plot_tags(mesh).show()
 
     # ----------------------------------------------
     # SIMU
@@ -65,6 +65,6 @@ if __name__ == "__main__":
     )
     simu.add_dirichlet(mesh.nodes_conditions(lambda x, y, z: y == L), [L * 0.05], ["y"])
     simu.solve()
-    PyVista.plot(simu, "uy", 1, plot_mesh=True).show()
+    viz.pyvista.plot(simu, "uy", 1, plot_mesh=True).show()
 
     plt.show()

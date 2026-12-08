@@ -13,7 +13,7 @@ from math import factorial
 
 import numpy as np
 
-from EasyFEA.fem import ElemType, MatrixType
+from easyfea.fem import ElemType, MatrixType
 
 from .._reference import reference_element
 

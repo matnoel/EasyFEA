@@ -23,9 +23,9 @@ The contact pressure is obtained directly from the penalty contact as ``p = Îµâ‚
 import numpy as np
 import matplotlib.pyplot as plt
 
-from EasyFEA import terminal, paths, models, ElemType, Mesh, PyVista
-from EasyFEA.geoms import Domain, Points, Circle
-from EasyFEA.fem import MatrixType, FeArray
+from easyfea import terminal, paths, models, ElemType, Mesh, viz
+from easyfea.geoms import Domain, Points, Circle
+from easyfea.fem import MatrixType, FeArray
 
 from _utils import RigidContact
 
@@ -161,7 +161,7 @@ if __name__ == "__main__":
     nodes_top = mesh.nodes_conditions(lambda x, y, z: y == 0)
     mesh.set_tag(nodes_top, "top")
 
-    PyVista.plot_mesh(mesh).show()
+    viz.pyvista.plot_mesh(mesh).show()
 
     material = models.elastic.Isotropic(2, E=E, v=v, plane_stress=False)
 
@@ -219,9 +219,9 @@ if __name__ == "__main__":
         ax.legend()
         ax.grid(True)
 
-        def Plot_Iter(plotter: PyVista.pv.Plotter, n):
+        def Plot_Iter(plotter: viz.pyvista.pv.Plotter, n):
             simu.set_iter(n)
-            PyVista.plot(
+            viz.pyvista.plot(
                 simu,
                 result,
                 1,
@@ -230,17 +230,17 @@ if __name__ == "__main__":
                 show_grid=True,
                 plotter=plotter,
             )
-            PyVista.plot(list_indeter[n], color="gray", plotter=plotter)
-            PyVista.plot_elements(
+            viz.pyvista.plot(list_indeter[n], color="gray", plotter=plotter)
+            viz.pyvista.plot_elements(
                 list_indeter[n], dim_elem=1, color="k", linewidth=1.5, plotter=plotter
             )
-            PyVista._set_camera_position(plotter, 2)
+            viz.pyvista._set_camera_position(plotter, 2)
 
-        PyVista.movie_func(Plot_Iter, N, folder=folder, filename=f"{name}.gif")
+        viz.pyvista.movie_func(Plot_Iter, N, folder=folder, filename=f"{name}.gif")
 
     fig.tight_layout()
 
-    plotter = PyVista._plotter()
+    plotter = viz.pyvista._plotter()
     Plot_Iter(plotter, -1)
     plotter.show()
 

@@ -16,15 +16,14 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy.sparse import linalg, eye
 
-from EasyFEA import (
+from easyfea import (
     terminal,
-    Matplotlib,
+    viz,
     models,
     Mesher,
     ElemType,
     Mesh,
     simulations,
-    PyVista,
 )
 
 
@@ -103,22 +102,22 @@ if __name__ == "__main__":
     nodesZ0 = mesh.nodes_conditions(lambda x, y, z: z == 0)
     nodesSupZ0 = mesh.nodes_conditions(lambda x, y, z: z > 0)
 
-    plotter = PyVista.plot_elements(
+    plotter = viz.pyvista.plot_elements(
         mesh, nodes_pilars, color="red", alpha=0.5, label="Pilars"
     )
-    PyVista.plot_elements(
+    viz.pyvista.plot_elements(
         mesh, nodes_plate, color="blue", alpha=0.5, plotter=plotter, label="Plate"
     )
-    PyVista.plot_elements(
+    viz.pyvista.plot_elements(
         mesh, nodes_cuve, color="green", alpha=0.5, plotter=plotter, label="Cuve"
     )
-    PyVista._set_camera_position(plotter, 3, "yz", roll=-90)
+    viz.pyvista._set_camera_position(plotter, 3, "yz", roll=-90)
     plotter.zoom_camera(0.8)
     plotter.add_legend()
     plotter.show()
 
-    plotter = PyVista.plot_mesh(mesh, alpha=0.5)
-    PyVista._set_camera_position(plotter, 3, "yz", roll=-90)
+    plotter = viz.pyvista.plot_mesh(mesh, alpha=0.5)
+    viz.pyvista._set_camera_position(plotter, 3, "yz", roll=-90)
     plotter.zoom_camera(0.8)
     plotter.show()
 
@@ -144,8 +143,8 @@ if __name__ == "__main__":
     simu.add_dirichlet(nodesZ0, [0] * 3, simu.get_unknowns())
     known, unknown = simu.bc_dofs_known_unknown(simu.problem_type)
 
-    plotter = PyVista.plot_boundary_conditions(simu)
-    PyVista._set_camera_position(plotter, 3, "yz", roll=-90)
+    plotter = viz.pyvista.plot_boundary_conditions(simu)
+    viz.pyvista._set_camera_position(plotter, 3, "yz", roll=-90)
     plotter.zoom_camera(0.8)
     plotter.show()
 
@@ -180,14 +179,16 @@ if __name__ == "__main__":
         sol = np.linalg.norm(mode, axis=1)
         deformFactor = L / 5 / np.abs(sol).max()
 
-        plotter = PyVista.plot(simu, alpha=0.5)
-        PyVista.plot(simu, None, deformFactor, alpha=0.8, color="r", plotter=plotter)
+        plotter = viz.pyvista.plot(simu, alpha=0.5)
+        viz.pyvista.plot(
+            simu, None, deformFactor, alpha=0.8, color="r", plotter=plotter
+        )
         plotter.add_title(f"mode {n + 1}")
-        PyVista._set_camera_position(plotter, 3, "yz", roll=-90)
+        viz.pyvista._set_camera_position(plotter, 3, "yz", roll=-90)
         plotter.zoom_camera(0.8)
         plotter.show()
 
-    axModes = Matplotlib.init_axes()
+    axModes = viz.matplotlib.init_axes()
     axModes.plot(np.arange(eigenValues.size), freq_t, ls="", marker=".")
     axModes.set_xticks(np.arange(eigenValues.size))
     axModes.set_xlabel("modes")

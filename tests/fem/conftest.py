@@ -5,7 +5,7 @@
 
 import pytest
 
-from EasyFEA import Mesh
+from easyfea import Mesh
 
 from tests._builders import grid_mesh, slab_mesh
 

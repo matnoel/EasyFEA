@@ -7,9 +7,9 @@ from pathlib import Path
 
 from sphinx_gallery.py_source_parser import split_code_and_text_blocks
 
-from EasyFEA import paths, Mesh, io
-from EasyFEA.io._utils import _init_obj
-from EasyFEA.simulations import load_simu
+from easyfea import paths, Mesh, io
+from easyfea.io._utils import _init_obj
+from easyfea.simulations import load_simu
 
 docsDir = paths.dirname(__file__, 2)
 examplesDir = paths.join(paths.dirname(docsDir), "examples")

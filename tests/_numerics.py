@@ -8,7 +8,7 @@ from typing import Callable
 import numpy as np
 from scipy import sparse
 
-from EasyFEA.fem import _GroupElem
+from easyfea.fem import _GroupElem
 
 
 def rel_error(actual, expected, scale: float | None = None) -> float:
@@ -58,7 +58,7 @@ _KEEP = {1: [0], 2: [0, 1, 5], 3: [0, 1, 2, 3, 4, 5]}
 
 
 def mandel(A, dim: int | None = None) -> np.ndarray:
-    """Kelvin–Mandel `[xx, yy, zz, √2 yz, √2 xz, √2 xy]` of the symmetric part of a (…, n, n) `A`, its `dim` components (`n` by default); written apart from `EasyFEA.fem` so it can check it."""
+    """Kelvin–Mandel `[xx, yy, zz, √2 yz, √2 xz, √2 xy]` of the symmetric part of a (…, n, n) `A`, its `dim` components (`n` by default); written apart from `easyfea.fem` so it can check it."""
     A = np.asarray(A, dtype=float)
     n = A.shape[-1]
     S = np.zeros((*A.shape[:-2], 3, 3))

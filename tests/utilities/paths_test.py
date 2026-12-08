@@ -7,8 +7,8 @@ import os
 
 import pytest
 
-from EasyFEA import paths
-from EasyFEA.utilities import mpi
+from easyfea import paths
+from easyfea.utilities import mpi
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 

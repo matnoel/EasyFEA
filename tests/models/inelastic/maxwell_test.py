@@ -8,8 +8,8 @@
 import numpy as np
 import pytest
 
-from EasyFEA.models.elastic import Isotropic
-from EasyFEA.models.inelastic import MaterialPoint, Maxwell
+from easyfea.models.elastic import Isotropic
+from easyfea.models.inelastic import MaterialPoint, Maxwell
 
 from .._reference import assert_point_tangent_matches_fd
 

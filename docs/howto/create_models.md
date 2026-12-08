@@ -3,8 +3,8 @@
 # Create a model
 
 A **model** encapsulates the material parameters and physics of a simulation
-({py:class}`~EasyFEA.simulations._Simu`) and is accessible in the
-{py:mod}`EasyFEA.models` namespace.
+({py:class}`~easyfea.simulations._Simu`) and is accessible in the
+{py:mod}`easyfea.models` namespace.
 
 ```{seealso}
 - {ref}`models` API
@@ -27,12 +27,12 @@ $$
 - In 3D: $\Crm$ is $(6 \times 6)$, with components
   $[\sigma_{xx},\, \sigma_{yy},\, \sigma_{zz},\, \sqrt{2}\,\sigma_{yz},\, \sqrt{2}\,\sigma_{xz},\, \sqrt{2}\,\sigma_{xy}]$.
 
-### {py:class}`~EasyFEA.models.elastic.Isotropic`
+### {py:class}`~easyfea.models.elastic.Isotropic`
 
 Defined by Young's modulus `E` and Poisson's ratio `v`:
 
 ```python
-from EasyFEA import models
+from easyfea import models
 
 # 2D plane stress (default), steel
 mat = models.elastic.Isotropic(dim=2, E=210000, v=0.3, plane_stress=True, thickness=1.0)
@@ -44,12 +44,12 @@ mat3d = models.elastic.Isotropic(dim=3, E=210000, v=0.3)
 `plane_stress=True` (default) applies the plane-stress assumption in 2D. Set
 `plane_stress=False` for plane strain.
 
-### {py:class}`~EasyFEA.models.elastic.TransverselyIsotropic`
+### {py:class}`~easyfea.models.elastic.TransverselyIsotropic`
 
 One isotropic plane (T, R) with a distinct longitudinal direction `L`:
 
 ```python
-from EasyFEA import models
+from easyfea import models
 
 mat = models.elastic.TransverselyIsotropic(
     dim=2,
@@ -63,13 +63,13 @@ mat = models.elastic.TransverselyIsotropic(
 )
 ```
 
-### {py:class}`~EasyFEA.models.elastic.Orthotropic`
+### {py:class}`~easyfea.models.elastic.Orthotropic`
 
 Three distinct material axes, each with its own Young's modulus, shear modulus, and
 Poisson ratio:
 
 ```python
-from EasyFEA import models
+from easyfea import models
 
 mat = models.elastic.Orthotropic(
     dim=3,
@@ -81,14 +81,14 @@ mat = models.elastic.Orthotropic(
 )
 ```
 
-### {py:class}`~EasyFEA.models.elastic.Anisotropic`
+### {py:class}`~easyfea.models.elastic.Anisotropic`
 
 Provide the full stiffness matrix `C` in the global frame: a (6, 6), or a (3, 3) in 2D
 plane strain. A C known in a material frame is rotated first:
 
 ```python
 import numpy as np
-from EasyFEA import models
+from easyfea import models
 
 C_material = np.eye(6) * 210000  # example — replace with your actual matrix
 P = models.get_pmat(np.array([1.0, 1.0, 0.0]), np.array([-1.0, 1.0, 0.0]))
@@ -102,26 +102,26 @@ ______________________________________________________________________
 
 ## Hyperelastic models
 
-### {py:class}`~EasyFEA.models.hyperelastic.NeoHookean`
+### {py:class}`~easyfea.models.hyperelastic.NeoHookean`
 
 ```python
-from EasyFEA import models
+from easyfea import models
 
 mat = models.hyperelastic.NeoHookean(dim=2, K=100000, thickness=1.0)
 ```
 
-### {py:class}`~EasyFEA.models.hyperelastic.MooneyRivlin`
+### {py:class}`~easyfea.models.hyperelastic.MooneyRivlin`
 
 ```python
-from EasyFEA import models
+from easyfea import models
 
 mat = models.hyperelastic.MooneyRivlin(dim=2, K1=80000, K2=20000, K=0.0)
 ```
 
-### {py:class}`~EasyFEA.models.hyperelastic.SaintVenantKirchhoff`
+### {py:class}`~easyfea.models.hyperelastic.SaintVenantKirchhoff`
 
 ```python
-from EasyFEA import models
+from easyfea import models
 
 E, nu = 210000.0, 0.3
 lmbda = E * nu / ((1 + nu) * (1 - 2 * nu))
@@ -130,13 +130,13 @@ mu    = E / (2 * (1 + nu))
 mat = models.hyperelastic.SaintVenantKirchhoff(dim=3, lmbda=lmbda, mu=mu)
 ```
 
-### {py:class}`~EasyFEA.models.hyperelastic.HolzapfelOgden`
+### {py:class}`~easyfea.models.hyperelastic.HolzapfelOgden`
 
 For fiber-reinforced soft tissues with two fiber families:
 
 ```python
 import numpy as np
-from EasyFEA import models
+from easyfea import models
 
 mat = models.hyperelastic.HolzapfelOgden(
     dim=3,
@@ -156,13 +156,13 @@ ______________________________________________________________________
 
 ## Inelastic models
 
-An inelastic model is a {py:class}`~EasyFEA.models.inelastic._Behavior`, driven by
-{py:class}`~EasyFEA.simulations.InElastic`, and relies on [JAX](https://docs.jax.dev),
+An inelastic model is a {py:class}`~easyfea.models.inelastic._Behavior`, driven by
+{py:class}`~easyfea.simulations.InElastic`, and relies on [JAX](https://docs.jax.dev),
 an optional dependency: `pip install EasyFEA[jax]`. It takes an elastic model, whose
 `dim`, `plane_stress` and `thickness` it keeps:
 
 ```python
-from EasyFEA import models
+from easyfea import models
 
 # plasticity: any surface from Yield, any hardening from IsotropicHardening
 mat = models.inelastic.Plasticity(
@@ -177,14 +177,14 @@ mat = models.inelastic.Maxwell(
 )
 ```
 
-{py:class}`~EasyFEA.models.inelastic.Norton` and
-{py:class}`~EasyFEA.models.inelastic.Chaboche` follow the same pattern.
+{py:class}`~easyfea.models.inelastic.Norton` and
+{py:class}`~easyfea.models.inelastic.Chaboche` follow the same pattern.
 
 (howto-models-inelastic-own)=
 
 ### Write a behavior
 
-Subclass {py:class}`~EasyFEA.models.inelastic._Behavior` and write the material at **one
+Subclass {py:class}`~easyfea.models.inelastic._Behavior` and write the material at **one
 3D point**, in `jax.numpy`:
 
 - `Internals`: a `NamedTuple` of the internal variables, whose defaults are the virgin
@@ -197,14 +197,14 @@ Strains and stresses are `(6,)` Kelvin–Mandel vectors
 $[xx,\, yy,\, zz,\, \sqrt{2}\,yz,\, \sqrt{2}\,xz,\, \sqrt{2}\,xy]$. EasyFEA lifts
 `update` to every Gauss point, derives the consistent tangent by `jax.jacfwd`, and
 handles plane strain and plane stress. An implicit update solves its residual with
-{py:func}`~EasyFEA.models.inelastic.Newton`, which is differentiable through its root,
+{py:func}`~easyfea.models.inelastic.Newton`, which is differentiable through its root,
 so there is no Jacobian to write:
 
 ```python
 from typing import NamedTuple
 
 import jax
-from EasyFEA.models.inelastic import (
+from easyfea.models.inelastic import (
     _Behavior, newton, von_mises_stress, ZERO_TENSOR, ZERO_SCALAR,
 )
 
@@ -240,11 +240,11 @@ class LinearHardening(_Behavior):
         return self.stress(eps, new), new
 ```
 
-This one matches {py:class}`~EasyFEA.models.inelastic.Plasticity` with
-{py:class}`~EasyFEA.models.inelastic.yield_surfaces.VonMises` and
-{py:class}`~EasyFEA.models.inelastic.isotropic_hardening.Linear` to roundoff.
+This one matches {py:class}`~easyfea.models.inelastic.Plasticity` with
+{py:class}`~easyfea.models.inelastic.yield_surfaces.VonMises` and
+{py:class}`~easyfea.models.inelastic.isotropic_hardening.Linear` to roundoff.
 
-- **Check it at one point** with {py:class}`~EasyFEA.models.inelastic.MaterialPoint`, no
+- **Check it at one point** with {py:class}`~easyfea.models.inelastic.MaterialPoint`, no
   mesh and no solver:
   `MaterialPoint(LinearHardening(Isotropic(3, E=210e3, v=0.3), 250.0, 1e3)).run(strain={"xx": path})`,
   with a 3D elastic model.
@@ -254,10 +254,10 @@ This one matches {py:class}`~EasyFEA.models.inelastic.Plasticity` with
   the fields of a `NamedTuple` `Externals`, and read as keywords by `update` and
   `stress`. They have no defaults: a reference value, such as the temperature at which
   there is no thermal strain, is a parameter. The simulation sets them with
-  {py:func}`~EasyFEA.simulations._Simu.set_external` (see
+  {py:func}`~easyfea.simulations._Simu.set_external` (see
   {ref}`sphx_glr_examples_Inelasticity_ThermoElasticity.py`).
 - **An internal state sized by the instance**, such as one strain per Maxwell branch:
-  override {py:func}`~EasyFEA.models.inelastic._Behavior.virgin_internals`.
+  override {py:func}`~easyfea.models.inelastic._Behavior.virgin_internals`.
 
 ```{seealso}
 - {ref}`simulations-inelastic` — how the simulation drives a behavior
@@ -270,15 +270,15 @@ ______________________________________________________________________
 
 ## Beam models
 
-A {py:class}`~EasyFEA.models.beam.Isotropic` beam takes its neutral line, a 2D mesh of
+A {py:class}`~easyfea.models.beam.Isotropic` beam takes its neutral line, a 2D mesh of
 its cross-section and its formulation, the beam element:
-{py:data}`~EasyFEA.models.beam.formulations.EulerBernoulli` (default) or
-{py:data}`~EasyFEA.models.beam.formulations.Timoshenko`. The beams of a structure can
+{py:data}`~easyfea.models.beam.formulations.EulerBernoulli` (default) or
+{py:data}`~easyfea.models.beam.formulations.Timoshenko`. The beams of a structure can
 differ:
 
 ```python
-from EasyFEA import Mesher, models, simulations
-from EasyFEA.geoms import Domain, Line
+from easyfea import Mesher, models, simulations
+from easyfea.geoms import Domain, Line
 
 contour = Domain((0, 0), (13, 13))
 section = contour.mesh_2d()
@@ -306,17 +306,17 @@ Write two module-level functions `N(group_elem, dim, matrixType)` and
 `B(group_elem, dim, matrixType)`, the local N and B, valid at any rule (rows
 `BeamFormulation.UNKNOWNS` and `BeamFormulation.STRAINS`, 0 on a strain the element
 lacks), then pass `BeamFormulation(N, B)`, from
-{py:mod}`~EasyFEA.models.beam.formulations`, to a beam as any other.
+{py:mod}`~easyfea.models.beam.formulations`, to a beam as any other.
 
 ______________________________________________________________________
 
 ## Thermal model
 
-A {py:class}`~EasyFEA.models.Thermal` model is defined by thermal conductivity `k` and,
+A {py:class}`~easyfea.models.Thermal` model is defined by thermal conductivity `k` and,
 for transient problems, heat capacity `c`:
 
 ```python
-from EasyFEA import models
+from easyfea import models
 
 # static (k only)
 mat = models.Thermal(k=1.0)
@@ -329,11 +329,11 @@ ______________________________________________________________________
 
 ## Phase-field model
 
-{py:class}`~EasyFEA.models.PhaseField` wraps an {py:class}`~EasyFEA.models.elastic`
+{py:class}`~easyfea.models.PhaseField` wraps an {py:class}`~easyfea.models.elastic`
 model and adds the fracture parameters:
 
 ```python
-from EasyFEA import models
+from easyfea import models
 
 mat_elas = models.elastic.Isotropic(dim=2, E=210000, v=0.3)
 
@@ -350,11 +350,11 @@ ______________________________________________________________________
 
 ## WeakForms model
 
-{py:class}`~EasyFEA.models.WeakForms` takes the bilinear and linear form functions
+{py:class}`~easyfea.models.WeakForms` takes the bilinear and linear form functions
 defined with `@BiLinearForm` / `@LinearForm` decorators:
 
 ```python
-from EasyFEA.fem import Field, BiLinearForm
+from easyfea.fem import Field, BiLinearForm
 
 field = Field(mesh.group_elem, Ndpn=1)
 
@@ -381,8 +381,8 @@ element group. Both shapes plot as element values with `at_nodes=False`.
 .. jupyter-execute::
 
     import numpy as np
-    from EasyFEA import ElemType, Matplotlib, models
-    from EasyFEA.geoms import Circle, Domain
+    from easyfea import ElemType, viz, models
+    from easyfea.geoms import Circle, Domain
 
     domain = Domain((0, 0), (1, 1), 1 / 20)
     inclusion = Circle((0.5, 0.5), 0.4, 1 / 20, is_filled=True)
@@ -392,7 +392,7 @@ element group. Both shapes plot as element values with `at_nodes=False`.
     E[mesh.elements_tags(["S1"])] = 50.0
     material = models.elastic.Isotropic(2, E, v=0.3)
 
-    Matplotlib.plot(mesh, E, at_nodes=False, title="E (Ne,)")
+    viz.matplotlib.plot(mesh, E, at_nodes=False, title="E (Ne,)")
 ```
 
 ### Per Gauss point, from coordinates
@@ -403,23 +403,23 @@ stiffness.
 ```{eval-rst}
 .. jupyter-execute::
 
-    from EasyFEA import MatrixType
+    from easyfea import MatrixType
 
     x_e_pg = mesh.group_elem.get_quadrature_coordinates(MatrixType.RIGI)[..., 0]  # (Ne, nPg)
     E = 1.0 + 49.0 * x_e_pg
     material = models.elastic.Isotropic(2, E, v=0.3)
 
-    Matplotlib.plot(mesh, E, at_nodes=False, title="E (Ne, nPg)")
+    viz.matplotlib.plot(mesh, E, at_nodes=False, title="E (Ne, nPg)")
 ```
 
-In 3D, `PyVista.plot(mesh, E, at_nodes=False)` plots the same.
+In 3D, `viz.pyvista.plot(mesh, E, at_nodes=False)` plots the same.
 
 ### Mixed meshes: one model per group
 
 When the mesh's main dimension has several element groups (e.g. QUAD8 + TRI6, HEXA27 +
 PRISM18), an array fits one group only, and built-in simulations take a single model.
 One way to do it, among others: build one model per group, then override `get_terms` to
-restrict one {py:class}`~EasyFEA.simulations.Term` to each group with `group_elem=` (see
+restrict one {py:class}`~easyfea.simulations.Term` to each group with `group_elem=` (see
 {ref}`howto-new-simulation-extend`). Three points:
 
 - the per-group dispatch happens in `get_terms`, nowhere else;
@@ -434,10 +434,10 @@ triangles (`(Ne,)` values here; `(Ne, nPg)` values work the same):
 ```{eval-rst}
 .. jupyter-execute::
 
-    from EasyFEA import simulations
-    from EasyFEA.fem import operators, _GroupElem
-    from EasyFEA.geoms import Points
-    from EasyFEA.simulations import Term
+    from easyfea import simulations
+    from easyfea.fem import operators, _GroupElem
+    from easyfea.geoms import Points
+    from easyfea.simulations import Term
 
     h = 180
     contour = Points([(0, 0), (h, 0), (0, h)], h / 10)
@@ -485,8 +485,8 @@ triangles (`(Ne,)` values here; `(Ne, nPg)` values work the same):
     simu.solve()
 
     E = {g: m.E for g, m in materials.items()}  # a {group_elem: values} dict plots as is
-    Matplotlib.plot(simu, E, at_nodes=False, title="E per group")
-    Matplotlib.plot(simu, "uy")
+    viz.matplotlib.plot(simu, E, at_nodes=False, title="E per group")
+    viz.matplotlib.plot(simu, "uy")
 ```
 
 Overriding `get_terms` replaces the built-in terms: add back the ones you need (mass,

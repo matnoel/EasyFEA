@@ -26,7 +26,7 @@ from enum import Enum
 
 import numpy as np
 
-from EasyFEA import Matplotlib, models
+from easyfea import viz, models
 
 # ----------------------------------------------
 # Material
@@ -83,7 +83,7 @@ path = np.concatenate(
     ]
 )
 
-ax = Matplotlib.init_axes()
+ax = viz.matplotlib.init_axes()
 for label, kinematic in laws.items():
     res = MP(Behaviour(kinematic)).run(strain={"xx": path})
     ax.plot(res["strain"][:, 0] * 100, res["stress"][:, 0], lw=1.2, label=label)
@@ -100,7 +100,7 @@ ax.grid(alpha=0.3)
 behaviour = Behaviour(components)
 res = MP(behaviour).run(strain={"xx": path})
 
-ax = Matplotlib.init_axes()
+ax = viz.matplotlib.init_axes()
 total = np.zeros_like(res["strain"][:, 0])
 for i, (C, gamma) in enumerate(components):
     X_xx = 2 / 3 * C * res["alpha"][:, i, 0]
@@ -139,4 +139,4 @@ ax.set_title(r"The superposition: fast, intermediate and linear ($\gamma$ = 0)")
 ax.legend(fontsize=8)
 ax.grid(alpha=0.3)
 
-Matplotlib.plt.show()
+viz.matplotlib.plt.show()

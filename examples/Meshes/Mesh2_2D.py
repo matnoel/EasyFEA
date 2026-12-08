@@ -12,8 +12,8 @@ Meshing a triangle.
 
 # sphinx_gallery_thumbnail_number = 2
 
-from EasyFEA import terminal, ElemType, PyVista
-from EasyFEA.geoms import Points
+from easyfea import terminal, ElemType, viz
+from easyfea.geoms import Points
 
 if __name__ == "__main__":
     terminal.clear()
@@ -22,11 +22,11 @@ if __name__ == "__main__":
     N = 5
 
     contour = Points([(0, 0), (h, 0), (0, h)], h / N)
-    PyVista.plot_geoms(contour).show()
+    viz.pyvista.plot_geoms(contour).show()
 
     # "TRI3", "TRI6", "TRI10", "TRI15", "QUAD4", "QUAD8", "QUAD9"
     elemType = ElemType.QUAD4
     mesh = contour.mesh_2d([], elemType)
-    plotter = PyVista.plot_mesh(mesh)
+    plotter = viz.pyvista.plot_mesh(mesh)
     plotter.add_title(str(mesh))
     plotter.show()

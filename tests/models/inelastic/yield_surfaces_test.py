@@ -6,7 +6,7 @@
 import numpy as np
 import pytest
 
-from EasyFEA.models.inelastic.yield_surfaces import DruckerPrager, Hill, VonMises
+from easyfea.models.inelastic.yield_surfaces import DruckerPrager, Hill, VonMises
 
 pytest.importorskip("jax")
 

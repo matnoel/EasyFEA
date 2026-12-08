@@ -168,7 +168,7 @@ def easyfea_to_pyvista(
     --------
     Convert and inspect the PyVista mesh:
 
-    >>> from EasyFEA import io
+    >>> from easyfea import io
     >>> pvMesh = io.pyvista.easyfea_to_pyvista(mesh)
     >>> print(pvMesh)
     """

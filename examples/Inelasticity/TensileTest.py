@@ -23,8 +23,8 @@ tension. The exact uniaxial comparison is in :ref:`StressStrain`.
 
 import numpy as np
 
-from EasyFEA import paths, ElemType, models, PyVista, simulations
-from EasyFEA.geoms import Point, Line, CircleArc, Contour, Domain
+from easyfea import paths, ElemType, models, viz, simulations
+from easyfea.geoms import Point, Line, CircleArc, Contour, Domain
 
 # ----------------------------------------------
 # Configuration
@@ -98,6 +98,6 @@ print(
 )
 print(f"yielded elements: {np.count_nonzero(p_e > 0)} / {mesh.num_elements}")
 
-PyVista.plot_boundary_conditions(simu).show()
-PyVista.plot(simu, "p", deform_factor=2, plot_mesh=True).show()
-PyVista.movie_simu(simu, "p", folder, "p.gif", deform_factor=2)
+viz.pyvista.plot_boundary_conditions(simu).show()
+viz.pyvista.plot(simu, "p", deform_factor=2, plot_mesh=True).show()
+viz.pyvista.movie_simu(simu, "p", folder, "p.gif", deform_factor=2)

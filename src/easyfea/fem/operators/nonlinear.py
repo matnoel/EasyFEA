@@ -181,7 +181,7 @@ def active_stress_tensor(
     material
         Hyperelastic constitutive law — supplies ``active_stress`` and ``compute_active_stress(kinematics)``.
     kinematics
-        Hyperelastic kinematics at the evaluation point of the time scheme (the midpoint kinematics ``ū`` for :class:`~EasyFEA.time_schemes.hyperbolic.Midpoint`), owning the mesh and that displacement.
+        Hyperelastic kinematics at the evaluation point of the time scheme (the midpoint kinematics ``ū`` for :class:`~easyfea.time_schemes.hyperbolic.Midpoint`), owning the mesh and that displacement.
 
     Returns
     -------
@@ -463,7 +463,7 @@ def penalty_contact(
         R_e = -εₙ ∫_Γ  ⟨-gₙ⟩ (v·n) dΓ      slot R: **internal** force, subtracted by the assembly
         K_e = +εₙ ∫_Γc      (u·n)(v·n) dΓ   slot K: tangent ∂R/∂u on the active set Γc (gₙ < 0)
 
-    where ``⟨·⟩`` is the Macaulay bracket. Linearising the ramp ``⟨-gₙ⟩`` collapses it to the active-set restriction ``Γc``, so ``K_e`` is :func:`~EasyFEA.fem.operators.bilinear.mass_along_normal` scaled by ``εₙ`` where contact is active (the small change-of-normal / closest-point curvature terms are dropped).
+    where ``⟨·⟩`` is the Macaulay bracket. Linearising the ramp ``⟨-gₙ⟩`` collapses it to the active-set restriction ``Γc``, so ``K_e`` is :func:`~easyfea.fem.operators.bilinear.mass_along_normal` scaled by ``εₙ`` where contact is active (the small change-of-normal / closest-point curvature terms are dropped).
 
     Returned ``(K_e, R_e)`` follow the same convention as every other nonlinear operator, so the term is declared ``"KR"``: the assembly subtracts ``R_e``, leaving the outward force that pushes the body out of the obstacle. Outside ``elements`` both are exact zero.
 

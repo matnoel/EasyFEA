@@ -10,8 +10,8 @@ Thermal1
 Thermal simulation.
 """
 
-from EasyFEA import terminal, models, ElemType, simulations, PyVista
-from EasyFEA.geoms import Circle, Domain, Point
+from easyfea import terminal, models, ElemType, simulations, viz
+from easyfea.geoms import Circle, Domain, Point
 
 if __name__ == "__main__":
     terminal.clear()
@@ -59,4 +59,4 @@ if __name__ == "__main__":
     # ----------------------------------------------
     print(simu)
 
-    PyVista.plot(simu, "thermal", plot_mesh=True, at_nodes=True).show()
+    viz.pyvista.plot(simu, "thermal", plot_mesh=True, at_nodes=True).show()

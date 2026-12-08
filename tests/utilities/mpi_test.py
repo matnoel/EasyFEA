@@ -7,7 +7,7 @@
 import numpy as np
 import pytest
 
-from EasyFEA.utilities import mpi
+from easyfea.utilities import mpi
 
 
 @mpi.rank0_only

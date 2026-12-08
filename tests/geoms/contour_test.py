@@ -6,7 +6,7 @@
 import pytest
 import numpy as np
 
-from EasyFEA.geoms import Line, CircleArc, Points, Circle, Contour
+from easyfea.geoms import Line, CircleArc, Points, Circle, Contour
 
 GAP_IN_THE_MIDDLE = [Line((0, 0), (1, 0)), Line((1, 1), (0, 1)), Line((0, 1), (0, 0))]
 NOT_CLOSED = [Line((0, 0), (1, 0)), Line((1, 0), (1, 1)), Line((1, 1), (0, 1))]

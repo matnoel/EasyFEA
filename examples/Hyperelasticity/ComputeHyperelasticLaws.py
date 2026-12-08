@@ -12,7 +12,7 @@ ComputeHyperelasticLaws
 Compute hyperelastic constitutive laws.
 """
 
-from EasyFEA import terminal
+from easyfea import terminal
 
 try:
     import sympy

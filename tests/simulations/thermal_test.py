@@ -8,8 +8,8 @@ import importlib.util
 import numpy as np
 import pytest
 
-from EasyFEA import ElemType, Mesh, models, simulations, SolverType
-from EasyFEA.geoms import Domain
+from easyfea import ElemType, Mesh, models, simulations, SolverType
+from easyfea.geoms import Domain
 
 from tests._numerics import rel_error
 from . import _reference

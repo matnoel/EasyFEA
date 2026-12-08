@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from EasyFEA import Tic
+from easyfea import Tic
 
 
 @pytest.fixture(autouse=True)

@@ -12,8 +12,8 @@ A cantilever beam undergoing bending deformation in dynamic.
 
 # sphinx_gallery_thumbnail_number = -2
 
-from EasyFEA import terminal, paths, ElemType, models, simulations, PyVista
-from EasyFEA.geoms import Domain
+from easyfea import terminal, paths, ElemType, models, simulations, viz
+from easyfea.geoms import Domain
 
 if __name__ == "__main__":
     terminal.clear()
@@ -78,11 +78,11 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    PyVista.plot_boundary_conditions(simu).show()
+    viz.pyvista.plot_boundary_conditions(simu).show()
 
     if makeMovie:
-        PyVista.movie_simu(
+        viz.pyvista.movie_simu(
             simu, "uy", folder, "Hyperelas4.gif", deform_factor=1, plot_mesh=True
         )
 
-    PyVista.plot(simu, "uy", 1, plot_mesh=True).show()
+    viz.pyvista.plot(simu, "uy", 1, plot_mesh=True).show()

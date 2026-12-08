@@ -10,7 +10,7 @@ import pickle
 import pytest
 import numpy as np
 
-from EasyFEA.fem import ElemType, Mesh, Field, BiLinearForm, LinearForm
+from easyfea.fem import ElemType, Mesh, Field, BiLinearForm, LinearForm
 
 from tests._numerics import rel_error
 

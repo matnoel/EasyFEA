@@ -5,7 +5,7 @@
 
 import pytest
 
-from EasyFEA.solvers import Newton
+from easyfea.solvers import Newton
 
 
 def test_Newton_checks_its_parameters():

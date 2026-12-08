@@ -23,10 +23,10 @@ first alone, then with the self-weight.
 
 from typing import NamedTuple
 
-from EasyFEA import ElemType, models, PyVista, simulations
-from EasyFEA.geoms import Point, Line, Contour
-from EasyFEA.models.inelastic import _Behavior, ONE
-from EasyFEA.utilities import _params
+from easyfea import ElemType, models, viz, simulations
+from easyfea.geoms import Point, Line, Contour
+from easyfea.models.inelastic import _Behavior, ONE
+from easyfea.utilities import _params
 
 # ----------------------------------------------
 # Configuration
@@ -118,12 +118,12 @@ simu.save_iter()
 # ----------------------------------------------
 # Results
 # ----------------------------------------------
-plotter = PyVista.plot(simu, "T", num_colors=11, vertical_colorbar=False)
+plotter = viz.pyvista.plot(simu, "T", num_colors=11, vertical_colorbar=False)
 plotter.show()
 
 for i in range(2):
     simu.set_iter(i)
-    plotter = PyVista.plot(
+    plotter = viz.pyvista.plot(
         simu,
         "uy",
         deform_factor=1000,

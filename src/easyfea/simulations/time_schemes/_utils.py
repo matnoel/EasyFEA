@@ -18,7 +18,7 @@ _Field = Any
 class _TimeScheme(ABC):
     r"""A time scheme: the evaluation point :math:`(\urm_t, \vrm_t, \arm_t)` and the next state, both affine in the step's unknown `x`; stateless beyond its parameters.
 
-    A new scheme subclasses this (or :class:`~EasyFEA.time_schemes.hyperbolic._Hyperbolic`) and implements :meth:`evaluate_t` and :meth:`evaluate_tnp1`; A's coefficients follow from :meth:`evaluate_t`."""
+    A new scheme subclasses this (or :class:`~easyfea.time_schemes.hyperbolic._Hyperbolic`) and implements :meth:`evaluate_t` and :meth:`evaluate_tnp1`; A's coefficients follow from :meth:`evaluate_t`."""
 
     unknown: Role = "u"
     """The role the step solves for, one of :attr:`roles`."""

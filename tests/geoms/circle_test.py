@@ -6,7 +6,7 @@
 import pytest
 import numpy as np
 
-from EasyFEA.geoms import Circle, CircleArc
+from easyfea.geoms import Circle, CircleArc
 
 S = np.sqrt(2) / 2
 

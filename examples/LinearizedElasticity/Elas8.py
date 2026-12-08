@@ -14,8 +14,8 @@ A cantilever cylinder undergoing torsion, loaded either by a surface traction.
 
 import numpy as np
 
-from EasyFEA import terminal, ElemType, models, simulations, PyVista
-from EasyFEA.geoms import Circle
+from easyfea import terminal, ElemType, models, simulations, viz
+from easyfea.geoms import Circle
 
 if __name__ == "__main__":
     terminal.clear()
@@ -32,7 +32,7 @@ if __name__ == "__main__":
 
     mesh = circle.mesh_extrude([], [L, 0, 0], [L // circle.mesh_size], ElemType.PRISM6)
 
-    PyVista.plot_mesh(mesh).show()
+    viz.pyvista.plot_mesh(mesh).show()
 
     # --------------------------------------------
     # Simu
@@ -80,11 +80,11 @@ if __name__ == "__main__":
     terminal.print_color(f"\nphi numerical  = {phi_num:.6e} rad")
     terminal.print_color(f"\nrelative error = {err:.3f} %")
 
-    PyVista.plot_boundary_conditions(simu).show()
+    viz.pyvista.plot_boundary_conditions(simu).show()
 
-    pltr = PyVista._plotter(shape=(3, 1))
+    pltr = viz.pyvista._plotter(shape=(3, 1))
 
-    PyVista.plot(
+    viz.pyvista.plot(
         simu,
         "uy",
         plot_mesh=True,
@@ -92,7 +92,7 @@ if __name__ == "__main__":
         vertical_colorbar=False,
     )
     pltr.subplot(1, 0)
-    PyVista.plot(
+    viz.pyvista.plot(
         simu,
         "uz",
         plot_mesh=True,
@@ -100,7 +100,7 @@ if __name__ == "__main__":
         vertical_colorbar=False,
     )
     pltr.subplot(2, 0)
-    PyVista.plot(
+    viz.pyvista.plot(
         simu,
         "displacement_norm",
         plot_mesh=True,

@@ -18,8 +18,8 @@ import matplotlib  # noqa: E402
 matplotlib.use("Agg")
 
 import pyvista  # noqa: E402
-import EasyFEA  # noqa: E402
-from EasyFEA.geoms import _init_geoms_n_instance  # noqa: E402
+import easyfea  # noqa: E402
+from easyfea.geoms import _init_geoms_n_instance  # noqa: E402
 from pyvista.plotting.utilities.sphinx_gallery import DynamicScraper  # noqa: E402
 import trame_pyvista  # noqa: E402, F401  # raises on a trame-vtk/VTK mismatch, which the gallery would otherwise hide by going static
 
@@ -143,7 +143,7 @@ def linkcode_resolve(
             return None
         return None
 
-    fn = os.path.relpath(fn, start=os.path.dirname(EasyFEA.__file__))
+    fn = os.path.relpath(fn, start=os.path.dirname(easyfea.__file__))
     fn = "/".join(os.path.normpath(fn).split(os.sep))
 
     try:
@@ -155,7 +155,7 @@ def linkcode_resolve(
 
     blob_or_edit = "edit" if edit else "blob"
     github = "https://github.com/matnoel/EasyFEA"
-    link = f"{github}/{blob_or_edit}/main/EasyFEA/{fn}{linespec}"
+    link = f"{github}/{blob_or_edit}/main/src/easyfea/{fn}{linespec}"
     return link
 
 
@@ -195,7 +195,7 @@ class ResetEasyFEA:
 
     def __call__(self, gallery_conf, fname):
         _init_geoms_n_instance()
-        EasyFEA.Tic.clear()
+        easyfea.Tic.clear()
 
     def __repr__(self):
         return "ResetEasyFEA"
@@ -338,7 +338,7 @@ def skip_member_handler(app, obj_type, name, obj, skip, options):
 
     # ignore numpy, scipy, ... imports
     module = getattr(obj, "__module__", "")
-    if module and not module.startswith("EasyFEA"):
+    if module and not module.startswith("easyfea"):
         return True
 
     return skip  # default behavior

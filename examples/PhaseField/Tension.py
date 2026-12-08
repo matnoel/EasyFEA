@@ -13,18 +13,17 @@ Damage simulation for a plate subjected to tension.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import (
+from easyfea import (
     paths,
     terminal,
-    Matplotlib,
+    viz,
     models,
     Tic,
     ElemType,
     simulations,
-    PyVista,
     io,
 )
-from EasyFEA.geoms import Point, Points, Domain, Line, Contour
+from easyfea.geoms import Point, Points, Domain, Line, Contour
 
 if __name__ == "__main__":
     # ----------------------------------------------
@@ -237,7 +236,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Results
     # ----------------------------------------------
-    Matplotlib.plot(
+    viz.matplotlib.plot(
         simu,
         "damage",
         at_nodes=True,
@@ -245,22 +244,22 @@ if __name__ == "__main__":
         folder=folder_save,
         filename="damage",
     )
-    Matplotlib.plot_mesh(simu)
-    Matplotlib.plot_iter_summary(simu, folder_save, None, None)
-    Matplotlib.plot_boundary_conditions(simu)
+    viz.matplotlib.plot_mesh(simu)
+    viz.matplotlib.plot_iter_summary(simu, folder_save, None, None)
+    viz.matplotlib.plot_boundary_conditions(simu)
 
-    # ax = Matplotlib.init_axes()
+    # ax = viz.matplotlib.init_axes()
     # ax.plot(np.abs(list_dep) * 1e6, np.abs(list_f) * 1e-6, c="blue")
     # ax.set_xlabel("ud [µm]")
     # ax.set_ylabel("f [kN/mm]")
     # ax.grid()
-    # Matplotlib.save_fig(folder_save, "force-displacement")
+    # viz.matplotlib.save_fig(folder_save, "force-displacement")
 
     if plotMesh:
-        Matplotlib.plot_mesh(simu.mesh)
+        viz.matplotlib.plot_mesh(simu.mesh)
 
     if plotEnergy:
-        Matplotlib.plot_energy(simu, num_samples=400, folder=folder_save)
+        viz.matplotlib.plot_energy(simu, num_samples=400, folder=folder_save)
 
     if makeParaview:
         io.paraview.save_simu(simu, folder_save, 400)
@@ -274,14 +273,18 @@ if __name__ == "__main__":
 
         def Func(plotter, iter):
             simu.set_iter(iterations[iter])
-            thresh = PyVista._pv_mesh(simu, "damage", deformFactor).threshold((0, 0.8))
-            PyVista.plot(thresh, "damage", plot_mesh=True, plotter=plotter, clim=(0, 1))
+            thresh = viz.pyvista._pv_mesh(simu, "damage", deformFactor).threshold(
+                (0, 0.8)
+            )
+            viz.pyvista.plot(
+                thresh, "damage", plot_mesh=True, plotter=plotter, clim=(0, 1)
+            )
 
-        PyVista.movie_func(Func, iterations.size, folder_save, "damage.gif")
+        viz.pyvista.movie_func(Func, iterations.size, folder_save, "damage.gif")
 
     Tic.resume()
 
     if doSimu:
-        Matplotlib.plot_tic_history(folder_save, False)
+        viz.matplotlib.plot_tic_history(folder_save, False)
 
     plt.show()

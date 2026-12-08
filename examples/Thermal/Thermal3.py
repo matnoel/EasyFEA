@@ -14,8 +14,8 @@ Transient thermal simulation.
 
 import numpy as np
 
-from EasyFEA import terminal, paths, models, ElemType, simulations, PyVista
-from EasyFEA.geoms import Domain, Point
+from easyfea import terminal, paths, models, ElemType, simulations, viz
+from easyfea.geoms import Domain, Point
 
 if __name__ == "__main__":
     terminal.clear()
@@ -90,7 +90,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     print(simu)
 
-    PyVista.plot(simu, result, plot_mesh=True, at_nodes=True)
+    viz.pyvista.plot(simu, result, plot_mesh=True, at_nodes=True)
 
     if makeMovie:
-        PyVista.movie_simu(simu, result, folder, f"{result}.gif", plot_mesh=True)
+        viz.pyvista.movie_simu(simu, result, folder, f"{result}.gif", plot_mesh=True)

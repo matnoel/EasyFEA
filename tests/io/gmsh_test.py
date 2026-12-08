@@ -6,7 +6,7 @@
 import gmsh
 import numpy as np
 
-from EasyFEA import ElemType, simulations, io
+from easyfea import ElemType, simulations, io
 
 from tests.simulations._simus import LOADS, pulled_bar
 from ._meshes import L, H, check_mesh, check_tags, get_tags

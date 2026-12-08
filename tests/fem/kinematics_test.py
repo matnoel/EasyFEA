@@ -8,8 +8,8 @@
 import pytest
 import numpy as np
 
-from EasyFEA.fem import ElemType, MatrixType, Mesh, Kinematics
-from EasyFEA.geoms import Domain, Line
+from easyfea.fem import ElemType, MatrixType, Mesh, Kinematics
+from easyfea.geoms import Domain, Line
 
 from tests._numerics import G3, H3, affine, mandel, rel_error, unmandel
 

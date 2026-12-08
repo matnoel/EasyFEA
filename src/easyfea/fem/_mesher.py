@@ -58,7 +58,7 @@ RefineCompatible: TypeAlias = Domain | Circle | str
 
 
 class MeshError(Exception):
-    """Raised when gmsh fails to mesh; `.geoms` holds the geom objects fed to the mesher, e.g. for `PyVista.plot_geoms(error.geoms)`."""
+    """Raised when gmsh fails to mesh; `.geoms` holds the geom objects fed to the mesher, e.g. for `viz.pyvista.plot_geoms(error.geoms)`."""
 
     def __init__(self, message: str, geoms: list):
         super().__init__(message)

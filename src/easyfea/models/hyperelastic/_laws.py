@@ -981,7 +981,7 @@ def hyper_elastic_potential(
     W : Callable
         ``W(C, *aux)`` for one point, with ``C`` the ``(3, 3)`` right Cauchy-Green tensor
     in_axes : int | tuple, optional
-        as in :func:`~EasyFEA.models._autodiff.vmap_e_q`, over ``(C, *aux)``
+        as in :func:`~easyfea.models._autodiff.vmap_e_q`, over ``(C, *aux)``
     """
     # imported here so jax stays optional
     from .._autodiff import vmap_e_q, kelvin_to_tensor

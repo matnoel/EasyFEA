@@ -30,7 +30,7 @@ def dirname(path: str = None, n: int = 1) -> str:
     return directory
 
 
-EASYFEA_DIR = dirname(__file__, 3)
+EASYFEA_DIR = dirname(__file__, 4)
 
 
 def join(*args: str, mkdir=False) -> str:
@@ -100,7 +100,7 @@ def results_dir() -> str:
     path = Path(python_script)
     assert path.exists(), f"{python_script} does not exist."
     assert path.is_file(), f"{python_script} must be a file."
-    assert join(EASYFEA_DIR, "EasyFEA") not in python_script, (
+    assert join(EASYFEA_DIR, "src", "easyfea") not in python_script, (
         "You cannot write results in the src directory; therefore, you should not use this function in the src files."
     )
 

@@ -14,12 +14,14 @@ Contributors are welcome! To contribute, please follow these steps.
    In editable mode (`-e`), code completion functionality may be compromised in your
    integrated development environment
    ([IDE](https://en.wikipedia.org/wiki/Integrated_development_environment)). To enable
-   code completion, it is necessary to include the **EasyFEA** directory path in the
-   additional resolution paths for the import search.
+   code completion, it is necessary to include the **EasyFEA/src** directory path in the
+   additional resolution paths for the import search. The package lives in
+   `src/easyfea/` and is importable only once installed: reinstall with
+   `pip install -e .` after switching to a branch that moves files.
 
    For example, in Visual Studio Code (VS Code), you can achieve this by adding
-   `<folder>/EasyFEA/` to "Python > Analysis: **Extra Paths**" in the Pylance extension
-   settings. Or you can add `<folder>/EasyFEA/EasyFEA/` to your PYTHONPATH. Here,
+   `<folder>/EasyFEA/src/` to "Python > Analysis: **Extra Paths**" in the Pylance
+   extension settings. Or you can add `<folder>/EasyFEA/src/` to your PYTHONPATH. Here,
    `<folder>` indicates the path to the directory containing `EasyFEA/`.
 
 3. To develop a **new feature**, start working in a new branch via the
@@ -95,7 +97,7 @@ test of its own: it is tested through the names that use it.
    module that defines the name, and each test starts with the name it tests:
 
    ```python
-   # EasyFEA/fem/_group_elem.py  ->  tests/fem/group_elem_test.py
+   # src/easyfea/fem/_group_elem.py  ->  tests/fem/group_elem_test.py
    def test_GroupElem__Get_Mapping_inverts_a_distorted_element(): ...
    ```
 
@@ -131,7 +133,7 @@ test of its own: it is tested through the names that use it.
 3. **Test through the public API.** A test sees EasyFEA the way a user does: it builds
    its objects and checks its results with the names listed above, never with internal
    ones. Assert on `simu.assembly()` or `mesh.area`, not on a `__private` attribute;
-   import from `EasyFEA.fem`, not from `EasyFEA.fem._mesh`. Then refactoring the
+   import from `easyfea.fem`, not from `easyfea.fem._mesh`. Then refactoring the
    internals never breaks a test. If a check seems to need an internal name, either that
    name deserves to be public, or another public result can be checked instead.
 

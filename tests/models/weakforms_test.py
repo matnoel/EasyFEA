@@ -5,10 +5,10 @@
 
 import pytest
 
-from EasyFEA import ElemType
-from EasyFEA.fem import BiLinearForm, Field, LinearForm
-from EasyFEA.geoms import Domain
-from EasyFEA.models import WeakForms
+from easyfea import ElemType
+from easyfea.fem import BiLinearForm, Field, LinearForm
+from easyfea.geoms import Domain
+from easyfea.models import WeakForms
 
 STIFFNESS = BiLinearForm(lambda u, v: u.grad.dot(v.grad))
 MASS = BiLinearForm(lambda u, v: u.dot(v))

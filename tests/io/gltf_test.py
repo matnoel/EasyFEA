@@ -11,8 +11,8 @@ import pytest
 from pygltflib import GLTF2
 from pygltflib.validator import validate
 
-from EasyFEA import ElemType, Mesh, simulations, io
-from EasyFEA.io.gltf import Data, Type, Component, StructFormat, Target
+from easyfea import ElemType, Mesh, simulations, io
+from easyfea.io.gltf import Data, Type, Component, StructFormat, Target
 
 from tests.simulations._simus import LOADS
 from ._meshes import frames_of

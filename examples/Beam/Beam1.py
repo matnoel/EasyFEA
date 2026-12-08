@@ -13,8 +13,8 @@ Beam subjected to pure tensile loading.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, models, Mesher, ElemType, simulations
-from EasyFEA.geoms import Domain, Line
+from easyfea import terminal, viz, models, Mesher, ElemType, simulations
+from easyfea.geoms import Domain, Line
 
 if __name__ == "__main__":
     terminal.clear()
@@ -77,9 +77,9 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    Matplotlib.plot_mesh(simu, deform_factor=L / 10 / sol.max())
-    Matplotlib.plot_boundary_conditions(simu)
-    Matplotlib.plot(simu, "ux")
+    viz.matplotlib.plot_mesh(simu, deform_factor=L / 10 / sol.max())
+    viz.matplotlib.plot_boundary_conditions(simu)
+    viz.matplotlib.plot(simu, "ux")
 
     # ------------------------
     # ux
@@ -94,7 +94,7 @@ if __name__ == "__main__":
     err_ux = np.abs(ux_x(x_n) - ux).max() / np.abs(ux_x(L))
     terminal.print_color(f"\nerr ux: {err_ux * 100:.2e}%")
 
-    axUx = Matplotlib.init_axes()
+    axUx = viz.matplotlib.init_axes()
     axUx.plot(x, ux_x(x), label="Analytical", c="blue")
     axUx.scatter(x_n, ux, label="FE", c="red", marker="x", zorder=2)
     axUx.set_title("$u_x(x)$")
@@ -111,7 +111,7 @@ if __name__ == "__main__":
     err_N = np.abs(N_x(x_e) - N).max() / np.abs(N_x(x_e)).max()
     terminal.print_color(f"\nerr N: {err_N * 100:.2e}%")
 
-    axN = Matplotlib.init_axes()
+    axN = viz.matplotlib.init_axes()
     axN.plot(x, N_x(x), label="Analytical", c="blue")
     axN.scatter(x_e, N, label="FE", c="red", marker="x", zorder=2)
     axN.set_title("$N(x)$")

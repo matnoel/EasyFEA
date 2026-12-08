@@ -13,8 +13,8 @@ A bi-fixed beam undergoing bending deformation.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, models, Mesher, ElemType, simulations, PyVista
-from EasyFEA.geoms import Point, Points, Line
+from easyfea import terminal, viz, models, Mesher, ElemType, simulations
+from easyfea.geoms import Point, Points, Line
 
 if __name__ == "__main__":
     terminal.clear()
@@ -63,7 +63,7 @@ if __name__ == "__main__":
     section = Points([p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12], e / 1)
     meshSection = section.mesh_2d()
 
-    Matplotlib.plot_geoms(section.get_contour())
+    viz.matplotlib.plot_geoms(section.get_contour())
 
     section.rotate(-90, direction=(0, 1))
 
@@ -101,7 +101,7 @@ if __name__ == "__main__":
     )
     simu_beam.solve()
 
-    Matplotlib.plot(simu_beam, "uy")
+    viz.matplotlib.plot(simu_beam, "uy")
 
     u_an = load * L**3 / (192 * E * beam.Iz)
 
@@ -128,8 +128,8 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    plotter = PyVista._plotter(shape=(2, 1))
-    PyVista.plot(
+    plotter = viz.pyvista._plotter(shape=(2, 1))
+    viz.pyvista.plot(
         simu,
         "ux",
         coef=1 / coef,
@@ -138,9 +138,9 @@ if __name__ == "__main__":
         plotter=plotter,
         vertical_colorbar=False,
     )
-    PyVista.plot_boundary_conditions(simu, plotter=plotter)
+    viz.pyvista.plot_boundary_conditions(simu, plotter=plotter)
     plotter.subplot(1, 0)
-    PyVista.plot(
+    viz.pyvista.plot(
         simu,
         "uy",
         coef=1 / coef,

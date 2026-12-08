@@ -6,10 +6,10 @@
 import numpy as np
 import pytest
 
-from EasyFEA import ElemType, Mesh, models, simulations, time_schemes
-from EasyFEA.fem import FeArray, Kinematics, MatrixType, operators
-from EasyFEA.geoms import Domain
-from EasyFEA.simulations import integrate_terms
+from easyfea import ElemType, Mesh, models, simulations, time_schemes
+from easyfea.fem import FeArray, Kinematics, MatrixType, operators
+from easyfea.geoms import Domain
+from easyfea.simulations import integrate_terms
 
 from tests._builders import element_mesh
 from tests._numerics import rel_error

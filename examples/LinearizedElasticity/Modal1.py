@@ -16,8 +16,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy.sparse import linalg
 
-from EasyFEA import terminal, Matplotlib, models, ElemType, simulations, PyVista
-from EasyFEA.geoms import Domain
+from easyfea import terminal, viz, models, ElemType, simulations
+from easyfea.geoms import Domain
 
 if __name__ == "__main__":
     terminal.clear()
@@ -47,7 +47,7 @@ if __name__ == "__main__":
     nodesY0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
     nodesSupY0 = mesh.nodes_conditions(lambda x, y, z: y > 0)
 
-    PyVista.plot_mesh(mesh).show()
+    viz.pyvista.plot_mesh(mesh).show()
 
     # ----------------------------------------------
     # Simulation
@@ -100,12 +100,14 @@ if __name__ == "__main__":
         sol = np.linalg.norm(mode, axis=1)
         deformFactor = 1 / 5 / np.abs(sol).max()
 
-        plotter = PyVista.plot(simu, alpha=0.5)
-        PyVista.plot(simu, None, deformFactor, alpha=0.8, color="r", plotter=plotter)
+        plotter = viz.pyvista.plot(simu, alpha=0.5)
+        viz.pyvista.plot(
+            simu, None, deformFactor, alpha=0.8, color="r", plotter=plotter
+        )
         plotter.add_title(f"mode {n + 1}")
         plotter.show()
 
-    axModes = Matplotlib.init_axes()
+    axModes = viz.matplotlib.init_axes()
     axModes.plot(np.arange(eigenValues.size), freq_t, ls="", marker=".")
     axModes.set_xlabel("modes")
     axModes.set_xticks(np.arange(eigenValues.size))

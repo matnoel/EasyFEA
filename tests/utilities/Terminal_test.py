@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 
-from EasyFEA import terminal
-from EasyFEA.utilities import mpi
+from easyfea import terminal
+from easyfea.utilities import mpi
 
 RED, CYAN, RESET = "\033[31m", "\033[36m", "\033[0m"
 BOLD, ITALIC, UNDERLINE = "\033[1m", "\033[3m", "\033[4m"

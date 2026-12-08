@@ -13,17 +13,16 @@ Damage simulation for a L-part.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import (
+from easyfea import (
     paths,
     terminal,
-    Matplotlib,
+    viz,
     models,
     ElemType,
     simulations,
-    PyVista,
     io,
 )
-from EasyFEA.geoms import Point, Points, Domain, Circle
+from easyfea.geoms import Point, Points, Domain, Circle
 
 if __name__ == "__main__":
     terminal.clear()
@@ -119,10 +118,10 @@ if __name__ == "__main__":
             [], [0, 0, -ep], [3], ElemType.HEXA8, refine_geoms=[refineDomain]
         )
 
-    # Matplotlib.plot_mesh(mesh)
-    # Matplotlib.plot_tags(mesh)
-    # from EasyFEA import PyVista
-    # PyVista.plot_mesh(mesh).show()
+    # viz.matplotlib.plot_mesh(mesh)
+    # viz.matplotlib.plot_tags(mesh)
+    # from easyfea import viz
+    # viz.pyvista.plot_mesh(mesh).show()
 
     nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
     nodes_load = mesh.nodes_conditions(lambda x, y, z: (y == L) & (x >= 2 * L - 30))
@@ -159,9 +158,9 @@ if __name__ == "__main__":
         dofsY_load = simu.bc_dofs_nodes(nodes_load, ["y"])
 
         if pltIter:
-            axIter = Matplotlib.plot(simu, "damage")
+            axIter = viz.matplotlib.plot(simu, "damage")
 
-            axLoad = Matplotlib.init_axes()
+            axLoad = viz.matplotlib.init_axes()
             axLoad.set_xlabel("displacement [mm]")
             axLoad.set_ylabel("load [kN]")
 
@@ -198,7 +197,7 @@ if __name__ == "__main__":
 
             if pltIter:
                 plt.figure(axIter.figure)
-                Matplotlib.plot(simu, "damage", ax=axIter)
+                viz.matplotlib.plot(simu, "damage", ax=axIter)
                 plt.pause(1e-12)
 
                 plt.figure(axLoad.figure)
@@ -224,17 +223,17 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Results
     # ----------------------------------------------
-    Matplotlib.plot(simu, "damage", folder=folder_save)
-    Matplotlib.plot_mesh(simu)
-    Matplotlib.plot_boundary_conditions(simu)
+    viz.matplotlib.plot(simu, "damage", folder=folder_save)
+    viz.matplotlib.plot_mesh(simu)
+    viz.matplotlib.plot_boundary_conditions(simu)
 
-    axLoad = Matplotlib.init_axes()
+    axLoad = viz.matplotlib.init_axes()
     axLoad.set_xlabel("displacement [mm]")
     axLoad.set_ylabel("load [kN]")
     axLoad.plot(list_ud, np.abs(list_f) / 1000, c="blue")
-    Matplotlib.save_fig(folder_save, "forcedep")
+    viz.matplotlib.save_fig(folder_save, "forcedep")
 
-    Matplotlib.plot_iter_summary(simu, folder_save)
+    viz.matplotlib.plot_iter_summary(simu, folder_save)
 
     if makeMovie:
         simu.set_iter(-1)
@@ -245,10 +244,14 @@ if __name__ == "__main__":
 
         def Func(plotter, iter):
             simu.set_iter(iterations[iter])
-            thresh = PyVista._pv_mesh(simu, "damage", deformFactor).threshold((0, 0.8))
-            PyVista.plot(thresh, "damage", plot_mesh=True, plotter=plotter, clim=(0, 1))
+            thresh = viz.pyvista._pv_mesh(simu, "damage", deformFactor).threshold(
+                (0, 0.8)
+            )
+            viz.pyvista.plot(
+                thresh, "damage", plot_mesh=True, plotter=plotter, clim=(0, 1)
+            )
 
-        PyVista.movie_func(Func, iterations.size, folder_save, "damage.gif")
+        viz.pyvista.movie_func(Func, iterations.size, folder_save, "damage.gif")
 
     if makeParaview:
         io.paraview.save_simu(simu, folder_save)

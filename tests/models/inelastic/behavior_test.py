@@ -13,10 +13,10 @@ from typing import NamedTuple
 import numpy as np
 import pytest
 
-from EasyFEA.fem import FeArray
-from EasyFEA.fem._kelvin_mandel import INDEX, expand_vector, reduce_vector
-from EasyFEA.models.elastic import Anisotropic, Isotropic, _Elastic
-from EasyFEA.models.inelastic import (
+from easyfea.fem import FeArray
+from easyfea.fem._kelvin_mandel import INDEX, expand_vector, reduce_vector
+from easyfea.models.elastic import Anisotropic, Isotropic, _Elastic
+from easyfea.models.inelastic import (
     PointUpdate,
     ZERO_SCALAR,
     ZERO_TENSOR,
@@ -28,8 +28,8 @@ from EasyFEA.models.inelastic import (
     trace,
     von_mises_stress,
 )
-from EasyFEA.models.inelastic.isotropic_hardening import Linear as LinearIsotropic
-from EasyFEA.models.inelastic.yield_surfaces import VonMises
+from easyfea.models.inelastic.isotropic_hardening import Linear as LinearIsotropic
+from easyfea.models.inelastic.yield_surfaces import VonMises
 
 from tests._numerics import rel_error
 from .._reference import ALPHA, ThermoElastic, affine_kinematics, at_every_point
@@ -105,7 +105,7 @@ class NoRoot(_Behavior):
 
 def test_Behavior_importing_easyfea_does_not_pull_jax():
     """In a subprocess, because this module imports jax itself."""
-    code = "import EasyFEA, sys; sys.exit('jax' in sys.modules)"
+    code = "import easyfea, sys; sys.exit('jax' in sys.modules)"
     assert subprocess.run([sys.executable, "-c", code]).returncode == 0
 
 

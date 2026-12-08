@@ -15,9 +15,9 @@ Note that this simulation is also performed in `examples/Dynamic/Dynamic1.py`.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import paths, terminal, ElemType, models, simulations, PyVista
-from EasyFEA.fem import Field, BiLinearForm, FeArray, sym_grad, trace
-from EasyFEA.geoms import Domain
+from easyfea import paths, terminal, ElemType, models, simulations, viz
+from easyfea.fem import Field, BiLinearForm, FeArray, sym_grad, trace
+from easyfea.geoms import Domain
 
 if __name__ == "__main__":
     terminal.clear()
@@ -125,7 +125,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     if makeMovie:
-        PyVista.movie_simu(
+        viz.pyvista.movie_simu(
             simu,
             "uy",
             folder,
@@ -137,6 +137,6 @@ if __name__ == "__main__":
         )
 
     simu.set_iter(0)
-    PyVista.plot(simu, "uy", 1, plot_mesh=True).show()
+    viz.pyvista.plot(simu, "uy", 1, plot_mesh=True).show()
 
     plt.show()

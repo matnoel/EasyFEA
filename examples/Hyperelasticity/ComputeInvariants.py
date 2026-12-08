@@ -10,7 +10,7 @@ ComputeInvariants
 Compute invariants used in hyperelastic constitutive laws.
 """
 
-from EasyFEA import terminal
+from easyfea import terminal
 
 try:
     import sympy

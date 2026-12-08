@@ -12,8 +12,8 @@ Frame with two beams.
 
 import matplotlib.pyplot as plt
 
-from EasyFEA import terminal, Matplotlib, models, Mesher, ElemType, simulations
-from EasyFEA.geoms import Domain, Line
+from easyfea import terminal, viz, models, Mesher, ElemType, simulations
+from easyfea.geoms import Domain, Line
 
 if __name__ == "__main__":
     terminal.clear()
@@ -77,10 +77,10 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    Matplotlib.plot_mesh(simu, L / 10 / sol.max())
-    Matplotlib.plot_boundary_conditions(simu)
-    Matplotlib.plot(simu, "ux", L / 10 / sol.max())
-    Matplotlib.plot(simu, "uy", L / 10 / sol.max())
+    viz.matplotlib.plot_mesh(simu, L / 10 / sol.max())
+    viz.matplotlib.plot_boundary_conditions(simu)
+    viz.matplotlib.plot(simu, "ux", L / 10 / sol.max())
+    viz.matplotlib.plot(simu, "uy", L / 10 / sol.max())
 
     print(simu)
 

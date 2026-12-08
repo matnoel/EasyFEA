@@ -14,8 +14,8 @@ A cantilever beam undergoing bending deformation.
 
 import matplotlib.pyplot as plt
 
-from EasyFEA import Matplotlib, ElemType, models, simulations
-from EasyFEA.geoms import Domain
+from easyfea import viz, ElemType, models, simulations
+from easyfea.geoms import Domain
 
 # ----------------------------------------------
 # Mesh
@@ -48,9 +48,9 @@ simu.solve()
 # ----------------------------------------------
 # Results
 # ----------------------------------------------
-Matplotlib.plot_mesh(simu, deform_factor=10)
-Matplotlib.plot_boundary_conditions(simu)
-Matplotlib.plot(simu, "uy", plot_mesh=True)
-Matplotlib.plot(simu, "Svm", plot_mesh=True, num_colors=11)
+viz.matplotlib.plot_mesh(simu, deform_factor=10)
+viz.matplotlib.plot_boundary_conditions(simu)
+viz.matplotlib.plot(simu, "uy", plot_mesh=True)
+viz.matplotlib.plot(simu, "Svm", plot_mesh=True, num_colors=11)
 
 plt.show()

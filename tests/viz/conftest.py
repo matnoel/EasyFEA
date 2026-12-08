@@ -7,8 +7,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 
-from EasyFEA import ElemType, Mesher, models, simulations
-from EasyFEA.geoms import Domain, Line
+from easyfea import ElemType, Mesher, models, simulations
+from easyfea.geoms import Domain, Line
 
 from tests.simulations._simus import pulled_bar
 

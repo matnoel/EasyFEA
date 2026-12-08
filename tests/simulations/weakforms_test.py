@@ -8,9 +8,9 @@
 import numpy as np
 import pytest
 
-from EasyFEA import ElemType, Mesh, models, simulations, SolverType
-from EasyFEA.fem import BiLinearForm, FeArray, Field, LinearForm, sym_grad, trace
-from EasyFEA.geoms import Domain
+from easyfea import ElemType, Mesh, models, simulations, SolverType
+from easyfea.fem import BiLinearForm, FeArray, Field, LinearForm, sym_grad, trace
+from easyfea.geoms import Domain
 
 from tests._builders import quads_beside_tris
 from tests._numerics import rel_error

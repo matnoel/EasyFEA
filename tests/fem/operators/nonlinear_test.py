@@ -10,11 +10,11 @@ import functools
 import numpy as np
 import pytest
 
-from EasyFEA.fem import ElemType, MatrixType, FeArray, Kinematics, operators
-from EasyFEA.geoms import Circle
+from easyfea.fem import ElemType, MatrixType, FeArray, Kinematics, operators
+from easyfea.geoms import Circle
 
 # the operators integrate a hyperelastic law, and laws live in models (rule 7 exception)
-from EasyFEA.models.hyperelastic import NeoHookean
+from easyfea.models.hyperelastic import NeoHookean
 
 from tests._builders import element_mesh
 from tests._numerics import (

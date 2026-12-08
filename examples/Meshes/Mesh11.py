@@ -16,8 +16,8 @@ Meshing of a specimen for a spatially oriented tensile test.
 
 import numpy as np
 
-from EasyFEA import terminal, ElemType, PyVista
-from EasyFEA.geoms import Point, Line, CircleArc, Contour, Domain
+from easyfea import terminal, ElemType, viz
+from easyfea.geoms import Point, Line, CircleArc, Contour, Domain
 
 if __name__ == "__main__":
     terminal.clear()
@@ -55,7 +55,7 @@ if __name__ == "__main__":
 
     surfaces = [contour2, contour3]
 
-    PyVista.plot_geoms([contour, *surfaces]).show()
+    viz.pyvista.plot_geoms([contour, *surfaces]).show()
 
     mesh = contour.mesh_extrude(
         [],
@@ -76,4 +76,4 @@ if __name__ == "__main__":
     mesh.rotate(45, mesh.center, (1, 0))
     assert np.abs(mesh.area - oldArea) / oldArea <= 1e-12
 
-    PyVista.plot_mesh(mesh).show()
+    viz.pyvista.plot_mesh(mesh).show()

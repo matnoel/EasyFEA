@@ -14,13 +14,13 @@ from typing import Callable, NamedTuple, Sequence
 
 import numpy as np
 
-from EasyFEA import ElemType, Mesh, models, simulations
-from EasyFEA.fem import BiLinearForm, Field, LinearForm
-from EasyFEA.geoms import Domain, Line
-from EasyFEA.models.inelastic import Plasticity
-from EasyFEA.models.inelastic.isotropic_hardening import Linear as LinearHardening
-from EasyFEA.models.inelastic.yield_surfaces import VonMises
-from EasyFEA.utilities import mpi
+from easyfea import ElemType, Mesh, models, simulations
+from easyfea.fem import BiLinearForm, Field, LinearForm
+from easyfea.geoms import Domain, Line
+from easyfea.models.inelastic import Plasticity
+from easyfea.models.inelastic.isotropic_hardening import Linear as LinearHardening
+from easyfea.models.inelastic.yield_surfaces import VonMises
+from easyfea.utilities import mpi
 
 from tests._owned import owned_nodes
 from tests.simulations._simus import incompressible

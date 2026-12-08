@@ -18,8 +18,8 @@ tangent, and the material decides what that means.
 
 import numpy as np
 
-from EasyFEA import paths, ElemType, models, simulations, PyVista
-from EasyFEA.geoms import Point, Points
+from easyfea import paths, ElemType, models, simulations, viz
+from easyfea.geoms import Point, Points
 
 # ----------------------------------------------
 # Configuration
@@ -81,10 +81,10 @@ print(f"max accumulated plastic strain: {p_field.max():.4f}")
 # Results
 # ----------------------------------------------
 print(simu)
-PyVista.plot_boundary_conditions(simu).show()
-PyVista.plot(simu, "Svm", plot_mesh=True, num_colors=11).show()
-plotter = PyVista.plot(simu, "p", plot_mesh=True, num_colors=11)
+viz.pyvista.plot_boundary_conditions(simu).show()
+viz.pyvista.plot(simu, "Svm", plot_mesh=True, num_colors=11).show()
+plotter = viz.pyvista.plot(simu, "p", plot_mesh=True, num_colors=11)
 plotter.add_title("accumulated plastic strain")
 plotter.show()
 
-PyVista.movie_simu(simu, "p", folder, "p.gif", deform_factor=10)
+viz.pyvista.movie_simu(simu, "p", folder, "p.gif", deform_factor=10)

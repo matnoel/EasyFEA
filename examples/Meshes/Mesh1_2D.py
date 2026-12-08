@@ -12,16 +12,16 @@ Meshing a 2D domain.
 
 # sphinx_gallery_thumbnail_number = 2
 
-from EasyFEA import terminal, ElemType, PyVista
-from EasyFEA.geoms import Domain
+from easyfea import terminal, ElemType, viz
+from easyfea.geoms import Domain
 
 if __name__ == "__main__":
     terminal.clear()
 
     contour = Domain((0, 0), (1, 1))
-    PyVista.plot_geoms(contour).show()
+    viz.pyvista.plot_geoms(contour).show()
 
     # "TRI3", "TRI6", "TRI10", "TRI15", "QUAD4", "QUAD8",  "QUAD9"
     elemType = ElemType.TRI3
     mesh = contour.mesh_2d([], elemType)
-    PyVista.plot_mesh(mesh).show()
+    viz.pyvista.plot_mesh(mesh).show()

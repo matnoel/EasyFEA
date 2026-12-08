@@ -14,8 +14,8 @@ A hyper elastic cube in compression.
 
 import numpy as np
 
-from EasyFEA import terminal, ElemType, models, simulations, PyVista
-from EasyFEA.geoms import Domain
+from easyfea import terminal, ElemType, models, simulations, viz
+from easyfea.geoms import Domain
 
 if __name__ == "__main__":
     terminal.clear()
@@ -69,5 +69,5 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    PyVista.plot_boundary_conditions(simu).show()
-    PyVista.plot(simu, "ux", 1, plot_mesh=True).show()
+    viz.pyvista.plot_boundary_conditions(simu).show()
+    viz.pyvista.plot(simu, "ux", 1, plot_mesh=True).show()

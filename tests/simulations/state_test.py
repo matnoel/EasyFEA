@@ -5,11 +5,11 @@
 import numpy as np
 import pytest
 
-from EasyFEA import ElemType, Mesh, Mesher
-from EasyFEA.fem import FeArray
-from EasyFEA.geoms import Points
-from EasyFEA.simulations import ProblemType
-from EasyFEA.simulations._state import SimuState
+from easyfea import ElemType, Mesh, Mesher
+from easyfea.fem import FeArray
+from easyfea.geoms import Points
+from easyfea.simulations import ProblemType
+from easyfea.simulations._state import SimuState
 
 elastic = ProblemType("elastic")
 thermal = ProblemType("thermal")

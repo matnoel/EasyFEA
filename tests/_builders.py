@@ -5,8 +5,8 @@
 
 """Meshes several test packages build."""
 
-from EasyFEA import ElemType, Mesh
-from EasyFEA.geoms import Domain
+from easyfea import ElemType, Mesh
+from easyfea.geoms import Domain
 
 
 def element_mesh(dim: int, elemType: ElemType, layers: int = 1) -> Mesh:

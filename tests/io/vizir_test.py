@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from EasyFEA import ElemType, simulations, io
+from easyfea import ElemType, simulations, io
 
 from tests.simulations._simus import LOADS
 

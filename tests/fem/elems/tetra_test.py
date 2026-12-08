@@ -3,7 +3,7 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-from EasyFEA.fem import ElemType
+from easyfea.fem import ElemType
 
 from ._reference import assert_spans, complete
 

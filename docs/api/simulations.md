@@ -2,32 +2,32 @@
 
 # Simulations
 
-The {py:mod}`EasyFEA.simulations` module provides essential tools for creating and
-managing simulations. These simulations are built using a {py:class}`~EasyFEA.fem.Mesh`
-and a {py:class}`~EasyFEA.models._IModel` (see {ref}`models`).
+The {py:mod}`easyfea.simulations` module provides essential tools for creating and
+managing simulations. These simulations are built using a {py:class}`~easyfea.fem.Mesh`
+and a {py:class}`~easyfea.models._IModel` (see {ref}`models`).
 
-In the simulation workflow, {py:class}`~EasyFEA.simulations._Simu` is the **central
+In the simulation workflow, {py:class}`~easyfea.simulations._Simu` is the **central
 step**: it takes a mesh and a model, exposes boundary-condition methods
-({py:func}`~EasyFEA.simulations._Simu.add_dirichlet`,
-{py:func}`~EasyFEA.simulations._Simu.add_surf_load`, …), drives the linear solver, and
+({py:func}`~easyfea.simulations._Simu.add_dirichlet`,
+{py:func}`~easyfea.simulations._Simu.add_surf_load`, …), drives the linear solver, and
 stores the solution history.
 
 With this module, you can construct:
 
-- Linear elastic simulations with {py:class}`~EasyFEA.simulations.Elastic`.
-- Nonlinear hyperelastic simulations with {py:class}`~EasyFEA.simulations.HyperElastic`.
+- Linear elastic simulations with {py:class}`~easyfea.simulations.Elastic`.
+- Nonlinear hyperelastic simulations with {py:class}`~easyfea.simulations.HyperElastic`.
 - Perfectly incompressible hyperelastic simulations, solved for displacement and
-  pressure, with {py:class}`~EasyFEA.simulations.IncompressibleHyperElastic` (see
+  pressure, with {py:class}`~easyfea.simulations.IncompressibleHyperElastic` (see
   {ref}`simulations-incompressible`).
 - Small-strain materials whose stress depends on the history of strain — plasticity,
-  viscoplasticity and viscoelasticity — with {py:class}`~EasyFEA.simulations.InElastic`
+  viscoplasticity and viscoelasticity — with {py:class}`~easyfea.simulations.InElastic`
   (see {ref}`simulations-inelastic`).
 - Euler-Bernoulli and Timoshenko beam simulations with
-  {py:class}`~EasyFEA.simulations.Beam` (each beam's `formulation=`).
+  {py:class}`~easyfea.simulations.Beam` (each beam's `formulation=`).
 - PhaseField damage simulations for quasi-static brittle fracture with
-  {py:class}`~EasyFEA.simulations.PhaseField`.
-- Thermal simulations with {py:class}`~EasyFEA.simulations.Thermal`.
-- Weak form simulations with {py:class}`~EasyFEA.simulations.WeakForms`.
+  {py:class}`~easyfea.simulations.PhaseField`.
+- Thermal simulations with {py:class}`~easyfea.simulations.Thermal`.
+- Weak form simulations with {py:class}`~easyfea.simulations.WeakForms`.
 
 ```{seealso}
 - {ref}`howto-boundary-conditions` 
@@ -38,7 +38,7 @@ With this module, you can construct:
 
 EasyFEA automatically manages the resolution of `elliptic`, `parabolic`, and
 `hyperbolic` matrix systems, allowing developers to focus exclusively on declaring the
-local matrix system via the {py:func}`~EasyFEA.simulations._Simu.get_terms` method.
+local matrix system via the {py:func}`~easyfea.simulations._Simu.get_terms` method.
 
 ### Elliptic
 
@@ -52,7 +52,7 @@ $$
 \Krm \, \urm^{n+\alpha} + \Crm \, \vrm^{n+\alpha} = \Frm^{n+\alpha}
 $$ (parabolic)
 
-Set with {py:func}`~EasyFEA.simulations._Simu.solver_set_parabolic_algorithm`.
+Set with {py:func}`~easyfea.simulations._Simu.solver_set_parabolic_algorithm`.
 
 | Method         | α   | Order | Stability              |
 | -------------- | --- | ----- | ---------------------- |
@@ -65,24 +65,24 @@ $$
 \Krm \, \urm + \Crm \, \vrm + \Mrm \, \arm = \Frm
 $$ (hyperbolic)
 
-Set with {py:func}`~EasyFEA.simulations._Simu.solver_set_hyperbolic_algorithm`.
+Set with {py:func}`~easyfea.simulations._Simu.solver_set_hyperbolic_algorithm`.
 
 | Method         | `time_schemes.hyperbolic`                                  | Order | Stability                         | Notes                                                             |
 | -------------- | ---------------------------------------------------------- | ----- | --------------------------------- | ----------------------------------------------------------------- |
-| Newmark β      | {py:class}`~EasyFEA.time_schemes.hyperbolic.Newmark`       | 2nd   | Unconditionally stable            | Default; energy-conserving for **linear** problems (β=1/4, γ=1/2) |
-| Midpoint       | {py:class}`~EasyFEA.time_schemes.hyperbolic.Midpoint`      | 2nd   | Unconditionally stable            | Energy-conserving for **linear** problems                         |
-| HHT-α          | {py:class}`~EasyFEA.time_schemes.hyperbolic.HHT`           | 2nd   | Unconditionally stable            | Numerical damping (α ∈ [0, 1/3]), β and γ derived                 |
-| Euler implicit | {py:class}`~EasyFEA.time_schemes.hyperbolic.EulerImplicit` | 1st   | Unconditionally stable            | Dissipative                                                       |
-| Euler explicit | {py:class}`~EasyFEA.time_schemes.hyperbolic.EulerExplicit` | 1st   | Conditionally stable (dt < h_e/c) | Linear only                                                       |
+| Newmark β      | {py:class}`~easyfea.time_schemes.hyperbolic.Newmark`       | 2nd   | Unconditionally stable            | Default; energy-conserving for **linear** problems (β=1/4, γ=1/2) |
+| Midpoint       | {py:class}`~easyfea.time_schemes.hyperbolic.Midpoint`      | 2nd   | Unconditionally stable            | Energy-conserving for **linear** problems                         |
+| HHT-α          | {py:class}`~easyfea.time_schemes.hyperbolic.HHT`           | 2nd   | Unconditionally stable            | Numerical damping (α ∈ [0, 1/3]), β and γ derived                 |
+| Euler implicit | {py:class}`~easyfea.time_schemes.hyperbolic.EulerImplicit` | 1st   | Unconditionally stable            | Dissipative                                                       |
+| Euler explicit | {py:class}`~easyfea.time_schemes.hyperbolic.EulerExplicit` | 1st   | Conditionally stable (dt < h_e/c) | Linear only                                                       |
 
-A new scheme subclasses {py:class}`~EasyFEA.time_schemes._TimeScheme` (or
+A new scheme subclasses {py:class}`~easyfea.time_schemes._TimeScheme` (or
 `time_schemes.hyperbolic._Hyperbolic`) and implements `evaluate_t` and `evaluate_tnp1`.
 
 (simulations-inelastic)=
 
 ### InElastic
 
-{py:class}`~EasyFEA.simulations.InElastic` covers materials whose stress depends on the
+{py:class}`~easyfea.simulations.InElastic` covers materials whose stress depends on the
 *history* of strain — plasticity, viscoplasticity, viscoelasticity — so it carries
 internal variables `z` from one converged step to the next. It solves **two nested
 problems**.
@@ -92,15 +92,15 @@ assemble $\Krm_T = \int \Brm^T \Crm_{alg} \Brm$ and the residual $-\int \Brm^T \
 solve, repeat.
 
 *Locally*, at every Gauss point, the material is a
-{py:class}`~EasyFEA.models.inelastic._Behavior`: one `Update(eps, z, dt)` written at one
+{py:class}`~easyfea.models.inelastic._Behavior`: one `Update(eps, z, dt)` written at one
 3D point in `jax.numpy`, returning the stress and the new internal state. EasyFEA lifts
 it to every Gauss point (`vmap`), derives $\Crm_{alg}$ by `jacfwd` through `Update`,
 pads plane strain, and under plane stress solves $\varepsilon_{zz}$ at each point so
 that $\sigma_{zz} = 0$, the tangent going through that solve too.
 
-A return mapping is a {py:func}`~EasyFEA.models.inelastic.Newton` on the internal state
+A return mapping is a {py:func}`~easyfea.models.inelastic.Newton` on the internal state
 increments, differentiable through its root, so the consistent tangent needs no
-hand-written Jacobian. {py:class}`~EasyFEA.models.inelastic.Plasticity` writes
+hand-written Jacobian. {py:class}`~easyfea.models.inelastic.Plasticity` writes
 
 $$
 \begin{aligned}
@@ -109,21 +109,21 @@ r_f &= f(\Sig, R(p_n + \Delta p)) / \sigma_y
 \end{aligned}
 $$
 
-with $\Nrm$ from `jax.grad` of the surface; {py:class}`~EasyFEA.models.inelastic.Norton`
+with $\Nrm$ from `jax.grad` of the surface; {py:class}`~easyfea.models.inelastic.Norton`
 subtracts the overstress its creep rate sustains from $r_f$, and
-{py:class}`~EasyFEA.models.inelastic.Chaboche` reads the surface at $\Sig - \Xrm$ and
+{py:class}`~easyfea.models.inelastic.Chaboche` reads the surface at $\Sig - \Xrm$ and
 adds one row per back-stress. A point on the surface flows, so that it gets the loading
 tangent whatever the roundoff in $f$.
 
-A converged {py:func}`~EasyFEA.simulations._Simu.solve` is a step: it commits the
+A converged {py:func}`~easyfea.simulations._Simu.solve` is a step: it commits the
 internal variables, which the next step integrates from and results read, the stress
-being `Stress` at the committed ones. {py:func}`~EasyFEA.simulations._Simu.save_iter`
+being `Stress` at the committed ones. {py:func}`~easyfea.simulations._Simu.save_iter`
 only records them, so it can be skipped on some steps;
-{py:func}`~EasyFEA.simulations._Simu.set_iter` restarts from a saved one. The kernel is
+{py:func}`~easyfea.simulations._Simu.set_iter` restarts from a saved one. The kernel is
 compiled on the first step, which costs about a second.
 
 External variables a behavior declares, such as a temperature, are given by
-{py:func}`~EasyFEA.simulations._Simu.set_external` as scalars or nodal fields, e.g.
+{py:func}`~easyfea.simulations._Simu.set_external` as scalars or nodal fields, e.g.
 `simu.set_external(T=thermal.thermal)`, and kept until changed; a converged `Solve`
 commits them with the internal variables, so results read those of the last step.
 
@@ -140,7 +140,7 @@ the internal variables then live at the Gauss points of the displacement's eleme
 
 ### IncompressibleHyperElastic
 
-{py:class}`~EasyFEA.simulations.IncompressibleHyperElastic` enforces $J = 1$ exactly:
+{py:class}`~easyfea.simulations.IncompressibleHyperElastic` enforces $J = 1$ exactly:
 one Newton solves the displacement $\ub$ and the pressure $p$ together, as one system
 `[u | p]`.
 
@@ -151,7 +151,7 @@ $$
 
 $p$ is a Lagrange multiplier, positive in compression. It is the hydrostatic pressure
 only with a decoupled law. It is computed, never prescribed, so
-{py:func}`~EasyFEA.simulations._Simu.add_dirichlet` on it raises.
+{py:func}`~easyfea.simulations._Simu.add_dirichlet` on it raises.
 
 When the whole boundary has prescribed normal displacement, nothing sets the level of
 $p$: the simulation pins its constant mode, then shifts $p$ to zero mean. That mean is
@@ -169,8 +169,8 @@ Any other displacement element raises. On a linear mesh, raise the displacement'
 first (see {ref}`howto-function-spaces`):
 
 ```python
-from EasyFEA import ElemType, models, simulations
-from EasyFEA.geoms import Domain
+from easyfea import ElemType, models, simulations
+from easyfea.geoms import Domain
 
 contour = Domain((0, 0), (1, 1), 0.1)
 mesh = contour.mesh_2d([], ElemType.QUAD4, is_organised=True)
@@ -210,58 +210,58 @@ J_e = simu.result("J", at_nodes=False)  # on the elements
 ## How to Create New Simulations in EasyFEA?
 
 To create new simulation classes, you can take inspiration from existing
-implementations. Make sure to follow the {py:class}`~EasyFEA.simulations._Simu`
-interface. The {py:class}`~EasyFEA.simulations.Thermal` class is relatively simple and
+implementations. Make sure to follow the {py:class}`~easyfea.simulations._Simu`
+interface. The {py:class}`~easyfea.simulations.Thermal` class is relatively simple and
 can serve as a good starting point.
 
 ```{seealso}
 - {ref}`howto-new-simulation`
-- [EasyFEA/simulations/_thermal.py](https://github.com/matnoel/EasyFEA/blob/main/EasyFEA/simulations/_thermal.py) source code
+- [easyfea/simulations/_thermal.py](https://github.com/matnoel/EasyFEA/blob/main/EasyFEA/simulations/_thermal.py) source code
 - {ref}`howto-pipeline`
 ```
 
 ## Simulations API
 
 ```{eval-rst}
-.. automodule:: EasyFEA.simulations
+.. automodule:: easyfea.simulations
     :imported-members:
 ```
 
 ## Time schemes API
 
 ```{eval-rst}
-.. automodule:: EasyFEA.time_schemes
+.. automodule:: easyfea.time_schemes
    :members:
 
-.. automodule:: EasyFEA.time_schemes.hyperbolic
+.. automodule:: easyfea.time_schemes.hyperbolic
    :members:
 ```
 
 ## Solvers API
 
 ```{eval-rst}
-.. automodule:: EasyFEA.solvers
+.. automodule:: easyfea.solvers
    :no-members:
 
-.. autoclass:: EasyFEA.solvers.ResolType
+.. autoclass:: easyfea.solvers.ResolType
    :members:
    :undoc-members:
 
-.. autoclass:: EasyFEA.solvers.SolverType
+.. autoclass:: easyfea.solvers.SolverType
    :members:
    :undoc-members:
 
-.. autoclass:: EasyFEA.solvers.Constraints
+.. autoclass:: easyfea.solvers.Constraints
 
-.. autoclass:: EasyFEA.solvers.LagrangeConstraint
+.. autoclass:: easyfea.solvers.LagrangeConstraint
 
-.. autoclass:: EasyFEA.solvers.System
+.. autoclass:: easyfea.solvers.System
    :members: Solve
 
-.. autoclass:: EasyFEA.solvers.Backend
+.. autoclass:: easyfea.solvers.Backend
 
-.. autofunction:: EasyFEA.solvers.Newton
+.. autofunction:: easyfea.solvers.Newton
 
-.. autoclass:: EasyFEA.solvers.NotConvergedError
+.. autoclass:: easyfea.solvers.NotConvergedError
 
 ```

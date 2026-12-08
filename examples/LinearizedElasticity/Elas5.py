@@ -13,8 +13,8 @@ A cylindrical conduit exposed to uniform pressure.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, models, ElemType, simulations
-from EasyFEA.geoms import Point, Line, Circle, CircleArc, Contour
+from easyfea import terminal, viz, models, ElemType, simulations
+from easyfea.geoms import Point, Line, Circle, CircleArc, Contour
 
 if __name__ == "__main__":
     terminal.clear()
@@ -113,11 +113,11 @@ if __name__ == "__main__":
     # ----------------------------------------------
     factorDef = r / 5 / simu.result("displacement_norm").max()
 
-    Matplotlib.plot_mesh(simu, deform_factor=factorDef)
-    Matplotlib.plot_boundary_conditions(simu)
-    Matplotlib.plot(simu, "ux", num_colors=10, at_nodes=True)
-    Matplotlib.plot(simu, "uy", num_colors=10, at_nodes=True)
-    Matplotlib.plot(
+    viz.matplotlib.plot_mesh(simu, deform_factor=factorDef)
+    viz.matplotlib.plot_boundary_conditions(simu)
+    viz.matplotlib.plot(simu, "ux", num_colors=10, at_nodes=True)
+    viz.matplotlib.plot(simu, "uy", num_colors=10, at_nodes=True)
+    viz.matplotlib.plot(
         simu,
         "Svm",
         num_colors=10,
@@ -128,6 +128,6 @@ if __name__ == "__main__":
 
     print(simu)
 
-    # PyVista.plot_boundary_conditions(simu).show()
+    # viz.pyvista.plot_boundary_conditions(simu).show()
 
     plt.show()

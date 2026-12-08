@@ -22,10 +22,10 @@ Reference: Holzapfel & Ogden, Phil. Trans. R. Soc. A 367 (2009).
 
 import numpy as np
 
-from EasyFEA import terminal, models, ElemType, MatrixType
-from EasyFEA.models._autodiff import enable_x64
-from EasyFEA.fem import Kinematics, FeArray
-from EasyFEA.geoms import Domain, Point
+from easyfea import terminal, models, ElemType, MatrixType
+from easyfea.models._autodiff import enable_x64
+from easyfea.fem import Kinematics, FeArray
+from easyfea.geoms import Domain, Point
 
 try:
     import jax.numpy as jnp

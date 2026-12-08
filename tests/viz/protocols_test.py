@@ -7,14 +7,14 @@ import inspect
 
 import pytest
 
-from EasyFEA import Matplotlib, PyVista
-from EasyFEA.viz import Viewer
-from EasyFEA.viz._utils import PlotOptions
+from easyfea import viz
+from easyfea.viz import Viewer
+from easyfea.viz._utils import PlotOptions
 
 from tests._signatures import assert_spelled_as
 from tests.simulations._simus import assert_same_state, live_state, moved_on
 
-VIEWERS = (Matplotlib, PyVista)
+VIEWERS = (viz.matplotlib, viz.pyvista)
 
 
 def test_Viewer_is_implemented_by_both_viewers(subtests):

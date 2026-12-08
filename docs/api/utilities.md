@@ -2,33 +2,33 @@
 
 # Utilities, Viz and IO
 
-Once `simu.solve()` has run, {py:mod}`EasyFEA.viz` draws the results,
-{py:mod}`EasyFEA.io` reads and writes meshes and simulations, and
-{py:mod}`EasyFEA.utilities` holds the helpers every layer uses (console, folders,
+Once `simu.solve()` has run, {py:mod}`easyfea.viz` draws the results,
+{py:mod}`easyfea.io` reads and writes meshes and simulations, and
+{py:mod}`easyfea.utilities` holds the helpers every layer uses (console, folders,
 timing).
 
-- {py:mod}`~EasyFEA.viz.matplotlib` and {py:mod}`~EasyFEA.viz.pyvista` are the two
-  viewers: `from EasyFEA import Matplotlib, PyVista`.
-- {py:mod}`EasyFEA.io` has one module per format family, read as
-  `io.gmsh.load_mesh(...)`: {py:mod}`~EasyFEA.io.gmsh`, {py:mod}`~EasyFEA.io.medit`,
-  {py:mod}`~EasyFEA.io.ensight`, {py:mod}`~EasyFEA.io.pyvista`,
-  {py:mod}`~EasyFEA.io.paraview`, {py:mod}`~EasyFEA.io.vizir`, {py:mod}`~EasyFEA.io.usd`
-  and {py:mod}`~EasyFEA.io.gltf`.
+- {py:mod}`~easyfea.viz.matplotlib` and {py:mod}`~easyfea.viz.pyvista` are the two
+  viewers: `from easyfea import viz`, then `viz.matplotlib.plot(...)`.
+- {py:mod}`easyfea.io` has one module per format family, read as
+  `io.gmsh.load_mesh(...)`: {py:mod}`~easyfea.io.gmsh`, {py:mod}`~easyfea.io.medit`,
+  {py:mod}`~easyfea.io.ensight`, {py:mod}`~easyfea.io.pyvista`,
+  {py:mod}`~easyfea.io.paraview`, {py:mod}`~easyfea.io.vizir`, {py:mod}`~easyfea.io.usd`
+  and {py:mod}`~easyfea.io.gltf`.
 
 ```{eval-rst}
 .. autosummary::
-    ~EasyFEA.viz.matplotlib
-    ~EasyFEA.viz.pyvista
-    ~EasyFEA.io.gmsh
-    ~EasyFEA.io.medit
-    ~EasyFEA.io.ensight
-    ~EasyFEA.io.pyvista
-    ~EasyFEA.io.paraview
-    ~EasyFEA.io.vizir
-    ~EasyFEA.io.usd
-    ~EasyFEA.io.gltf
-    ~EasyFEA.utilities.terminal
-    ~EasyFEA.utilities.paths
+    ~easyfea.viz.matplotlib
+    ~easyfea.viz.pyvista
+    ~easyfea.io.gmsh
+    ~easyfea.io.medit
+    ~easyfea.io.ensight
+    ~easyfea.io.pyvista
+    ~easyfea.io.paraview
+    ~easyfea.io.vizir
+    ~easyfea.io.usd
+    ~easyfea.io.gltf
+    ~easyfea.utilities.terminal
+    ~easyfea.utilities.paths
 ```
 
 ```{seealso}
@@ -39,28 +39,28 @@ timing).
 ## Viz API
 
 ```{eval-rst}
-.. automodule:: EasyFEA.viz.matplotlib
-.. automodule:: EasyFEA.viz.pyvista
+.. automodule:: easyfea.viz.matplotlib
+.. automodule:: easyfea.viz.pyvista
 ```
 
 ## IO API
 
 ```{eval-rst}
-.. automodule:: EasyFEA.io.gmsh
-.. automodule:: EasyFEA.io.medit
-.. automodule:: EasyFEA.io.ensight
-.. automodule:: EasyFEA.io.pyvista
-.. automodule:: EasyFEA.io.paraview
-.. automodule:: EasyFEA.io.vizir
-.. automodule:: EasyFEA.io.usd
-.. automodule:: EasyFEA.io.gltf
+.. automodule:: easyfea.io.gmsh
+.. automodule:: easyfea.io.medit
+.. automodule:: easyfea.io.ensight
+.. automodule:: easyfea.io.pyvista
+.. automodule:: easyfea.io.paraview
+.. automodule:: easyfea.io.vizir
+.. automodule:: easyfea.io.usd
+.. automodule:: easyfea.io.gltf
 ```
 
 ## Utilities API
 
 ```{eval-rst}
-.. automodule:: EasyFEA.utilities
+.. automodule:: easyfea.utilities
     :imported-members:
-.. automodule:: EasyFEA.utilities.terminal
-.. automodule:: EasyFEA.utilities.paths
+.. automodule:: easyfea.utilities.terminal
+.. automodule:: easyfea.utilities.paths
 ```

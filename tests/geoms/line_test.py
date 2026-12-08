@@ -6,7 +6,7 @@
 import pytest
 import numpy as np
 
-from EasyFEA.geoms import Point, Line
+from easyfea.geoms import Point, Line
 
 
 def test_Line_keeps_mesh_size_and_is_open():

@@ -8,7 +8,7 @@ import os
 import numpy as np
 import pytest
 
-from EasyFEA.simulations import load_pickle, save_pickle
+from easyfea.simulations import load_pickle, save_pickle
 
 
 def test_save_pickle_writes_folder_filename_pickle(tmp_path):

@@ -12,8 +12,8 @@ A cantilever beam undergoing bending deformation.
 
 # sphinx_gallery_thumbnail_number = -1
 
-from EasyFEA import terminal, ElemType, models, simulations, PyVista
-from EasyFEA.geoms import Domain
+from easyfea import terminal, ElemType, models, simulations, viz
+from easyfea.geoms import Domain
 
 if __name__ == "__main__":
     terminal.clear()
@@ -62,5 +62,5 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    PyVista.plot_boundary_conditions(simu).show()
-    PyVista.plot(simu, "uy", 1, plot_mesh=True).show()
+    viz.pyvista.plot_boundary_conditions(simu).show()
+    viz.pyvista.plot(simu, "uy", 1, plot_mesh=True).show()

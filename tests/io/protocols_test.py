@@ -5,7 +5,7 @@
 
 import pytest
 
-from EasyFEA import io, simulations
+from easyfea import io, simulations
 
 from tests._signatures import assert_spelled_as
 from tests.simulations._simus import assert_same_state, live_state, moved_on

@@ -5,7 +5,7 @@
 
 import numpy as np
 
-from EasyFEA import time_schemes
+from easyfea import time_schemes
 
 from tests._numerics import rel_error
 from .._reference import DT

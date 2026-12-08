@@ -36,8 +36,8 @@ analysis that you can conduct using EasyFEA:
 📸 Explore the interactive **{doc}`gallery <gallery/index>`** to visualize simulation
 results.
 
-For each simulation, users create a {py:class}`~EasyFEA.fem._mesh.Mesh` and a
-{py:class}`~EasyFEA.models._IModel`. Once the simulation has been set up, defining the
+For each simulation, users create a {py:class}`~easyfea.fem._mesh.Mesh` and a
+{py:class}`~easyfea.models._IModel`. Once the simulation has been set up, defining the
 boundary conditions, solving the problem and visualizing the results is straightforward.
 
 Numerous examples of mesh creation are available in the

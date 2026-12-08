@@ -12,8 +12,8 @@ Plate with a hole subjected to uniform tensile loading.
 
 import matplotlib.pyplot as plt
 
-from EasyFEA import terminal, Matplotlib, ElemType, models, simulations
-from EasyFEA.geoms import Point, Points, Domain, Circle
+from easyfea import terminal, viz, ElemType, models, simulations
+from easyfea.geoms import Point, Points, Domain, Circle
 
 if __name__ == "__main__":
     terminal.clear()
@@ -86,12 +86,12 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
     uxMax = simu.result("ux").max()
-    Matplotlib.plot_mesh(simu, deform_factor=2 / uxMax)
-    Matplotlib.plot_boundary_conditions(simu)
+    viz.matplotlib.plot_mesh(simu, deform_factor=2 / uxMax)
+    viz.matplotlib.plot_boundary_conditions(simu)
 
-    Matplotlib.plot(simu, "ux", num_colors=10)
-    Matplotlib.plot(simu, "uy", num_colors=10)
-    Matplotlib.plot(
+    viz.matplotlib.plot(simu, "ux", num_colors=10)
+    viz.matplotlib.plot(simu, "uy", num_colors=10)
+    viz.matplotlib.plot(
         simu,
         "Svm",
         num_colors=10,

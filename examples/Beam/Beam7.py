@@ -12,18 +12,17 @@ Frame with two beams in dynamic.
 
 import matplotlib.pyplot as plt
 
-from EasyFEA import (
+from easyfea import (
     paths,
     terminal,
-    Matplotlib,
+    viz,
     models,
     Mesher,
     ElemType,
     simulations,
-    PyVista,
     io,
 )
-from EasyFEA.geoms import Circle, Line
+from easyfea.geoms import Circle, Line
 
 if __name__ == "__main__":
     terminal.clear()
@@ -108,14 +107,14 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    Matplotlib.plot_boundary_conditions(simu)
+    viz.matplotlib.plot_boundary_conditions(simu)
 
     if makeParaview:
         io.paraview.save_simu(simu, folder)
 
     deform = 10
     if makeMovie:
-        PyVista.movie_simu(
+        viz.pyvista.movie_simu(
             simu,
             f"{result}",
             folder,
@@ -127,9 +126,9 @@ if __name__ == "__main__":
 
     print(simu)
 
-    Matplotlib.plot(simu, result, deform_factor=deform)
-    ax = Matplotlib.plot_mesh(section)
+    viz.matplotlib.plot(simu, result, deform_factor=deform)
+    ax = viz.matplotlib.plot_mesh(section)
     ax.set_title("Section")
-    Matplotlib.plot_mesh(simu, deform_factor=deform)
+    viz.matplotlib.plot_mesh(simu, deform_factor=deform)
 
     plt.show()

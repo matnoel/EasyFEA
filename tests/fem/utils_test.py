@@ -5,7 +5,7 @@
 
 import pytest
 
-from EasyFEA.fem import ElemType, MatrixType
+from easyfea.fem import ElemType, MatrixType
 
 
 def test_ElemType_prints_its_name():

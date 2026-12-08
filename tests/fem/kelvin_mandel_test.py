@@ -6,8 +6,8 @@
 import pytest
 import numpy as np
 
-from EasyFEA.fem import _kelvin_mandel
-from EasyFEA.fem._fearray import FeArray
+from easyfea.fem import _kelvin_mandel
+from easyfea.fem._fearray import FeArray
 
 
 @pytest.mark.parametrize("dim", [1, 2, 3])

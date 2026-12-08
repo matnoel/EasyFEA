@@ -66,7 +66,7 @@ requires_matplotlib = create_requires_decorator("matplotlib")
 
 
 # ----------------------------------------------
-# Plot core (matplotlib analogue of PyVista.plot)
+# Plot core (matplotlib analogue of viz.pyvista.plot)
 # ----------------------------------------------
 def __get_vertices(
     mesh: Mesh,
@@ -247,7 +247,7 @@ def plot(
     """Plots an object (simulation, mesh or group of elements) with matplotlib.
 
     This is the rendering core that ``plot_mesh`` and ``_plot_obj`` delegate to.
-    It is the matplotlib counterpart of ``PyVista.plot``: pass ``result`` to color the object by a
+    It is the matplotlib counterpart of ``viz.pyvista.plot``: pass ``result`` to color the object by a
     scalar field, or ``color`` to draw it with a single solid color.
 
     Parameters
@@ -316,14 +316,14 @@ def plot(
     --------
     Von Mises stress in MPa (elastic simulation):
 
-    >>> from EasyFEA import Matplotlib
-    >>> Matplotlib.plot(simu, "Svm", coef=1e-6, colorbar_title="σ_vm [MPa]")
-    >>> Matplotlib.plt.show()
+    >>> from easyfea import viz
+    >>> viz.matplotlib.plot(simu, "Svm", coef=1e-6, colorbar_title="σ_vm [MPa]")
+    >>> viz.matplotlib.plt.show()
 
     Mesh only (no scalar field):
 
-    >>> Matplotlib.plot(mesh, color="cyan", plot_mesh=True)
-    >>> Matplotlib.plt.show()
+    >>> viz.matplotlib.plot(mesh, color="cyan", plot_mesh=True)
+    >>> viz.matplotlib.plt.show()
     """
 
     _check_kwargs(kwargs, _KWARGS_ALIASES)
@@ -666,12 +666,12 @@ def plot_mesh(
     Undeformed mesh:
 
     >>> import matplotlib.pyplot as plt
-    >>> Matplotlib.plot_mesh(simu)
+    >>> viz.matplotlib.plot_mesh(simu)
     >>> plt.show()
 
     Deformed mesh, semi-transparent faces:
 
-    >>> Matplotlib.plot_mesh(simu, deform_factor=50, color="white", alpha=0.5)
+    >>> viz.matplotlib.plot_mesh(simu, deform_factor=50, color="white", alpha=0.5)
     >>> plt.show()
     """
 
@@ -1107,13 +1107,13 @@ def plot_boundary_conditions(
     Examples
     --------
     >>> import matplotlib.pyplot as plt
-    >>> Matplotlib.plot_boundary_conditions(simu)
+    >>> viz.matplotlib.plot_boundary_conditions(simu)
     >>> plt.show()
 
     Combined with mesh overlay:
 
-    >>> ax = Matplotlib.plot_mesh(simu)
-    >>> Matplotlib.plot_boundary_conditions(simu, ax=ax)
+    >>> ax = viz.matplotlib.plot_mesh(simu)
+    >>> viz.matplotlib.plot_boundary_conditions(simu, ax=ax)
     >>> plt.show()
     """
 
@@ -1284,11 +1284,11 @@ def plot_geoms(
 
     Examples
     --------
-    >>> from EasyFEA import Matplotlib
-    >>> from EasyFEA.geoms import Domain, Circle
+    >>> from easyfea import viz
+    >>> from easyfea.geoms import Domain, Circle
     >>> domain = Domain((0, 0), (1, 1))
     >>> circle = Circle((0.5, 0.5), 0.2)
-    >>> ax = Matplotlib.plot_geoms(domain, circle)
+    >>> ax = viz.matplotlib.plot_geoms(domain, circle)
     """
 
     from ..geoms import Point
@@ -2025,7 +2025,7 @@ def save_fig(
 def _get_list_surfaces(mesh, dim_elem: int) -> list[list[int]]:
     """Returns a list of surfaces for each element group of dimension dim_elem.\n
     Surfaces are a list of index used to construct/plot a surface.\n
-    You can go check their values for each group_elem in `EasyFEA/fem/elems/` folder"""
+    You can go check their values for each group_elem in `src/easyfea/fem/elems/` folder"""
 
     mesh = _init_obj(mesh)[1]
 

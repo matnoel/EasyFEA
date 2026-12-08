@@ -12,10 +12,10 @@ import numpy as np
 import pytest
 from scipy import sparse
 
-from EasyFEA import ElemType, Mesh, models, simulations
-from EasyFEA.fem import operators
-from EasyFEA.geoms import Circle, Domain
-from EasyFEA.simulations import integrate_terms, ProblemType, Term, UnknownValues
+from easyfea import ElemType, Mesh, models, simulations
+from easyfea.fem import operators
+from easyfea.geoms import Circle, Domain
+from easyfea.simulations import integrate_terms, ProblemType, Term, UnknownValues
 
 from .._fields import bar_mesh
 from .._simus import PRESSURE, coupled_phasefield, coupling, incompressible_square

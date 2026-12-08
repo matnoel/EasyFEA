@@ -3,9 +3,9 @@
 # Import a mesh
 
 A **mesh** can be loaded from an external file instead of being generated from geometry.
-All import paths return a {py:class}`~EasyFEA.fem.Mesh` that can be used directly in any
-simulation ({py:class}`~EasyFEA.simulations._Simu`). Import utilities are available in
-the {py:class}`~EasyFEA.fem.Mesher` class and in {py:mod}`EasyFEA.io`, one module per
+All import paths return a {py:class}`~easyfea.fem.Mesh` that can be used directly in any
+simulation ({py:class}`~easyfea.simulations._Simu`). Import utilities are available in
+the {py:class}`~easyfea.fem.Mesher` class and in {py:mod}`easyfea.io`, one module per
 format.
 
 When a mesh file contains **physical groups** (named regions, boundaries), EasyFEA
@@ -25,12 +25,12 @@ ______________________________________________________________________
 
 ## From a Gmsh `.msh` file
 
-Use {py:meth}`~EasyFEA.fem.Mesher.mesh_import_mesh` to load an existing Gmsh mesh file:
+Use {py:meth}`~easyfea.fem.Mesher.mesh_import_mesh` to load an existing Gmsh mesh file:
 
 ```python
-from EasyFEA import Matplotlib, ElemType
-from EasyFEA.fem import Mesher
-from EasyFEA.geoms import Domain
+from easyfea import viz, ElemType
+from easyfea.fem import Mesher
+from easyfea.geoms import Domain
 
 mesher = Mesher()
 mesh = mesher.mesh_import_mesh("path/to/mesh.msh")
@@ -50,18 +50,18 @@ from the Gmsh entities, which lets you retrieve node sets by tag afterwards:
 mesh = mesher.mesh_import_mesh("path/to/mesh.msh", set_physical_groups_from_entities=True)
 ```
 
-After importing, use {py:func}`EasyFEA.viz.matplotlib.plot_tags` or
-{py:func}`EasyFEA.viz.pyvista.plot_tags` to visualize the available tags on the mesh:
+After importing, use {py:func}`easyfea.viz.matplotlib.plot_tags` or
+{py:func}`easyfea.viz.pyvista.plot_tags` to visualize the available tags on the mesh:
 
 ```python
-Matplotlib.plot_tags(mesh)
+viz.matplotlib.plot_tags(mesh)
 ```
 
 ______________________________________________________________________
 
 ## From a CAD file (`.stp` / `.igs`)
 
-Use {py:meth}`~EasyFEA.fem.Mesher.mesh_import_part` to mesh a STEP or IGES file
+Use {py:meth}`~easyfea.fem.Mesher.mesh_import_part` to mesh a STEP or IGES file
 directly:
 
 ```python
@@ -91,7 +91,7 @@ pip install EasyFEA[io]
 Each format module has a `load_mesh` function:
 
 ```python
-from EasyFEA import io
+from easyfea import io
 
 # From a Medit .mesh file
 mesh = io.medit.load_mesh("path/to/mesh.mesh")
@@ -104,12 +104,12 @@ ______________________________________________________________________
 
 ## From PyVista
 
-Use {py:func}`~EasyFEA.io.pyvista.pyvista_to_easyfea` to convert a PyVista
+Use {py:func}`~easyfea.io.pyvista.pyvista_to_easyfea` to convert a PyVista
 `UnstructuredGrid` or `MultiBlock`:
 
 ```python
 import pyvista as pv
-from EasyFEA import io
+from easyfea import io
 
 pv_mesh = pv.read("path/to/mesh.vtk")
 mesh = io.pyvista.pyvista_to_easyfea(pv_mesh)
@@ -120,7 +120,7 @@ ______________________________________________________________________
 ## From an Ensight file
 
 ```python
-from EasyFEA import io
+from easyfea import io
 
 mesh = io.ensight.load_mesh("path/to/mesh.geo")
 ```
@@ -132,7 +132,7 @@ ______________________________________________________________________
 EasyFEA meshes can also be exported to external formats for use in other tools:
 
 ```python
-from EasyFEA import io
+from easyfea import io
 
 # To Gmsh .msh
 io.gmsh.save_mesh(mesh, folder="output/", name="mesh")
@@ -152,7 +152,7 @@ ______________________________________________________________________
 ## Geometric operations
 
 EasyFEA meshes support in-place geometric transformations directly on the
-{py:class}`~EasyFEA.fem.Mesh` object:
+{py:class}`~easyfea.fem.Mesh` object:
 
 ```python
 # Translate by (dx, dy, dz)

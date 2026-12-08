@@ -7,9 +7,9 @@
 
 import numpy as np
 
-from EasyFEA import ElemType, Mesh
-from EasyFEA.fem import FeArray, MatrixType
-from EasyFEA.geoms import Domain, Point
+from easyfea import ElemType, Mesh
+from easyfea.fem import FeArray, MatrixType
+from easyfea.geoms import Domain, Point
 
 from tests._numerics import affine
 

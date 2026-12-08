@@ -10,8 +10,8 @@ import gmsh
 import numpy as np
 import pytest
 
-from EasyFEA.fem import ElemType, Mesh, Mesher
-from EasyFEA.geoms import Circle, CircleArc, Contour, Domain, Line, Point, Points
+from easyfea.fem import ElemType, Mesh, Mesher
+from easyfea.geoms import Circle, CircleArc, Contour, Domain, Line, Point, Points
 
 from tests._numerics import rel_error
 from tests._owned import owned_elements, owned_nodes

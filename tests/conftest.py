@@ -10,9 +10,9 @@ from typing import Callable
 
 import pytest
 
-from EasyFEA import ElemType, Mesh
-from EasyFEA.geoms import Domain, Points, Line
-from EasyFEA.utilities import mpi
+from easyfea import ElemType, Mesh
+from easyfea.geoms import Domain, Points, Line
+from easyfea.utilities import mpi
 
 # no figure window: matplotlib and pyvista read these on first use
 os.environ["MPLBACKEND"] = "Agg"

@@ -4,7 +4,7 @@
 
 import pytest
 
-from EasyFEA.utilities import Observable, _IObserver
+from easyfea.utilities import Observable, _IObserver
 
 
 class Recorder(_IObserver):

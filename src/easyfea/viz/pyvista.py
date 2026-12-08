@@ -157,7 +157,7 @@ def plot(
         Extra scalar-bar options, merged over the ones built from ``colorbar_title`` and ``vertical_colorbar`` and taking precedence over them, by default None.
         Useful when the defaults are unreadable — a horizontal bar in a narrow subplot needs ``n_labels`` and ``fmt`` to stop the ticks overlapping::
 
-            PyVista.plot(simu, "uz", vertical_colorbar=False,
+            viz.pyvista.plot(simu, "uz", vertical_colorbar=False,
                          scalar_bar_kwargs={"n_labels": 3, "fmt": "%.1e"})
 
         Note that pyvista keys scalar bars by title, so several bars in one figure need distinct ``title`` entries.
@@ -174,18 +174,18 @@ def plot(
     --------
     Von Mises stress in MPa (elastic simulation):
 
-    >>> from EasyFEA import PyVista
-    >>> plotter = PyVista.plot(simu, result="Svm", coef=1e-6, colorbar_title="σ_vm [MPa]")
+    >>> from easyfea import viz
+    >>> plotter = viz.pyvista.plot(simu, result="Svm", coef=1e-6, colorbar_title="σ_vm [MPa]")
     >>> plotter.show()
 
     With deformed mesh:
 
-    >>> plotter = PyVista.plot(simu, result="displacement_norm", deform_factor=100)
+    >>> plotter = viz.pyvista.plot(simu, result="displacement_norm", deform_factor=100)
     >>> plotter.show()
 
     Mesh only (no scalar field):
 
-    >>> plotter = PyVista.plot(mesh)
+    >>> plotter = viz.pyvista.plot(mesh)
     >>> plotter.show()
     """
 
@@ -336,13 +336,13 @@ def plot_mesh(
     --------
     Undeformed mesh:
 
-    >>> from EasyFEA import PyVista
-    >>> plotter = PyVista.plot_mesh(mesh)
+    >>> from easyfea import viz
+    >>> plotter = viz.pyvista.plot_mesh(mesh)
     >>> plotter.show()
 
     Deformed mesh with transparency:
 
-    >>> plotter = PyVista.plot_mesh(simu, deform_factor=50, alpha=0.5)
+    >>> plotter = viz.pyvista.plot_mesh(simu, deform_factor=50, alpha=0.5)
     >>> plotter.show()
     """
 

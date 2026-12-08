@@ -18,8 +18,8 @@ take N as well, since a block forces equal counts on opposite sides.
 
 import numpy as np
 
-from EasyFEA import terminal, ElemType, PyVista
-from EasyFEA.geoms import Circle, Domain, Line
+from easyfea import terminal, ElemType, viz
+from easyfea.geoms import Circle, Domain, Line
 
 if __name__ == "__main__":
     dim = 2
@@ -65,7 +65,7 @@ if __name__ == "__main__":
     for radial in radials:
         radial.mesh_size = radial.length / N  # N divisions, whatever the length
 
-    PyVista.plot_geoms([domain, circle, *radials]).show()
+    viz.pyvista.plot_geoms([domain, circle, *radials]).show()
 
     # ----------------------------------------------
     # Mesh
@@ -84,4 +84,4 @@ if __name__ == "__main__":
             additional_lines=radials,
         )
 
-    PyVista.plot_mesh(mesh).show()
+    viz.pyvista.plot_mesh(mesh).show()

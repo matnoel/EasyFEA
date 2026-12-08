@@ -22,7 +22,7 @@ from enum import Enum
 
 import numpy as np
 
-from EasyFEA import models, Matplotlib
+from easyfea import models, viz
 
 # ----------------------------------------------
 # Configuration
@@ -91,7 +91,7 @@ def Elastic_span(res) -> float:
     return float(res["stress"][top, 0] - res["stress"][resumed, 0])
 
 
-ax = Matplotlib.init_axes()
+ax = viz.matplotlib.init_axes()
 runs = {}
 for label, law in laws.items():
     res = models.inelastic.MaterialPoint(law).run(strain={"xx": path})
@@ -130,7 +130,7 @@ ax.grid(alpha=0.3)
 # ----------------------------------------------
 saturation = 2 * C_kin / (3 * gamma)  # X = 2/3 C alpha, and alpha stalls at 1/gamma
 
-ax = Matplotlib.init_axes()
+ax = viz.matplotlib.init_axes()
 for label in (Laws.Prager, Laws.ArmstrongFrederick):
     X_xx = 2 / 3 * C_kin * runs[label]["alpha"][:, 0, 0]
     ax.plot(runs[label]["strain"][:, 0] * 100, X_xx, label=label)
@@ -151,4 +151,4 @@ ax.set_title(
 ax.legend()
 ax.grid(alpha=0.3)
 
-Matplotlib.plt.show()
+viz.matplotlib.plt.show()

@@ -8,10 +8,10 @@ from typing import Callable, NamedTuple
 import numpy as np
 import pytest
 
-from EasyFEA import ElemType, Mesh, Mesher, models, simulations
-from EasyFEA.fem import FeArray, MatrixType
-from EasyFEA.geoms import Domain, Line, Point
-from EasyFEA.models.beam.formulations import EulerBernoulli, Timoshenko
+from easyfea import ElemType, Mesh, Mesher, models, simulations
+from easyfea.fem import FeArray, MatrixType
+from easyfea.geoms import Domain, Line, Point
+from easyfea.models.beam.formulations import EulerBernoulli, Timoshenko
 
 from tests._numerics import rel_error
 from . import _reference
@@ -790,6 +790,6 @@ def test_Beam_is_serial_only(monkeypatch):
     beam = models.beam.Isotropic(2, line, _section(), E, v)
     mesh = Mesher().mesh_beams([beam])
 
-    monkeypatch.setattr("EasyFEA.utilities.mpi.SIZE", 2)
+    monkeypatch.setattr("easyfea.utilities.mpi.SIZE", 2)
     with pytest.raises(NotImplementedError, match="serial-only"):
         simulations.Beam(mesh, beam)

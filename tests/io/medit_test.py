@@ -6,7 +6,7 @@
 import meshio
 import numpy as np
 
-from EasyFEA import ElemType, io
+from easyfea import ElemType, io
 
 from ._meshes import check_mesh, get_tags
 

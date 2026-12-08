@@ -13,15 +13,15 @@ Frame with six beams
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import (
+from easyfea import (
     terminal,
-    Matplotlib,
+    viz,
     models,
     Mesher,
     ElemType,
     simulations,
 )
-from EasyFEA.geoms import Domain, Line
+from easyfea.geoms import Domain, Line
 
 if __name__ == "__main__":
     terminal.clear()
@@ -71,8 +71,8 @@ if __name__ == "__main__":
     ]
 
     mesh = Mesher().mesh_beams(list_beam, ElemType.SEG2)
-    # Matplotlib.plot_mesh(mesh)
-    # Matplotlib.plot_tags(mesh)
+    # viz.matplotlib.plot_mesh(mesh)
+    # viz.matplotlib.plot_tags(mesh)
 
     # ----------------------------------------------
     # Simulation
@@ -101,19 +101,19 @@ if __name__ == "__main__":
     matrixDep = simu.results_displacement_matrix()
     depMax = np.max(np.linalg.norm(matrixDep, axis=1))
 
-    Matplotlib.plot_mesh(simu, deform_factor=10 / depMax)
-    Matplotlib.plot_mesh(section, title="Cross section")
-    Matplotlib.plot_boundary_conditions(simu)
-    Matplotlib.plot(simu, "ux", deform_factor=5 / depMax)
-    Matplotlib.plot(simu, "uy", deform_factor=5 / depMax)
-    Matplotlib.plot(simu, "urz", deform_factor=5 / depMax)
-    Matplotlib.plot(simu, "fx", deform_factor=5 / depMax)
-    Matplotlib.plot(simu, "fy", deform_factor=5 / depMax)
+    viz.matplotlib.plot_mesh(simu, deform_factor=10 / depMax)
+    viz.matplotlib.plot_mesh(section, title="Cross section")
+    viz.matplotlib.plot_boundary_conditions(simu)
+    viz.matplotlib.plot(simu, "ux", deform_factor=5 / depMax)
+    viz.matplotlib.plot(simu, "uy", deform_factor=5 / depMax)
+    viz.matplotlib.plot(simu, "urz", deform_factor=5 / depMax)
+    viz.matplotlib.plot(simu, "fx", deform_factor=5 / depMax)
+    viz.matplotlib.plot(simu, "fy", deform_factor=5 / depMax)
 
     Sxx_e = simu.result("Sxx", at_nodes=False)
     N_e = simu.result("N", at_nodes=False)
-    Matplotlib.plot(simu, Sxx_e, title="Sxx")
-    Matplotlib.plot(simu, N_e, title="N")
+    viz.matplotlib.plot(simu, Sxx_e, title="Sxx")
+    viz.matplotlib.plot(simu, N_e, title="N")
 
     ux, uy, rz = simu.result("ux"), simu.result("uy"), simu.result("urz")
     fx, fy, cz = simu.result("fx"), simu.result("fy"), simu.result("cz")

@@ -7,7 +7,7 @@ from typing import Callable
 
 import pytest
 
-from EasyFEA.simulations import _Simu
+from easyfea.simulations import _Simu
 
 FlagsReassembly = Callable[[_Simu, Callable[[], None]], None]
 

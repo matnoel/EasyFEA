@@ -6,7 +6,7 @@
 import pytest
 import numpy as np
 
-from EasyFEA.fem import BoundaryCondition, LagrangeCondition
+from easyfea.fem import BoundaryCondition, LagrangeCondition
 
 UNKNOWNS = ["x", "y", "z"]
 

@@ -6,11 +6,11 @@
 import numpy as np
 import pytest
 
-from EasyFEA.fem import ElemType, Kinematics, MatrixType, Mesh, Mesher
-from EasyFEA.geoms import Circle, Domain, Line
-from EasyFEA.models.beam import Isotropic
-from EasyFEA.models.beam._beam import _BeamStructure
-from EasyFEA.models.beam.formulations import EulerBernoulli, Timoshenko
+from easyfea.fem import ElemType, Kinematics, MatrixType, Mesh, Mesher
+from easyfea.geoms import Circle, Domain, Line
+from easyfea.models.beam import Isotropic
+from easyfea.models.beam._beam import _BeamStructure
+from easyfea.models.beam.formulations import EulerBernoulli, Timoshenko
 
 from tests._numerics import rel_error
 

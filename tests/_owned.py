@@ -6,7 +6,7 @@
 
 import numpy as np
 
-from EasyFEA.utilities import mpi
+from easyfea.utilities import mpi
 
 
 def owned_elements(groupElem) -> np.ndarray:

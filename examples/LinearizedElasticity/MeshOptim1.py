@@ -15,20 +15,19 @@ Mesh optimization using the ZZ1 criterion for a bending bracket.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import (
+from easyfea import (
     paths,
     terminal,
-    Matplotlib,
+    viz,
     models,
     ElemType,
     Mesh,
     simulations,
-    PyVista,
     io,
     MatrixType,
 )
-from EasyFEA.geoms import Point, Points
-from EasyFEA.fem import assemble_projector, Kinematics, mesh_optim
+from easyfea.geoms import Point, Points
+from easyfea.fem import assemble_projector, Kinematics, mesh_optim
 
 
 def ZZ1(simu: simulations.Elastic) -> tuple[float, np.ndarray]:
@@ -107,7 +106,7 @@ if __name__ == "__main__":
 
     points = Points([pt1, pt2, pt3, pt4, pt5, pt6], h / N)
 
-    PyVista.plot_geoms(points.get_contour()).show()
+    viz.pyvista.plot_geoms(points.get_contour()).show()
 
     def DoMesh(refineGeom=None) -> Mesh:
         """Function used to generate the mesh."""
@@ -118,7 +117,7 @@ if __name__ == "__main__":
 
     # Construct the initial mesh
     mesh = DoMesh()
-    PyVista.plot_mesh(mesh).show()
+    viz.pyvista.plot_mesh(mesh).show()
 
     # ----------------------------------------------
     # Material and Simulation
@@ -151,13 +150,13 @@ if __name__ == "__main__":
         return error < threshold, error_e
 
     mesh = mesh_optim(DoMesh, Solve_on, iterMax, coef)
-    PyVista.plot_boundary_conditions(simu).show()
+    viz.pyvista.plot_boundary_conditions(simu).show()
 
     # ----------------------------------------------
     # Results
     # ----------------------------------------------
-    PyVista.plot_mesh(mesh).show()
-    PyVista.plot(simu, ZZ1(simu)[1], at_nodes=False, num_colors=11).show()
+    viz.pyvista.plot_mesh(mesh).show()
+    viz.pyvista.plot(simu, ZZ1(simu)[1], at_nodes=False, num_colors=11).show()
 
     if plotProj:
         simu.set_iter(0)
@@ -172,12 +171,12 @@ if __name__ == "__main__":
         for d in range(dim):
             uProj[:, d] = proj @ u0[:, d]
 
-        ax = Matplotlib.plot(
+        ax = viz.matplotlib.plot(
             mesh0, np.linalg.norm(u0, axis=1), plot_mesh=True, title="u0"
         )
         ax.plot(*mesh1.coord[:, :dim].T, ls="", marker="+", c="k", label="new nodes")
         ax.legend()
-        Matplotlib.plot(
+        viz.matplotlib.plot(
             mesh1, np.linalg.norm(uProj, axis=1), plot_mesh=True, title="uProj"
         )
 
@@ -189,13 +188,13 @@ if __name__ == "__main__":
         def func(plotter, n):
             simu.set_iter(n)
 
-            PyVista.plot_mesh(simu, plotter=plotter)
+            viz.pyvista.plot_mesh(simu, plotter=plotter)
 
             zz1 = ZZ1(simu)[0]
 
             plotter.add_title(f"ZZ1 = {zz1 * 100:.2f} %")
 
-        PyVista.movie_func(func, simu.num_iterations, folder, "bracket.gif")
+        viz.pyvista.movie_func(func, simu.num_iterations, folder, "bracket.gif")
 
-    Matplotlib.plot_tic_history()
+    viz.matplotlib.plot_tic_history()
     plt.show()

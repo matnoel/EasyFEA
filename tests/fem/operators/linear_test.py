@@ -5,7 +5,7 @@
 
 import numpy as np
 
-from EasyFEA.fem import ElemType, operators
+from easyfea.fem import ElemType, operators
 
 from tests._numerics import H3, affine, element_dot, mandel, rel_error
 from .._reference import MEASURES, MeshOf

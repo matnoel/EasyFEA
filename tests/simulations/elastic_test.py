@@ -8,8 +8,8 @@ from typing import Callable
 import numpy as np
 import pytest
 
-from EasyFEA import ElemType, Mesh, models, simulations, time_schemes
-from EasyFEA.geoms import Circle
+from easyfea import ElemType, Mesh, models, simulations, time_schemes
+from easyfea.geoms import Circle
 
 from tests._numerics import mandel, rel_error
 from . import _reference

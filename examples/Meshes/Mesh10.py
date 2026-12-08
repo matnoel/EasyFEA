@@ -13,8 +13,8 @@ Simplified turbine mesh with data extraction in matlab.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, paths, Mesher, ElemType, PyVista
-from EasyFEA.geoms import Point, Points, Contour, CircleArc, Line
+from easyfea import terminal, paths, Mesher, ElemType, viz
+from easyfea.geoms import Point, Points, Contour, CircleArc, Line
 
 import scipy.io
 
@@ -278,7 +278,7 @@ if __name__ == "__main__":
         vols.append((contourInf, contourSup, e / mS, elems))
         vols.append((contourInf_c, contourSup_c, e / mS, elems))
 
-    # axGeom = Matplotlib.init_Axes(3)
+    # axGeom = viz.matplotlib.init_Axes(3)
     # axGeom.axis('off')
     # for v, vol in enumerate(vols):
     #     color = 'blue'
@@ -341,10 +341,10 @@ if __name__ == "__main__":
     # Plot
     # ----------------------------------------------
 
-    PyVista.plot_mesh(mesh).show()
+    viz.pyvista.plot_mesh(mesh).show()
 
     qual = mesh.get_quality("aspect")
-    PyVista.plot(
+    viz.pyvista.plot(
         mesh,
         qual,
         at_nodes=False,

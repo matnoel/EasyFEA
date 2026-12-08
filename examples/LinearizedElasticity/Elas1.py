@@ -13,8 +13,8 @@ A cantilever beam undergoing bending deformation.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, models, ElemType, simulations
-from EasyFEA.geoms import Domain
+from easyfea import terminal, viz, models, ElemType, simulations
+from easyfea.geoms import Domain
 
 if __name__ == "__main__":
     terminal.clear()
@@ -87,15 +87,15 @@ if __name__ == "__main__":
 
     print(f"err uy : {np.abs(uy_an - uy_num) / uy_an * 100:.2f} %")
 
-    Matplotlib.plot_mesh(simu, h / 2 / np.abs(sol).max())
-    Matplotlib.plot_boundary_conditions(simu)
-    Matplotlib.plot(
+    viz.matplotlib.plot_mesh(simu, h / 2 / np.abs(sol).max())
+    viz.matplotlib.plot_boundary_conditions(simu)
+    viz.matplotlib.plot(
         simu,
         "uy",
         at_nodes=True,
         coef=1 / coef,
         num_colors=20,
     )
-    Matplotlib.plot(simu, "Svm", plot_mesh=True, num_colors=11)
+    viz.matplotlib.plot(simu, "Svm", plot_mesh=True, num_colors=11)
 
     plt.show()

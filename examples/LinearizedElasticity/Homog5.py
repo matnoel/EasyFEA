@@ -15,8 +15,8 @@ Conduct 3d homogenization on a periodic mesh generated with `microgen <https://m
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, paths, models, simulations, io, PyVista
-from EasyFEA.fem import FeArray, MatrixType
+from easyfea import terminal, paths, models, simulations, io, viz
+from easyfea.fem import FeArray, MatrixType
 
 from Homog4 import Compute_ukl, Get_nodes, Get_pairedNodes
 
@@ -43,7 +43,7 @@ if __name__ == "__main__":
     mesh = io.gmsh.load_mesh(gmshFile)
     mesh.translate(*-mesh.center)  # center mesh on 0,0,0
 
-    plotter = PyVista.plot_mesh(mesh)
+    plotter = viz.pyvista.plot_mesh(mesh)
     plotter.show_grid()
     plotter.add_title("RVE")
     plotter.show()

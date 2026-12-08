@@ -34,8 +34,8 @@ Chakrabarty, *Theory of Plasticity*, 3rd ed., Elsevier (2006), ch. 3.
 import numpy as np
 from scipy.integrate import simpson
 
-from EasyFEA import paths, Matplotlib, ElemType, models, PyVista, simulations
-from EasyFEA.geoms import Domain, Line
+from easyfea import paths, viz, ElemType, models, simulations
+from easyfea.geoms import Domain, Line
 
 # ----------------------------------------------
 # Configuration
@@ -124,10 +124,10 @@ assert 1.4 < shapeFactor < 1.5, "the shape factor is not approached"
 # ----------------------------------------------
 # Results
 # ----------------------------------------------
-PyVista.plot_boundary_conditions(simu).show()
+viz.pyvista.plot_boundary_conditions(simu).show()
 
 # the two curves lie on top of each other, so the error gets a panel of its own
-fig, (ax, axErr) = Matplotlib.plt.subplots(
+fig, (ax, axErr) = viz.matplotlib.plt.subplots(
     2, 1, sharex=True, figsize=(6.4, 6.0), gridspec_kw={"height_ratios": [3, 1]}
 )
 
@@ -156,7 +156,7 @@ axErr.grid(alpha=0.3)
 fig.align_ylabels()
 
 # the plastic front eating into the section
-ax = Matplotlib.init_axes()
+ax = viz.matplotlib.init_axes()
 yFine = np.linspace(-h / 2, h / 2, 400)
 for i, ratio in enumerate((0.8, 1.6, 2.4, 4.0)):
     idx = int(np.argmin(np.abs(ratios - ratio)))
@@ -181,6 +181,6 @@ ax.set_title("Stress through the section: the elastic core shrinks")
 ax.legend()
 ax.grid(alpha=0.3)
 
-PyVista.movie_simu(simu, "p", folder, "p.gif", deform_factor=2)
+viz.pyvista.movie_simu(simu, "p", folder, "p.gif", deform_factor=2)
 
-Matplotlib.plt.show()
+viz.matplotlib.plt.show()

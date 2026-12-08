@@ -7,10 +7,10 @@ from typing import NamedTuple
 
 import numpy as np
 
-from EasyFEA import ElemType
-from EasyFEA.fem import Kinematics
-from EasyFEA.geoms import Domain
-from EasyFEA.models.inelastic import (
+from easyfea import ElemType
+from easyfea.fem import Kinematics
+from easyfea.geoms import Domain
+from easyfea.models.inelastic import (
     ONE,
     MaterialPoint,
     PointUpdate,

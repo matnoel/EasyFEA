@@ -3,20 +3,20 @@
 # Post-process simulation results
 
 **Post-processing** tools visualize and export simulation results. The viewers live in
-{py:mod}`EasyFEA.viz`: {py:mod}`~EasyFEA.viz.matplotlib` for static matplotlib figures
-and {py:mod}`~EasyFEA.viz.pyvista` for interactive 3D views. Exports live in
-{py:mod}`EasyFEA.io`: {py:mod}`~EasyFEA.io.paraview` / {py:mod}`~EasyFEA.io.vizir` /
-{py:mod}`~EasyFEA.io.gltf` / {py:mod}`~EasyFEA.io.usd` / {py:mod}`~EasyFEA.io.gmsh`.
+{py:mod}`easyfea.viz`: {py:mod}`~easyfea.viz.matplotlib` for static matplotlib figures
+and {py:mod}`~easyfea.viz.pyvista` for interactive 3D views. Exports live in
+{py:mod}`easyfea.io`: {py:mod}`~easyfea.io.paraview` / {py:mod}`~easyfea.io.vizir` /
+{py:mod}`~easyfea.io.gltf` / {py:mod}`~easyfea.io.usd` / {py:mod}`~easyfea.io.gmsh`.
 
 ```{eval-rst}
 .. autosummary::
-    ~EasyFEA.viz.matplotlib
-    ~EasyFEA.viz.pyvista
-    ~EasyFEA.io.paraview
-    ~EasyFEA.io.vizir
-    ~EasyFEA.io.usd
-    ~EasyFEA.io.gltf
-    ~EasyFEA.io.gmsh
+    ~easyfea.viz.matplotlib
+    ~easyfea.viz.pyvista
+    ~easyfea.io.paraview
+    ~easyfea.io.vizir
+    ~easyfea.io.usd
+    ~easyfea.io.gltf
+    ~easyfea.io.gmsh
 ```
 
 ______________________________________________________________________
@@ -24,7 +24,7 @@ ______________________________________________________________________
 ## Query available results
 
 Each simulation exposes the list of computable result fields via
-{py:meth}`~EasyFEA.simulations._Simu.results_available`:
+{py:meth}`~easyfea.simulations._Simu.results_available`:
 
 ```python
 print(simu.results_available())
@@ -37,7 +37,7 @@ leaves zz undefined (a 2D-only stiffness under plane strain, some phase-field sp
 zz, vm and the whole tensor are not offered.
 
 A scalar or vector field can then be retrieved as a NumPy array via
-{py:meth}`~EasyFEA.simulations._Simu.result`:
+{py:meth}`~easyfea.simulations._Simu.result`:
 
 ```python
 uy  = simu.result("uy")                        # nodal values, shape (Nn,)
@@ -47,24 +47,24 @@ uy0 = simu.result("uy", iter=0)                # saved iteration 0, simu left as
 
 ______________________________________________________________________
 
-## Plot with matplotlib (Matplotlib)
+## Plot with matplotlib (`viz.matplotlib`)
 
-{py:mod}`~EasyFEA.viz.matplotlib` uses matplotlib and is the primary tool for 2D and 3D
+{py:mod}`~easyfea.viz.matplotlib` uses matplotlib and is the primary tool for 2D and 3D
 result visualization.
 
 ### Plot a scalar field
 
-{py:func}`~EasyFEA.viz.matplotlib.plot` plots any result field on the mesh:
+{py:func}`~easyfea.viz.matplotlib.plot` plots any result field on the mesh:
 
 ```python
-from EasyFEA import Matplotlib
+from easyfea import viz
 
-Matplotlib.plot(simu, "uy")
-Matplotlib.plot(simu, "Svm", plot_mesh=True, num_colors=11)
+viz.matplotlib.plot(simu, "uy")
+viz.matplotlib.plot(simu, "Svm", plot_mesh=True, num_colors=11)
 ```
 
-Matplotlib and PyVista share their function names and options, so a call switches viewer
-by changing the module. The shared options:
+`viz.matplotlib` and `viz.pyvista` share their function names and options, so a call
+switches viewer by changing the module. The shared options:
 
 | Group      | Options                                                                                         |
 | ---------- | ----------------------------------------------------------------------------------------------- |
@@ -75,64 +75,64 @@ by changing the module. The shared options:
 | Annotation | `title`, `label`, `show_id`, `show_grid`, `plot_legend`, `bounds=(xmin, xmax, ..., zmax)`       |
 
 The view covers everything drawn in the figure; `bounds` fixes it instead. Draw into an
-existing figure with `ax=` (Matplotlib) or `plotter=` (PyVista). Other keywords go to
-the backend's draw call, except its own spelling of a shared option (`lw`, `line_width`,
-...), which raises `ValueError`. `Matplotlib.plot` also saves the figure with `folder` /
-`filename`.
+existing figure with `ax=` (`viz.matplotlib`) or `plotter=` (`viz.pyvista`). Other
+keywords go to the backend's draw call, except its own spelling of a shared option
+(`lw`, `line_width`, ...), which raises `ValueError`. `viz.matplotlib.plot` also saves
+the figure with `folder` / `filename`.
 
 ### Plot the mesh
 
-{py:func}`~EasyFEA.viz.matplotlib.plot_mesh` plots the mesh:
+{py:func}`~easyfea.viz.matplotlib.plot_mesh` plots the mesh:
 
 ```python
-Matplotlib.plot_mesh(simu)                   # current state
-Matplotlib.plot_mesh(simu, deform_factor=10)  # amplified deformation
-Matplotlib.plot_mesh(mesh)                   # mesh object directly
+viz.matplotlib.plot_mesh(simu)                   # current state
+viz.matplotlib.plot_mesh(simu, deform_factor=10)  # amplified deformation
+viz.matplotlib.plot_mesh(mesh)                   # mesh object directly
 ```
 
 ### Plot boundary conditions
 
-{py:func}`~EasyFEA.viz.matplotlib.plot_boundary_conditions` visualizes the applied loads
+{py:func}`~easyfea.viz.matplotlib.plot_boundary_conditions` visualizes the applied loads
 and constraints:
 
 ```python
-Matplotlib.plot_boundary_conditions(simu)
+viz.matplotlib.plot_boundary_conditions(simu)
 ```
 
 ### Plot tags
 
-{py:func}`~EasyFEA.viz.matplotlib.plot_tags` shows the physical groups and tags defined
+{py:func}`~easyfea.viz.matplotlib.plot_tags` shows the physical groups and tags defined
 on the mesh:
 
 ```python
-Matplotlib.plot_tags(mesh)
+viz.matplotlib.plot_tags(mesh)
 ```
 
 ### Plot energy and iteration history
 
 ```python
-Matplotlib.plot_energy(simu, folder=folder_save)
-Matplotlib.plot_iter_summary(simu, folder=folder_save)
+viz.matplotlib.plot_energy(simu, folder=folder_save)
+viz.matplotlib.plot_iter_summary(simu, folder=folder_save)
 ```
 
 ### Save a figure
 
-{py:func}`~EasyFEA.viz.matplotlib.save_fig` saves the current matplotlib figure to disk:
+{py:func}`~easyfea.viz.matplotlib.save_fig` saves the current matplotlib figure to disk:
 
 ```python
-Matplotlib.save_fig(folder_save, "my_figure")
+viz.matplotlib.save_fig(folder_save, "my_figure")
 ```
 
 ### Create an animation
 
-{py:func}`~EasyFEA.viz.matplotlib.movie_simu` generates an animation directly from a
+{py:func}`~easyfea.viz.matplotlib.movie_simu` generates an animation directly from a
 named result field:
 
 ```python
-Matplotlib.movie_simu(simu, "uy", folder=folder_save, filename="animation.gif")
+viz.matplotlib.movie_simu(simu, "uy", folder=folder_save, filename="animation.gif")
 ```
 
-For custom frame content, use {py:func}`~EasyFEA.viz.matplotlib.movie_func` with a
+For custom frame content, use {py:func}`~easyfea.viz.matplotlib.movie_func` with a
 user-defined function. The function receives the matplotlib figure and the frame index
 `i`:
 
@@ -145,40 +145,40 @@ def Func(fig, i):
     fig.clear()
     ax = fig.add_subplot(111)
     simu.set_iter(iterations[i])
-    Matplotlib.plot(simu, "uy", ax=ax)
+    viz.matplotlib.plot(simu, "uy", ax=ax)
 
-Matplotlib.movie_func(Func, iterations.size, folder_save, "animation.gif")
+viz.matplotlib.movie_func(Func, iterations.size, folder_save, "animation.gif")
 ```
 
 ______________________________________________________________________
 
 ## Interactive 3D visualization (PyVista)
 
-{py:mod}`~EasyFEA.viz.pyvista` provides interactive 3D rendering powered by
+{py:mod}`~easyfea.viz.pyvista` provides interactive 3D rendering powered by
 [PyVista](https://pyvista.org).
 
-{py:func}`~EasyFEA.viz.pyvista.plot` renders a result field in an interactive window:
+{py:func}`~easyfea.viz.pyvista.plot` renders a result field in an interactive window:
 
 ```python
-from EasyFEA import PyVista
+from easyfea import viz
 
-PyVista.plot(simu, "uy")
-PyVista.plot(simu, "Svm", plot_mesh=True, clim=(0, 500))
-PyVista.plot_mesh(simu)
-PyVista.plot_boundary_conditions(simu)
-PyVista.plot_tags(simu)
+viz.pyvista.plot(simu, "uy")
+viz.pyvista.plot(simu, "Svm", plot_mesh=True, clim=(0, 500))
+viz.pyvista.plot_mesh(simu)
+viz.pyvista.plot_boundary_conditions(simu)
+viz.pyvista.plot_tags(simu)
 ```
 
 ### Create an animation
 
-{py:func}`~EasyFEA.viz.pyvista.movie_simu` generates an animation directly from a named
+{py:func}`~easyfea.viz.pyvista.movie_simu` generates an animation directly from a named
 result field:
 
 ```python
-PyVista.movie_simu(simu, "uy", folder=folder_save, filename="animation.gif")
+viz.pyvista.movie_simu(simu, "uy", folder=folder_save, filename="animation.gif")
 ```
 
-For custom frame content, use {py:func}`~EasyFEA.viz.pyvista.movie_func` with a
+For custom frame content, use {py:func}`~easyfea.viz.pyvista.movie_func` with a
 user-defined function. The function receives the PyVista plotter and the frame index
 `i`:
 
@@ -189,20 +189,20 @@ iterations = np.arange(0, simu.num_iterations, max(1, simu.num_iterations // 20)
 
 def Func(plotter, i):
     simu.set_iter(iterations[i])
-    PyVista.plot(simu, "damage", plotter=plotter, clim=(0, 1))
+    viz.pyvista.plot(simu, "damage", plotter=plotter, clim=(0, 1))
 
-PyVista.movie_func(Func, iterations.size, folder_save, "damage.gif")
+viz.pyvista.movie_func(Func, iterations.size, folder_save, "damage.gif")
 ```
 
 ______________________________________________________________________
 
 ## Export to ParaView
 
-{py:func}`~EasyFEA.io.paraview.save_simu` generates a `.pvd` timeline and `.vtu` files
+{py:func}`~easyfea.io.paraview.save_simu` generates a `.pvd` timeline and `.vtu` files
 that ParaView reads directly:
 
 ```python
-from EasyFEA import io
+from easyfea import io
 
 io.paraview.save_simu(simu, folder_save, num_samples=200)
 ```
@@ -217,12 +217,12 @@ ______________________________________________________________________
 
 ## Export to Vizir
 
-{py:func}`~EasyFEA.io.vizir.save_simu` exports results to the
+{py:func}`~easyfea.io.vizir.save_simu` exports results to the
 [Vizir](https://pyamg.saclay.inria.fr/vizir4.html) format, a high-order FEM
 visualization tool developed by INRIA:
 
 ```python
-from EasyFEA import io
+from easyfea import io
 
 command = io.vizir.save_simu(simu, folder_save, results=["uy", "Svm"], types=[1, 1])
 print(command)  # prints the vizir command to run for visualization
@@ -232,18 +232,18 @@ ______________________________________________________________________
 
 ## Export to glTF (web / interactive gallery)
 
-{py:func}`~EasyFEA.io.gltf.save_simu` exports results as a
+{py:func}`~easyfea.io.gltf.save_simu` exports results as a
 [glTF](https://www.khronos.org/gltf/) file for use in web-based 3D viewers. This is the
 format used to generate the interactive {doc}`../gallery/index` — each model displayed
 there was exported with this function.
 
 ```python
-from EasyFEA import io
+from easyfea import io
 
 io.gltf.save_simu(simu, folder_save, results=["uy", "Svm"])
 ```
 
-To export a mesh without simulation results, use {py:func}`~EasyFEA.io.gltf.save_mesh`.
+To export a mesh without simulation results, use {py:func}`~easyfea.io.gltf.save_mesh`.
 It also accepts optional displacement matrices and nodal value arrays for custom
 animations:
 
@@ -255,11 +255,11 @@ ______________________________________________________________________
 
 ## Export to USD (Pixar Universal Scene Description)
 
-{py:func}`~EasyFEA.io.usd.save_simu` exports to the [USD](https://openusd.org) format,
+{py:func}`~easyfea.io.usd.save_simu` exports to the [USD](https://openusd.org) format,
 compatible with Omniverse, USD Composer, and other DCC tools:
 
 ```python
-from EasyFEA import io
+from easyfea import io
 
 io.usd.save_simu(simu, folder_save, results=["uy", "Svm"])
 ```
@@ -269,11 +269,11 @@ ______________________________________________________________________
 ## Save and reload a simulation
 
 A completed simulation (including all iteration history) can be saved to disk and
-reloaded later without re-running via {py:meth}`~EasyFEA.simulations._Simu.save` and
-{py:func}`~EasyFEA.simulations.load_simu`:
+reloaded later without re-running via {py:meth}`~easyfea.simulations._Simu.save` and
+{py:func}`~easyfea.simulations.load_simu`:
 
 ```python
-from EasyFEA import simulations
+from easyfea import simulations
 
 # Save
 simu.save(folder_save)

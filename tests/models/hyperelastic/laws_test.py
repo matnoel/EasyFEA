@@ -11,11 +11,11 @@ from typing import Callable
 import numpy as np
 import pytest
 
-from EasyFEA import ElemType, MatrixType
-from EasyFEA.fem import FeArray, Kinematics
-from EasyFEA.fem._kelvin_mandel import INDEX, expand_vector, reduce_vector
-from EasyFEA.geoms import Domain, Line
-from EasyFEA.models.hyperelastic import (
+from easyfea import ElemType, MatrixType
+from easyfea.fem import FeArray, Kinematics
+from easyfea.fem._kelvin_mandel import INDEX, expand_vector, reduce_vector
+from easyfea.geoms import Domain, Line
+from easyfea.models.hyperelastic import (
     AutoDiff,
     CiarletGeymonat,
     HolzapfelOgden,

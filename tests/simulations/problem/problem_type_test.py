@@ -3,7 +3,7 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-from EasyFEA.simulations import ProblemType
+from easyfea.simulations import ProblemType
 
 
 def test_ProblemType_is_the_string_it_names():

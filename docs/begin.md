@@ -13,8 +13,8 @@ package:
 ```{eval-rst}
 .. jupyter-execute::
 
-    from EasyFEA import Matplotlib, ElemType, models, simulations
-    from EasyFEA.geoms import Domain
+    from easyfea import viz, ElemType, models, simulations
+    from easyfea.geoms import Domain
 ```
 
 ______________________________________________________________________
@@ -23,14 +23,14 @@ The most commonly used modules in EasyFEA are:
 
 ```{eval-rst}
 .. autosummary::
-    ~EasyFEA.viz.matplotlib
-    ~EasyFEA.fem.ElemType
-    ~EasyFEA.models
-    ~EasyFEA.simulations
-    ~EasyFEA.geoms
+    ~easyfea.viz.matplotlib
+    ~easyfea.fem.ElemType
+    ~easyfea.models
+    ~easyfea.simulations
+    ~easyfea.geoms
 ```
 
-Let's now create a 2D {py:class}`~EasyFEA.fem._mesh.Mesh` using a simple rectangular
+Let's now create a 2D {py:class}`~easyfea.fem._mesh.Mesh` using a simple rectangular
 domain:
 
 ```{eval-rst}
@@ -44,13 +44,13 @@ domain:
 
     domain = Domain((0, 0), (L, h), h / 3)
     mesh = domain.mesh_2d([], ElemType.QUAD9, is_organised=True)
-    Matplotlib.plot_mesh(mesh)
+    viz.matplotlib.plot_mesh(mesh)
 ```
 
 ______________________________________________________________________
 
-Next, define a linear {py:class}`~EasyFEA.models.elastic.Isotropic` material and set up
-the {py:class}`~EasyFEA.simulations.Elastic` simulation:
+Next, define a linear {py:class}`~easyfea.models.elastic.Isotropic` material and set up
+the {py:class}`~easyfea.simulations.Elastic` simulation:
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -86,10 +86,10 @@ and visualizing the results is straightforward.
     # ----------------------------------------------
     # Results
     # ----------------------------------------------
-    Matplotlib.plot_mesh(simu, deform_factor=10)
-    Matplotlib.plot_boundary_conditions(simu)
-    Matplotlib.plot(simu, "uy", plot_mesh=True)
-    Matplotlib.plot(simu, "Svm", plot_mesh=True, num_colors=11)
+    viz.matplotlib.plot_mesh(simu, deform_factor=10)
+    viz.matplotlib.plot_boundary_conditions(simu)
+    viz.matplotlib.plot(simu, "uy", plot_mesh=True)
+    viz.matplotlib.plot(simu, "Svm", plot_mesh=True, num_colors=11)
 ```
 
 ______________________________________________________________________

@@ -10,13 +10,13 @@ import pickle
 
 import numpy as np
 
-from EasyFEA import models
-from EasyFEA.fem import ElemType, FeArray, MatrixType, Mesher
-from EasyFEA.fem._structural import get_frame
-from EasyFEA.geoms import Domain, Line
+from easyfea import models
+from easyfea.fem import ElemType, FeArray, MatrixType, Mesher
+from easyfea.fem._structural import get_frame
+from easyfea.geoms import Domain, Line
 import pytest
 
-from EasyFEA.models.beam.formulations import BeamFormulation, EulerBernoulli, Timoshenko
+from easyfea.models.beam.formulations import BeamFormulation, EulerBernoulli, Timoshenko
 
 from tests._numerics import quadratic_form, rel_error
 

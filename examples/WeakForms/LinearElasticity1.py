@@ -15,9 +15,9 @@ Note that this simulation is also performed in `examples/Elastic/Elas1.py`.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, ElemType, models, simulations
-from EasyFEA.fem import Field, BiLinearForm, FeArray, sym_grad, trace
-from EasyFEA.geoms import Domain
+from easyfea import terminal, viz, ElemType, models, simulations
+from easyfea.fem import Field, BiLinearForm, FeArray, sym_grad, trace
+from easyfea.geoms import Domain
 
 if __name__ == "__main__":
     terminal.clear()
@@ -92,7 +92,7 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    Matplotlib.plot(simu, "uy", 10, plot_mesh=True)
+    viz.matplotlib.plot(simu, "uy", 10, plot_mesh=True)
 
     def von_mises_stress(u):
         Stress = S(u)
@@ -107,6 +107,6 @@ if __name__ == "__main__":
 
     Svm_e = field.evaluate_e(von_mises_stress, simu.u)
 
-    Matplotlib.plot(simu, Svm_e, plot_mesh=True, num_colors=11)
+    viz.matplotlib.plot(simu, Svm_e, plot_mesh=True, num_colors=11)
 
     plt.show()

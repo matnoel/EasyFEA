@@ -8,7 +8,7 @@ import operator
 import pytest
 import numpy as np
 
-from EasyFEA.fem import (
+from easyfea.fem import (
     FeArray,
     transpose,
     trace,

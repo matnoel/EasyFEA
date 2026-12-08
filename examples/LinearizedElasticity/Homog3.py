@@ -15,8 +15,8 @@ Conduct full-field homogenization.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, models, geoms, ElemType, simulations
-from EasyFEA.fem import FeArray, MatrixType
+from easyfea import terminal, viz, models, geoms, ElemType, simulations
+from easyfea.fem import FeArray, MatrixType
 
 from Homog1 import Compute_ukl, Plot_Paired_Nodes
 
@@ -104,9 +104,9 @@ if __name__ == "__main__":
     )
     area = 4 * cL * cH
 
-    Matplotlib.plot_mesh(mesh_inclusions, title="non hom")
-    Matplotlib.plot_mesh(mesh_RVE, title="RVE")
-    Matplotlib.plot_mesh(mesh, title="hom")
+    viz.matplotlib.plot_mesh(mesh_inclusions, title="non hom")
+    viz.matplotlib.plot_mesh(mesh_RVE, title="RVE")
+    viz.matplotlib.plot_mesh(mesh, title="hom")
 
     # ----------------------------------------------
     # Material
@@ -172,9 +172,9 @@ if __name__ == "__main__":
 
         simu.solve()
 
-        # Matplotlib.plot_boundary_conditions(simu)
-        Matplotlib.plot(simu, "uy", title=f"{title} uy")
-        # Matplotlib.plot(simu, "Eyy")
+        # viz.matplotlib.plot_boundary_conditions(simu)
+        viz.matplotlib.plot(simu, "uy", title=f"{title} uy")
+        # viz.matplotlib.plot(simu, "Eyy")
 
         print(
             f"{title}: dy = {np.max(simu.result('uy')[simu.mesh.nodes_point(geoms.Point(L, 0))]):.3f}"
@@ -191,7 +191,7 @@ if __name__ == "__main__":
     material.set_c(C_hom, False)
     Simulation(simu, "hom")
 
-    # ax = Matplotlib.plot(simu, "uy")
-    # Matplotlib.plot(simuInclusions, "uy", ax=ax)
+    # ax = viz.matplotlib.plot(simu, "uy")
+    # viz.matplotlib.plot(simuInclusions, "uy", ax=ax)
 
     plt.show()

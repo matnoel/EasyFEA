@@ -5,8 +5,8 @@
 
 import numpy as np
 
-from EasyFEA.models import heterogeneous_array, Thermal
-from EasyFEA.models.elastic import Isotropic
+from easyfea.models import heterogeneous_array, Thermal
+from easyfea.models.elastic import Isotropic
 
 
 def test_IModel_dim_is_the_model_dimension():

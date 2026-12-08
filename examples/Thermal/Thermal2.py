@@ -12,8 +12,8 @@ Transient thermal simulation.
 
 # sphinx_gallery_thumbnail_number = -1
 
-from EasyFEA import terminal, paths, models, ElemType, simulations, PyVista
-from EasyFEA.geoms import Circle, Domain, Point
+from easyfea import terminal, paths, models, ElemType, simulations, viz
+from easyfea.geoms import Circle, Domain, Point
 
 if __name__ == "__main__":
     terminal.clear()
@@ -81,7 +81,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     print(simu)
 
-    PyVista.plot(simu, result, plot_mesh=True, at_nodes=True).show()
+    viz.pyvista.plot(simu, result, plot_mesh=True, at_nodes=True).show()
 
     if makeMovie:
-        PyVista.movie_simu(simu, result, folder, f"{result}.gif", plot_mesh=True)
+        viz.pyvista.movie_simu(simu, result, folder, f"{result}.gif", plot_mesh=True)

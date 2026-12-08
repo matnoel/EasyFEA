@@ -3,8 +3,8 @@
 # Create a custom simulation
 
 A **simulation** drives the full assembly–solve–store pipeline for a given physics.
-Every simulation inherits from {py:class}`~EasyFEA.simulations._Simu` and is accessible
-in the {py:mod}`EasyFEA.simulations` namespace.
+Every simulation inherits from {py:class}`~easyfea.simulations._Simu` and is accessible
+in the {py:mod}`easyfea.simulations` namespace.
 
 ```{tip}
 **Most users will never need this guide.** EasyFEA ships with ready-to-use
@@ -12,13 +12,13 @@ simulation classes that cover the vast majority of common problems:
 
 | Class | Physics |
 |---|---|
-| {py:class}`~EasyFEA.simulations.Elastic` | Linear elasticity (static, dynamic, contact) |
-| {py:class}`~EasyFEA.simulations.Thermal` | Heat conduction (static, transient) |
-| {py:class}`~EasyFEA.simulations.PhaseField` | Phase-field brittle fracture |
-| {py:class}`~EasyFEA.simulations.Beam` | Euler–Bernoulli and Timoshenko beams |
-| {py:class}`~EasyFEA.simulations.DIC` | Digital Image Correlation |
-| {py:class}`~EasyFEA.simulations.HyperElastic` | Hyperelasticity (static, dynamic) |
-| {py:class}`~EasyFEA.simulations.IncompressibleHyperElastic` | Perfectly incompressible hyperelasticity, `[u \| p]` (static) |
+| {py:class}`~easyfea.simulations.Elastic` | Linear elasticity (static, dynamic, contact) |
+| {py:class}`~easyfea.simulations.Thermal` | Heat conduction (static, transient) |
+| {py:class}`~easyfea.simulations.PhaseField` | Phase-field brittle fracture |
+| {py:class}`~easyfea.simulations.Beam` | Euler–Bernoulli and Timoshenko beams |
+| {py:class}`~easyfea.simulations.DIC` | Digital Image Correlation |
+| {py:class}`~easyfea.simulations.HyperElastic` | Hyperelasticity (static, dynamic) |
+| {py:class}`~easyfea.simulations.IncompressibleHyperElastic` | Perfectly incompressible hyperelasticity, `[u \| p]` (static) |
 
 If your physics is not listed above, consider
 [opening an issue](https://github.com/matnoel/EasyFEA/issues) to propose it
@@ -28,30 +28,30 @@ before writing custom code — new physics contributions are very welcome.
 For problems outside the built-in classes, EasyFEA provides three extension points, from
 easiest to most flexible:
 
-1. **{py:class}`~EasyFEA.simulations.WeakForms`** — define any PDE in variational form
+1. **{py:class}`~easyfea.simulations.WeakForms`** — define any PDE in variational form
    with a few lines of Python. Covers scalar problems (Poisson), vector problems
    (elasticity), and transient or non-linear problems. No FEM assembly knowledge
    required.
 2. **Extend an existing simulation** — when a built-in class already covers most of your
    physics and you only need to add extra terms (a boundary contribution, a penalty, a
    coupling), subclass it and compose them into
-   {py:meth}`~EasyFEA.simulations._Simu.get_terms`. See
+   {py:meth}`~easyfea.simulations._Simu.get_terms`. See
    {ref}`howto-new-simulation-extend`.
-3. **Subclass {py:class}`~EasyFEA.simulations._Simu`** — provides full control over the
+3. **Subclass {py:class}`~easyfea.simulations._Simu`** — provides full control over the
    assembly at the element level for problems that are difficult to model in
-   {py:class}`~EasyFEA.simulations.WeakForms`, or to improve performance. Knowledge of
+   {py:class}`~easyfea.simulations.WeakForms`, or to improve performance. Knowledge of
    finite element methods is required.
 
 EasyFEA supports multi-physics problems such as phase-field fracture simulations, which
 couple an elastic sub-problem with a damage sub-problem via a staggered algorithm: each
 sub-problem is solved in turn with the other held fixed, and the two are iterated to
 convergence within each load step. This pattern is already implemented in
-{py:class}`~EasyFEA.simulations.PhaseField`. Monolithic coupling—assembling all physics
+{py:class}`~easyfea.simulations.PhaseField`. Monolithic coupling—assembling all physics
 into a single global system—is not currently implemented, but there is no fundamental
 limitation preventing it.
 
 ```{note}
-{py:class}`~EasyFEA.simulations.WeakForms` is still evolving. Contributions
+{py:class}`~easyfea.simulations.WeakForms` is still evolving. Contributions
 are welcome to extend its capabilities — in particular, support for contact
 mechanics and elastoplastic simulations would benefit greatly from community
 involvement. See the
@@ -73,9 +73,9 @@ quadrature over the mesh elements.
 
 ### Available operators
 
-{py:class}`~EasyFEA.fem.Field` represents the unknown and test fields. The following
-operators from `EasyFEA.fem` act on `Field` objects and return
-{py:class}`~EasyFEA.fem.FeArray` tensors:
+{py:class}`~easyfea.fem.Field` represents the unknown and test fields. The following
+operators from `easyfea.fem` act on `Field` objects and return
+{py:class}`~easyfea.fem.FeArray` tensors:
 
 | Operator            | Description                                                               |
 | ------------------- | ------------------------------------------------------------------------- |
@@ -102,19 +102,19 @@ ______________________________________________________________________
 ## Extend an existing simulation
 
 When a built-in simulation already covers most of your physics, subclass it and add
-{py:class}`~EasyFEA.simulations.Term` objects to
-{py:meth}`~EasyFEA.simulations._Simu.get_terms`. The list is rebuilt at every assembly,
+{py:class}`~easyfea.simulations.Term` objects to
+{py:meth}`~easyfea.simulations._Simu.get_terms`. The list is rebuilt at every assembly,
 so a value that changes between steps is a parameter of the subclass, read there. As in
 the cardiac examples'
 [utils.py](https://github.com/matnoel/EasyFEA/blob/main/examples/CardiacElastoDynamics/utils.py),
-a {py:class}`~EasyFEA.simulations.HyperElastic` plus a surface spring and a follower
+a {py:class}`~easyfea.simulations.HyperElastic` plus a surface spring and a follower
 pressure:
 
 ```python
-from EasyFEA import MatrixType, simulations
-from EasyFEA.simulations import ProblemType, Term, UnknownValues
-from EasyFEA.fem import operators
-from EasyFEA.utilities import _params
+from easyfea import MatrixType, simulations
+from easyfea.simulations import ProblemType, Term, UnknownValues
+from easyfea.fem import operators
+from easyfea.utilities import _params
 
 class Ventricle(simulations.HyperElastic):
 
@@ -153,12 +153,12 @@ for t in times:
     simu.solve()
 ```
 
-Ready-made operators live in {py:mod}`EasyFEA.fem.operators` (`Bilinear`, `Linear`,
+Ready-made operators live in {py:mod}`easyfea.fem.operators` (`Bilinear`, `Linear`,
 `NonLinear`) — see {ref}`fem-operators`. The contact example extends
-{py:class}`~EasyFEA.simulations.Elastic` the same way:
+{py:class}`~easyfea.simulations.Elastic` the same way:
 
 ```python
-from EasyFEA.solvers import Newton
+from easyfea.solvers import Newton
 
 class RigidContact(simulations.Elastic):
 
@@ -196,8 +196,8 @@ ______________________________________________________________________
 ## Subclass `_Simu` for a fully custom simulation
 
 If your problem requires custom assembly logic that cannot be expressed as a weak form,
-subclass {py:class}`~EasyFEA.simulations._Simu` directly.
-{py:class}`~EasyFEA.simulations.Thermal` is the simplest existing subclass and is a good
+subclass {py:class}`~easyfea.simulations._Simu` directly.
+{py:class}`~easyfea.simulations.Thermal` is the simplest existing subclass and is a good
 starting point; consult
 [\_thermal.py](https://github.com/matnoel/EasyFEA/blob/main/EasyFEA/simulations/_thermal.py)
 for implementation details.
@@ -207,7 +207,7 @@ The complete interface to implement (abstract unless marked optional;
 
 ```python
 import numpy as np
-from EasyFEA.simulations import _Simu, ProblemType, Term, UnknownValues
+from easyfea.simulations import _Simu, ProblemType, Term, UnknownValues
 
 class MySimulation(_Simu):
 
@@ -307,7 +307,7 @@ shows them as `internal/<elemType>/<name>` and `external/<name>`), `set_iter` re
 copies and drops every problem's contributions.
 
 Key the internal variables by the groups of the default problem's space, on which
-`set_iter` restores them. {py:class}`~EasyFEA.simulations.PhaseField` is the full
+`set_iter` restores them. {py:class}`~easyfea.simulations.PhaseField` is the full
 example: beside the `_trial_internals` above, its staggered `Solve` records its loop
 with `_iter_record(...)`, stored by the next `save_iter` and restored by `set_iter`, and
 calls `_commit_internal_and_external_states()` once converged.
@@ -326,8 +326,8 @@ attribute is bound back to what it was. Rebind any state the subclass derives
 ### Implementing `get_terms`
 
 `get_terms` is the only method where you provide physics-specific data: it returns the
-list of {py:class}`~EasyFEA.simulations.Term` objects that make up the local matrix
-system, at the trial solution `x` ({py:data}`~EasyFEA.simulations.UnknownValues`: each
+list of {py:class}`~easyfea.simulations.Term` objects that make up the local matrix
+system, at the trial solution `x` ({py:data}`~easyfea.simulations.UnknownValues`: each
 field's value, the iterate during a Newton solve, the committed state otherwise). From
 the element-level matrices they produce, `_Simu` automatically:
 
@@ -345,7 +345,7 @@ by `_Simu` internally.
 - {ref}`howto-pipeline`
 ```
 
-A {py:class}`~EasyFEA.simulations.Term` names one {ref}`operator <fem-operators>` and,
+A {py:class}`~easyfea.simulations.Term` names one {ref}`operator <fem-operators>` and,
 with a string of slot letters, where each array it returns belongs — one letter per
 array:
 
@@ -360,7 +360,7 @@ array:
 So `Term("K", op)` is a stiffness, `Term("KR", op)` an operator returning a tangent
 *and* an internal force, `Term("KF", op)` a tangent and a load.
 
-{py:func}`~EasyFEA.simulations.integrate_terms` takes care of the rest: contributions
+{py:func}`~easyfea.simulations.integrate_terms` takes care of the rest: contributions
 **accumulate** when several terms target one element group, the 2D `thickness` is
 applied once, and a term filling a **single** slot also gets its residual —
 $-\Krm_e \urm_t$, $-\Crm_e \vrm_t$, $-\Mrm_e \arm_t$ — contracted for it, since one slot
@@ -374,7 +374,7 @@ To inspect what it built, filter its flat list of contributions, one per term, e
 group and slot, unsummed:
 
 ```python
-from EasyFEA.simulations import integrate_terms
+from easyfea.simulations import integrate_terms
 
 x = {problem_type: simu._get_u(problem_type)}  # the trial solution to integrate at
 list_contribution = integrate_terms(simu, simu.get_terms(x, problem_type), problem_type)
@@ -406,10 +406,10 @@ are weighted into the time scheme, and
 
 Writing an operator of your own — the integration hands it one `group_elem` at a time —
 means reading its integration data through three functions, each taking a
-{py:class}`~EasyFEA.fem.MatrixType`:
+{py:class}`~easyfea.fem.MatrixType`:
 
 ```python
-from EasyFEA.fem import MatrixType
+from easyfea.fem import MatrixType
 
 # weighted Jacobians: shape (Ne, pg)
 wJ_e_pg = group_elem.get_weighted_jacobian(matrixType)
@@ -436,7 +436,7 @@ error); applying `MASS` to a $\nabla N \nabla N$ form **over-integrates** it
 (unnecessary cost but also potential numerical issues with some element types). Either
 mistake silently produces wrong matrices.
 
-These arrays are {py:class}`~EasyFEA.fem.FeArray` objects: they cover all `Ne` elements
+These arrays are {py:class}`~easyfea.fem.FeArray` objects: they cover all `Ne` elements
 and `pg` Gauss points simultaneously. **No Python loops** are needed. Intermediate
 quantities such as `jacobian_e_pg` are computed once and cached on the group element
 object via a cache decorator, so repeated calls are free.
@@ -448,13 +448,13 @@ The following example assembles both the conductivity matrix $K_t$
 and the heat capacity matrix $C_t$ ($\int_\Omega \rho c \, t \, \delta t \, \dO$ — an
 $N N$ form).
 
-Both forms already exist in {py:mod}`~EasyFEA.fem.operators.bilinear`, so neither the
+Both forms already exist in {py:mod}`~easyfea.fem.operators.bilinear`, so neither the
 quadrature nor the Gauss-point summation has to be written by hand — this is essentially
-all of {py:class}`~EasyFEA.simulations.Thermal`'s assembly:
+all of {py:class}`~easyfea.simulations.Thermal`'s assembly:
 
 ```python
-from EasyFEA.fem import operators
-from EasyFEA.simulations import Term
+from easyfea.fem import operators
+from easyfea.simulations import Term
 
 def get_terms(self, x, problem_type=None):
     model = self.thermal_model
@@ -480,8 +480,8 @@ the `SEG2` boundary edges of a 2D mesh instead of its `QUAD4` cells.
 
 Each operator returns the element matrix already integrated, of shape
 `(Ne, nPe·dof_n, nPe·dof_n)`, and picks the `MatrixType` its form requires — `RIGI` for
-{py:func}`~EasyFEA.fem.operators.bilinear.grad_u_grad_v`, `MASS` for
-{py:func}`~EasyFEA.fem.operators.bilinear.uv` — so the under- and over-integration
+{py:func}`~easyfea.fem.operators.bilinear.grad_u_grad_v`, `MASS` for
+{py:func}`~easyfea.fem.operators.bilinear.uv` — so the under- and over-integration
 mistake described above cannot be made by accident. Pass `matrix_type=` explicitly only
 to override that choice deliberately.
 
@@ -491,9 +491,9 @@ capacity is supplied.
 
 ```{tip}
 Reach for an existing operator first — the catalogue of
-{py:mod}`~EasyFEA.fem.operators.bilinear`,
-{py:mod}`~EasyFEA.fem.operators.linear` and
-{py:mod}`~EasyFEA.fem.operators.nonlinear` forms is in {ref}`fem-operators`.
+{py:mod}`~easyfea.fem.operators.bilinear`,
+{py:mod}`~easyfea.fem.operators.linear` and
+{py:mod}`~easyfea.fem.operators.nonlinear` forms is in {ref}`fem-operators`.
 Write the quadrature by hand only for a form the module does not cover, and
 prefer adding it there over inlining it in a simulation, so the next
 simulation needing it gets it too.

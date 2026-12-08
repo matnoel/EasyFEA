@@ -15,9 +15,9 @@ Optimization of a happy mesh with quality criteria.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, ElemType, Mesh, PyVista
-from EasyFEA.geoms import Circle, CircleArc, Contour
-from EasyFEA.fem import mesh_optim
+from easyfea import terminal, viz, ElemType, Mesh
+from easyfea.geoms import Circle, CircleArc, Contour
+from easyfea.fem import mesh_optim
 
 if __name__ == "__main__":
     terminal.clear()
@@ -71,7 +71,7 @@ if __name__ == "__main__":
 
     # Construct the initial mesh
     mesh = DoMesh()
-    PyVista.plot_mesh(mesh).show()
+    viz.pyvista.plot_mesh(mesh).show()
 
     def Quality(mesh: Mesh) -> tuple[bool, np.ndarray]:
         """Converged once more than `ratio` of the elements reach `quality`; the error is the relative gap to it."""
@@ -88,8 +88,8 @@ if __name__ == "__main__":
     qual_e = mesh.get_quality(criteria, False)
     meshRatio = np.mean(qual_e >= quality)
 
-    PyVista.plot_mesh(mesh).show()
-    PyVista.plot(
+    viz.pyvista.plot_mesh(mesh).show()
+    viz.pyvista.plot(
         mesh,
         qual_e,
         at_nodes=False,
@@ -98,7 +98,7 @@ if __name__ == "__main__":
         cmap="viridis",
     ).show()
 
-    axHist = Matplotlib.init_axes()
+    axHist = viz.matplotlib.init_axes()
 
     axHist.hist(qual_e, 11, (0, 1))
     axHist.set_xlabel("quality")

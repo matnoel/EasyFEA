@@ -6,7 +6,7 @@
 import numpy as np
 import pytest
 
-from EasyFEA.geoms import Point, Points, Line, CircleArc
+from easyfea.geoms import Point, Points, Line, CircleArc
 
 
 def _square(r: float = 0.0, corner: int = 2) -> Points:

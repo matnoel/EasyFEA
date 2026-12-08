@@ -7,9 +7,9 @@
 
 import numpy as np
 
-from EasyFEA import ElemType, Mesh, models, simulations
-from EasyFEA.fem import BiLinearForm, Field
-from EasyFEA.geoms import Domain
+from easyfea import ElemType, Mesh, models, simulations
+from easyfea.fem import BiLinearForm, Field
+from easyfea.geoms import Domain
 
 from tests._builders import element_mesh
 from tests._numerics import nearest_rows, node_dofs

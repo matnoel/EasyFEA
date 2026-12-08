@@ -15,9 +15,9 @@ Perform homogenization on several RVE.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, models, ElemType, simulations
-from EasyFEA.geoms import Point, Points, Line
-from EasyFEA.fem import FeArray, MatrixType
+from easyfea import terminal, viz, models, ElemType, simulations
+from easyfea.geoms import Point, Points, Line
+from easyfea.fem import FeArray, MatrixType
 
 from Homog1 import Compute_ukl, Plot_Paired_Nodes
 
@@ -164,7 +164,7 @@ if __name__ == "__main__":
         )
 
         rotate_points = []
-        ax = Matplotlib.init_axes()
+        ax = viz.matplotlib.init_axes()
         for p, point in enumerate(
             [p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13]
         ):
@@ -190,8 +190,8 @@ if __name__ == "__main__":
 
     mesh = contour.mesh_2d(inclusions, elemType)
 
-    Matplotlib.plot_mesh(mesh, title="RVE")
-    # Matplotlib.plot_tags(mesh)
+    viz.matplotlib.plot_mesh(mesh, title="RVE")
+    # viz.matplotlib.plot_tags(mesh)
 
     nodes_matrix = mesh.nodes_tags(["S0"])
     elements_matrix = mesh.elements_nodes(nodes_matrix)
@@ -220,8 +220,8 @@ if __name__ == "__main__":
         E[elements_inclusion] = 200 * 1e9
         v[elements_inclusion] = 0.3
 
-    Matplotlib.plot(mesh, E * 1e-9, at_nodes=False, title="E [GPa]")
-    Matplotlib.plot(mesh, v, at_nodes=False, title="v")
+    viz.matplotlib.plot(mesh, E * 1e-9, at_nodes=False, title="E [GPa]")
+    viz.matplotlib.plot(mesh, v, at_nodes=False, title="v")
 
     material = models.elastic.Isotropic(2, E, v, plane_stress=False)
 

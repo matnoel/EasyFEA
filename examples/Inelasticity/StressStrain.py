@@ -27,7 +27,7 @@ from enum import Enum
 import numpy as np
 from scipy.optimize import brentq
 
-from EasyFEA import Matplotlib, models
+from easyfea import viz, models
 
 # ----------------------------------------------
 # Configuration
@@ -88,7 +88,7 @@ hardenings = {
     ),
 }
 
-ax = Matplotlib.init_axes()
+ax = viz.matplotlib.init_axes()
 worst = 0.0
 for i, (label, (hardening, R)) in enumerate(hardenings.items()):
     law = models.inelastic.Plasticity(
@@ -146,7 +146,7 @@ surfaces = {
     ),
 }
 
-ax = Matplotlib.init_axes()
+ax = viz.matplotlib.init_axes()
 for label, surface in surfaces.items():
     law = models.inelastic.Plasticity(
         elastic, surface, models.inelastic.isotropic_hardening.Voce(Q, b)
@@ -177,4 +177,4 @@ ax.grid(alpha=0.3)
 
 print("\nEvery curve above is the same engine: only the pieces handed to it differ.")
 
-Matplotlib.plt.show()
+viz.matplotlib.plt.show()

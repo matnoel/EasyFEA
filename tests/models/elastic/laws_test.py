@@ -8,15 +8,15 @@ from functools import partial
 import pytest
 import numpy as np
 
-from EasyFEA.models.elastic import (
+from easyfea.models.elastic import (
     _Elastic,
     Isotropic,
     TransverselyIsotropic,
     Orthotropic,
     Anisotropic,
 )
-from EasyFEA.models import apply_pmat, get_pmat
-from EasyFEA.fem._kelvin_mandel import IDX, reduce_vector
+from easyfea.models import apply_pmat, get_pmat
+from easyfea.fem._kelvin_mandel import IDX, reduce_vector
 
 from tests._numerics import rel_error
 from .._reference import affine_kinematics

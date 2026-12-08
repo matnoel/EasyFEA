@@ -8,15 +8,15 @@
 import numpy as np
 import pytest
 
-from EasyFEA.fem import FeArray
-from EasyFEA.models.elastic import (
+from easyfea.fem import FeArray
+from easyfea.models.elastic import (
     _Elastic,
     Isotropic,
     TransverselyIsotropic,
     Anisotropic,
 )
-from EasyFEA.models import PhaseField
-from EasyFEA.fem._kelvin_mandel import IDX, reduce_vector
+from easyfea.models import PhaseField
+from easyfea.fem._kelvin_mandel import IDX, reduce_vector
 
 from tests._numerics import rel_error
 from ._reference import GRAD_U, affine_kinematics, at_every_point

@@ -9,8 +9,8 @@ from typing import Callable, NamedTuple
 import pytest
 import numpy as np
 
-from EasyFEA import ElemType, Mesher
-from EasyFEA.geoms import _Geom, Point, Line, Circle, CircleArc, Points, Domain, Contour
+from easyfea import ElemType, Mesher
+from easyfea.geoms import _Geom, Point, Line, Circle, CircleArc, Points, Domain, Contour
 
 from tests._numerics import rel_error
 

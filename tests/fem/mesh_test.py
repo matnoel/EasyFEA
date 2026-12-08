@@ -9,8 +9,8 @@ import pytest
 import numpy as np
 from scipy.spatial import cKDTree
 
-from EasyFEA import paths, Mesher, models, simulations
-from EasyFEA.fem import (
+from easyfea import paths, Mesher, models, simulations
+from easyfea.fem import (
     ElemType,
     MatrixType,
     Mesh,
@@ -19,9 +19,9 @@ from EasyFEA.fem import (
     assemble_projector,
     mesh_optim,
 )
-from EasyFEA.geoms import Points, Circle, Domain, Line, rotate
-from EasyFEA.utilities import _IObserver, Observable
-from EasyFEA.utilities import mpi
+from easyfea.geoms import Points, Circle, Domain, Line, rotate
+from easyfea.utilities import _IObserver, Observable
+from easyfea.utilities import mpi
 from tests._owned import owned_elements, owned_nodes, held_nodes
 
 from tests._builders import grid_mesh, quads_beside_tris, slab_mesh

@@ -71,7 +71,8 @@ Issues = "https://github.com/matnoel/EasyFEA/issues"
 Changelog = "https://github.com/matnoel/EasyFEA/blob/main/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
-include = ["EasyFEA", "EasyFEA.*"]
+where = ["src"]
+include = ["easyfea", "easyfea.*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -85,11 +86,11 @@ filterwarnings = [
 
 [tool.coverage.run]
 branch = true
-source_pkgs = ["EasyFEA"]
+source_pkgs = ["easyfea"]
 
 [tool.coverage.paths]
 # CI imports the installed package: report it as the repo files
-source = ["EasyFEA/", "*/site-packages/EasyFEA/"]
+source = ["src/easyfea/", "*/site-packages/easyfea/"]
 
 [tool.coverage.report]
 fail_under = 74
@@ -115,8 +116,8 @@ disable_error_code = [
 [[tool.mypy.overrides]]
 # the protocol claims report as [assignment]
 module = [
-    "EasyFEA.io._protocols",
-    "EasyFEA.viz._protocols",
+    "easyfea.io._protocols",
+    "easyfea.viz._protocols",
 ]
 enable_error_code = ["assignment"]
 
@@ -124,7 +125,7 @@ enable_error_code = ["assignment"]
 # no target-version: inferred from requires-python, so ruff never proposes syntax 3.10 cannot run
 include = [
     "pyproject.toml",
-    "EasyFEA/**/*.py",
+    "src/**/*.py",
     "examples/**/*.py",
     "tests/**/*.py",
     "docs/**/*.py",
@@ -158,14 +159,14 @@ ignore = [
 "Simulations.py" = ["F401"]
 
 [tool.importlinter]
-root_package = "EasyFEA"
+root_package = "easyfea"
 exclude_type_checking_imports = true
 
 [[tool.importlinter.contracts]]
 # no new upward import; ignore_imports may only shrink (an unmatched entry fails)
 name = "Layers"
 type = "layers"
-containers = ["EasyFEA"]
+containers = ["easyfea"]
 layers = [
     "viz",
     "io",
@@ -177,6 +178,6 @@ layers = [
     "utilities",
 ]
 ignore_imports = [
-    "EasyFEA.geoms._geom -> EasyFEA.fem._mesher",
-    "EasyFEA.geoms._geom -> EasyFEA.fem._utils",
+    "easyfea.geoms._geom -> easyfea.fem._mesher",
+    "easyfea.geoms._geom -> easyfea.fem._utils",
 ]

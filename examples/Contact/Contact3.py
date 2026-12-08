@@ -10,8 +10,8 @@ Contact3
 Frictionless contact between a thin elastic arch strip and a rigid blocki.
 """
 
-from EasyFEA import terminal, paths, models, ElemType, PyVista
-from EasyFEA.geoms import Point, Domain, Points
+from easyfea import terminal, paths, models, ElemType, viz
+from easyfea.geoms import Point, Domain, Points
 
 from _utils import RigidContact
 
@@ -106,7 +106,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     def Plot_Iter(plotter, n):
         simu.set_iter(n)
-        PyVista.plot(
+        viz.pyvista.plot(
             simu,
             result,
             1,
@@ -115,14 +115,14 @@ if __name__ == "__main__":
             show_grid=True,
             plotter=plotter,
         )
-        PyVista.plot(block, color="gray", alpha=0.4, plotter=plotter)
-        PyVista.plot_elements(
+        viz.pyvista.plot(block, color="gray", alpha=0.4, plotter=plotter)
+        viz.pyvista.plot_elements(
             block, color="k", dim_elem=1, linewidth=2, plotter=plotter
         )
 
-    PyVista.movie_func(Plot_Iter, N, folder=folder, filename="contact.gif")
+    viz.pyvista.movie_func(Plot_Iter, N, folder=folder, filename="contact.gif")
 
-    plotter = PyVista._plotter()
+    plotter = viz.pyvista._plotter()
     result = "uy"
     Plot_Iter(plotter, -1)
     plotter.show()

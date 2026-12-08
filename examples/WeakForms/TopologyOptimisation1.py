@@ -16,9 +16,9 @@ An educational implementation of topology optimization inspired by `Week 10- Top
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, paths, PyVista, ElemType, models, simulations
-from EasyFEA.fem import FeArray, Field, BiLinearForm, sym_grad, trace
-from EasyFEA.geoms import Domain
+from easyfea import terminal, viz, paths, ElemType, models, simulations
+from easyfea.fem import FeArray, Field, BiLinearForm, sym_grad, trace
+from easyfea.geoms import Domain
 
 if __name__ == "__main__":
     terminal.clear()
@@ -81,11 +81,11 @@ if __name__ == "__main__":
 
     # # plot neighbor elements
     # elem = 100
-    # ax = Matplotlib.plot_mesh(mesh, alpha=0)
-    # Matplotlib.plot_elements(
+    # ax = viz.matplotlib.plot_mesh(mesh, alpha=0)
+    # viz.matplotlib.plot_elements(
     #     mesh, mesh.connect[Hij[elem] != 0].ravel(), 2, color="blue", ax=ax
     # )
-    # Matplotlib.plot_elements(mesh, mesh.connect[elem].ravel(), 2, ax=ax)
+    # viz.matplotlib.plot_elements(mesh, mesh.connect[elem].ravel(), 2, ax=ax)
 
     # ----------------------------------------------
     # Formulations
@@ -196,33 +196,33 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    axC = Matplotlib.init_axes()
+    axC = viz.matplotlib.init_axes()
     axC.plot(range(len(list_compliance)), list_compliance, ls="-", marker=".")
     axC.set_xlabel("Iteration")
     axC.set_ylabel("Compliance")
     plt.show()
 
-    PyVista.plot_boundary_conditions(simu).show()
+    viz.pyvista.plot_boundary_conditions(simu).show()
 
     def get_thresh(p_e: np.ndarray, min=0.5, max=1.0):
-        grid = PyVista._pv_mesh(mesh, p_e, at_nodes=False)
+        grid = viz.pyvista._pv_mesh(mesh, p_e, at_nodes=False)
         for result in simu.results_available():
             grid[result] = simu.result(result).reshape(mesh.num_nodes, -1)
         thresh = grid.threshold((min, max))
         return thresh
 
     thresh = get_thresh(p_e)
-    PyVista.plot(thresh, color="k").show()
-    PyVista.plot(thresh, "uy").show()
+    viz.pyvista.plot(thresh, color="k").show()
+    viz.pyvista.plot(thresh, "uy").show()
 
     if generateMovie:
 
-        def Func(plotter: PyVista.pv.Plotter, iter):
+        def Func(plotter: viz.pyvista.pv.Plotter, iter):
             simu.set_iter(iter)
             thresh = get_thresh(list_p_e[iter])
             plotter.add_title(
                 f"{str(iter + 1).zfill(len(str(iterMax)))}/{len(list_compliance)}"
             )
-            PyVista.plot(thresh, color="k", plotter=plotter)
+            viz.pyvista.plot(thresh, color="k", plotter=plotter)
 
-        PyVista.movie_func(Func, len(list_compliance), folder, "optim.gif")
+        viz.pyvista.movie_func(Func, len(list_compliance), folder, "optim.gif")

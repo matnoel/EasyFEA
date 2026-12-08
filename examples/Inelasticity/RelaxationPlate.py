@@ -31,8 +31,8 @@ discrete form and holds to machine precision.
 
 import numpy as np
 
-from EasyFEA import paths, ElemType, models, simulations, Matplotlib, PyVista
-from EasyFEA.geoms import Point, Points
+from easyfea import paths, ElemType, models, simulations, viz
+from easyfea.geoms import Point, Points
 
 # ----------------------------------------------
 # Configuration
@@ -119,7 +119,7 @@ assert max(error) < 1e-10, "the stress field does not relax by a single scalar"
 # ----------------------------------------------
 # Results
 # ----------------------------------------------
-ax = Matplotlib.init_axes()
+ax = viz.matplotlib.init_axes()
 n = np.arange(1, nStep + 1)
 ax.plot(
     time, [Relaxation(k) / Relaxation(1) for k in n], "k-", lw=1, label="$R(t)$ exact"
@@ -139,7 +139,7 @@ ax.grid(alpha=0.3)
 clim = (0.0, float(np.max(simu.result("Svm", iter=0))))
 for it, t in ((0, time[0]), (-1, time[-1])):
     simu.set_iter(it)
-    plotter = PyVista.plot(
+    plotter = viz.pyvista.plot(
         simu,
         "Svm",
         colorbar_title=r"[MPa]",
@@ -150,7 +150,7 @@ for it, t in ((0, time[0]), (-1, time[-1])):
     plotter.add_title(rf"von Mises at $t$ = {t:g}")
     plotter.show()
 
-PyVista.movie_simu(
+viz.pyvista.movie_simu(
     simu,
     "Svm",
     folder,
@@ -160,4 +160,4 @@ PyVista.movie_simu(
     clim=clim,
 )
 
-Matplotlib.plt.show()
+viz.matplotlib.plt.show()

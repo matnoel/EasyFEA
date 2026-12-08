@@ -3,17 +3,17 @@
 # Understand the solve pipeline
 
 The **solve pipeline** is the internal call chain executed each time
-{py:meth}`~EasyFEA.simulations._Simu.solve` is called. Every
-{py:class}`~EasyFEA.simulations._Simu` in the {py:mod}`EasyFEA.simulations` namespace
-runs the same pipeline, which lives in {py:class}`EasyFEA.simulations._Simu`. This guide
+{py:meth}`~easyfea.simulations._Simu.solve` is called. Every
+{py:class}`~easyfea.simulations._Simu` in the {py:mod}`easyfea.simulations` namespace
+runs the same pipeline, which lives in {py:class}`easyfea.simulations._Simu`. This guide
 traces it from the moment you call `Solve()` to the moment the solution is stored, aimed
 at advanced or curious users who want to understand the internals without reading the
 full source.
 
 ```{note}
-The internals described here live in `EasyFEA/simulations/_simu.py`,
-`EasyFEA/simulations/problem/` (terms, assembly, dof layout, `Problem`),
-`EasyFEA/solvers/`, and `EasyFEA/fem/operators/`. The
+The internals described here live in `src/easyfea/simulations/_simu.py`,
+`src/easyfea/simulations/problem/` (terms, assembly, dof layout, `Problem`),
+`src/easyfea/solvers/`, and `src/easyfea/fem/operators/`. The
 single-underscore methods (e.g. `_solver_assemble_system`) are advanced API;
 the double-underscore ones are private and should never be called directly.
 ```
@@ -24,16 +24,16 @@ ______________________________________________________________________
 
 A simulation solves one or several **problems**: each is its fields solved together as
 one system $[\urm \mid p \mid \dots]$ (a single field by default, `[u | p]` for
-{py:class}`~EasyFEA.simulations.IncompressibleHyperElastic`). For each of them
-{py:meth}`~EasyFEA.simulations._Simu.solve` runs four steps:
+{py:class}`~easyfea.simulations.IncompressibleHyperElastic`). For each of them
+{py:meth}`~easyfea.simulations._Simu.solve` runs four steps:
 
-1. **Integrate** — the simulation's {py:class}`~EasyFEA.simulations.Term` objects
+1. **Integrate** — the simulation's {py:class}`~easyfea.simulations.Term` objects
    (`get_terms`) are integrated over the mesh groups into **contributions**: one element
    array per term, group and slot, kept unsummed.
 2. **Assemble** — the contributions are summed straight into the system matrix
    $\Arm = \alpha_\Krm\,\Krm + \alpha_\Crm\,\Crm + \alpha_\Mrm\,\Mrm$ and the right-hand
    side $\brm$ of $\Arm \, \xrm = \brm$. No global $\Krm$, $\Crm$ or $\Mrm$ is built.
-3. **Constrain and solve** — {py:meth}`~EasyFEA.solvers.System.solve` applies the
+3. **Constrain and solve** — {py:meth}`~easyfea.solvers.System.solve` applies the
    Dirichlet and Lagrange conditions and passes the system to the linear algebra backend
    (scipy, PETSc, pypardiso).
 4. **Store** — the solution is committed, ready for `save_iter`.
@@ -52,9 +52,9 @@ ______________________________________________________________________
 
 ### Terms and contributions
 
-Each {py:class}`~EasyFEA.simulations._Simu` implements `get_terms`, which returns a list
-of {py:class}`~EasyFEA.simulations.Term`: an **operator**, the fields it couples and a
-scale. {py:func}`~EasyFEA.simulations.integrate_terms` evaluates each operator on every
+Each {py:class}`~easyfea.simulations._Simu` implements `get_terms`, which returns a list
+of {py:class}`~easyfea.simulations.Term`: an **operator**, the fields it couples and a
+scale. {py:func}`~easyfea.simulations.integrate_terms` evaluates each operator on every
 mesh group and returns one **contribution** per slot it fills:
 
 | Slot | Element array                                          | Reaches                             |
@@ -65,10 +65,10 @@ mesh group and returns one **contribution** per slot it fills:
 | `F`  | $\Frm_e$, an external load (a source)                  | $\brm$, added                       |
 | `R`  | $\Rrm_e$, an internal force, non-linear terms only     | $\brm$, subtracted                  |
 
-The operators are small functions in {py:mod}`EasyFEA.fem.operators` that integrate a
-form over the Gauss points: {py:mod}`~EasyFEA.fem.operators.bilinear` (e.g.
-$\int \Brm^\top \, \bf{C} \, \Brm \, \dO$), {py:mod}`~EasyFEA.fem.operators.linear` and
-{py:mod}`~EasyFEA.fem.operators.nonlinear`. A contribution carries its slot, its block
+The operators are small functions in {py:mod}`easyfea.fem.operators` that integrate a
+form over the Gauss points: {py:mod}`~easyfea.fem.operators.bilinear` (e.g.
+$\int \Brm^\top \, \bf{C} \, \Brm \, \dO$), {py:mod}`~easyfea.fem.operators.linear` and
+{py:mod}`~easyfea.fem.operators.nonlinear`. A contribution carries its slot, its block
 `(rows, cols)` of fields, its mesh group and the element array times the thickness and
 the term's scale.
 
@@ -90,14 +90,14 @@ contribution is a non-linear term's own internal force, as described
 {ref}`below <howto-pipeline-nonlinear-operators>`.
 
 The separate global matrices remain available for post-processing:
-{py:meth}`~EasyFEA.simulations._Simu.assembly` returns $\Krm, \Crm, \Mrm, \Frm$ of a
+{py:meth}`~easyfea.simulations._Simu.assembly` returns $\Krm, \Crm, \Mrm, \Frm$ of a
 problem, built on each call and never read by a solve.
 
 ### Constraints
 
 Dirichlet conditions are not written into $\Arm$ and $\brm$.
-{py:meth}`~EasyFEA.solvers.System.solve` receives them as
-{py:class}`~EasyFEA.solvers.Constraints`, the known dofs with their values plus the
+{py:meth}`~easyfea.solvers.System.solve` receives them as
+{py:class}`~easyfea.solvers.Constraints`, the known dofs with their values plus the
 Lagrange constraints, and applies them to the system it solves: the known dofs leave the
 unknowns and their values are lifted into $\brm$ (`ResolType.r1`); a Lagrange constraint
 (`r2`) adds one row; the penalty (`r3`) puts 1 on the diagonal of the known rows.
@@ -115,7 +115,7 @@ linear term's $\Krm_e \, \urm_t + \Crm_e \, \vrm_t + \Mrm_e \, \arm_t$, a non-li
 term's own $\Rrm_e$. A non-linear term's matrices go to $\Arm$ only, so its $\Rrm_e$
 must be **complete**, damping included.
 
-Every operator in {py:mod}`~EasyFEA.fem.operators.nonlinear` is built for this and
+Every operator in {py:mod}`~easyfea.fem.operators.nonlinear` is built for this and
 returns its own $(\text{tangent}, \text{residual})$ pair, evaluated at the current
 iterate. Assembly is then the same two moves for each of them, whatever the physics:
 
@@ -128,11 +128,11 @@ iterate. Assembly is then the same two moves for each of them, whatever the phys
 
 | Operator                                                                         | Contributes                                                                                                                                             |
 | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| {py:func}`~EasyFEA.fem.operators.nonlinear.second_piola_kirchhoff_stress_tensor` | consistent tangent (material + geometric) and internal residual $\int \Brm^\top \boldsymbol{\Sigma} \, \dO$                                             |
-| {py:func}`~EasyFEA.fem.operators.nonlinear.active_stress_tensor`                 | fiber active stress $\tau \, (\hat{\Tb} \otimes \hat{\Tb})$ — geometric tangent and residual, no material tangent                                       |
-| {py:func}`~EasyFEA.fem.operators.nonlinear.kelvin_voigt_damping`                 | viscous stress $\boldsymbol{\Sigma}_{\text{visco}} = \eta \dot{\Erm}$ — configuration tangent and residual, plus the damping matrix for the $\Crm$ slot |
-| {py:func}`~EasyFEA.fem.operators.nonlinear.following_pressure`                   | pressure tracking the deformed normal — non-symmetric tangent and follower load                                                                         |
-| {py:func}`~EasyFEA.fem.operators.nonlinear.penalty_contact`                      | penalty tangent on the active contact set, and the force pushing the body out of the obstacle                                                           |
+| {py:func}`~easyfea.fem.operators.nonlinear.second_piola_kirchhoff_stress_tensor` | consistent tangent (material + geometric) and internal residual $\int \Brm^\top \boldsymbol{\Sigma} \, \dO$                                             |
+| {py:func}`~easyfea.fem.operators.nonlinear.active_stress_tensor`                 | fiber active stress $\tau \, (\hat{\Tb} \otimes \hat{\Tb})$ — geometric tangent and residual, no material tangent                                       |
+| {py:func}`~easyfea.fem.operators.nonlinear.kelvin_voigt_damping`                 | viscous stress $\boldsymbol{\Sigma}_{\text{visco}} = \eta \dot{\Erm}$ — configuration tangent and residual, plus the damping matrix for the $\Crm$ slot |
+| {py:func}`~easyfea.fem.operators.nonlinear.following_pressure`                   | pressure tracking the deformed normal — non-symmetric tangent and follower load                                                                         |
+| {py:func}`~easyfea.fem.operators.nonlinear.penalty_contact`                      | penalty tangent on the active contact set, and the force pushing the body out of the obstacle                                                           |
 
 ______________________________________________________________________
 
@@ -140,10 +140,10 @@ ______________________________________________________________________
 
 ## Non-linear convergence
 
-{py:meth}`~EasyFEA.simulations._Simu._solver_solve_problem_type` solves a linear problem
-with one {py:meth}`~EasyFEA.solvers.System.solve` of $\Arm \, \mathrm{x} = \brm$, its
+{py:meth}`~easyfea.simulations._Simu._solver_solve_problem_type` solves a linear problem
+with one {py:meth}`~easyfea.solvers.System.solve` of $\Arm \, \mathrm{x} = \brm$, its
 known dofs at the Dirichlet values. A nonlinear one goes through its strategy, set by
-`solver_set_nonlinear_strategy`, e.g. {py:class}`~EasyFEA.solvers.Newton`, given the
+`solver_set_nonlinear_strategy`, e.g. {py:class}`~easyfea.solvers.Newton`, given the
 problem (`problem.assemble_system(x)`, `problem.constraints(x)`); it iterates from the
 last converged solution, or from `simu.solve(x0=...)`, repeating three moves —
 reassemble at the current iterate, solve for the correction, add it:
@@ -170,9 +170,9 @@ terms, giving the tangent **and** the residual at the new iterate, and a reader 
 the solve integrates again at the committed state. A linear problem keeps its
 contributions and $\Arm$ until a change marks them stale or the time-scheme coefficients
 change. The iterate reaches them as the trial solution,
-{py:data}`~EasyFEA.simulations.UnknownValues`: a dict of each field's value, passed to
-{py:meth}`~EasyFEA.simulations._Simu.get_terms` — the solved fields at `x`, the others
-committed. {py:meth}`~EasyFEA.simulations._Simu._get_trial_fields_at_t` evaluates a
+{py:data}`~easyfea.simulations.UnknownValues`: a dict of each field's value, passed to
+{py:meth}`~easyfea.simulations._Simu.get_terms` — the solved fields at `x`, the others
+committed. {py:meth}`~easyfea.simulations._Simu._get_trial_fields_at_t` evaluates a
 field of it at the time scheme's point, as node values, the layout the operators read.
 
 ### What the norm measures
@@ -199,11 +199,11 @@ Three criteria, any one of which is enough:
 | `rel_norm < rel_tol`     | `1e-10` | residual relative to the step's first |
 | `norm_delta_u < inc_tol` | `1e-11` | the correction has stopped moving     |
 
-The defaults are {py:class}`~EasyFEA.simulations.HyperElastic`'s and are set per
+The defaults are {py:class}`~easyfea.simulations.HyperElastic`'s and are set per
 simulation. `abs_tol` compares a force in the model's own units, so it is
 scale-dependent: on a large or stiff model it may never fire and `rel_tol` does the
 work. `inc_tol` is the backstop for a residual that stalls on a round-off floor.
-Exhausting `max_iter` raises {py:class}`~EasyFEA.solvers.NotConvergedError`, an
+Exhausting `max_iter` raises {py:class}`~easyfea.solvers.NotConvergedError`, an
 `AssertionError`: a partially converged result is never returned.
 
 ```{note}
@@ -249,17 +249,17 @@ cd EasyFEA
 python -m pip install -e .
 ```
 
-With an editable install, breakpoints set inside `EasyFEA/simulations/_simu.py`,
-`EasyFEA/fem/_forms.py`, or any other source file will be hit normally.
+With an editable install, breakpoints set inside `src/easyfea/simulations/_simu.py`,
+`src/easyfea/fem/_forms.py`, or any other source file will be hit normally.
 
 ```{note}
 In editable mode, code-completion may stop working in some IDEs because the
 package is not placed in `site-packages`. To restore it:
 
-- **VS Code / Pylance**: add the repository root (the folder containing `EasyFEA/`) to
+- **VS Code / Pylance**: add the `src/` folder of the repository to
   *Python › Analysis: Extra Paths* in the Pylance extension settings,
-  or add `<repo>/EasyFEA/` to your `PYTHONPATH`.
-- **PyCharm**: mark the repository root as a *Sources Root*
+  or add `<repo>/src/` to your `PYTHONPATH`.
+- **PyCharm**: mark `<repo>/src/` as a *Sources Root*
   (*right-click → Mark Directory as → Sources Root*).
 ```
 
@@ -271,7 +271,7 @@ The FEM infrastructure — `group_elem.Get_*` functions, `FeArray` arithmetic, G
 integration — is not restricted to `_Simu` subclasses. You can use it directly to
 evaluate arbitrary integrals or construct custom operators over a mesh.
 
-{py:class}`~EasyFEA.simulations.DIC` (Digital Image Correlation) is the canonical
+{py:class}`~easyfea.simulations.DIC` (Digital Image Correlation) is the canonical
 example: it is a full analysis class built on the same mesh and integration machinery,
 but it never solves a linear system in the traditional sense. Instead it assembles
 correlation operators directly from `mesh.Get_*` functions and minimises a correlation

@@ -6,7 +6,7 @@
 import numpy as np
 import pytest
 
-from EasyFEA.models.inelastic.isotropic_hardening import Linear, Perfect, Swift, Voce
+from easyfea.models.inelastic.isotropic_hardening import Linear, Perfect, Swift, Voce
 
 pytest.importorskip("jax")
 

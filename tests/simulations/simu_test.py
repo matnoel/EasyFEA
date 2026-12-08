@@ -17,7 +17,7 @@ from typing import Callable
 import numpy as np
 import pytest
 
-from EasyFEA import (
+from easyfea import (
     ElemType,
     Mesh,
     Mesher,
@@ -26,12 +26,12 @@ from EasyFEA import (
     SolverType,
     time_schemes,
 )
-from EasyFEA.fem import Field, LagrangeCondition, load_mesh
-from EasyFEA.geoms import Domain, Line
-from EasyFEA.simulations import integrate_terms
-from EasyFEA.simulations.problem import Problem
-from EasyFEA.solvers import Backend, Newton
-from EasyFEA.utilities import mpi
+from easyfea.fem import Field, LagrangeCondition, load_mesh
+from easyfea.geoms import Domain, Line
+from easyfea.simulations import integrate_terms
+from easyfea.simulations.problem import Problem
+from easyfea.solvers import Backend, Newton
+from easyfea.utilities import mpi
 
 from tests._builders import element_mesh
 from tests._numerics import rel_error, scatter
@@ -1321,8 +1321,8 @@ def test_Simu__solver_assemble_system_reads_a_block_term_on_its_column_field(
 
 
 def test_Simu_in_parallel_requires_petsc4py(monkeypatch: pytest.MonkeyPatch):
-    _simu = importlib.import_module("EasyFEA.simulations._simu")
-    _mpi = importlib.import_module("EasyFEA.utilities.mpi")
+    _simu = importlib.import_module("easyfea.simulations._simu")
+    _mpi = importlib.import_module("easyfea.utilities.mpi")
     monkeypatch.setattr(_mpi, "SIZE", 2)
     monkeypatch.setattr(_simu, "_get_petsc", lambda: None)
 
@@ -1334,8 +1334,8 @@ _SWEEP = """
 import sys
 import numpy as np
 from mpi4py import MPI
-from EasyFEA import ElemType, models, simulations, SolverType
-from EasyFEA.geoms import Domain
+from easyfea import ElemType, models, simulations, SolverType
+from easyfea.geoms import Domain
 
 rank = MPI.COMM_WORLD.Get_rank()
 domain = Domain((0, 0), (4, 1), 1)
@@ -2030,7 +2030,7 @@ def test_Simu_load_on_a_rank_holding_no_element_of_the_selection_adds_nothing(
     groupElem = simu.mesh.get_list_group_elem(2)[0]
     # one vertex: selected on this rank, no complete face over it
     nodes = groupElem.connect[0, :1]
-    _mpi = importlib.import_module("EasyFEA.utilities.mpi")
+    _mpi = importlib.import_module("easyfea.utilities.mpi")
     monkeypatch.setattr(_mpi, "SIZE", 2)
 
     simu.add_surf_load(nodes, [2.0], ["y"])

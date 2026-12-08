@@ -10,9 +10,9 @@ import pytest
 import pyvista as pv
 from PIL import Image
 
-from EasyFEA import ElemType, Mesh, models, PyVista, simulations
-from EasyFEA.fem import GroupElemFactory
-from EasyFEA.geoms import Circle, CircleArc, Domain, Line, Point, Points
+from easyfea import ElemType, Mesh, models, viz, simulations
+from easyfea.fem import GroupElemFactory
+from easyfea.geoms import Circle, CircleArc, Domain, Line, Point, Points
 
 from ._simus import L, H, element_tags, far_meshes, untagged
 
@@ -46,7 +46,7 @@ def _has_title(plotter: pv.Plotter) -> bool:
 # Plot
 # ----------------------------------------------
 def test_plot_colors_the_nodes_by_the_result_times_coef(bar_simu):
-    plotter = PyVista.plot(bar_simu, "ux", coef=2.0)
+    plotter = viz.pyvista.plot(bar_simu, "ux", coef=2.0)
 
     (grid,) = _meshes(plotter)
     assert np.allclose(grid.point_data["ux"], 2 * bar_simu.result("ux"))
@@ -54,7 +54,7 @@ def test_plot_colors_the_nodes_by_the_result_times_coef(bar_simu):
 
 
 def test_plot_colors_the_elements_by_the_result(bar_simu):
-    plotter = PyVista.plot(bar_simu, "Svm", at_nodes=False)
+    plotter = viz.pyvista.plot(bar_simu, "Svm", at_nodes=False)
 
     (grid,) = _meshes(plotter)
     assert np.allclose(grid.cell_data["Svm"], bar_simu.result("Svm", at_nodes=False))
@@ -64,7 +64,7 @@ def test_plot_averages_the_Gauss_points_of_an_element_array(bar_simu):
     Ne = bar_simu.mesh.num_elements
     values = np.arange(Ne)[:, None] + np.array([-1.0, 0.0, 0.0, 1.0])
 
-    plotter = PyVista.plot(bar_simu, values, at_nodes=False)
+    plotter = viz.pyvista.plot(bar_simu, values, at_nodes=False)
 
     (grid,) = _meshes(plotter)
     assert np.allclose(grid.cell_data["array"], np.arange(Ne))
@@ -73,14 +73,14 @@ def test_plot_averages_the_Gauss_points_of_an_element_array(bar_simu):
 def test_plot_spreads_a_per_group_value_over_its_elements(bar_simu):
     mesh = bar_simu.mesh
 
-    plotter = PyVista.plot(mesh, {mesh.group_elem: 3.0}, at_nodes=False)
+    plotter = viz.pyvista.plot(mesh, {mesh.group_elem: 3.0}, at_nodes=False)
 
     (grid,) = _meshes(plotter)
     assert np.allclose(grid.cell_data["array"], 3.0)
 
 
 def test_plot_colorbar_title_and_scalar_bar_kwargs_name_the_colorbar(bar_simu):
-    plotter = PyVista.plot(
+    plotter = viz.pyvista.plot(
         bar_simu,
         "ux",
         colorbar_title="u",
@@ -94,13 +94,13 @@ def test_plot_colorbar_title_and_scalar_bar_kwargs_name_the_colorbar(bar_simu):
 
 
 def test_plot_plot_colorbar_false_draws_no_colorbar(bar_simu):
-    plotter = PyVista.plot(bar_simu, "ux", plot_colorbar=False)
+    plotter = viz.pyvista.plot(bar_simu, "ux", plot_colorbar=False)
 
     assert len(plotter.scalar_bars) == 0
 
 
 def test_plot_without_result_draws_solid_edged_faces(bar_simu):
-    plotter = PyVista.plot(
+    plotter = viz.pyvista.plot(
         bar_simu.mesh,
         color="red",
         plot_mesh=True,
@@ -127,7 +127,7 @@ def test_plot_plot_mesh_draws_each_element_outline_not_the_vtk_edges(subtests, m
             mesh = mesh_of(elemType)
             group_elem = mesh.group_elem
 
-            plotter = PyVista.plot(mesh, plot_mesh=True)
+            plotter = viz.pyvista.plot(mesh, plot_mesh=True)
 
             (grid,) = _meshes(plotter, pv.UnstructuredGrid)
             (edges,) = _meshes(plotter, pv.PolyData)
@@ -163,14 +163,14 @@ def _tetra_on_prism() -> Mesh:
 
 
 def test_plot_plot_mesh_hides_the_face_between_a_tetra_and_a_prism():
-    plotter = PyVista.plot(_tetra_on_prism(), plot_mesh=True)
+    plotter = viz.pyvista.plot(_tetra_on_prism(), plot_mesh=True)
 
     (edges,) = _meshes(plotter, pv.PolyData)
     assert edges.n_lines == 5 + 4 - 2
 
 
 def test_plot_plot_mesh_keeps_the_vtk_edges_of_a_pyvista_dataset():
-    plotter = PyVista.plot(pv.Sphere(), plot_mesh=True)
+    plotter = viz.pyvista.plot(pv.Sphere(), plot_mesh=True)
 
     (sphere,) = _meshes(plotter)
     assert _actor(plotter, sphere).prop.show_edges
@@ -180,7 +180,7 @@ def test_plot_colors_a_pyvista_dataset_by_its_named_array():
     sphere = pv.Sphere()
     sphere["z"] = sphere.points[:, 2]
 
-    plotter = PyVista.plot(sphere, "z")
+    plotter = viz.pyvista.plot(sphere, "z")
 
     assert list(plotter.scalar_bars.keys()) == ["z"]
 
@@ -188,57 +188,57 @@ def test_plot_colors_a_pyvista_dataset_by_its_named_array():
 def test_plot_draws_a_pyvista_dataset_solid_for_an_unknown_array():
     sphere = pv.Sphere()
 
-    plotter = PyVista.plot(sphere, "z")
+    plotter = viz.pyvista.plot(sphere, "z")
 
     assert len(plotter.scalar_bars) == 0
 
 
 def test_plot_draws_on_the_given_plotter(bar_simu):
-    plotter = PyVista.plot(bar_simu.mesh)
+    plotter = viz.pyvista.plot(bar_simu.mesh)
 
-    assert PyVista.plot(bar_simu, "ux", plotter=plotter) is plotter
+    assert viz.pyvista.plot(bar_simu, "ux", plotter=plotter) is plotter
     assert len(_meshes(plotter)) == 2
 
 
 def test_plot_show_grid_adds_the_axes_grid(bar_simu):
-    plotter = PyVista.plot(bar_simu.mesh, show_grid=True)
+    plotter = viz.pyvista.plot(bar_simu.mesh, show_grid=True)
 
     assert plotter.renderer.cube_axes_actor is not None
 
 
 def test_plot_refuses_line_width(bar_simu):
     with pytest.raises(ValueError, match="linewidth"):
-        PyVista.plot(bar_simu.mesh, line_width=2)
+        viz.pyvista.plot(bar_simu.mesh, line_width=2)
 
 
 def test_plot_refuses_every_pyvista_spelling_of_its_options(subtests, bar_simu):
-    options = inspect.signature(PyVista.plot).parameters
-    for option, spellings in PyVista._KWARGS_ALIASES.items():
+    options = inspect.signature(viz.pyvista.plot).parameters
+    for option, spellings in viz.pyvista._KWARGS_ALIASES.items():
         assert option in options
         for spelling in spellings:
             with subtests.test(spelling=spelling):
                 with pytest.raises(
                     ValueError, match=f"'{spelling}' is set through '{option}'"
                 ):
-                    PyVista.plot(bar_simu.mesh, **{spelling: 1})
+                    viz.pyvista.plot(bar_simu.mesh, **{spelling: 1})
 
 
 def test_plot_refuses_the_options_spelled_as_before_the_rename(subtests, bar_simu):
     for name in ("plotMesh", "nColors", "showGrid", "deformFactor", "nodeValues"):
         with subtests.test(name=name):
             with pytest.raises((AttributeError, TypeError, ValueError)):
-                PyVista.plot(bar_simu.mesh, **{name: 1})
+                viz.pyvista.plot(bar_simu.mesh, **{name: 1})
 
 
 def test_plot_forwards_other_kwargs_to_add_mesh(bar_simu):
-    plotter = PyVista.plot(bar_simu.mesh, ambient=0.25)
+    plotter = viz.pyvista.plot(bar_simu.mesh, ambient=0.25)
 
     (grid,) = _meshes(plotter)
     assert _actor(plotter, grid).prop.ambient == 0.25
 
 
 def test_plot_bounds_of_four_values_fix_a_parallel_2D_view(bar_simu):
-    plotter = PyVista.plot(bar_simu.mesh, bounds=(0, 1, 0, 0.5))
+    plotter = viz.pyvista.plot(bar_simu.mesh, bounds=(0, 1, 0, 0.5))
 
     assert plotter.camera.parallel_projection
     assert np.allclose(plotter.camera.focal_point, (0.5, 0.25, 0))
@@ -252,7 +252,7 @@ def test_plot_mesh_draws_one_cell_per_element(subtests, mesh_of):
         with subtests.test(elemType=elemType):
             mesh = mesh_of(elemType)
 
-            plotter = PyVista.plot_mesh(mesh)
+            plotter = viz.pyvista.plot_mesh(mesh)
 
             (grid,) = _meshes(plotter, pv.UnstructuredGrid)
             assert grid.n_cells == mesh.num_elements
@@ -262,7 +262,7 @@ def test_plot_mesh_draws_one_cell_per_element(subtests, mesh_of):
 def test_plot_mesh_draws_the_deformed_mesh(bar_simu):
     ux = bar_simu.result("ux")
 
-    plotter = PyVista.plot_mesh(bar_simu, deform_factor=10)
+    plotter = viz.pyvista.plot_mesh(bar_simu, deform_factor=10)
 
     (grid,) = _meshes(plotter, pv.UnstructuredGrid)
     (edges,) = _meshes(plotter, pv.PolyData)
@@ -273,8 +273,8 @@ def test_plot_mesh_draws_the_deformed_mesh(bar_simu):
 def test_plot_mesh_view_covers_every_mesh_drawn():
     meshBig, meshSmall = far_meshes()
 
-    plotter = PyVista.plot_mesh(meshBig)
-    PyVista.plot_mesh(meshSmall, plotter=plotter)
+    plotter = viz.pyvista.plot_mesh(meshBig)
+    viz.pyvista.plot_mesh(meshSmall, plotter=plotter)
 
     focal = np.asarray(plotter.camera.focal_point)
     assert np.allclose(focal[:2], 10.5, atol=0.5)
@@ -287,7 +287,7 @@ def test_plot_nodes_marks_the_given_nodes(bar_simu):
     mesh = bar_simu.mesh
     nodes = mesh.nodes_conditions(lambda x, y, z: x == 0)
 
-    plotter = PyVista.plot_nodes(mesh, nodes, color="blue")
+    plotter = viz.pyvista.plot_nodes(mesh, nodes, color="blue")
 
     points = _meshes(plotter, pv.PolyData)[-1]
     assert np.allclose(points.points, mesh.coord[nodes])
@@ -297,7 +297,7 @@ def test_plot_nodes_marks_the_given_nodes(bar_simu):
 def test_plot_nodes_marks_every_node_by_default(bar_simu):
     mesh = bar_simu.mesh
 
-    plotter = PyVista.plot_nodes(mesh, title="nodes")
+    plotter = viz.pyvista.plot_nodes(mesh, title="nodes")
 
     points = _meshes(plotter, pv.PolyData)[-1]
     assert np.allclose(points.points, mesh.coord)
@@ -307,7 +307,7 @@ def test_plot_nodes_marks_every_node_by_default(bar_simu):
 def test_plot_nodes_marks_points_given_by_their_coordinates(bar_simu):
     points = np.array([[0.5, 0.5, 0.0], [1.0, 0.25, 0.0]])
 
-    plotter = PyVista.plot_nodes(bar_simu.mesh, points)
+    plotter = viz.pyvista.plot_nodes(bar_simu.mesh, points)
 
     assert np.allclose(_meshes(plotter, pv.PolyData)[-1].points, points)
 
@@ -315,7 +315,7 @@ def test_plot_nodes_marks_points_given_by_their_coordinates(bar_simu):
 def test_plot_nodes_show_id_labels_each_node(bar_simu):
     nodes = np.array([0, 3, 5])
 
-    plotter = PyVista.plot_nodes(bar_simu.mesh, nodes, show_id=True)
+    plotter = viz.pyvista.plot_nodes(bar_simu.mesh, nodes, show_id=True)
 
     labelled = [m for m in plotter.meshes if "myLabels" in m.array_names]
     assert list(labelled[0]["myLabels"]) == ["0", "3", "5"]
@@ -329,7 +329,7 @@ def test_plot_nodes_returns_none_for_unusable_nodes(subtests, bar_simu):
     }
     for case, nodes in unusable.items():
         with subtests.test(case=case):
-            assert PyVista.plot_nodes(bar_simu.mesh, nodes) is None
+            assert viz.pyvista.plot_nodes(bar_simu.mesh, nodes) is None
 
 
 # ----------------------------------------------
@@ -339,7 +339,7 @@ def test_plot_elements_draws_the_elements_made_of_the_nodes(bar_simu):
     mesh = bar_simu.mesh
     nodes = mesh.nodes_conditions(lambda x, y, z: x < L / 4)
 
-    plotter = PyVista.plot_elements(mesh, nodes, show_id=True, title="first column")
+    plotter = viz.pyvista.plot_elements(mesh, nodes, show_id=True, title="first column")
 
     (grid,) = _meshes(plotter, pv.UnstructuredGrid)
     # one column of the 6 × 3 grid
@@ -351,7 +351,7 @@ def test_plot_elements_draws_the_elements_made_of_the_nodes(bar_simu):
 def test_plot_elements_dim_elem_1_draws_the_edges(bar_simu):
     mesh = bar_simu.mesh
 
-    plotter = PyVista.plot_elements(mesh, dim_elem=1)
+    plotter = viz.pyvista.plot_elements(mesh, dim_elem=1)
 
     (grid,) = _meshes(plotter, pv.UnstructuredGrid)
     assert grid.n_cells == mesh.get_list_group_elem(1)[0].num_elements
@@ -361,7 +361,7 @@ def test_plot_elements_draws_nothing_when_no_element_is_made_of_the_nodes(bar_si
     mesh = bar_simu.mesh
     nodesRight = mesh.nodes_conditions(lambda x, y, z: x == L)
 
-    plotter = PyVista.plot_elements(mesh, nodesRight)
+    plotter = viz.pyvista.plot_elements(mesh, nodesRight)
 
     assert _meshes(plotter) == []
 
@@ -374,7 +374,7 @@ def test_plot_arrows_draws_each_vector_from_its_node(bar_simu):
     nodesRight = mesh.nodes_conditions(lambda x, y, z: x == L)
     vectors = np.tile([1.0, 0, 0], (nodesRight.size, 1))
 
-    plotter = PyVista.plot_arrows(mesh, nodesRight, vectors, magnitude_coef=0.2)
+    plotter = viz.pyvista.plot_arrows(mesh, nodesRight, vectors, magnitude_coef=0.2)
 
     (arrows,) = _meshes(plotter)
     magnitude = mesh._get_realistic_vector_magnitude(0.2)
@@ -384,14 +384,14 @@ def test_plot_arrows_draws_each_vector_from_its_node(bar_simu):
 
 def test_plot_arrows_needs_one_vector_per_node(bar_simu):
     with pytest.raises(AssertionError):
-        PyVista.plot_arrows(bar_simu.mesh, [0, 1], np.ones((3, 3)))
+        viz.pyvista.plot_arrows(bar_simu.mesh, [0, 1], np.ones((3, 3)))
 
 
 # ----------------------------------------------
 # plot_boundary_conditions
 # ----------------------------------------------
 def test_plot_boundary_conditions_starts_an_outward_load_arrow_on_its_nodes(bar_simu):
-    plotter = PyVista.plot_boundary_conditions(bar_simu, title="bar")
+    plotter = viz.pyvista.plot_boundary_conditions(bar_simu, title="bar")
 
     *_, clamp, load = _meshes(plotter, pv.PolyData)
     nodesLeft = bar_simu.mesh.nodes_conditions(lambda x, y, z: x == 0)
@@ -408,7 +408,7 @@ def test_plot_boundary_conditions_draws_one_arrow_for_a_load_on_every_node(bar_s
     bar_simu.bc_init()
     bar_simu.add_volume_load(mesh.nodes, [1], ["y"])
 
-    plotter = PyVista.plot_boundary_conditions(bar_simu, plot_legend=False)
+    plotter = viz.pyvista.plot_boundary_conditions(bar_simu, plot_legend=False)
 
     arrow = _meshes(plotter, pv.PolyData)[-1]
     assert np.isclose(arrow.bounds[3], H / 2)
@@ -422,7 +422,7 @@ def test_plot_boundary_conditions_marks_a_temperature_with_points(bar_simu):
     nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodesLeft, [1.0], ["t"])
 
-    plotter = PyVista.plot_boundary_conditions(simu)
+    plotter = viz.pyvista.plot_boundary_conditions(simu)
 
     points = _meshes(plotter, pv.PolyData)[-1]
     assert np.allclose(points.points[:, 0], 0)
@@ -430,7 +430,7 @@ def test_plot_boundary_conditions_marks_a_temperature_with_points(bar_simu):
 
 
 def test_plot_boundary_conditions_draws_a_moment_as_a_rotation_arrow(frame_simu):
-    plotter = PyVista.plot_boundary_conditions(frame_simu)
+    plotter = viz.pyvista.plot_boundary_conditions(frame_simu)
 
     # rz → along z, starting at the tip (L, L)
     (moment,) = [m for m in _meshes(plotter, pv.PolyData) if m.bounds[5] > 0]
@@ -444,7 +444,7 @@ def test_plot_boundary_conditions_draws_a_moment_as_a_rotation_arrow(frame_simu)
 
 
 def test_plot_boundary_conditions_needs_a_simulation(bar_simu):
-    assert PyVista.plot_boundary_conditions(bar_simu.mesh) is None
+    assert viz.pyvista.plot_boundary_conditions(bar_simu.mesh) is None
 
 
 # ----------------------------------------------
@@ -455,7 +455,7 @@ def test_plot_tags_draws_and_labels_each_tag(subtests, mesh_of):
         with subtests.test(elemType=elemType):
             mesh = mesh_of(elemType)
 
-            plotter = PyVista.plot_tags(
+            plotter = viz.pyvista.plot_tags(
                 mesh, title="tags", show_grid=True, dim_elems=list(range(mesh.dim + 1))
             )
 
@@ -467,16 +467,16 @@ def test_plot_tags_draws_and_labels_each_tag(subtests, mesh_of):
 def test_plot_tags_use_color_cycler_colors_each_tag_from_tab10(make_mesh_2D):
     mesh = make_mesh_2D(elemType=ElemType.QUAD4)
 
-    plotter = PyVista.plot_tags(mesh, use_color_cycler=True, show_id=False)
+    plotter = viz.pyvista.plot_tags(mesh, use_color_cycler=True, show_id=False)
 
     tagged = _meshes(plotter, pv.UnstructuredGrid)[1:]
     colors = {_actor(plotter, grid).prop.color.hex_rgb for grid in tagged}
-    assert colors - {"#000000"} <= set(PyVista.tab10_colors)
+    assert colors - {"#000000"} <= set(viz.pyvista.tab10_colors)
     assert _n_legend(plotter) == 0
 
 
 def test_plot_tags_returns_none_withoutelement_tags(bar_simu):
-    assert PyVista.plot_tags(untagged(bar_simu.mesh)) is None
+    assert viz.pyvista.plot_tags(untagged(bar_simu.mesh)) is None
 
 
 # ----------------------------------------------
@@ -487,7 +487,7 @@ def test_plot_geoms_draws_each_geom_with_its_own_color_and_name():
     circle = Circle((0, 0), 1)
     domain = Domain((0, 0), (1, 1, 1))
 
-    plotter = PyVista.plot_geoms([line, circle], domain, title="geoms")
+    plotter = viz.pyvista.plot_geoms([line, circle], domain, title="geoms")
 
     meshes = _meshes(plotter)
     assert len(meshes) == 4  # the circle is two arcs
@@ -500,7 +500,7 @@ def test_plot_geoms_color_and_label_apply_to_every_geom():
     arc = CircleArc((1, 0), (-1, 0), center=(0, 0))
     corners = Points([(0, 0), (1, 0), Point(1, 1, r=0.2)])
 
-    plotter = PyVista.plot_geoms(
+    plotter = viz.pyvista.plot_geoms(
         arc, corners, color="red", label="geom", plot_legend=False
     )
 
@@ -512,7 +512,7 @@ def test_plot_geoms_draws_a_point_and_a_contour():
     point = Point(1, 1)
     contour = Points([(0, 0), (1, 0), (0, 1)]).get_contour()
 
-    plotter = PyVista.plot_geoms(point, contour)
+    plotter = viz.pyvista.plot_geoms(point, contour)
 
     assert len(_meshes(plotter)) == 1 + 3
 
@@ -521,7 +521,7 @@ def test_plot_geoms_draws_a_point_and_a_contour():
 # movie_simu / movie_func
 # ----------------------------------------------
 def test_movie_simu_writes_one_frame_per_iteration_up_to_N(bar_simu, tmp_path):
-    PyVista.movie_simu(
+    viz.pyvista.movie_simu(
         bar_simu, "ux", str(tmp_path), "ux.gif", num_samples=2, plot_mesh=True
     )
 
@@ -530,7 +530,7 @@ def test_movie_simu_writes_one_frame_per_iteration_up_to_N(bar_simu, tmp_path):
 
 
 def test_movie_simu_needs_a_simulation(bar_simu, tmp_path):
-    PyVista.movie_simu(bar_simu.mesh, "ux", str(tmp_path))
+    viz.pyvista.movie_simu(bar_simu.mesh, "ux", str(tmp_path))
 
     assert list(tmp_path.iterdir()) == []
 
@@ -540,7 +540,7 @@ def test_movie_simu_needs_the_gathered_simulation(bar_simu, monkeypatch, tmp_pat
     monkeypatch.setattr(type(bar_simu), "is_gathered", property(lambda self: False))
 
     with pytest.raises(ValueError, match="_gather"):
-        PyVista.movie_simu(bar_simu, "Svm", str(tmp_path))
+        viz.pyvista.movie_simu(bar_simu, "Svm", str(tmp_path))
 
 
 def test_movie_func_calls_func_once_per_frame(tmp_path):
@@ -550,7 +550,7 @@ def test_movie_func_calls_func_once_per_frame(tmp_path):
         calls.append(i)
         plotter.add_mesh(pv.Sphere(center=(i, 0, 0)))
 
-    PyVista.movie_func(func, 3, str(tmp_path), "f.gif", fps=5)
+    viz.pyvista.movie_func(func, 3, str(tmp_path), "f.gif", fps=5)
 
     assert calls == [0, 1, 2]
     with Image.open(tmp_path / "f.gif") as gif:
@@ -562,10 +562,10 @@ def test_movie_func_keeps_the_view_of_the_first_frame(tmp_path):
 
     def func(plotter, i):
         sphere = pv.Sphere(center=(10 * i, 0, 0))
-        PyVista.plot(sphere, plotter=plotter)
+        viz.pyvista.plot(sphere, plotter=plotter)
         positions.append(plotter.camera_position)
 
-    PyVista.movie_func(func, 3, str(tmp_path), "f.gif")
+    viz.pyvista.movie_func(func, 3, str(tmp_path), "f.gif")
 
     assert positions[1] == positions[0] and positions[2] == positions[0]
 
@@ -574,7 +574,7 @@ def test_movie_func_writes_an_mp4(tmp_path):
     imageio = pytest.importorskip("imageio", reason="needs imageio-ffmpeg")
     pytest.importorskip("imageio_ffmpeg")
 
-    PyVista.movie_func(
+    viz.pyvista.movie_func(
         lambda plotter, i: plotter.add_mesh(pv.Sphere()), 2, str(tmp_path), "f.mp4"
     )
 
@@ -588,14 +588,14 @@ def test_movie_func_writes_an_mp4(tmp_path):
 def test_plotter_honours_off_screen(monkeypatch):
     monkeypatch.setattr(pv, "OFF_SCREEN", False)
 
-    plotter = PyVista._plotter(off_screen=True)
+    plotter = viz.pyvista._plotter(off_screen=True)
 
     assert plotter.off_screen
     plotter.close()
 
 
 def test_plotter_opens_the_given_subplots():
-    plotter = PyVista._plotter(shape=(1, 2), add_axes=False, link_views=False)
+    plotter = viz.pyvista._plotter(shape=(1, 2), add_axes=False, link_views=False)
 
     assert len(plotter.renderers) == 2
     plotter.close()
@@ -605,9 +605,9 @@ def test_plotter_opens_the_given_subplots():
 # _annotate
 # ----------------------------------------------
 def test_annotate_adds_the_title_and_grid(bar_simu):
-    plotter = PyVista.plot(bar_simu.mesh)
+    plotter = viz.pyvista.plot(bar_simu.mesh)
 
-    PyVista._annotate(plotter, 2, "title", True)
+    viz.pyvista._annotate(plotter, 2, "title", True)
 
     assert _has_title(plotter)
     assert plotter.renderer.cube_axes_actor is not None
@@ -617,26 +617,26 @@ def test_annotate_adds_the_title_and_grid(bar_simu):
 # _set_camera_position
 # ----------------------------------------------
 def test_set_camera_position_looks_at_a_2D_scene_from_z(bar_simu):
-    plotter = PyVista.plot(bar_simu.mesh)
+    plotter = viz.pyvista.plot(bar_simu.mesh)
 
-    PyVista._set_camera_position(plotter, 2)
+    viz.pyvista._set_camera_position(plotter, 2)
 
     position, focal, _ = plotter.camera_position
     assert np.allclose(np.subtract(position, focal)[:2], 0)
 
 
 def test_set_camera_position_tilts_a_3D_scene(bar_simu_3D):
-    plotter = PyVista.plot(bar_simu_3D.mesh)
+    plotter = viz.pyvista.plot(bar_simu_3D.mesh)
 
-    PyVista._set_camera_position(plotter, 3, elevation=30, azimuth=0)
+    viz.pyvista._set_camera_position(plotter, 3, elevation=30, azimuth=0)
 
     assert plotter.camera.elevation == 30
 
 
 def test_set_camera_position_bounds_frame_the_camera(bar_simu):
-    plotter = PyVista.plot(bar_simu.mesh)
+    plotter = viz.pyvista.plot(bar_simu.mesh)
 
-    PyVista._set_camera_position(plotter, 2, bounds=(0, 1, 0, 1, 0, 0))
+    viz.pyvista._set_camera_position(plotter, 2, bounds=(0, 1, 0, 1, 0, 0))
 
     assert plotter.camera.parallel_projection
     assert np.allclose(plotter.camera.focal_point, (0.5, 0.5, 0))
@@ -646,8 +646,8 @@ def test_set_camera_position_bounds_frame_the_camera(bar_simu):
 # _pv_mesh
 # ----------------------------------------------
 def test_pv_mesh_holds_the_result_on_nodes_or_elements(bar_simu):
-    nodal = PyVista._pv_mesh(bar_simu, "ux")
-    perElement = PyVista._pv_mesh(bar_simu, "Svm", at_nodes=False)
+    nodal = viz.pyvista._pv_mesh(bar_simu, "ux")
+    perElement = viz.pyvista._pv_mesh(bar_simu, "Svm", at_nodes=False)
 
     assert np.allclose(nodal.point_data["ux"], bar_simu.result("ux"))
     assert np.allclose(
@@ -658,14 +658,14 @@ def test_pv_mesh_holds_the_result_on_nodes_or_elements(bar_simu):
 def test_pv_mesh_names_an_array_result_array(bar_simu):
     values = np.arange(bar_simu.mesh.num_nodes, dtype=float)
 
-    grid = PyVista._pv_mesh(bar_simu.mesh, values)
+    grid = viz.pyvista._pv_mesh(bar_simu.mesh, values)
 
     assert grid.active_scalars_name == "array"
     assert np.allclose(grid["array"], values)
 
 
 def test_pv_mesh_clip_axis_keeps_the_half_behind_the_center(bar_simu):
-    grid = PyVista._pv_mesh(bar_simu.mesh, clip_axis="x")
+    grid = viz.pyvista._pv_mesh(bar_simu.mesh, clip_axis="x")
 
     assert np.isclose(grid.bounds[1], L / 2)
 
@@ -677,7 +677,7 @@ def test_pv_edges_outlines_each_element_through_its_mid_side_nodes():
     domain = Domain((0, 0), (2, 1), 1)
     mesh = domain.mesh_2d([], ElemType.QUAD9, is_organised=True)
 
-    edges = PyVista._pv_edges(mesh, mesh.coord)
+    edges = viz.pyvista._pv_edges(mesh, mesh.coord)
 
     # closed loops: [count, nodes..., first node]
     loops = edges.lines.reshape(mesh.num_elements, -1)
@@ -695,13 +695,13 @@ def test_pv_edges_keeps_the_boundary_faces_of_a_volume(subtests):
         ("PRISM6+TETRA4, padded differently", _tetra_on_prism(), 5 + 4 - 2),
     ):
         with subtests.test(name):
-            assert PyVista._pv_edges(mesh, mesh.coord).n_lines == nFaces
+            assert viz.pyvista._pv_edges(mesh, mesh.coord).n_lines == nFaces
 
 
 def test_pv_edges_of_a_line_mesh_is_none(mesh_of):
     mesh = mesh_of(ElemType.SEG2)
 
-    assert PyVista._pv_edges(mesh, mesh.coord) is None
+    assert viz.pyvista._pv_edges(mesh, mesh.coord) is None
 
 
 # ----------------------------------------------
@@ -726,7 +726,7 @@ def test_pv_geom_turns_each_geom_into_pyvista_data(subtests):
     ]
     for geom, nData in cases:
         with subtests.test(geom=type(geom).__name__):
-            data = PyVista._pv_geom(geom)
+            data = viz.pyvista._pv_geom(geom)
 
             data = data if isinstance(data, list) else [data]
             assert len(data) == nData
@@ -734,4 +734,4 @@ def test_pv_geom_turns_each_geom_into_pyvista_data(subtests):
 
 
 def test_pv_geom_returns_none_for_an_unknown_object():
-    assert PyVista._pv_geom("circle") is None
+    assert viz.pyvista._pv_geom("circle") is None

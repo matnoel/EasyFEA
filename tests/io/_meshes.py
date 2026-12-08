@@ -5,7 +5,7 @@
 
 import numpy as np
 
-from EasyFEA import Mesh
+from easyfea import Mesh
 
 from tests._numerics import rel_error
 

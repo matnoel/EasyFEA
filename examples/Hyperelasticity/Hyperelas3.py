@@ -12,8 +12,8 @@ A L shape part undergoing bending deformation.
 
 # sphinx_gallery_thumbnail_number = -1
 
-from EasyFEA import terminal, models, ElemType, simulations, PyVista
-from EasyFEA.geoms import Point, Points
+from easyfea import terminal, models, ElemType, simulations, viz
+from easyfea.geoms import Point, Points
 
 if __name__ == "__main__":
     terminal.clear()
@@ -74,9 +74,9 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    PyVista.plot_mesh(simu).show()
-    PyVista.plot_boundary_conditions(simu).show()
-    PyVista.plot(simu, "ux", deform_factor=1).show()
-    PyVista.plot(simu, "uy", deform_factor=1).show()
+    viz.pyvista.plot_mesh(simu).show()
+    viz.pyvista.plot_boundary_conditions(simu).show()
+    viz.pyvista.plot(simu, "ux", deform_factor=1).show()
+    viz.pyvista.plot(simu, "uy", deform_factor=1).show()
 
     print(simu)

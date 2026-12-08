@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 from pxr import Usd, UsdGeom
 
-from EasyFEA import ElemType, simulations, io
+from easyfea import ElemType, simulations, io
 
 from tests.simulations._simus import LOADS
 from ._meshes import frames_of

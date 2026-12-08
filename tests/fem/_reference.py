@@ -7,7 +7,7 @@ from typing import Callable
 
 import numpy as np
 
-from EasyFEA.fem import ElemType, GroupElemFactory, Mesh, _GroupElem
+from easyfea.fem import ElemType, GroupElemFactory, Mesh, _GroupElem
 
 MeshOf = Callable[[ElemType], Mesh]
 

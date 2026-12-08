@@ -13,8 +13,8 @@ Meshing of a grooved 3D part with calculation of element quality.
 import numpy as np
 import gmsh
 
-from EasyFEA import terminal, Mesher, ElemType, PyVista
-from EasyFEA.geoms import Point, Circle, Points
+from easyfea import terminal, Mesher, ElemType, viz
+from easyfea.geoms import Point, Circle, Points
 
 if __name__ == "__main__":
     terminal.clear()
@@ -102,15 +102,15 @@ if __name__ == "__main__":
     if dim == 3:
         print(f"volume = {mesh.volume:.3f}")
 
-    plotter = PyVista._plotter(shape=(1, 2))
+    plotter = viz.pyvista._plotter(shape=(1, 2))
 
-    PyVista.plot_mesh(mesh, plotter=plotter)
+    viz.pyvista.plot_mesh(mesh, plotter=plotter)
 
     plotter.subplot(0, 1)
     plotter.add_title("aspect ratio")
     qual = mesh.get_quality()
-    PyVista.plot_elements(mesh, dim_elem=1, plotter=plotter, color="k")
-    PyVista.plot(
+    viz.pyvista.plot_elements(mesh, dim_elem=1, plotter=plotter, color="k")
+    viz.pyvista.plot(
         mesh,
         qual,
         at_nodes=False,

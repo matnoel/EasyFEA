@@ -18,9 +18,9 @@ import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, models, ElemType, simulations
-from EasyFEA.geoms import Points, Circle
-from EasyFEA.fem import LagrangeCondition, FeArray, MatrixType
+from easyfea import terminal, viz, models, ElemType, simulations
+from easyfea.geoms import Points, Circle
+from easyfea.fem import LagrangeCondition, FeArray, MatrixType
 
 
 def Compute_ukl(
@@ -87,12 +87,12 @@ def Compute_ukl(
     simu.save_iter()
 
     if pltSol:
-        Matplotlib.plot(simu, "ux", deform_factor=0.3)
-        Matplotlib.plot(simu, "uy", deform_factor=0.3)
+        viz.matplotlib.plot(simu, "ux", deform_factor=0.3)
+        viz.matplotlib.plot(simu, "uy", deform_factor=0.3)
 
-        Matplotlib.plot(simu, "Sxx", deform_factor=0.3)
-        Matplotlib.plot(simu, "Syy", deform_factor=0.3)
-        Matplotlib.plot(simu, "Sxy", deform_factor=0.3)
+        viz.matplotlib.plot(simu, "Sxx", deform_factor=0.3)
+        viz.matplotlib.plot(simu, "Syy", deform_factor=0.3)
+        viz.matplotlib.plot(simu, "Sxy", deform_factor=0.3)
 
     return ukl
 
@@ -106,7 +106,7 @@ def Plot_Paired_Nodes(mesh, corners: np.ndarray) -> np.ndarray:
     if corners.ndim == 1:
         corners = mesh.coord[corners]
 
-    ax = Matplotlib.plot_mesh(mesh, alpha=0, title="Periodic boundary conditions")
+    ax = viz.matplotlib.plot_mesh(mesh, alpha=0, title="Periodic boundary conditions")
 
     for edge in range(len(corners) // 2):
         # the pairs whose first node lies on this edge
@@ -155,7 +155,7 @@ if __name__ == "__main__":
 
     mesh = contour.mesh_2d([inclusion], ElemType.TRI6)
 
-    Matplotlib.plot_mesh(mesh, title="RVE")
+    viz.matplotlib.plot_mesh(mesh, title="RVE")
 
     if usePBC:
         nodes_kubc = mesh.nodes_tags(["P0", "P1", "P2", "P3"])
@@ -184,8 +184,8 @@ if __name__ == "__main__":
 
     simu = simulations.Elastic(mesh, material)
 
-    Matplotlib.plot(simu, E, at_nodes=False, title="E [MPa]")
-    Matplotlib.plot(simu, v, at_nodes=False, title="v")
+    viz.matplotlib.plot(simu, E, at_nodes=False, title="E [MPa]")
+    viz.matplotlib.plot(simu, v, at_nodes=False, title="v")
 
     # ----------------------------------------------
     # Homogenization
@@ -217,7 +217,7 @@ if __name__ == "__main__":
 
     C_hom = (wJ_e_pg * C_Mat @ B_e_pg @ u_e_pg).sum((0, 1)) / area
 
-    # Matplotlib.plot_boundary_conditions(simu)
+    # viz.matplotlib.plot_boundary_conditions(simu)
 
     print(f"f = {f}")
     print(f"c1111 = {C_hom[0, 0]}")

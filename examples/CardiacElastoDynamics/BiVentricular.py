@@ -23,7 +23,7 @@ from enum import Enum
 import numpy as np
 
 
-from EasyFEA import terminal, Matplotlib, paths, PyVista, MatrixType, simulations
+from easyfea import terminal, viz, paths, MatrixType, simulations
 
 from utils import (
     RESULTS_DIR,
@@ -89,15 +89,15 @@ if __name__ == "__main__":
     results_dir += f"_dt{dt}_{matrixType}"
 
     if plotGraph:
-        ax = Matplotlib.init_axes()
+        ax = viz.matplotlib.init_axes()
         ax.grid()
         ax.set_xlabel(r"$t$ [s]")
         ax.set_ylabel(r"$\tau(t)$ [Pa]")
         ax.plot(times, stresses)
         name = "active_pressure"
-        Matplotlib.save_fig(results_dir, name)
+        viz.matplotlib.save_fig(results_dir, name)
 
-        ax = Matplotlib.init_axes()
+        ax = viz.matplotlib.init_axes()
         ax.set_xlabel(r"$t$ [s]")
         ax.grid()
         ax2 = ax.twinx()
@@ -110,7 +110,7 @@ if __name__ == "__main__":
         ax2.tick_params(axis="y", labelcolor="red")
         ax2.set_ylabel(r"Right ventricle $p(t)$ [Pa]", color="red")
         name = "pressure"
-        Matplotlib.save_fig(results_dir, name)
+        viz.matplotlib.save_fig(results_dir, name)
 
     if doSimu:
         # ----------------------------------------------
@@ -190,11 +190,11 @@ if __name__ == "__main__":
             )
 
         times = times[:Niter]
-        axs = Matplotlib.plt.subplots(3, 3, sharex=True)[1]
+        axs = viz.matplotlib.plt.subplots(3, 3, sharex=True)[1]
 
         for p, (particle, coord) in enumerate(zip(["p0", "p1", "p2"], coords)):
             for c, component in enumerate(["x", "y", "z"]):
-                ax: Matplotlib.plt.Axes = axs[c, p]
+                ax: viz.matplotlib.plt.Axes = axs[c, p]
 
                 ax.grid()
 
@@ -209,7 +209,7 @@ if __name__ == "__main__":
 
         width, height = ax.figure.get_size_inches()
         ax.figure.set_size_inches(width * 1.5, height * 2.5)
-        Matplotlib.save_fig(results_dir, "particles")
+        viz.matplotlib.save_fig(results_dir, "particles")
 
     if saveParticles and simu.is_gathered:
         # per-iteration deformed volume
@@ -244,7 +244,7 @@ if __name__ == "__main__":
     if makeMovie:
         values = [simu.result("ux", iter=i) for i in range(simu.num_iterations)]
         clim = (np.min(values), np.max(values))
-        PyVista.movie_simu(
+        viz.pyvista.movie_simu(
             simu,
             "ux",
             results_dir,
@@ -255,4 +255,4 @@ if __name__ == "__main__":
             plot_mesh=True,
         )
 
-    Matplotlib.plt.show()
+    viz.matplotlib.plt.show()

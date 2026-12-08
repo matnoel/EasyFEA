@@ -126,7 +126,7 @@ class WeakForms(_Simu):
         return 1.0 if self.mesh.in_dim == 3 else self.weak_forms.thickness
 
     def get_terms(self, x: UnknownValues, problem_type=None) -> list[Term]:
-        """One term per form the user supplied; :func:`~EasyFEA.simulations.problem._terms.integrate_terms` applies :py:attr:`thickness` to each.
+        """One term per form the user supplied; :func:`~easyfea.simulations.problem._terms.integrate_terms` applies :py:attr:`thickness` to each.
 
         The K/C/M forms declare no ``R``, so they are linear: b takes ``-K·u_t`` / ``-C·v_t`` / ``-M·a_t`` from them. ``compute_f`` is a load, hence the ``F`` slot.
         """

@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 import pyvista as pv
 
-from EasyFEA import ElemType, Mesh, io
+from easyfea import ElemType, Mesh, io
 
 from tests._numerics import rel_error
 

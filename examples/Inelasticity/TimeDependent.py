@@ -24,7 +24,7 @@ from enum import Enum
 
 import numpy as np
 
-from EasyFEA import Matplotlib, models
+from easyfea import viz, models
 
 # ----------------------------------------------
 # Configuration
@@ -63,7 +63,7 @@ chains = {
     Chains.ThreeBranches: [(0.2, 0.5), (0.2, 5.0), (0.2, 50.0)],
 }
 
-ax = Matplotlib.init_axes()
+ax = viz.matplotlib.init_axes()
 for label, branches in chains.items():
     law = models.inelastic.Maxwell(
         elastic, g=[g for g, _ in branches], tau=[t for _, t in branches]
@@ -105,7 +105,7 @@ ax.grid(alpha=0.3)
 # rate-independent answer: sigma = sigma_y + Hm p with eps_0 = sigma/E + p
 rateIndependent = (sigma_y + Hm * eps_0) / (1 + Hm / E)
 
-ax = Matplotlib.init_axes()
+ax = viz.matplotlib.init_axes()
 for A in (1e-3, 1e-2, 1e-1):
     law = models.inelastic.Norton(
         elastic,
@@ -146,7 +146,7 @@ law = models.inelastic.Norton(
     sigma_0=sigma_y,
 )
 
-ax = Matplotlib.init_axes()
+ax = viz.matplotlib.init_axes()
 for held in (1.2 * sigma_y, 1.4 * sigma_y):
     # yz is pinned only because one component must be strain-driven; it carries no stress
     # here, so the state stays uniaxial. Pinning yy instead would constrain the lateral
@@ -175,4 +175,4 @@ ax.grid(alpha=0.3)
 
 print("\nRelaxation and creep are the same law seen at held strain and held stress.")
 
-Matplotlib.plt.show()
+viz.matplotlib.plt.show()

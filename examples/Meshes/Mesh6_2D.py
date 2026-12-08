@@ -12,8 +12,8 @@ Refined 2D mesh in zones.
 
 # sphinx_gallery_thumbnail_number = 2
 
-from EasyFEA import terminal, ElemType, PyVista
-from EasyFEA.geoms import Circle, Domain
+from easyfea import terminal, ElemType, viz
+from easyfea.geoms import Circle, Domain
 
 if __name__ == "__main__":
     terminal.clear()
@@ -30,7 +30,7 @@ if __name__ == "__main__":
     refine3 = Circle((0, 0), L / 2, meshSize / 8)
     refineGeoms = [refine1, refine2, refine3]
 
-    PyVista.plot_geoms([contour, circle, *refineGeoms]).show()
+    viz.pyvista.plot_geoms([contour, circle, *refineGeoms]).show()
 
     mesh = contour.mesh_2d(inclusions, ElemType.QUAD4, refine_geoms=refineGeoms)
-    PyVista.plot_mesh(mesh).show()
+    viz.pyvista.plot_mesh(mesh).show()

@@ -5,7 +5,7 @@
 import numpy as np
 import pytest
 
-from EasyFEA.utilities import _params
+from easyfea.utilities import _params
 
 
 def test_check_is_positive_accepts_non_negative_values(subtests):

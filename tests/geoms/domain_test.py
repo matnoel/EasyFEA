@@ -6,7 +6,7 @@
 import numpy as np
 import pytest
 
-from EasyFEA.geoms import Domain, Line
+from easyfea.geoms import Domain, Line
 
 L, H = 2.0, 1.0
 

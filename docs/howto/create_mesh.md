@@ -3,8 +3,8 @@
 # Create a mesh
 
 A **mesh** is a discrete representation of the continuous simulation domain / geometry.
-Meshes are produced by {py:class}`~EasyFEA.fem.Mesher` (which wraps
-[Gmsh](https://gmsh.info/)) and are accessible in the {py:mod}`EasyFEA.fem` module.
+Meshes are produced by {py:class}`~easyfea.fem.Mesher` (which wraps
+[Gmsh](https://gmsh.info/)) and are accessible in the {py:mod}`easyfea.fem` module.
 
 ```{note}
 To import an existing mesh file instead of creating one from scratch, see
@@ -20,31 +20,31 @@ ______________________________________________________________________
 ## Geometry objects
 
 Mesh generation relies on manipulating the geometric objects listed below, which are
-available in the {py:class}`EasyFEA.geoms` namespace:
+available in the {py:class}`easyfea.geoms` namespace:
 
 | Class                                | Description                                                     |
 | ------------------------------------ | --------------------------------------------------------------- |
-| {py:class}`~EasyFEA.geoms.Point`     | Single point; optional fillet radius `r`                        |
-| {py:class}`~EasyFEA.geoms.Line`      | Straight segment between two points                             |
-| {py:class}`~EasyFEA.geoms.Circle`    | Full circle defined by center and diameter                      |
-| {py:class}`~EasyFEA.geoms.CircleArc` | Circular arc (from radius, center, or on-circle point)          |
-| {py:class}`~EasyFEA.geoms.Points`    | Closed polygon / spline from a list of points                   |
-| {py:class}`~EasyFEA.geoms.Contour`   | Closed loop assembled from `Line`, `CircleArc`, and/or `Points` |
-| {py:class}`~EasyFEA.geoms.Domain`    | Axis-aligned rectangle or box defined by two corners            |
+| {py:class}`~easyfea.geoms.Point`     | Single point; optional fillet radius `r`                        |
+| {py:class}`~easyfea.geoms.Line`      | Straight segment between two points                             |
+| {py:class}`~easyfea.geoms.Circle`    | Full circle defined by center and diameter                      |
+| {py:class}`~easyfea.geoms.CircleArc` | Circular arc (from radius, center, or on-circle point)          |
+| {py:class}`~easyfea.geoms.Points`    | Closed polygon / spline from a list of points                   |
+| {py:class}`~easyfea.geoms.Contour`   | Closed loop assembled from `Line`, `CircleArc`, and/or `Points` |
+| {py:class}`~easyfea.geoms.Domain`    | Axis-aligned rectangle or box defined by two corners            |
 
 `mesh_size` on any geometry object sets the local target element size.
 
 ______________________________________________________________________
 
 ```{tip}
-All examples below use `Matplotlib` (matplotlib) for inline output.
-For interactive 3D visualization, replace `Matplotlib.plot_mesh(mesh)` with
-`PyVista.plot_mesh(mesh)` — see {ref}`howto-postprocess`.
+All examples below use `viz.matplotlib` for inline output.
+For interactive 3D visualization, replace `viz.matplotlib.plot_mesh(mesh)` with
+`viz.pyvista.plot_mesh(mesh)` — see {ref}`howto-postprocess`.
 ```
 
 ## 2D mesh
 
-{py:meth}`~EasyFEA.geoms._Geom.mesh_2d` meshes the surface of the geometry, with
+{py:meth}`~easyfea.geoms._Geom.mesh_2d` meshes the surface of the geometry, with
 optional inclusions (holes, filled regions), cracks, and local refinement.
 
 ### Simple rectangle
@@ -52,16 +52,16 @@ optional inclusions (holes, filled regions), cracks, and local refinement.
 ```{eval-rst}
 .. jupyter-execute::
 
-    from EasyFEA import Matplotlib, ElemType
-    from EasyFEA.geoms import Domain
+    from easyfea import viz, ElemType
+    from easyfea.geoms import Domain
 
     domain = Domain((0, 0), (100, 20), mesh_size=5.0)
     mesh = domain.mesh_2d([], ElemType.TRI3)
-    Matplotlib.plot_mesh(mesh)
-    Matplotlib.plot_tags(mesh, use_color_cycler=True)
+    viz.matplotlib.plot_mesh(mesh)
+    viz.matplotlib.plot_tags(mesh, use_color_cycler=True)
 ```
 
-{py:func}`~EasyFEA.viz.matplotlib.plot_tags` names the surface and lines of the mesh,
+{py:func}`~easyfea.viz.matplotlib.plot_tags` names the surface and lines of the mesh,
 which can then {ref}`select nodes <howto-import-mesh-tags>`.
 
 ### Rectangle with a circular hole
@@ -73,18 +73,18 @@ defines a filled region.
 ```{eval-rst}
 .. jupyter-execute::
 
-    from EasyFEA import Matplotlib, ElemType
-    from EasyFEA.geoms import Domain, Circle
+    from easyfea import viz, ElemType
+    from easyfea.geoms import Domain, Circle
 
     domain = Domain((0, 0), (100, 50), mesh_size=5.0)
     hole   = Circle(center=(50, 25), diam=20, mesh_size=1.0)
 
     mesh = domain.mesh_2d([hole], ElemType.TRI6)
-    Matplotlib.plot_mesh(mesh, title="hole.is_filled=False by default")
+    viz.matplotlib.plot_mesh(mesh, title="hole.is_filled=False by default")
 
     hole.is_filled=True
     mesh = domain.mesh_2d([hole], ElemType.TRI6)
-    Matplotlib.plot_mesh(mesh, title="hole.is_filled=True")
+    viz.matplotlib.plot_mesh(mesh, title="hole.is_filled=True")
 ```
 
 ### Structured quad mesh
@@ -95,26 +95,26 @@ structurable polygon consisting of four or three segments:
 ```{eval-rst}
 .. jupyter-execute::
 
-    from EasyFEA import Matplotlib, ElemType
-    from EasyFEA.geoms import Domain
+    from easyfea import viz, ElemType
+    from easyfea.geoms import Domain
 
     domain = Domain((0, 0), (100, 20), mesh_size=5.0)
     mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
-    Matplotlib.plot_mesh(mesh)
+    viz.matplotlib.plot_mesh(mesh)
 ```
 
 ______________________________________________________________________
 
 ## 3D mesh by extrusion
 
-{py:meth}`~EasyFEA.geoms._Geom.mesh_extrude` creates a 3D volume by extruding a 2D
+{py:meth}`~easyfea.geoms._Geom.mesh_extrude` creates a 3D volume by extruding a 2D
 surface along a direction vector.
 
 ```{eval-rst}
 .. jupyter-execute::
 
-    from EasyFEA import Matplotlib, ElemType
-    from EasyFEA.geoms import Domain
+    from easyfea import viz, ElemType
+    from easyfea.geoms import Domain
 
     domain = Domain((0, 0), (100, 20), mesh_size=5.0)
     mesh = domain.mesh_extrude(
@@ -123,21 +123,21 @@ surface along a direction vector.
         elem_type=ElemType.HEXA8,
         is_organised=True,
     )
-    Matplotlib.plot_mesh(mesh)
+    viz.matplotlib.plot_mesh(mesh)
 ```
 
 ______________________________________________________________________
 
 ## 3D mesh by revolution
 
-{py:meth}`~EasyFEA.geoms._Geom.mesh_revolve` sweeps a 2D cross-section around an axis to
+{py:meth}`~easyfea.geoms._Geom.mesh_revolve` sweeps a 2D cross-section around an axis to
 create an axisymmetric volume.
 
 ```{eval-rst}
 .. jupyter-execute::
 
-    from EasyFEA import Matplotlib, ElemType
-    from EasyFEA.geoms import Domain, Line, Point
+    from easyfea import viz, ElemType
+    from easyfea.geoms import Domain, Line, Point
 
     cross_section = Domain((5, 0), (8, 8), mesh_size=2.0)
 
@@ -149,7 +149,7 @@ create an axisymmetric volume.
         layers=[30],    # number of angular divisions
         elem_type=ElemType.PRISM6,
     )
-    Matplotlib.plot_mesh(mesh)
+    viz.matplotlib.plot_mesh(mesh)
 ```
 
 ______________________________________________________________________
@@ -157,7 +157,7 @@ ______________________________________________________________________
 ## Element types
 
 The types of isoparametric geometric elements that can be used to discretize the domain
-are available in the {py:class}`~EasyFEA.fem.ElemType` class.
+are available in the {py:class}`~easyfea.fem.ElemType` class.
 
 (howto-function-spaces)=
 
@@ -169,8 +169,8 @@ Lagrange elements of another order, on the same geometry. "P2 on TRI3" below mea
 quadratic field on a linear mesh, "P1 on TRI6" the opposite.
 
 ```python
-from EasyFEA import ElemType, models, simulations
-from EasyFEA.geoms import Domain
+from easyfea import ElemType, models, simulations
+from easyfea.geoms import Domain
 
 contour = Domain((0, 0), (1, 1), 0.1)
 mesh = contour.mesh_2d([], ElemType.TRI3)
@@ -203,8 +203,8 @@ prints a warning. The figures select `x <= 0.5` both ways:
 ```{eval-rst}
 .. jupyter-execute::
 
-    from EasyFEA import Matplotlib, ElemType, simulations
-    from EasyFEA.geoms import Domain
+    from easyfea import viz, ElemType, simulations
+    from easyfea.geoms import Domain
 
     U = simulations.Elastic.U
     domain = Domain((0, 0), (1, 1), mesh_size=0.25)
@@ -212,12 +212,12 @@ prints a warning. The figures select `x <= 0.5` both ways:
     meshU = mesh._get_function_space(U).get_mesh()
 
     nodes = mesh.nodes_conditions(lambda x, y, z: x <= 0.5)
-    ax = Matplotlib.plot_mesh(mesh, alpha=0)
-    Matplotlib.plot_nodes(meshU, nodes, title="without problemType", ax=ax)
+    ax = viz.matplotlib.plot_mesh(mesh, alpha=0)
+    viz.matplotlib.plot_nodes(meshU, nodes, title="without problemType", ax=ax)
 
     nodes = mesh.nodes_conditions(lambda x, y, z: x <= 0.5, problem_type=U)
-    ax = Matplotlib.plot_mesh(mesh, alpha=0)
-    Matplotlib.plot_nodes(meshU, nodes, title="with problemType", ax=ax)
+    ax = viz.matplotlib.plot_mesh(mesh, alpha=0)
+    viz.matplotlib.plot_nodes(meshU, nodes, title="with problemType", ax=ax)
 ```
 
 Two things to know about a selection made with `problemType=`:
@@ -241,8 +241,8 @@ The figure selects the outer radius of a thick cylinder, mid-edge nodes included
 .. jupyter-execute::
 
     import numpy as np
-    from EasyFEA import Matplotlib, ElemType, simulations
-    from EasyFEA.geoms import Point, Points
+    from easyfea import viz, ElemType, simulations
+    from easyfea.geoms import Point, Points
 
     a, b = 100.0, 200.0  # inner and outer radius
     mesh_size = (b - a) / 3
@@ -264,31 +264,31 @@ The figure selects the outer radius of a thick cylinder, mid-edge nodes included
     nodes = mesh.nodes_conditions(
         lambda x, y, z: np.isclose(np.hypot(x, y), b), problem_type=U
     )
-    ax = Matplotlib.plot_mesh(mesh, alpha=0)
-    Matplotlib.plot_geoms(
+    ax = viz.matplotlib.plot_mesh(mesh, alpha=0)
+    viz.matplotlib.plot_geoms(
         contour,
         ax=ax,
         plot_points=False,
         plot_legend=False,
         show_grid=False,
     )
-    Matplotlib.plot_nodes(meshU, nodes, title="the rim", ax=ax)
+    viz.matplotlib.plot_nodes(meshU, nodes, title="the rim", ax=ax)
 ```
 
 This rule only looks at vertices, so one call spanning two faces can take an edge
 between them: selecting the top and bottom of a strip one element thick also takes its
 end sides' mid-edge nodes ({ref}`see the figure <howto-check-selection>`). To avoid
 this, select one face per call, or by tag: here `mesh.nodes_tags("L2", problemType=U)`
-takes exactly the nodes of the outer arc. {py:func}`~EasyFEA.viz.matplotlib.plot_tags`
+takes exactly the nodes of the outer arc. {py:func}`~easyfea.viz.matplotlib.plot_tags`
 shows that name:
 
 ```{eval-rst}
 .. jupyter-execute::
 
-    Matplotlib.plot_tags(mesh, use_color_cycler=True)
+    viz.matplotlib.plot_tags(mesh, use_color_cycler=True)
 ```
 
-Check what was picked with {py:func}`~EasyFEA.viz.matplotlib.plot_boundary_conditions`,
+Check what was picked with {py:func}`~easyfea.viz.matplotlib.plot_boundary_conditions`,
 which draws every selected node.
 
 The geometry does not change, which sets the limits on a curved boundary:
@@ -303,9 +303,9 @@ These do not support another order:
 
 | Feature                                                          | With a non-isoparametric displacement    |
 | ---------------------------------------------------------------- | ---------------------------------------- |
-| {py:class}`~EasyFEA.simulations.Beam`                            | raises at construction                   |
-| External variables of {py:class}`~EasyFEA.simulations.InElastic` | raises: they are set on the mesh's nodes |
+| {py:class}`~easyfea.simulations.Beam`                            | raises at construction                   |
+| External variables of {py:class}`~easyfea.simulations.InElastic` | raises: they are set on the mesh's nodes |
 
-{py:class}`~EasyFEA.simulations.PhaseField` needs one order for both fields: give
+{py:class}`~easyfea.simulations.PhaseField` needs one order for both fields: give
 `simulations.PhaseField.U` and `simulations.PhaseField.D` the same, or
-{py:func}`~EasyFEA.simulations.PhaseField.solve` raises.
+{py:func}`~easyfea.simulations.PhaseField.solve` raises.

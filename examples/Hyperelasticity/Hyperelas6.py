@@ -12,8 +12,8 @@ Cook's membrane: a perfectly incompressible tapered panel, clamped on the left a
 
 # sphinx_gallery_thumbnail_number = -1
 
-from EasyFEA import terminal, ElemType, models, simulations, PyVista
-from EasyFEA.geoms import Points
+from easyfea import terminal, ElemType, models, simulations, viz
+from easyfea.geoms import Points
 
 if __name__ == "__main__":
     terminal.clear()
@@ -79,19 +79,19 @@ if __name__ == "__main__":
 
     print(simu)
 
-    PyVista.plot_boundary_conditions(simu).show()
-    PyVista.plot(
+    viz.pyvista.plot_boundary_conditions(simu).show()
+    viz.pyvista.plot(
         simu,
         "pressure",
         1,
         plot_mesh=True,
         at_nodes=False,
     ).show()
-    PyVista.plot(
+    viz.pyvista.plot(
         simu,
         "J",
         1,
         plot_mesh=True,
         at_nodes=True,
     ).show()
-    PyVista.plot(simu, "uy", 1, plot_mesh=True).show()
+    viz.pyvista.plot(simu, "uy", 1, plot_mesh=True).show()

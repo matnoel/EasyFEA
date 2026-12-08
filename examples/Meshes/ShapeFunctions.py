@@ -16,7 +16,7 @@ Create Lagrange finite element shape functions.
 
 import numpy as np
 import matplotlib.pyplot as plt
-from EasyFEA import terminal, Matplotlib
+from easyfea import terminal, viz
 
 try:
     import sympy
@@ -101,7 +101,7 @@ def Plot_Nodes(title: str, *args):
     list_x, list_y, list_z = local_coords.T
 
     if dim == 3:
-        ax = Matplotlib.init_axes(3, elev=16, azim=37)
+        ax = viz.matplotlib.init_axes(3, elev=16, azim=37)
         ax.set_xlabel("x")
         ax.set_ylabel("y")
         ax.set_zlabel("z")
@@ -111,7 +111,7 @@ def Plot_Nodes(title: str, *args):
         ax.scatter(list_x, list_y, list_z)
         [ax.text(list_x[i], list_y[i], list_z[i], i) for i in range(nPe)]
     else:
-        ax = Matplotlib.init_axes(2)
+        ax = viz.matplotlib.init_axes(2)
         ax.set_xlabel("x")
         ax.set_ylabel("y")
         ax.set_title(title)

@@ -10,15 +10,15 @@ import numpy as np
 import pytest
 from scipy import linalg, sparse
 
-from EasyFEA import ElemType, Mesh, models, simulations
-from EasyFEA.fem import (
+from easyfea import ElemType, Mesh, models, simulations
+from easyfea.fem import (
     GroupElemFactory,
     Kinematics,
     MatrixType,
     operators,
     _GroupElem,
 )
-from EasyFEA.geoms import Domain, Points
+from easyfea.geoms import Domain, Points
 
 from tests._builders import element_mesh
 from tests._numerics import rel_error, nearest_rows, node_dofs, scatter

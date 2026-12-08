@@ -13,8 +13,8 @@ Bending bracket component.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, models, ElemType, simulations
-from EasyFEA.geoms import Point, Points
+from easyfea import terminal, viz, models, ElemType, simulations
+from easyfea.geoms import Point, Points
 
 if __name__ == "__main__":
     terminal.clear()
@@ -77,9 +77,9 @@ if __name__ == "__main__":
     # ----------------------------------------------
     print(simu)
 
-    Matplotlib.plot_mesh(simu, h / 2 / np.abs(sol).max())
-    Matplotlib.plot_boundary_conditions(simu)
-    Matplotlib.plot(
+    viz.matplotlib.plot_mesh(simu, h / 2 / np.abs(sol).max())
+    viz.matplotlib.plot_boundary_conditions(simu)
+    viz.matplotlib.plot(
         simu,
         "Svm",
         at_nodes=True,

@@ -13,7 +13,7 @@ KMeans using scikit-learn according to https://www.youtube.com/watch?v=i-gxm_ofj
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib
+from easyfea import terminal, viz
 
 from sklearn.cluster import KMeans
 from sklearn.datasets import make_blobs
@@ -34,11 +34,11 @@ if __name__ == "__main__":
 
     clusters = kmeans.fit_predict(data)
 
-    ax = Matplotlib.init_axes()
+    ax = viz.matplotlib.init_axes()
     ax.plot(*data.T, "bo")
     ax.set_title("data")
 
-    ax_c = Matplotlib.init_axes()
+    ax_c = viz.matplotlib.init_axes()
     for k in range(K):
         idx = np.where(clusters == k)
         ax_c.plot(*data[idx].T, "o")
@@ -57,11 +57,11 @@ if __name__ == "__main__":
         sse.append(kmeans.inertia_)
         sil_score.append(silhouette_score(data, clusters))
 
-    a_sse = Matplotlib.init_axes()
+    a_sse = viz.matplotlib.init_axes()
     a_sse.plot(array_k, sse)
     a_sse.set_title("sse")
 
-    a_sil = Matplotlib.init_axes()
+    a_sil = viz.matplotlib.init_axes()
     a_sil.plot(array_k, sil_score)
     a_sil.set_title("silhouette score")
 

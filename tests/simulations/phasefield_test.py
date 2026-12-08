@@ -9,8 +9,8 @@ from typing import Callable
 import numpy as np
 import pytest
 
-from EasyFEA import ElemType, Mesh, models, simulations
-from EasyFEA.solvers import Newton
+from easyfea import ElemType, Mesh, models, simulations
+from easyfea.solvers import Newton
 
 from tests._numerics import nearest_rows, rel_error
 from ._simus import he_at1_model, measure

@@ -5,7 +5,7 @@
 
 import numpy as np
 
-from EasyFEA import time_schemes
+from easyfea import time_schemes
 
 from ._reference import BETA, DT, GAMMA
 

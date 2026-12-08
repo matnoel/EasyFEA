@@ -22,16 +22,16 @@ import matplotlib.pyplot as plt
 from PIL import Image  # matplotlib dependency
 import numpy as np
 
-from EasyFEA import Matplotlib, paths, models
-from EasyFEA.simulations import Elastic, DIC
-from EasyFEA.geoms import Circle, Domain
+from easyfea import viz, paths, models
+from easyfea.simulations import Elastic, DIC
+from easyfea.geoms import Circle, Domain
 
 
 def Plot(simu: Elastic, result: str, img=None, title="", plotMesh=True):
-    ax = Matplotlib.init_axes()
+    ax = viz.matplotlib.init_axes()
     if img is not None:
         ax.imshow(img, cmap="gray")
-    Matplotlib.plot(simu, result, title=title, plot_mesh=plotMesh, ax=ax)
+    viz.matplotlib.plot(simu, result, title=title, plot_mesh=plotMesh, ax=ax)
 
 
 if __name__ == "__main__":
@@ -55,7 +55,7 @@ if __name__ == "__main__":
 
     imgRef = np.asarray(Image.open(images[0]), dtype=int)
 
-    ax = Matplotlib.init_axes()
+    ax = viz.matplotlib.init_axes()
     ax.imshow(imgRef, cmap="gray")
 
     # ----------------------------------------------
@@ -68,15 +68,15 @@ if __name__ == "__main__":
     x1, y1 = 423, 814
     meshSize = (x1 - x0) / 10
     contour = Domain((x0, y0), (x1, y1), meshSize)
-    Matplotlib.plot_geoms(contour, ax=ax)
+    viz.matplotlib.plot_geoms(contour, ax=ax)
 
     xC, yC, radius = DIC.get_circle(imgRef, 30.0, [(150, 350), (350, 500)])
     circle = Circle((xC, yC), 2 * radius, meshSize)
-    Matplotlib.plot_geoms(circle, ax=ax)
+    viz.matplotlib.plot_geoms(circle, ax=ax)
 
     mesh = contour.mesh_2d([circle])
 
-    Matplotlib.plot_mesh(mesh, alpha=0, edgecolor="black", ax=ax)
+    viz.matplotlib.plot_mesh(mesh, alpha=0, edgecolor="black", ax=ax)
     ax.legend()
 
     # ----------------------------------------------

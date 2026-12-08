@@ -6,7 +6,7 @@
 import pytest
 import numpy as np
 
-from EasyFEA.geoms import (
+from easyfea.geoms import (
     Point,
     as_point,
     as_coords,

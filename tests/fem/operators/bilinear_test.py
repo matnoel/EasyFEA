@@ -9,8 +9,8 @@ import functools
 
 import numpy as np
 
-from EasyFEA.fem import ElemType, operators
-from EasyFEA.geoms import Domain
+from easyfea.fem import ElemType, operators
+from easyfea.geoms import Domain
 
 from tests._numerics import (
     G3,

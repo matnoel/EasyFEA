@@ -41,7 +41,7 @@ def save_mesh(
 
     Examples
     --------
-    >>> from EasyFEA import io
+    >>> from easyfea import io
     >>> io.medit.save_mesh(mesh, folder="results", name="my_mesh")
     """
 
@@ -76,7 +76,7 @@ def load_mesh(path: str) -> Mesh:
 
     Examples
     --------
-    >>> from EasyFEA import io
+    >>> from easyfea import io
     >>> mesh = io.medit.load_mesh("mesh.mesh")
     """
 

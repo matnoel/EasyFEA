@@ -14,8 +14,8 @@ Meshing a 3D part in revolution.
 
 import numpy as np
 
-from EasyFEA import terminal, ElemType, PyVista
-from EasyFEA.geoms import Point, Points, Circle, Line
+from easyfea import terminal, ElemType, viz
+from easyfea.geoms import Point, Points, Circle, Line
 
 if __name__ == "__main__":
     terminal.clear()
@@ -43,7 +43,7 @@ if __name__ == "__main__":
     axis = Line(Point(), Point(radius / 3, height))
     axis.name = "rot axis"
 
-    plotter = PyVista.plot_geoms([contour, *inclusions, axis]).show()
+    plotter = viz.pyvista.plot_geoms([contour, *inclusions, axis]).show()
 
     angle = 360 * 4 / 6
 
@@ -59,4 +59,4 @@ if __name__ == "__main__":
         layers,
         ElemType.PRISM6,
     )
-    PyVista.plot_mesh(mesh).show()
+    viz.pyvista.plot_mesh(mesh).show()

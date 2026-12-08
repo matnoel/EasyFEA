@@ -13,8 +13,8 @@ A cantilever beam undergoing bending deformation.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from EasyFEA import terminal, Matplotlib, models, Mesher, ElemType, simulations
-from EasyFEA.geoms import Domain, Line
+from easyfea import terminal, viz, models, Mesher, ElemType, simulations
+from easyfea.geoms import Domain, Line
 
 if __name__ == "__main__":
     terminal.clear()
@@ -81,9 +81,9 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    Matplotlib.plot_mesh(simu, deform_factor=-L / 10 / sol.min())
-    Matplotlib.plot_boundary_conditions(simu)
-    Matplotlib.plot(simu, "uy")
+    viz.matplotlib.plot_mesh(simu, deform_factor=-L / 10 / sol.min())
+    viz.matplotlib.plot_boundary_conditions(simu)
+    viz.matplotlib.plot(simu, "uy")
 
     # beam properties
     G = beam.mu
@@ -108,7 +108,7 @@ if __name__ == "__main__":
     err_uy = np.abs(uy_x(x_n) - uy).max() / np.abs(uy_x(L))
     terminal.print_color(f"\nerr uy: {err_uy * 100:.2e}%")
 
-    axUy = Matplotlib.init_axes()
+    axUy = viz.matplotlib.init_axes()
     axUy.plot(x, uy_x(x), label="Analytical", c="blue")
     axUy.scatter(x_n, uy, label="FE", c="red", marker="x", zorder=2)
     axUy.set_title("$u_y(x)$")
@@ -124,7 +124,7 @@ if __name__ == "__main__":
     err_rz = np.abs(rz_x(x_n) - rz).max() / np.abs(rz_x(L))
     terminal.print_color(f"\nerr rz: {err_rz * 100:.2e}%")
 
-    axRz = Matplotlib.init_axes()
+    axRz = viz.matplotlib.init_axes()
     axRz.plot(x, rz_x(x), label="Analytical", c="blue")
     axRz.scatter(x_n, rz, label="FE", c="red", marker="x", zorder=2)
     axRz.set_title("$r_z(x)$")
@@ -141,7 +141,7 @@ if __name__ == "__main__":
     err_Mz = np.abs(Mz_x(x_e) - Mz).max() / np.abs(Mz_x(x_e)).max()
     terminal.print_color(f"\nerr Mz: {err_Mz * 100:.2e}%")
 
-    axMz = Matplotlib.init_axes()
+    axMz = viz.matplotlib.init_axes()
     axMz.plot(x, Mz_x(x), label="Analytical", c="blue")
     axMz.scatter(x_e, Mz, label="FE", c="red", marker="x", zorder=2)
     axMz.set_title("$M_z(x)$")
@@ -155,7 +155,7 @@ if __name__ == "__main__":
     err_Ty = np.abs(F - Ty).max() / np.abs(F)
     terminal.print_color(f"\nerr Ty: {err_Ty * 100:.2e}%")
 
-    axTy = Matplotlib.init_axes()
+    axTy = viz.matplotlib.init_axes()
     axTy.axhline(F, label="Analytical", c="blue")
     axTy.scatter(x_e, Ty, label="FE", c="red", marker="x", zorder=2)
     axTy.set_ylim(min(1.5 * F, -0.5 * F), max(1.5 * F, -0.5 * F))

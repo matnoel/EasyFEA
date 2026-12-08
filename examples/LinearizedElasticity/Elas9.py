@@ -12,17 +12,16 @@ A cantilever beam undergoing dynamic bending deformation.
 
 import matplotlib.pyplot as plt
 
-from EasyFEA import (
+from easyfea import (
     paths,
     terminal,
-    Matplotlib,
+    viz,
     models,
     ElemType,
     simulations,
-    PyVista,
     io,
 )
-from EasyFEA.geoms import Domain
+from easyfea.geoms import Domain
 
 if __name__ == "__main__":
     terminal.clear()
@@ -91,7 +90,7 @@ if __name__ == "__main__":
     simu.add_dirichlet(nodes_L, [-10], ["y"], description="dep")
     simu.solve()
     simu.save_iter()
-    Matplotlib.plot_mesh(simu, deform_factor=1)
+    viz.matplotlib.plot_mesh(simu, deform_factor=1)
 
     # dynamic simulation
     simu.solver_set_hyperbolic_algorithm(dt)
@@ -112,13 +111,13 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    Matplotlib.plot_boundary_conditions(simu)
+    viz.matplotlib.plot_boundary_conditions(simu)
 
     if makeParaview:
         io.paraview.save_simu(simu, folder)
 
     if makeMovie:
-        PyVista.movie_simu(
+        viz.pyvista.movie_simu(
             simu,
             f"{result}",
             folder,
@@ -128,7 +127,7 @@ if __name__ == "__main__":
         )
 
     print(simu)
-    Matplotlib.plot(simu, f"{result}", deform_factor=1, at_nodes=False)
-    Matplotlib.plot(simu, "Svm", plot_mesh=False, at_nodes=False)
+    viz.matplotlib.plot(simu, f"{result}", deform_factor=1, at_nodes=False)
+    viz.matplotlib.plot(simu, "Svm", plot_mesh=False, at_nodes=False)
 
     plt.show()

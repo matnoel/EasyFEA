@@ -9,7 +9,7 @@ from math import factorial
 import pytest
 import numpy as np
 
-from EasyFEA.fem import ElemType, MatrixType, Gauss
+from easyfea.fem import ElemType, MatrixType, Gauss
 
 from ._reference import REFERENCE_MEASURES
 

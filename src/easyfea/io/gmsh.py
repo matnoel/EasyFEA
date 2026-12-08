@@ -54,7 +54,7 @@ def save_mesh(
 
     Examples
     --------
-    >>> from EasyFEA import io
+    >>> from easyfea import io
     >>> io.gmsh.save_mesh(mesh, folder="results", name="my_mesh")
     """
 
@@ -98,7 +98,7 @@ def load_mesh(path: str) -> Mesh:
 
     Examples
     --------
-    >>> from EasyFEA import io
+    >>> from easyfea import io
     >>> mesh = io.gmsh.load_mesh("mesh.msh")
     """
 
