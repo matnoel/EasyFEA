@@ -176,7 +176,7 @@ def _fibers_analytic(
 
 def Get_config_ellipsoid(
     path: str,
-    matrixType: MatrixType = MatrixType.rigi,
+    matrixType: MatrixType = MatrixType.RIGI,
     fiberSource: Literal["vtu", "analytic"] = "vtu",
     order: int = 1,
     plotMesh=False,
@@ -285,7 +285,7 @@ def __Dolfin_xdmf_to_meshio(xdmfFile: str) -> meshio.Mesh:
 
 def Get_biventricular(
     folder: str,
-    matrixType: MatrixType = MatrixType.rigi,
+    matrixType: MatrixType = MatrixType.RIGI,
     plotMesh=False,
     plotTags=False,
     plotFibers=False,
@@ -587,7 +587,7 @@ class _Ventricle(simulations.HyperElastic):
         mesh: Mesh,
         material: models.hyperelastic._HyperElastic,
         dt: float,
-        matrixType: MatrixType = MatrixType.rigi,
+        matrixType: MatrixType = MatrixType.RIGI,
         folder: str = "",
         alpha_top: float = 1e5,
         alpha_epi: float = 1e8,
@@ -642,7 +642,7 @@ class _Ventricle(simulations.HyperElastic):
             tag=tag,
             u=u_t,
             pressure=pressure,
-            matrix_type=MatrixType.mass,
+            matrix_type=MatrixType.MASS,
         )
 
 
@@ -656,7 +656,7 @@ class MonoVentricle(_Ventricle):
         mesh: Mesh,
         material: models.hyperelastic._HyperElastic,
         dt: float,
-        matrixType: MatrixType = MatrixType.rigi,
+        matrixType: MatrixType = MatrixType.RIGI,
         folder: str = "",
         alpha_top: float = 1e5,
         alpha_epi: float = 1e8,
@@ -695,7 +695,7 @@ class BiVentricle(_Ventricle):
         mesh: Mesh,
         material: models.hyperelastic._HyperElastic,
         dt: float,
-        matrixType: MatrixType = MatrixType.rigi,
+        matrixType: MatrixType = MatrixType.RIGI,
         folder: str = "",
         alpha_top: float = 1e6,
         alpha_epi: float = 1e8,

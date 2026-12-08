@@ -457,7 +457,7 @@ class _GroupElem:
         x_e_q: FeArray,
         elements: _types.IntArray | None = None,
         coord=None,
-        matrix_type: MatrixType = MatrixType.mass,
+        matrix_type: MatrixType = MatrixType.MASS,
     ) -> tuple[FeArray, FeArray]:
         """Outward normal and signed gap of integration points relative to this (1D or 2D) surface group.
 
@@ -474,7 +474,7 @@ class _GroupElem:
         coord : Coords, optional
             interior point used to orient the normals outward (``get_normals`` is sign-ambiguous); by default the group centroid, which is correct for convex surfaces. Pass the obstacle *volume* centroid for a robust orientation.
         matrix_type : MatrixType, optional
-            integration scheme giving the surface samples, by default MatrixType.mass.
+            integration scheme giving the surface samples, by default MatrixType.MASS.
 
         Returns
         -------
@@ -521,7 +521,7 @@ class _GroupElem:
         return FeArray.asfearray(gap_e_q), FeArray.asfearray(normal_e_q)
 
     def integrate_e(
-        self, func=lambda x, y, z: 1, matrix_type=MatrixType.mass
+        self, func=lambda x, y, z: 1, matrix_type=MatrixType.MASS
     ) -> _types.FloatArray:
         """Integrates the function over elements.
 
@@ -535,7 +535,7 @@ class _GroupElem:
             lambda x,y,z: x + y\n
             lambda x,y,z: z**2
         matrix_type : MatrixType, optional
-            matrix type, by default MatrixType.mass
+            matrix type, by default MatrixType.MASS
 
         Returns
         -------
@@ -558,7 +558,7 @@ class _GroupElem:
     @property
     def measure_e(self) -> _types.FloatArray:
         """length, area or volume covered by each element"""
-        return self.integrate_e(lambda x, y, z: 1, MatrixType.rigi)
+        return self.integrate_e(lambda x, y, z: 1, MatrixType.RIGI)
 
     @property
     def length_e(self) -> _types.FloatArray:
@@ -606,7 +606,7 @@ class _GroupElem:
     def center(self) -> _types.FloatArray:
         """center of mass / barycenter / inertia center"""
 
-        matrix_type = MatrixType.mass
+        matrix_type = MatrixType.MASS
 
         coordo_e_p = self.get_quadrature_coordinates(matrix_type)
 
@@ -679,7 +679,7 @@ class _GroupElem:
         )
 
     def interpolate_e_q(
-        self, sol: _types.FloatArray, matrix_type=MatrixType.rigi
+        self, sol: _types.FloatArray, matrix_type=MatrixType.RIGI
     ) -> FeArray.FeArrayALike:
         """Nodal ``sol`` at the Gauss points, ``(Ne, Nq)``, or ``(Ne, Nq, Ndpn)`` with ``Ndpn > 1`` values per node."""
         N_q = self.get_shape_functions_ref(matrix_type)[:, 0]  # (Nq, Nnpe)
@@ -703,9 +703,9 @@ class _GroupElem:
 
     def _get_moments(self, rho: float | _types.FloatArray = 1.0) -> _types.FloatArray:
         """Per element (Ne, 4): the integral of rho, then of rho times x, y and z."""
-        wJ_e_q = self.get_weighted_jacobian(MatrixType.mass)
+        wJ_e_q = self.get_weighted_jacobian(MatrixType.MASS)
         m_e_q = FeArray.broadcast(rho, *wJ_e_q.shape, tensor_shape=()) * wJ_e_q
-        coord_e_q = self.get_quadrature_coordinates(MatrixType.mass)
+        coord_e_q = self.get_quadrature_coordinates(MatrixType.MASS)
         return np.column_stack([m_e_q.sum(axis=1), (m_e_q * coord_e_q).sum(axis=1)])
 
     def get_weighted_jacobian(self, matrix_type: MatrixType) -> FeArray.FeArrayALike:
@@ -1010,7 +1010,7 @@ class _GroupElem:
         return source_part_e_q
 
     def get_gradient(
-        self, u: _types.FloatArray, matrix_type=MatrixType.rigi
+        self, u: _types.FloatArray, matrix_type=MatrixType.RIGI
     ) -> FeArray.FeArrayALike:
         """Displacement gradient ``∇u`` at the Gauss points, padded to ``3×3``.
 
@@ -1020,7 +1020,7 @@ class _GroupElem:
             Flattened nodal field ``[ux₁, uy₁, uz₁, …, uxₙ, uyₙ, uzₙ]`` of
             size ``Nn · dim``. ``dim`` is inferred from ``u.size``.
         matrix_type
-            Integration scheme. Defaults to :attr:`MatrixType.rigi`.
+            Integration scheme. Defaults to :attr:`MatrixType.RIGI`.
 
         Returns
         -------

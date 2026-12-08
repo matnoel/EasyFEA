@@ -32,7 +32,7 @@ class Kinematics:
         self,
         group_elem: _GroupElem,
         displacement: _types.FloatArray,
-        matrix_type: MatrixType = MatrixType.rigi,
+        matrix_type: MatrixType = MatrixType.RIGI,
     ):
         """
         Kinematics — the displacement configuration at which a constitutive law is evaluated.
@@ -44,7 +44,7 @@ class Kinematics:
         displacement : _types.FloatArray
             displacement field in (xi,yi,zi,...,xn,yn,zn) format
         matrix_type : MatrixType, optional
-            matrix type, by default MatrixType.rigi
+            matrix type, by default MatrixType.RIGI
         """
 
         self._check_format(group_elem, displacement)

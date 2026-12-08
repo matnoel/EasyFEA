@@ -143,7 +143,7 @@ class Ventricle(simulations.HyperElastic):
                 tag="endo",
                 u=u_t,
                 pressure=self.pressure,
-                matrix_type=MatrixType.mass,
+                matrix_type=MatrixType.MASS,
             ),
         ]
 
@@ -425,14 +425,14 @@ The choice of `MatrixType` must match the **integrand form**:
 
 | Integrand                 | `MatrixType`      | Typical use                                 |
 | ------------------------- | ----------------- | ------------------------------------------- |
-| $\nabla N \cdot \nabla N$ | `MatrixType.rigi` | Stiffness, damping ($\Krm$, $\Crm$)         |
-| $N \cdot N$               | `MatrixType.mass` | Mass, reaction, capacity ($\Mrm$, $\Crm_t$) |
+| $\nabla N \cdot \nabla N$ | `MatrixType.RIGI` | Stiffness, damping ($\Krm$, $\Crm$)         |
+| $N \cdot N$               | `MatrixType.MASS` | Mass, reaction, capacity ($\Mrm$, $\Crm_t$) |
 
-**Using the wrong matrix type causes under- or over-integration.** `rigi` and `mass`
-select different Gauss quadrature rules: `rigi` uses a rule exact for the polynomial
-degree of $\nabla N \nabla N$, while `mass` uses a higher rule suited to $N N$. Applying
-`rigi` to an $N N$ form **under-integrates** it (too few Gauss points, quadrature
-error); applying `mass` to a $\nabla N \nabla N$ form **over-integrates** it
+**Using the wrong matrix type causes under- or over-integration.** `RIGI` and `MASS`
+select different Gauss quadrature rules: `RIGI` uses a rule exact for the polynomial
+degree of $\nabla N \nabla N$, while `MASS` uses a higher rule suited to $N N$. Applying
+`RIGI` to an $N N$ form **under-integrates** it (too few Gauss points, quadrature
+error); applying `MASS` to a $\nabla N \nabla N$ form **over-integrates** it
 (unnecessary cost but also potential numerical issues with some element types). Either
 mistake silently produces wrong matrices.
 
@@ -479,8 +479,8 @@ the `SEG2` boundary edges of a 2D mesh instead of its `QUAD4` cells.
 ```
 
 Each operator returns the element matrix already integrated, of shape
-`(Ne, nPe·dof_n, nPe·dof_n)`, and picks the `MatrixType` its form requires — `rigi` for
-{py:func}`~EasyFEA.fem.operators.bilinear.grad_u_grad_v`, `mass` for
+`(Ne, nPe·dof_n, nPe·dof_n)`, and picks the `MatrixType` its form requires — `RIGI` for
+{py:func}`~EasyFEA.fem.operators.bilinear.grad_u_grad_v`, `MASS` for
 {py:func}`~EasyFEA.fem.operators.bilinear.uv` — so the under- and over-integration
 mistake described above cannot be made by accident. Pass `matrix_type=` explicitly only
 to override that choice deliberately.

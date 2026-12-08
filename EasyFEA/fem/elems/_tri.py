@@ -169,7 +169,7 @@ class _TRI10(_ReferenceElement):
     # |         \
     # 0---3---4---1 --> u
 
-    _reduced_orders = {MatrixType.mass: 4}
+    _reduced_orders = {MatrixType.MASS: 4}
 
     @property
     def origin(self) -> list[int]:
@@ -367,7 +367,7 @@ class _TRI15(_ReferenceElement):
     # |             \
     # 0---3---4---5---1
 
-    _reduced_orders = {MatrixType.mass: 6}
+    _reduced_orders = {MatrixType.MASS: 6}
 
     @property
     def origin(self) -> list[int]:

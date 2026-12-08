@@ -685,7 +685,7 @@ def test_InElastic__compute_sigma_lives_at_the_rigi_points(mesh2D: Mesh):
     simu = simulations.InElastic(mesh2D, _plastic(Isotropic(2, E=E, v=nu)))
 
     with pytest.raises(AssertionError, match="rigi"):
-        simu._compute_sigma(MatrixType.mass)
+        simu._compute_sigma(MatrixType.MASS)
 
 
 # ----------------------------------------------

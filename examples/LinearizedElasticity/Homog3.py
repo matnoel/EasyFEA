@@ -147,7 +147,7 @@ if __name__ == "__main__":
     u22 = Compute_ukl(simu_VER, nodes_kubc, E22, paired_nodes)
     u12 = Compute_ukl(simu_VER, nodes_kubc, E12, paired_nodes, True)
 
-    matrixType = MatrixType.mass
+    matrixType = MatrixType.MASS
     u_e = np.stack(
         [mesh_RVE.locates_sol_e(u) for u in (u11, u22, u12)], axis=-1
     )  # (Ne, nPe·dim, 3)

@@ -110,7 +110,7 @@ def test_Kinematics_get_parameter_holds_the_value_at_the_integration_points(
 ):
     for case in cases:
         Ne = case.mesh.num_elements
-        Nq = case.mesh.group_elem.get_gauss(MatrixType.rigi).num_quadrature_points
+        Nq = case.mesh.group_elem.get_gauss(MatrixType.RIGI).num_quadrature_points
         get = case.kinematics.get_parameter
         with subtests.test("a scalar stays a float", dim=case.dim):
             assert get(2.0) == 2.0 and isinstance(get(2.0), float)
@@ -129,9 +129,9 @@ def test_Kinematics_get_parameter_holds_the_value_at_the_integration_points(
 def test_Kinematics_matrix_type_is_read_only(cases: list[Case], subtests):
     for case in cases:
         with subtests.test(dim=case.dim):
-            assert case.kinematics.matrix_type == MatrixType.rigi
+            assert case.kinematics.matrix_type == MatrixType.RIGI
             with pytest.raises(AttributeError):
-                case.kinematics.matrix_type = MatrixType.mass  # type: ignore[misc]
+                case.kinematics.matrix_type = MatrixType.MASS  # type: ignore[misc]
 
 
 def test_Kinematics_displacement_e_q_repeats_the_element_dofs_and_is_not_cached(
@@ -161,7 +161,7 @@ def test_Kinematics__get_dims_reads_the_displacement_dimension(
     for case in cases:
         with subtests.test(dim=case.dim):
             groupElem = case.mesh.group_elem
-            Nq = groupElem.get_gauss(MatrixType.rigi).num_quadrature_points
+            Nq = groupElem.get_gauss(MatrixType.RIGI).num_quadrature_points
 
             assert case.kinematics._get_dims() == (groupElem.num_elements, Nq, case.dim)
 
@@ -484,7 +484,7 @@ def test_Kinematics_compute_i4_takes_a_direction_per_element(
 def test_Kinematics_compute_i4_rejects_a_direction_sampled_at_another_rule():
     mesh = _mesh(3)
     kinematics = Kinematics(
-        mesh.group_elem, np.zeros(3 * mesh.num_nodes), MatrixType.rigi
+        mesh.group_elem, np.zeros(3 * mesh.num_nodes), MatrixType.RIGI
     )
     T = mesh.group_elem.interpolate_e_q(
         np.tile(T1, mesh.num_nodes), MatrixType.order(1)

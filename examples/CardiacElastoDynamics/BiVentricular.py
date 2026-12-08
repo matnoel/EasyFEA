@@ -55,8 +55,8 @@ if __name__ == "__main__":
 
     config = Config.A
 
-    matrixType = MatrixType.rigi
-    # matrixType = MatrixType.mass
+    matrixType = MatrixType.RIGI
+    # matrixType = MatrixType.MASS
 
     results_dir = paths.join(RESULTS_DIR, config.name, meshName)
 

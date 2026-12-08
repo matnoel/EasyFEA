@@ -84,7 +84,7 @@ def _elastic_bar(
     mesh = _bar() if mesh is None else mesh
     material = models.elastic.Isotropic(mesh.dim, E, v, plane_stress=True)
     simu = simulations.Elastic(mesh, material)
-    simu.solver = SolverType.scipy
+    simu.solver = SolverType.SCIPY
     if dynamic:
         simu.solver_set_hyperbolic_algorithm(0.1)
     _reference.pull_bar(simu, UD)
@@ -128,7 +128,7 @@ def _heat(simu: simulations._Simu, unknowns: list[str]) -> None:
 
 def _thermal(transient: bool = False) -> simulations.Thermal:
     simu = simulations.Thermal(_bar(), models.Thermal(1, 1))
-    simu.solver = SolverType.scipy
+    simu.solver = SolverType.SCIPY
     if transient:
         simu.solver_set_parabolic_algorithm(0.1)
     _heat(simu, ["t"])
@@ -253,7 +253,7 @@ def test_Simu_describes_its_mesh_model_solver_and_conditions():
 
 def test_Simu_describes_its_petsc_options():
     simu = _phasefield()
-    simu.solver = SolverType.petsc
+    simu.solver = SolverType.PETSC
 
     text = str(simu)
 
@@ -1341,7 +1341,7 @@ rank = MPI.COMM_WORLD.Get_rank()
 domain = Domain((0, 0), (4, 1), 1)
 mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
 simu = simulations.Thermal(mesh, models.Thermal(1, 1))
-simu.solver = SolverType.petsc
+simu.solver = SolverType.PETSC
 nodesCold = mesh.nodes_conditions(lambda x, y, z: x == 0)
 nodesHot = mesh.nodes_conditions(lambda x, y, z: x == 4)
 simu.add_dirichlet(nodesCold, [0], ["t"])
@@ -1380,7 +1380,7 @@ def test_Simu_solver_keeps_its_value_on_an_unknown_one():
 
     simu.solver = "unknown"
 
-    assert simu.solver == SolverType.scipy
+    assert simu.solver == SolverType.SCIPY
 
 
 def test_Simu_solver_set_elliptic_algorithm_solves_K_u_F():
@@ -1396,7 +1396,7 @@ def test_Simu_solver_set_elliptic_algorithm_solves_K_u_F():
 def _insulated_heating(alpha: float) -> simulations.Thermal:
     simu = simulations.Thermal(_bar(), models.Thermal(1.0, 3.0))
     simu.rho = 2.0
-    simu.solver = SolverType.scipy
+    simu.solver = SolverType.SCIPY
     simu.solver_set_parabolic_algorithm(0.1, alpha)
     simu.add_volume_load(simu.mesh.nodes, [12.0], ["t"])
     return simu
@@ -1465,7 +1465,7 @@ def test_Simu_solver_set_hyperbolic_algorithm_free_fall_follows_the_scheme(subte
         with subtests.test(scheme=scheme.__name__):
             simu = simulations.Elastic(mesh, models.elastic.Isotropic(2, E, v))
             simu.rho = 2.0
-            simu.solver = SolverType.scipy
+            simu.solver = SolverType.SCIPY
             simu.solver_set_hyperbolic_algorithm(DT, scheme, **HYPERBOLIC[scheme])
             simu.add_volume_load(mesh.nodes, [2.0 * G], ["y"])
             accel0 = np.tile([0, G], mesh.num_nodes)
@@ -1556,7 +1556,7 @@ def _phasefield_bounded() -> simulations.PhaseField:
     """Unsplit (u linear given d), solved directly, the damage bounded by `lsq_linear`."""
     simu = _phasefield("Bourdin")
     simu.phase_field_model.solver = simu.phase_field_model.SolverType.BoundConstrain
-    simu.solver = SolverType.scipy
+    simu.solver = SolverType.SCIPY
     return simu
 
 
@@ -1797,15 +1797,15 @@ def test_Simu_get_dofs_are_every_dof_in_serial():
 
 def _direct_solvers() -> list[SolverType]:
     """The solvers a saddle point accepts that this environment has."""
-    solvers = [SolverType.scipy]
+    solvers = [SolverType.SCIPY]
     if importlib.util.find_spec("pypardiso"):
-        solvers.append(SolverType.pypardiso)
+        solvers.append(SolverType.PYPARDISO)
     if importlib.util.find_spec("petsc4py"):
         try:
             incompressible_square()._solver_set_petsc4py_options(
                 "preonly", "lu", "mumps"
             )
-            solvers.append(SolverType.petsc)
+            solvers.append(SolverType.PETSC)
         except ValueError:  # this PETSc build has no mumps
             pass
     return solvers
@@ -1894,7 +1894,7 @@ def test_Simu_solve_pins_a_field_left_free_up_to_a_constant(subtests):
 
 
 def test_Simu_solve_of_a_saddle_point_rejects_an_iterative_solver(subtests):
-    iterative = [SolverType.cg, SolverType.bicg, SolverType.gmres, SolverType.lgmres]
+    iterative = [SolverType.CG, SolverType.BICG, SolverType.GMRES, SolverType.LGMRES]
     for solver in iterative:
         with subtests.test(str(solver)):
             simu = incompressible_square()
@@ -1906,7 +1906,7 @@ def test_Simu_solve_of_a_saddle_point_rejects_an_iterative_solver(subtests):
     if importlib.util.find_spec("petsc4py"):
         with subtests.test("petsc cg"):
             simu = incompressible_square()
-            simu.solver = SolverType.petsc
+            simu.solver = SolverType.PETSC
             simu._solver_set_petsc4py_options("cg", "gamg")
             stretch_square(simu, 1.1)
             with pytest.raises(ValueError, match="saddle point"):
@@ -2112,10 +2112,10 @@ def test_Simu_solve_with_petsc_follows_a_changed_set_of_known_dofs():
         simu.add_dirichlet(nodesHot, [1], ["t"])
 
     simu = _thermal()
-    simu.solver = SolverType.petsc
+    simu.solver = SolverType.PETSC
     simu.solve()
     fresh = simulations.Thermal(_bar(), models.Thermal(1, 1))
-    fresh.solver = SolverType.petsc
+    fresh.solver = SolverType.PETSC
     hot_corner(fresh)
     fresh.solve()
 
@@ -2132,7 +2132,7 @@ def test_Simu_solve_with_petsc_follows_a_changed_stiffness():
     def heated(k: float) -> simulations.Thermal:
         mesh = _bar()
         simu = simulations.Thermal(mesh, models.Thermal(k, 1))
-        simu.solver = SolverType.petsc
+        simu.solver = SolverType.PETSC
         simu._solver_set_petsc4py_options("preonly", "lu", "petsc")
         nodesCold = mesh.nodes_conditions(lambda x, y, z: x == 0)
         nodesHeated = mesh.nodes_conditions(lambda x, y, z: x == L)
@@ -2290,7 +2290,7 @@ def _box_simu(elemType: ElemType) -> simulations.Elastic:
         mesh = domain.mesh_extrude([], [0, 0, B], [2], elemType)
     material = models.elastic.Isotropic(mesh.dim, E, v, thickness=THICKNESS)
     simu = simulations.Elastic(mesh, material)
-    simu.solver = SolverType.scipy
+    simu.solver = SolverType.SCIPY
     return simu
 
 

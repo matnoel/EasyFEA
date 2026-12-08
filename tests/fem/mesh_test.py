@@ -65,11 +65,11 @@ def test_Mesh_needs_groups_sharing_their_coordinates(grid: Mesh):
 
 def test_Mesh__reset_matrix_drops_every_cached_matrix(grid: Mesh):
     mesh = grid.copy()
-    jacobian = mesh.group_elem.get_jacobian_determinant(MatrixType.rigi)
+    jacobian = mesh.group_elem.get_jacobian_determinant(MatrixType.RIGI)
 
     mesh._reset_matrix()
 
-    assert mesh.group_elem.get_jacobian_determinant(MatrixType.rigi) is not jacobian
+    assert mesh.group_elem.get_jacobian_determinant(MatrixType.RIGI) is not jacobian
 
 
 def test_Mesh_get_list_group_elem_filters_by_dimension(grid: Mesh):
@@ -1080,7 +1080,7 @@ def test_Mesh__get_function_space_rule_samples_the_geometry_where_the_field_inte
         for groupElem, partner in zip(
             meshPk.get_list_group_elem(3), space.get_list_group_elem(3)
         ):
-            for matrixType in (MatrixType.rigi, MatrixType.mass):
+            for matrixType in (MatrixType.RIGI, MatrixType.MASS):
                 with subtests.test(
                     order=order, elemType=groupElem.elem_type, matrixType=matrixType
                 ):
@@ -1096,7 +1096,7 @@ def test_Mesh__get_function_space_rule_samples_the_geometry_where_the_field_inte
     tetra = meshP2.dict_group_elem[ElemType.TETRA4]
     partners = meshP2._get_function_space(ELASTIC).get_list_group_elem(3)
     partner = next(g for g in partners if g.elem_type == ElemType.TETRA10)
-    rule = meshP2._get_function_space(ELASTIC).get_rule(partner, MatrixType.rigi)
+    rule = meshP2._get_function_space(ELASTIC).get_rule(partner, MatrixType.RIGI)
     assert tetra.get_gauss(rule).num_quadrature_points == 4
 
 

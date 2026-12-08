@@ -719,7 +719,7 @@ class Mesh(Observable):
                 continue
 
             # get the normal vectors for elements
-            normal_e_q = group_elem.get_normals(MatrixType.mass, displacement_matrix)
+            normal_e_q = group_elem.get_normals(MatrixType.MASS, displacement_matrix)
             normal_e = normal_e_q[elements].integrate()
 
             # here we want to get the normal vector on the nodes
@@ -1319,7 +1319,7 @@ class Mesh(Observable):
 
         elif criteria == "jacobian":
             # jMax / jMin
-            jacobian_e_q = group_elem.get_jacobian_determinant(MatrixType.mass)
+            jacobian_e_q = group_elem.get_jacobian_determinant(MatrixType.MASS)
             values_e = jacobian_e_q.max(1) / jacobian_e_q.min(1)
 
         else:

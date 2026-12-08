@@ -22,7 +22,7 @@ def grad_u_grad_v(
     coef: _types.Number | FeArray.FeArrayALike = 1.0,
     Ndpn: int = 1,
     elements: _types.IntArray | None = None,
-    matrix_type: MatrixType = MatrixType.rigi,
+    matrix_type: MatrixType = MatrixType.RIGI,
 ) -> np.ndarray:
     """``∫_Ω coef · ∇u · ∇v dΩ`` — returns ``(Ne, Nnpe·Ndpn, Nnpe·Ndpn)``.
 
@@ -48,7 +48,7 @@ def uv(
     coef: _types.Number | FeArray.FeArrayALike = 1.0,
     Ndpn: int = 1,
     elements: _types.IntArray | None = None,
-    matrix_type: MatrixType = MatrixType.mass,
+    matrix_type: MatrixType = MatrixType.MASS,
 ) -> np.ndarray:
     """``∫_Ω coef · u · v dΩ`` — returns ``(Ne, Nnpe·Ndpn, Nnpe·Ndpn)``.
 
@@ -74,7 +74,7 @@ def linearized_elasticity(
     group_elem: "_GroupElem",
     C: FeArray.FeArrayALike,
     elements: _types.IntArray | None = None,
-    matrix_type: MatrixType = MatrixType.rigi,
+    matrix_type: MatrixType = MatrixType.RIGI,
 ) -> np.ndarray:
     """``∫_Ω ε(u) : C : ε(v) dΩ`` — small-strain elastic stiffness.
 
@@ -97,7 +97,7 @@ def mass_along_normal(
     group_elem: "_GroupElem",
     coef: _types.Number | FeArray.FeArrayALike = 1.0,
     elements: _types.IntArray | None = None,
-    matrix_type: MatrixType = MatrixType.mass,
+    matrix_type: MatrixType = MatrixType.MASS,
 ) -> np.ndarray:
     r"""``∫_Γ coef · (u · n̂)(v · n̂) dΓ`` — mass projected onto the surface normal.
 
@@ -135,7 +135,7 @@ def grad_u_a_grad_v(
     group_elem: "_GroupElem",
     A: FeArray.FeArrayALike,
     coef: _types.Number | FeArray.FeArrayALike = 1.0,
-    matrix_type: MatrixType = MatrixType.rigi,
+    matrix_type: MatrixType = MatrixType.RIGI,
 ) -> np.ndarray:
     """``∫_Ω coef · ∇u · A · ∇v dΩ`` — anisotropic diffusion. Returns ``(Ne, Nnpe, Nnpe)``.
 

@@ -364,7 +364,7 @@ AXIAL = 1e-3
 
 def _stretched(dim: int, formulation):
     structure, group_elem, x = _structure(dim, formulation)
-    kinematics = Kinematics(group_elem, _axial(structure, x, AXIAL), MatrixType.beam)
+    kinematics = Kinematics(group_elem, _axial(structure, x, AXIAL), MatrixType.BEAM)
     return structure, kinematics
 
 

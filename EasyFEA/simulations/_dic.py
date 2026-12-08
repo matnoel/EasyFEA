@@ -294,7 +294,7 @@ class DIC(_IObserver):
         # ----------------------------------------------
         # Build the Laplacian operator (R)
         # ----------------------------------------------
-        matrix_type = MatrixType.mass
+        matrix_type = MatrixType.MASS
         wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)  # (Ne, Nq)
         dN_e_q = group_elem.get_shape_derivatives(matrix_type, 1)  # (Ne, Nq, dim, Nnpe)
 

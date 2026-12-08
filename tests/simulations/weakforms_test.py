@@ -28,7 +28,7 @@ def _poisson(mesh: Mesh, linearForm: LinearForm) -> simulations.WeakForms:
         field, compute_k=laplacian_form(), compute_f=linearForm
     )
     simu = simulations.WeakForms(mesh, weakForms)
-    simu.solver = SolverType.scipy
+    simu.solver = SolverType.SCIPY
     nodesEdges = mesh.nodes_tags(["L0", "L1", "L2", "L3"])
     simu.add_dirichlet(nodesEdges, [0], ["u"])
     simu.solve()
@@ -45,7 +45,7 @@ def test_WeakForms_poisson1_is_Thermal_under_a_unit_source(unit_square):
     simu = _poisson(mesh, unit)
 
     thermal = simulations.Thermal(mesh, models.Thermal(k=1.0))
-    thermal.solver = SolverType.scipy
+    thermal.solver = SolverType.SCIPY
     nodesEdges = mesh.nodes_tags(["L0", "L1", "L2", "L3"])
     thermal.add_dirichlet(nodesEdges, [0], ["t"])
     thermal.add_volume_load(mesh.nodes, [1.0], ["t"])
@@ -59,7 +59,7 @@ def test_WeakForms_on_one_group_of_two_leaves_the_other_group_known():
     field = Field(mesh.dict_group_elem[ElemType.QUAD4], 1)
     weakForms = models.WeakForms(field, compute_k=laplacian_form())
     simu = simulations.WeakForms(mesh, weakForms)
-    simu.solver = SolverType.scipy
+    simu.solver = SolverType.SCIPY
     nodesLeft = mesh.nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodesLeft, [1], ["u"])
 
@@ -129,7 +129,7 @@ def _cantilever_mesh(elemType: ElemType) -> Mesh:
 
 
 def _bend(simu: simulations._Simu, mesh: Mesh) -> None:
-    simu.solver = SolverType.scipy
+    simu.solver = SolverType.SCIPY
     nodesX0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
     nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
     simu.add_dirichlet(nodesX0, [0, 0], simu.get_unknowns())

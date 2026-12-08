@@ -102,12 +102,12 @@ def test_HyperElastic_matrix_type_sets_the_rule_results_are_sampled_at():
     simu = _svk_bar(bar_mesh("TRI3"))
     simu.assembly()
     assert not simu.needs_update
-    assert simu.matrix_type == MatrixType.rigi
+    assert simu.matrix_type == MatrixType.RIGI
 
-    simu.matrix_type = MatrixType.mass
+    simu.matrix_type = MatrixType.MASS
 
     assert simu.needs_update
-    Exx = component(simu._compute_green_lagrange(), simu.mesh, 0, MatrixType.mass)
+    Exx = component(simu._compute_green_lagrange(), simu.mesh, 0, MatrixType.MASS)
     assert rel_error(Exx, _Exx(STRAIN)) < 1e-10
 
 
@@ -157,7 +157,7 @@ def test_HyperElastic_material_eta_enters_the_residual_once():
     material.eta = eta
 
     u_t, v_t, _ = simu._get_trial_fields_at_t(problemType, x)
-    kinematics = Kinematics(groupElem, u_t, MatrixType.rigi)
+    kinematics = Kinematics(groupElem, u_t, MatrixType.RIGI)
     _, R_e, _ = operators.nonlinear.kelvin_voigt_damping(material, kinematics, v_t)
 
     assert np.abs(R_e).max() > 0
@@ -219,7 +219,7 @@ def test_HyperElastic__compute_j_of_a_stretch_is_the_volume_ratio(subtests):
 
             assert J_e.shape == (mesh.num_elements,)
             assert np.abs(J_e - (1 + strain)).max() < 1e-12
-            assert np.abs(simu._compute_j(MatrixType.mass) - J_e).max() < 1e-12
+            assert np.abs(simu._compute_j(MatrixType.MASS) - J_e).max() < 1e-12
     with subtests.test(mesh="P2 on TRI3"):
         mesh = bar_mesh("TRI3")._with_function_space(HYPERELASTIC, 2)
         material = models.hyperelastic.SaintVenantKirchhoff(2, LMBDA, MU)
@@ -265,7 +265,7 @@ def test_HyperElastic__compute_second_piola_kirchhoff_adds_the_active_stress():
     tau = 3.0
     mesh = bar_mesh("TRI3")
     material = models.hyperelastic.SaintVenantKirchhoff(2, LMBDA, MU)
-    nPg = mesh.group_elem.get_gauss(MatrixType.rigi).num_quadrature_points
+    nPg = mesh.group_elem.get_gauss(MatrixType.RIGI).num_quadrature_points
     fibers = np.zeros((mesh.num_elements, nPg, 3))
     fibers[..., 0] = 1.0
     material.set_active_stress_vec(FeArray.asfearray(fibers))

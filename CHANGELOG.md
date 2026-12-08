@@ -333,7 +333,7 @@ This document describes the changes made to the project.
 - Simulations: Beam `add_connection_hinged` in 3D frees the given rotations, a list of
   beams builds its structure; PhaseField `Result('uz')` reads z, `str()`, `Save` and
   `Save_Iter` work before any iteration; WeakForms `Result('vx')`/`('ax')` read v and a;
-  Thermal 2D matrices scale with the thickness; `SolverType.lgmres` no longer passes
+  Thermal 2D matrices scale with the thickness; `SolverType.LGMRES` no longer passes
   `maxiter=None`; DIC keeps a pixel in the element its reference coordinates come from
   and rebuilds its factorizations after load or copy; `_Simu.center` sums over elements
   and Gauss points.

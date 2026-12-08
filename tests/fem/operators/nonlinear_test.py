@@ -49,7 +49,7 @@ def _fields(dim: int, elemType: ElemType, seed: int = 0, layers: int = 1):
 
 
 def _kinematics(groupElem, u) -> Kinematics:
-    return Kinematics(groupElem, u, MatrixType.rigi)
+    return Kinematics(groupElem, u, MatrixType.RIGI)
 
 
 FIBER = (1.0, 2.0, 2.0)
@@ -60,7 +60,7 @@ def _material(groupElem, eta: float = 0.0, tau: float = 0.0) -> NeoHookean:
     material = NeoHookean(groupElem.dim, K=1.0)
     material.eta = eta
     if tau:
-        Nq = groupElem.get_gauss(MatrixType.rigi).num_quadrature_points
+        Nq = groupElem.get_gauss(MatrixType.RIGI).num_quadrature_points
         fiber_e_q = np.broadcast_to(FIBER, (groupElem.num_elements, Nq, 3))
         material.set_active_stress_vec(FeArray.asfearray(fiber_e_q))
         material.active_stress = tau
@@ -343,8 +343,8 @@ def edges():
 
 def _gap(groupElem, u) -> tuple[FeArray, FeArray]:
     """Signed distance of the displaced Gauss points to the plane, and its normal."""
-    x_e_q = np.asarray(groupElem.get_quadrature_coordinates(MatrixType.mass))
-    u_e_q = np.asarray(groupElem.interpolate_e_q(u, MatrixType.mass))
+    x_e_q = np.asarray(groupElem.get_quadrature_coordinates(MatrixType.MASS))
+    u_e_q = np.asarray(groupElem.interpolate_e_q(u, MatrixType.MASS))
     x_e_q[..., :2] += u_e_q
     gap_e_q = (x_e_q - OBSTACLE) @ NORMAL
     normal_e_q = np.broadcast_to(NORMAL, x_e_q.shape)
@@ -492,7 +492,7 @@ def test_mixed_incompressibility_residual_is_the_volume_lost():
 
 def test_mixed_incompressibility_rejects_a_rule_p_does_not_share():
     uGroup, pGroup, assembly_u, _ = up_groups(3, ElemType.TETRA10)
-    kinematics = Kinematics(uGroup, np.zeros(assembly_u.max() + 1), MatrixType.rigi)
+    kinematics = Kinematics(uGroup, np.zeros(assembly_u.max() + 1), MatrixType.RIGI)
 
     with pytest.raises(ValueError, match="order"):
         NonLinear.mixed_incompressibility(

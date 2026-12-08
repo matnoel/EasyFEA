@@ -599,7 +599,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         text += "\n\nsolver:"
 
-        if self.solver == SolverType.petsc:
+        if self.solver == SolverType.PETSC:
             problems = self._get_monolithic_problems()
             for problem_types in problems:
                 ksp_type, pc_type, solver_type = self._solver_get_petsc4py_options(
@@ -693,13 +693,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 raise ModuleNotFoundError(
                     "You must install petsc4py in order to run a simulation in parallel."
                 )
-            self.solver = SolverType.petsc
+            self.solver = SolverType.PETSC
         elif CAN_USE_PYPARDISO:
-            self.solver = SolverType.pypardiso
+            self.solver = SolverType.PYPARDISO
         elif _get_petsc() is not None:
-            self.solver = SolverType.petsc
+            self.solver = SolverType.PETSC
         else:
-            self.solver = SolverType.scipy
+            self.solver = SolverType.SCIPY
 
         # petsc4py options; unset problem types get their defaults on first read.
         self.__dict_solver_petsc4py_options: dict[
@@ -1134,7 +1134,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 [
                     problem.problem_types
                     for problem in self.__dict_problem.values()
-                    if self.__solver_get(problem.problem_types) != SolverType.petsc
+                    if self.__solver_get(problem.problem_types) != SolverType.PETSC
                 ]
             )
 
@@ -1150,12 +1150,12 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         else:
             self.__check_distributed(solver_type)
             self.__dict_solver[problem_types] = SolverType(solver_type)
-        if self.__solver_get(problem_types) != SolverType.petsc:
+        if self.__solver_get(problem_types) != SolverType.PETSC:
             self.__free_solvers([problem_types])
 
     @staticmethod
     def __check_distributed(solver_type: str) -> None:
-        if mpi.SIZE > 1 and solver_type != SolverType.petsc:
+        if mpi.SIZE > 1 and solver_type != SolverType.PETSC:
             raise ValueError(
                 f"Only petsc solves a system distributed over the ranks, not {solver_type}."
             )
@@ -1523,7 +1523,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         problem_types = problem.problem_types
         solver_type = self.__solver_get(problem_types)
         options = None
-        if solver_type == SolverType.petsc:
+        if solver_type == SolverType.PETSC:
             options = self._solver_get_petsc4py_options(problem_types)
         lb, ub = self.__solver_get_lb_ub(problem_types)
         nonlinear = problem.is_nonlinear
@@ -2452,7 +2452,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             list_nodes_used.append(space_nodes.ravel())
 
             # Get the coordinates of the Gauss points if you need to devaluate the function
-            matrix_type = MatrixType.mass
+            matrix_type = MatrixType.MASS
             coord_e_p = space_group.get_quadrature_coordinates(matrix_type, elements)
 
             N_q = space_group.get_shape_functions_ref(matrix_type)
@@ -2650,7 +2650,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         #     connect = group_elem.connect[elements]
         #     Nodes = np.append(Nodes, np.reshape(connect, -1))
 
-        #     matrix_type = MatrixType.mass
+        #     matrix_type = MatrixType.MASS
         #     N_q = group_elem.get_shape_functions_ref(matrix_type)
         #     wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)[elements]
 

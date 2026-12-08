@@ -80,25 +80,25 @@ class ElemType(str, Enum):
 class MatrixType(str, Enum):
     """Order used for integration over elements, which determines the number of integration points."""
 
-    rigi = "rigi"
+    RIGI = "RIGI"
     """int_Ω dN • dN dΩ type, order 2(k-1), 2k per direction on QUAD, HEXA and PRISM"""
-    mass = "mass"
+    MASS = "MASS"
     """int_Ω N • N dΩ type, order 2k"""
-    beam = "beam"
+    BEAM = "BEAM"
     """int_Ω ddNv • ddNv dΩ type, order 2(2k-1) (Hermite of degree 2k+1), segments only"""
-    beam_shear = "beam_shear"
+    BEAM_SHEAR = "BEAM_SHEAR"
     """n-1 Gauss points on SEGn, where the Timoshenko assumed shear strain is sampled; it gives the selective reduced-integration K, the standard cure for shear locking in Lagrange Timoshenko beams (Hughes 1987; Bathe 2006)."""
 
     def __str__(self) -> str:
-        return self.name
+        return self.value
 
     @staticmethod
     def get_types() -> list["MatrixType"]:
         return [
-            MatrixType.rigi,
-            MatrixType.mass,
-            MatrixType.beam,
-            MatrixType.beam_shear,
+            MatrixType.RIGI,
+            MatrixType.MASS,
+            MatrixType.BEAM,
+            MatrixType.BEAM_SHEAR,
         ]
 
     @staticmethod
@@ -108,15 +108,15 @@ class MatrixType(str, Enum):
 
     def _get_order(self, order: int, topology: str) -> int:
         """Integration order on an element of `order` and `topology`."""
-        if self == MatrixType.mass:
+        if self == MatrixType.MASS:
             return 2 * order
-        if self == MatrixType.rigi:
+        if self == MatrixType.RIGI:
             # a derivative lowers the degree only along its own direction of a tensor basis
             is_tensor = topology in ("QUAD", "HEXA", "PRISM")
             return 2 * order if is_tensor else 2 * (order - 1)
         if topology != "SEG":
             raise ValueError(f"{self} is only defined on segments.")
-        if self == MatrixType.beam:
+        if self == MatrixType.BEAM:
             return 2 * (2 * order - 1)
         return 2 * (order - 1)
 

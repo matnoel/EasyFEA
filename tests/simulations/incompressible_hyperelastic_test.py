@@ -784,13 +784,13 @@ def _per_group(field) -> list:
 
 def test_IncompressibleHyperElastic_matrix_type_defaults_to_mass_and_asks_for_an_update():
     simu = incompressible(_square(ElemType.TRI6))
-    assert simu.matrix_type == MatrixType.mass
+    assert simu.matrix_type == MatrixType.MASS
 
     simu.assembly()
     assert not simu.needs_update
-    simu.matrix_type = MatrixType.rigi
+    simu.matrix_type = MatrixType.RIGI
 
-    assert simu.matrix_type == MatrixType.rigi
+    assert simu.matrix_type == MatrixType.RIGI
     assert simu.needs_update
 
 
@@ -847,12 +847,12 @@ def test_IncompressibleHyperElastic__compute_j_of_the_stretch_is_one(subtests):
 
             assert J_e.shape == (simu.mesh.num_elements,)
             assert np.abs(J_e - 1).max() < 1e-10
-            assert np.abs(simu._compute_j(MatrixType.rigi) - 1).max() < 1e-10
+            assert np.abs(simu._compute_j(MatrixType.RIGI) - 1).max() < 1e-10
 
 
 def _assert_sampled_at_the_rule(calc: Callable, groupElem: _GroupElem) -> None:
     """`calc(matrix_type)` holds one value per Gauss point of the rule."""
-    for matrixType in (MatrixType.rigi, MatrixType.mass):
+    for matrixType in (MatrixType.RIGI, MatrixType.MASS):
         nPg = groupElem.get_gauss(matrixType).num_quadrature_points
         assert calc(matrixType).shape[1] == nPg
 

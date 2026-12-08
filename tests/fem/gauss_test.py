@@ -42,7 +42,7 @@ def _assert_raises_unknown_nPg(rule) -> None:
 
 def test_Gauss_weights_sum_to_the_reference_measure(subtests):
     for elemType in [e for e in ElemType if e != ElemType.POINT]:
-        for matrixType in [MatrixType.rigi, MatrixType.mass]:
+        for matrixType in [MatrixType.RIGI, MatrixType.MASS]:
             with subtests.test(elemType=str(elemType), matrixType=str(matrixType)):
                 gauss = Gauss(elemType, matrixType)
 
@@ -59,7 +59,7 @@ def test_Gauss_rejects_an_unknown_matrix_type():
 def test_Gauss_coord_lies_in_the_closed_reference_element(subtests):
     for elemType in [e for e in ElemType if e != ElemType.POINT]:
         with subtests.test(elemType=str(elemType)):
-            coord = Gauss(elemType, MatrixType.mass).coord
+            coord = Gauss(elemType, MatrixType.MASS).coord
 
             topology = elemType.topology
             if topology in ["SEG", "QUAD", "HEXA"]:
@@ -72,7 +72,7 @@ def test_Gauss_coord_lies_in_the_closed_reference_element(subtests):
 
 
 def test_Gauss_Nq_counts_the_points():
-    gauss = Gauss(ElemType.HEXA27, MatrixType.rigi)
+    gauss = Gauss(ElemType.HEXA27, MatrixType.RIGI)
 
     assert gauss.num_quadrature_points == 27 == gauss.coord.shape[0]
 
@@ -181,7 +181,7 @@ def test_Gauss_gauss_factory_reduces_beam_shear_to_one_point_less(subtests):
     """SEGn: n - 1 points for the Timoshenko shear term."""
     for elemType in ElemType.get_1d():
         with subtests.test(elemType=str(elemType)):
-            coord, weights = Gauss.gauss_factory(elemType, MatrixType.beam_shear)
+            coord, weights = Gauss.gauss_factory(elemType, MatrixType.BEAM_SHEAR)
 
             nNodes = int(elemType.name.removeprefix("SEG"))
             assert weights.size == coord.shape[0] == nNodes - 1
@@ -202,12 +202,12 @@ def test_Gauss_gauss_factory_rejects_a_beam_matrix_on_a_non_beam_element(subtest
     for elemType in [ElemType.TRI3, ElemType.TRI6, ElemType.QUAD8, ElemType.TETRA4]:
         with subtests.test(elemType=str(elemType)):
             with pytest.raises(ValueError):
-                Gauss.gauss_factory(elemType, MatrixType.beam)
+                Gauss.gauss_factory(elemType, MatrixType.BEAM)
 
 
 def test_Gauss_gauss_factory_rejects_a_point():
     with pytest.raises(NotImplementedError):
-        Gauss.gauss_factory(ElemType.POINT, MatrixType.rigi)
+        Gauss.gauss_factory(ElemType.POINT, MatrixType.RIGI)
 
 
 def test_Gauss_Order_takes_the_smallest_exact_rule(subtests):

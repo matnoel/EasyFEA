@@ -86,7 +86,7 @@ class PhaseField(_Simu):
     problem_types = (U, D)
     dict_dof_fields = {U: ("displacement",), D: ("damage",)}
 
-    __history_matrix_type = MatrixType.mass
+    __history_matrix_type = MatrixType.MASS
     """quadrature of psi+ and of the history field H, shared by the damage reaction and source that read them; mass, otherwise they are under-integrated"""
 
     def __init__(
@@ -227,7 +227,7 @@ class PhaseField(_Simu):
                 raise NotImplementedError(
                     "BoundConstrain bounds the damage with lsq_linear, which is serial: use History or HistoryDamage under MPI."
                 )
-            self._solver_set(SolverType.lsq_linear, self.D)
+            self._solver_set(SolverType.LSQ_LINEAR, self.D)
         else:
             self._solver_set(None, self.D)
 
@@ -352,7 +352,7 @@ class PhaseField(_Simu):
     def __damaged_stiffness(self, group_elem: _GroupElem) -> np.ndarray:
         """Degraded elastic stiffness ``∫Bᵀ c(d) B`` with ``c = g(d)·cP + cM``."""
 
-        matrix_type = MatrixType.rigi
+        matrix_type = MatrixType.RIGI
         phase_field_model = self.phase_field_model
 
         space_u = self._get_function_space(self.U)
@@ -600,7 +600,7 @@ class PhaseField(_Simu):
         return Psi_Ext
 
     def _compute_epsilon(
-        self, matrix_type: MatrixType = MatrixType.rigi
+        self, matrix_type: MatrixType = MatrixType.RIGI
     ) -> FeArray.FeArrayALike | dict:
         """Strain (Ne, Nq, 6), εzz 0 where undefined: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
         space = self._get_function_space(self.U)
@@ -616,7 +616,7 @@ class PhaseField(_Simu):
         return _field_per_group_elem(Epsilon_e_q, space.get_list_group_elem())
 
     def _compute_sigma(
-        self, matrix_type: MatrixType = MatrixType.rigi
+        self, matrix_type: MatrixType = MatrixType.RIGI
     ) -> FeArray.FeArrayALike | dict:
         """Damaged stress ``g(d)·σ⁺ + σ⁻`` (Ne, Nq, 6), σzz 0 where undefined: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
         space_u = self._get_function_space(self.U)

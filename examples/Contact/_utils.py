@@ -44,7 +44,7 @@ class RigidContact(simulations.Elastic):
         """
         indenter: Mesh = self._contactMesh
         assert indenter is not None
-        matrixType = MatrixType.mass
+        matrixType = MatrixType.MASS
 
         # deformed contact-surface Gauss coordinates x = X + u
         N_pg = groupElem.get_shape_functions_ref(matrixType)[:, 0, :]

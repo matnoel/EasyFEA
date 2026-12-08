@@ -21,7 +21,7 @@ def v(
     f: _types.Number | FeArray.FeArrayALike = 1.0,
     Ndpn: int = 1,
     elements: _types.IntArray | None = None,
-    matrix_type: MatrixType = MatrixType.mass,
+    matrix_type: MatrixType = MatrixType.MASS,
 ) -> np.ndarray:
     """``∫_Ω f · v dΩ`` — returns ``(Ne, Nnpe·Ndpn)``.
 
@@ -48,7 +48,7 @@ def internal_force(
     group_elem: "_GroupElem",
     sigma_e_q: FeArray.FeArrayALike,
     elements: _types.IntArray | None = None,
-    matrix_type: MatrixType = MatrixType.rigi,
+    matrix_type: MatrixType = MatrixType.RIGI,
 ) -> np.ndarray:
     """``∫_Ω σ : ε(v) dΩ`` — internal force of a known stress field.
 

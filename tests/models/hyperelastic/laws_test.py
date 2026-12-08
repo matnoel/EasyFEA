@@ -61,7 +61,7 @@ def _kinematics(dim: int, seed: int = 0) -> Kinematics:
             is_organised=True,
         )
     u = np.random.default_rng(seed).normal(0.0, 0.02, mesh.num_nodes * dim)
-    return Kinematics(mesh.group_elem, u, MatrixType.rigi)
+    return Kinematics(mesh.group_elem, u, MatrixType.RIGI)
 
 
 @pytest.fixture(scope="module")
@@ -121,7 +121,7 @@ def test_HyperElastic_K_held_as_a_field_is_each_point_own_law(
 ):
     # TETRA4 at mass: 4 points per element, so per element and per point differ
     atPoints = Kinematics(
-        kinematics.group_elem, kinematics.displacement, MatrixType.mass
+        kinematics.group_elem, kinematics.displacement, MatrixType.MASS
     )
     Ne, Nq = atPoints.compute_i1().shape
     K_e = 100.0 * np.arange(1, Ne + 1)

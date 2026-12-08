@@ -97,7 +97,7 @@ def _beam(name: str) -> Beam:
 
 
 def _forces(
-    beam: Beam, u: np.ndarray, matrix_type: MatrixType = MatrixType.beam
+    beam: Beam, u: np.ndarray, matrix_type: MatrixType = MatrixType.BEAM
 ) -> np.ndarray:
     """The formulation's internal forces (Ne, Nq, dof_n) of the nodal field `u`, at `matrix_type`'s rule."""
     group_elem = beam.groupElem
@@ -170,13 +170,13 @@ def _Integrate_BtDB(group_elem, B_e_q, D: np.ndarray, matrix_type) -> np.ndarray
 
 
 def _Get_selective_reduced_K_e(group_elem, D: np.ndarray, dim: int) -> np.ndarray:
-    """Local Timoshenko K with the strains taken straight from N and dN: bending rows at ``MatrixType.beam``, shear rows at ``MatrixType.beam_shear``."""
+    """Local Timoshenko K with the strains taken straight from N and dN: bending rows at ``MatrixType.BEAM``, shear rows at ``MatrixType.BEAM_SHEAR``."""
     strains = _TIMOSHENKO_STRAINS[dim]
     dof_n = len(strains)
     nBending = {1: 1, 2: 2, 3: 4}[dim]
     parts = {
-        MatrixType.beam: list(range(nBending)),
-        MatrixType.beam_shear: list(range(nBending, dof_n)),
+        MatrixType.BEAM: list(range(nBending)),
+        MatrixType.BEAM_SHEAR: list(range(nBending, dof_n)),
     }
     K_e = np.zeros(
         (
@@ -220,14 +220,14 @@ def test_Timoshenko_compute_element_stiffness_is_the_selective_reduced_K(subtest
 
 
 def test_Timoshenko_B_gives_the_selective_reduced_K_at_any_exact_rule(subtests):
-    """Its shear rows are an assumed strain: sampled at the ``beam_shear`` points, interpolated to the rule's."""
+    """Its shear rows are an assumed strain: sampled at the ``BEAM_SHEAR`` points, interpolated to the rule's."""
     for elem_type in ElemType.get_1d():
         for dim in (1, 2, 3):
             beam = _timoshenko(dim, elem_type)
             group_elem = beam.groupElem
             D = beam.beam.get_stiffness_matrix()
             expected = _Get_selective_reduced_K_e(group_elem, D, dim)
-            rules = (MatrixType.beam_shear, MatrixType.mass, MatrixType.beam)
+            rules = (MatrixType.BEAM_SHEAR, MatrixType.MASS, MatrixType.BEAM)
             for matrix_type in rules:
                 with subtests.test(elem_type=elem_type.name, dim=dim, rule=matrix_type):
                     B_e_q = Timoshenko.B(group_elem, dim, matrix_type)
@@ -308,7 +308,7 @@ def test_B_is_zero_on_rigid_motions_and_one_on_a_constant_strain(subtests):
         for elem_type in ElemType.get_1d():
             group_elem, x = _two_elements(elem_type)
             for dim, unknowns in UNKNOWNS.items():
-                for matrix_type in (MatrixType.beam, MatrixType.mass):
+                for matrix_type in (MatrixType.BEAM, MatrixType.MASS):
                     B_e_q = formulation.B(group_elem, dim, matrix_type)
                     for name, row, field in _fields(dim):
                         if row is not None and not np.any(B_e_q[:, :, row]):
@@ -446,7 +446,7 @@ def test_Euler_Bernoulli_compute_internal_forces_refuses_a_one_point_rule(subtes
             beam = Beam(dim, EulerBernoulli, ElemType.SEG2)
             u = beam.field(v=lambda x: x**2)
             with pytest.raises(ValueError, match="at least 2"):
-                _forces(beam, u, MatrixType.rigi)
+                _forces(beam, u, MatrixType.RIGI)
 
 
 def test_Timoshenko_compute_internal_forces_of_a_uniform_shear_is_k_G_A_gamma(subtests):

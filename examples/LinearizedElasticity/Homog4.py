@@ -321,7 +321,7 @@ if __name__ == "__main__":
     u13 = Compute_ukl(simu, E13, nodesKUBC, pairedNodes)
     u23 = Compute_ukl(simu, E23, nodesKUBC, pairedNodes)
 
-    matrixType = MatrixType.mass
+    matrixType = MatrixType.MASS
     u_e = np.stack(
         [mesh.locates_sol_e(u) for u in (u11, u22, u33, u23, u13, u12)],
         axis=-1,

@@ -62,7 +62,7 @@ class IncompressibleHyperElastic(_Simu):
         max_iter: int = 20,
         verbosity: bool = False,
     ):
-        """Creates an incompressible simulation; ``matrix_type`` defaults to ``MatrixType.mass``, ``rigi`` integrating the coupling too low on curved tetrahedra to keep the constant p a mode."""
+        """Creates an incompressible simulation; ``matrix_type`` defaults to ``MatrixType.MASS``, ``RIGI`` integrating the coupling too low on curved tetrahedra to keep the constant p a mode."""
         if not isinstance(model, _HyperElastic):
             raise TypeError("model must be a hyperelastic law.")
         for name in model._volumetric_parameters:
@@ -78,7 +78,7 @@ class IncompressibleHyperElastic(_Simu):
         self.solver_set_nonlinear_strategy(
             Newton(abs_tol=abs_tol, rel_tol=rel_tol, inc_tol=inc_tol, max_iter=max_iter)
         )
-        self.matrix_type = MatrixType.mass
+        self.matrix_type = MatrixType.MASS
 
     @property
     def mesh(self) -> Mesh:
@@ -275,7 +275,7 @@ class IncompressibleHyperElastic(_Simu):
         return self.__kinematics(group_elem, u, matrix_type or self.matrix_type)
 
     def _compute_w(
-        self, return_scalar: bool = True, matrix_type: MatrixType = MatrixType.rigi
+        self, return_scalar: bool = True, matrix_type: MatrixType = MatrixType.RIGI
     ) -> float | np.ndarray:
         r"""Hyperelastic strain energy :math:`\int_{\Omega_0} W \, \dO`, a float, or per element (Ne,)."""
         list_W = []

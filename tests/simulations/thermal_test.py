@@ -140,13 +140,13 @@ def test_Thermal_every_solver_gives_the_slab_temperature(subtests):
     nodesXL = mesh.nodes_conditions(lambda x, y, z: x == L)
     expected = _reference.slab_temperature(mesh.coord[:, 0], L, T0, TL)
     solvers = {
-        SolverType.petsc: (1e-4, "petsc4py"),
-        SolverType.pypardiso: (1e-12, "pypardiso"),
-        SolverType.scipy: (1e-12, None),
-        SolverType.cg: (1e-4, None),
-        SolverType.bicg: (1e-4, None),
-        SolverType.gmres: (1e-4, None),
-        SolverType.lgmres: (1e-4, None),
+        SolverType.PETSC: (1e-4, "petsc4py"),
+        SolverType.PYPARDISO: (1e-12, "pypardiso"),
+        SolverType.SCIPY: (1e-12, None),
+        SolverType.CG: (1e-4, None),
+        SolverType.BICG: (1e-4, None),
+        SolverType.GMRES: (1e-4, None),
+        SolverType.LGMRES: (1e-4, None),
     }
     for solver, (tol, module) in solvers.items():
         with subtests.test(solver=str(solver)):

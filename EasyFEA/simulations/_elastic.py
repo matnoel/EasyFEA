@@ -187,7 +187,7 @@ class Elastic(_Simu):
         tic = Tic()
 
         thickness = self.material.thickness if self.dim == 2 else 1
-        matrix_type = MatrixType.rigi
+        matrix_type = MatrixType.RIGI
 
         space = self._get_function_space()
         u = space.get_node_values(self.displacement, self.dim)
@@ -205,7 +205,7 @@ class Elastic(_Simu):
         return list_Wdef_e
 
     def _compute_epsilon(
-        self, matrix_type: MatrixType = MatrixType.rigi
+        self, matrix_type: MatrixType = MatrixType.RIGI
     ) -> FeArray.FeArrayALike | dict:
         """Strain (Ne, Nq, 6): an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
         space = self._get_function_space()
@@ -218,7 +218,7 @@ class Elastic(_Simu):
         )
 
     def _compute_sigma(
-        self, matrix_type: MatrixType = MatrixType.rigi
+        self, matrix_type: MatrixType = MatrixType.RIGI
     ) -> FeArray.FeArrayALike | dict:
         """Stress (Ne, Nq, 6), σzz 0 where undefined: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
         space = self._get_function_space()

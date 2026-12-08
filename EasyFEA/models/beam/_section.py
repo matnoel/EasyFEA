@@ -63,10 +63,10 @@ def get_shear_correction_factors(section: "Mesh") -> tuple[float, float]:
         Nnpe = connect.shape[1]
         rows.append(np.repeat(connect, Nnpe, axis=1).ravel())
         cols.append(np.tile(connect, Nnpe).ravel())
-        # the mass rule: rigi under-integrates curved and serendipity elements
-        K_e = bilinear.grad_u_grad_v(group_elem, matrix_type=MatrixType.mass)
+        # the MASS rule: RIGI under-integrates curved and serendipity elements
+        K_e = bilinear.grad_u_grad_v(group_elem, matrix_type=MatrixType.MASS)
         values.append(K_e.ravel())
-        coord_e_q = group_elem.get_quadrature_coordinates(MatrixType.mass)
+        coord_e_q = group_elem.get_quadrature_coordinates(MatrixType.MASS)
         # s = y, then s = z
         for column, axis in enumerate((1, 0)):
             f_e = linear.v(group_elem, coord_e_q[..., axis])

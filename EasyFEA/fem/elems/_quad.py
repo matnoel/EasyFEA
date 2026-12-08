@@ -92,7 +92,7 @@ class _QUAD8(_ReferenceElement):
     # |           |
     # 0-----4-----1
 
-    _reduced_orders = {MatrixType.rigi: 3}
+    _reduced_orders = {MatrixType.RIGI: 3}
 
     @property
     def origin(self) -> list[int]:

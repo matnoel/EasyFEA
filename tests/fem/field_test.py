@@ -90,16 +90,16 @@ def test_Field_Ndpn_is_the_given_one(mesh: Mesh):
 
 
 def test_Field_matrix_type_sets_the_gauss_points(mesh: Mesh):
-    rigi = Field(mesh.group_elem, 1, MatrixType.rigi)
+    rigi = Field(mesh.group_elem, 1, MatrixType.RIGI)
     mass = Field(mesh.group_elem, 1)
 
-    assert rigi.matrix_type == MatrixType.rigi and mass.matrix_type == MatrixType.mass
+    assert rigi.matrix_type == MatrixType.RIGI and mass.matrix_type == MatrixType.MASS
     assert rigi().shape[1] < mass().shape[1]
 
 
 def test_Field_get_coords_are_the_gauss_point_coordinates(mesh: Mesh):
     field = Field(mesh.group_elem, 1)
-    expected = np.asarray(mesh.group_elem.get_quadrature_coordinates(MatrixType.mass))
+    expected = np.asarray(mesh.group_elem.get_quadrature_coordinates(MatrixType.MASS))
 
     x, y, z = field.get_coords()
 
@@ -172,7 +172,7 @@ def test_Field_dot_contracts_the_values(mesh: Mesh):
 
 def test_Field_ddot_contracts_the_gradients(mesh: Mesh):
     u = Field(mesh.group_elem, 2)
-    dN = np.asarray(mesh.group_elem.get_shape_derivatives(MatrixType.mass, 1))[..., 0]
+    dN = np.asarray(mesh.group_elem.get_shape_derivatives(MatrixType.MASS, 1))[..., 0]
 
     assert rel_error(u.grad.ddot(u.grad), (dN**2).sum(-1)) < 1e-12
     with pytest.raises(ValueError):

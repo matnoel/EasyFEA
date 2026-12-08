@@ -111,7 +111,7 @@ class Beam(_Simu):
 
         super().__init__(mesh, structure, folder, verbosity)
 
-        self.solver = SolverType.scipy
+        self.solver = SolverType.SCIPY
 
         # turn beams into observable objects
         [beam._add_observer(self) for beam in list_beam]  # type: ignore [func-returns-value]
@@ -181,7 +181,7 @@ class Beam(_Simu):
         group_elem = self.mesh.group_elem
         all_unknowns = self.get_unknowns(problem_type)
         Ndpn = beam_structure.num_dofs_per_node
-        matrix_type = MatrixType.beam
+        matrix_type = MatrixType.BEAM
 
         elements = group_elem.get_elements_nodes(nodes, exclusively=True)
         if elements.shape[0] == 0:
@@ -235,7 +235,7 @@ class Beam(_Simu):
         group_elem = self.mesh.group_elem
         frame_e = structure.get_frame(group_elem)
         Ndpn = structure.num_dofs_per_node
-        Nq = group_elem.get_gauss(MatrixType.beam).num_quadrature_points
+        Nq = group_elem.get_gauss(MatrixType.BEAM).num_quadrature_points
         N_e_q = FeArray.zeros(
             group_elem.num_elements, Nq, Ndpn, Ndpn * group_elem.num_nodes_per_element
         )
@@ -401,7 +401,7 @@ class Beam(_Simu):
     def __mass_e_q(self) -> FeArray.FeArrayALike:
         """rho · area · wJ at the mass rule's points of every element."""
         mesh = self.mesh
-        wJ_e_q = mesh.group_elem.get_weighted_jacobian(MatrixType.mass)
+        wJ_e_q = mesh.group_elem.get_weighted_jacobian(MatrixType.MASS)
         rho_e_q = FeArray.broadcast(self.rho, *wJ_e_q.shape, tensor_shape=())
         area_e_q = FeArray.zeros(*wJ_e_q.shape[:2])
         for beam in self._structure.list_beam:
@@ -423,7 +423,7 @@ class Beam(_Simu):
     def center(self) -> _types.FloatArray:
         """Center of mass / barycenter / inertia center"""
         mesh = self.mesh
-        coord_e_q = mesh.group_elem.get_quadrature_coordinates(MatrixType.mass)
+        coord_e_q = mesh.group_elem.get_quadrature_coordinates(MatrixType.MASS)
         moments_e = np.asarray(self.__mass_e_q() * coord_e_q).sum(axis=1)
         center = self.__sum_owned(moments_e) / self.mass
 
@@ -515,21 +515,21 @@ class Beam(_Simu):
         return self._results_from_nodes(values, at_nodes)
 
     def _compute_internal_forces(
-        self, matrix_type: MatrixType = MatrixType.beam
+        self, matrix_type: MatrixType = MatrixType.BEAM
     ) -> FeArray.FeArrayALike:
         """Internal forces (Ne, Nq, n) on the single beam group."""
         kinematics = Kinematics(self.mesh.group_elem, self.displacement, matrix_type)
         return self._structure.compute_internal_forces(kinematics)
 
     def _compute_epsilon(
-        self, matrix_type: MatrixType = MatrixType.beam
+        self, matrix_type: MatrixType = MatrixType.BEAM
     ) -> FeArray.FeArrayALike:
         """Generalized strains (Ne, Nq, n) on the single beam group."""
         kinematics = Kinematics(self.mesh.group_elem, self.displacement, matrix_type)
         return self._structure.compute_epsilon(kinematics)
 
     def _compute_sigma(
-        self, matrix_type: MatrixType = MatrixType.beam
+        self, matrix_type: MatrixType = MatrixType.BEAM
     ) -> FeArray.FeArrayALike:
         """Stresses (Ne, Nq, 1, 3 or 6 components) on the single beam group."""
         kinematics = Kinematics(self.mesh.group_elem, self.displacement, matrix_type)

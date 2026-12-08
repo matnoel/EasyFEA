@@ -32,7 +32,7 @@ class Gauss:
         elem_type : ElemType
             element type.
         matrix_type : MatrixType
-            matrix type (e.g [MatrixType.rigi, MatrixType.mass, MatrixType.beam]) or MatrixType.order(n)
+            matrix type (e.g [MatrixType.RIGI, MatrixType.MASS, MatrixType.BEAM]) or MatrixType.order(n)
         """
 
         if isinstance(matrix_type, (MatrixType, str, _Order)):

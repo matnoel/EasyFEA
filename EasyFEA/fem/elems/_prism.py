@@ -153,7 +153,7 @@ class _PRISM15(_ReferenceElement):
     #     |,/         `\|
     #     1------9------2
 
-    _reduced_orders = {MatrixType.rigi: 2, MatrixType.mass: 2}
+    _reduced_orders = {MatrixType.RIGI: 2, MatrixType.MASS: 2}
 
     @property
     def origin(self) -> list[int]:

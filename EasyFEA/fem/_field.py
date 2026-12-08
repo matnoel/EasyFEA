@@ -27,7 +27,7 @@ class Field:
         self,
         group_elem: _GroupElem,
         Ndpn: int,
-        matrix_type: MatrixType = MatrixType.mass,
+        matrix_type: MatrixType = MatrixType.MASS,
     ):
         """
         Initialize a new field.
@@ -39,7 +39,7 @@ class Field:
         Ndpn : int
             Degree of freedom number, must be between 1 and the dimension of the group_elem.
         matrix_type : MatrixType, optional
-            Determines the number of integration points, by default MatrixType.mass
+            Determines the number of integration points, by default MatrixType.MASS
         """
 
         assert isinstance(group_elem, _GroupElem)

@@ -122,7 +122,7 @@ class HyperElastic(_Simu):
             Newton(abs_tol=abs_tol, rel_tol=rel_tol, inc_tol=inc_tol, max_iter=max_iter)
         )
 
-        self.matrix_type = MatrixType.rigi
+        self.matrix_type = MatrixType.RIGI
 
     # --------------------------------------------------------------------------
     # General
@@ -134,7 +134,7 @@ class HyperElastic(_Simu):
 
     @property
     def matrix_type(self) -> MatrixType:
-        """Integration rule the tangent and internal force are built at, ``MatrixType.rigi`` by default. Raise it when a field the material reads — fibers, sheets, an active stress — is sampled at a finer rule, so both are evaluated at the same points."""
+        """Integration rule the tangent and internal force are built at, ``MatrixType.RIGI`` by default. Raise it when a field the material reads — fibers, sheets, an active stress — is sampled at a finer rule, so both are evaluated at the same points."""
         return self.__matrix_type
 
     @matrix_type.setter
@@ -257,7 +257,7 @@ class HyperElastic(_Simu):
             return super()._result(result, at_nodes)
         return self._results_from_elements(values_e, at_nodes)
 
-    def _compute_w(self, return_scalar=True, matrix_type=MatrixType.rigi):
+    def _compute_w(self, return_scalar=True, matrix_type=MatrixType.RIGI):
         r"""Computes the hyperelastic strain energy.
 
         .. math:: W = \int_{\Omega_0} W(\eb(\ub)) \, \dO
@@ -267,7 +267,7 @@ class HyperElastic(_Simu):
         return_scalar : bool, optional
             If True returns the total energy as a float, otherwise the per-element energy (Ne,), by default True.
         matrix_type : MatrixType, optional
-            integration scheme, by default MatrixType.rigi.
+            integration scheme, by default MatrixType.RIGI.
         """
         thickness = self.material.thickness if self.dim == 2 else 1
 

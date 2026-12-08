@@ -124,12 +124,12 @@ if __name__ == "__main__":
         [], [0, 0, 1], [2], ElemType.HEXA8
     )
     u = np.random.default_rng(0).normal(0.0, 0.02, mesh.num_nodes * 3)
-    kinematics = Kinematics(mesh.group_elem, u, MatrixType.rigi)
+    kinematics = Kinematics(mesh.group_elem, u, MatrixType.RIGI)
 
     # a fibre field, not a constant. FeArray, or a bare (Ne, nPg, 3) reads as one big tensor.
     Ne, nPg = (
         mesh.num_elements,
-        mesh.group_elem.get_gauss(MatrixType.rigi).num_quadrature_points,
+        mesh.group_elem.get_gauss(MatrixType.RIGI).num_quadrature_points,
     )
     angle = np.linspace(-np.pi / 3, np.pi / 3, Ne)[:, None] * np.ones((1, nPg))
     zero = np.zeros_like(angle)

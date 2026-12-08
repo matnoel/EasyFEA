@@ -94,7 +94,7 @@ def _Get_outward_face_normals(
     faces: _GroupElem, mainGroups: list[_GroupElem], coord: _types.FloatArray
 ) -> _types.FloatArray:
     """Normals (Ne, 3) of ``faces``, whose sign is ambiguous, turned away from the element holding each, ``coord`` indexed by node id; zero on a face two elements hold."""
-    normal_e = faces.get_normals(MatrixType.mass).mean(1)
+    normal_e = faces.get_normals(MatrixType.MASS).mean(1)
     center_e = coord[faces.connect].mean(1)
     nVertex, Ne = faces.num_vertices, faces.num_elements
 

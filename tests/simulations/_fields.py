@@ -30,7 +30,7 @@ BAR_MESHES = ["TRI3", "QUAD4+TRI3", "HEXA8+PRISM6"]
 
 
 def component(
-    field, mesh: Mesh, index: int, matrixType: MatrixType = MatrixType.rigi
+    field, mesh: Mesh, index: int, matrixType: MatrixType = MatrixType.RIGI
 ) -> np.ndarray:
     """Component `index` at every Gauss point, after checking `field` is an FeArray on one group and {group_elem: FeArray} on several."""
     groups = mesh.get_list_group_elem()

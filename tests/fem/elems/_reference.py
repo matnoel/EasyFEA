@@ -68,7 +68,7 @@ def assert_spans(elemType: ElemType, space: list[tuple]) -> None:
         f"{len(space)} monomials, {groupElem.num_nodes_per_element} nodes"
     )
 
-    matrixType = MatrixType.mass
+    matrixType = MatrixType.MASS
     xi_n = groupElem.get_local_coords()
     xi_q = groupElem.get_gauss(matrixType).coord
     # k-th pure derivatives of the shape functions at the Gauss points, (Nq, dim, Nnpe); k = 0 has dim 1

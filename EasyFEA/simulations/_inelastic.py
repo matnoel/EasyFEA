@@ -108,7 +108,7 @@ class InElastic(_Simu):
         """The internal variables committed at the last converged solve, virgin before any."""
         internals = self._state.dict_internals
         if not internals:
-            Nq = group_elem.get_gauss(MatrixType.rigi).num_quadrature_points
+            Nq = group_elem.get_gauss(MatrixType.RIGI).num_quadrature_points
             return self.material.virgin_internals_e_q(group_elem.num_elements, Nq)
         internal = internals.get(group_elem.elem_type)
         # they could be projected onto the new mesh instead
@@ -129,7 +129,7 @@ class InElastic(_Simu):
             "the external variables cannot follow a mesh change - set them again"
         )
         return {
-            name: group_elem.interpolate_e_q(v, MatrixType.rigi)
+            name: group_elem.interpolate_e_q(v, MatrixType.RIGI)
             for name, v in external.items()
         }
 
@@ -144,7 +144,7 @@ class InElastic(_Simu):
         )
 
     def _compute_epsilon(
-        self, matrix_type: MatrixType = MatrixType.rigi
+        self, matrix_type: MatrixType = MatrixType.RIGI
     ) -> FeArray.FeArrayALike | dict:
         """Total strain (Ne, Nq, 6) under the committed internal state: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
         return _field_per_group_elem(
@@ -158,10 +158,10 @@ class InElastic(_Simu):
         )
 
     def _compute_sigma(
-        self, matrix_type: MatrixType = MatrixType.rigi
+        self, matrix_type: MatrixType = MatrixType.RIGI
     ) -> FeArray.FeArrayALike | dict:
         """Stress (Ne, Nq, 6) under the committed internal state: an ``FeArray`` on one group, ``{group_elem: FeArray}`` on several."""
-        assert matrix_type == MatrixType.rigi, (
+        assert matrix_type == MatrixType.RIGI, (
             "the internal state lives at the rigi points"
         )
         return _field_per_group_elem(
@@ -188,7 +188,7 @@ class InElastic(_Simu):
         self,
         group_elem: _GroupElem,
         u: _types.FloatArray,
-        matrix_type: MatrixType = MatrixType.rigi,
+        matrix_type: MatrixType = MatrixType.RIGI,
     ) -> tuple[np.ndarray, np.ndarray]:
         sigma_e_q, C_e_q, _ = self.__integrate(u, group_elem)
 

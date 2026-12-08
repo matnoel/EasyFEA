@@ -41,7 +41,7 @@ _Function = Callable[["_GroupElem", int, MatrixType], FeArray.FeArrayALike]
 class BeamFormulation:
     """A beam element: its N and B, module-level functions ``(group_elem, dim, matrix_type)`` in the local frame, valid at any rule.
 
-    N gives the unknowns at the rule's points, B every generalized strain, 0 on a strain the element lacks; a locking cure is an assumed strain inside B. The family hands both out on global dofs and integrates K and M at ``MatrixType.beam``. Formulations compare with ``==``.
+    N gives the unknowns at the rule's points, B every generalized strain, 0 on a strain the element lacks; a locking cure is an assumed strain inside B. The family hands both out on global dofs and integrates K and M at ``MatrixType.BEAM``. Formulations compare with ``==``.
     """
 
     N: _Function
@@ -77,7 +77,7 @@ class BeamFormulation:
         group_elem: "_GroupElem",
         frame_e: _types.FloatArray,
         dim: int,
-        matrix_type: MatrixType = MatrixType.beam,
+        matrix_type: MatrixType = MatrixType.BEAM,
     ) -> FeArray.FeArrayALike:
         """N on global dofs, in global components (Ne, Nq, dof_n, dof_n·Nnpe): ``Rₙᵀ N R``, `frame_e` (Ne, 3, 3)."""
         N_e_q = _on_global_dofs(self.N(group_elem, dim, matrix_type), frame_e, dim)
@@ -91,7 +91,7 @@ class BeamFormulation:
         group_elem: "_GroupElem",
         frame_e: _types.FloatArray,
         dim: int,
-        matrix_type: MatrixType = MatrixType.beam,
+        matrix_type: MatrixType = MatrixType.BEAM,
     ) -> FeArray.FeArrayALike:
         """B on global dofs (Ne, Nq, dof_n, dof_n·Nnpe): ``B R``, `frame_e` (Ne, 3, 3)."""
         return _on_global_dofs(self.B(group_elem, dim, matrix_type), frame_e, dim)
@@ -105,7 +105,7 @@ class BeamFormulation:
     ) -> np.ndarray:
         """``∫ Bᵀ D B`` on global dofs (Ne, n, n), 0 outside `elements`; `D_e` (dof_n, dof_n) or per element, `frame_e` (Ne, 3, 3)."""
         dim = _DIMS[np.shape(D_e)[-1]]
-        B_e_q = self.B(group_elem, dim, MatrixType.beam)
+        B_e_q = self.B(group_elem, dim, MatrixType.BEAM)
         return _integrate(
             group_elem,
             B_e_q,
@@ -126,7 +126,7 @@ class BeamFormulation:
     ) -> np.ndarray:
         """``∫ ρ Nᵀ M N`` on global dofs (Ne, n, n), 0 outside `elements`; `M_e` in the local frame."""
         dim = _DIMS[np.shape(M_e)[-1]]
-        N_e_q = self.N(group_elem, dim, MatrixType.beam)
+        N_e_q = self.N(group_elem, dim, MatrixType.BEAM)
         return _integrate(
             group_elem,
             N_e_q,
@@ -143,7 +143,7 @@ class BeamFormulation:
         D_e: _types.FloatArray,
         frame_e: _types.FloatArray,
         u_e_q: FeArray.FeArrayALike,
-        matrix_type: MatrixType = MatrixType.beam,
+        matrix_type: MatrixType = MatrixType.BEAM,
     ) -> FeArray.FeArrayALike:
         """Internal forces ``D · B · u`` (Ne, Nq, dof_n), rows ``STRAINS``; `u_e_q` (Ne, Nq, dof_n·Nnpe, 1) in global components.
 
@@ -162,7 +162,7 @@ class BeamFormulation:
             return forces_e_q
         if Nq < 2:
             raise ValueError(
-                f"The shear recovery T = -dM/dx needs at least 2 points, {matrix_type} gives {Nq} on {group_elem.elem_type}: use MatrixType.beam."
+                f"The shear recovery T = -dM/dx needs at least 2 points, {matrix_type} gives {Nq} on {group_elem.elem_type}: use MatrixType.BEAM."
             )
         # (shear row, moment it is recovered from)
         for T, M in (("gy", "rz'"), ("gz", "ry'")):
@@ -225,8 +225,8 @@ def _integrate(
     dim: int,
     elements: _types.IntArray | None,
 ) -> np.ndarray:
-    """``∫ coef Aᵀ X A`` at ``MatrixType.beam`` (Ne, n, n), A `local_e_q` on global dofs, 0 outside `elements`; `X_e` constant along each element."""
-    wJ_e_q = group_elem.get_weighted_jacobian(MatrixType.beam)
+    """``∫ coef Aᵀ X A`` at ``MatrixType.BEAM`` (Ne, n, n), A `local_e_q` on global dofs, 0 outside `elements`; `X_e` constant along each element."""
+    wJ_e_q = group_elem.get_weighted_jacobian(MatrixType.BEAM)
     Ne, Nq, Nrows = local_e_q.shape[:3]
     X_e_q = FeArray.broadcast(X_e, Ne, Nq, tensor_shape=(Nrows, Nrows))
     coef_e_q = FeArray.broadcast(coef, Ne, Nq, tensor_shape=())
@@ -320,7 +320,7 @@ def __get_hermite_shape_functions_ref(
 
 
 def __get_hermite_shape_functions(
-    group_elem: "_GroupElem", derivative: int, matrix_type: MatrixType = MatrixType.beam
+    group_elem: "_GroupElem", derivative: int, matrix_type: MatrixType = MatrixType.BEAM
 ) -> FeArray.FeArrayALike:
     """Hermite functions differentiated ``derivative`` times in x (Ne, Nq, 1, 2·Nnpe), ψ scaled by ``Lₑ`` so ``dψᵢ/dx`` is 1 at node i."""
     H_q = __get_hermite_shape_functions_ref(
@@ -399,9 +399,9 @@ Axial u and torsion rx Lagrange, transverse v, w Hermite (C¹), rotations their 
 
 @cache
 def __get_tying_ref(elem_type: ElemType, matrix_type: MatrixType) -> _types.FloatArray:
-    """Lagrange functions of degree n-2 on the n-1 ``MatrixType.beam_shear`` points (the tying points), at `matrix_type`'s points: (Nq, n-1), read-only."""
+    """Lagrange functions of degree n-2 on the n-1 ``MatrixType.BEAM_SHEAR`` points (the tying points), at `matrix_type`'s points: (Nq, n-1), read-only."""
     reference = GroupElemFactory._get_reference_element(elem_type)
-    xi_t = reference.get_gauss(MatrixType.beam_shear).coord[:, 0]
+    xi_t = reference.get_gauss(MatrixType.BEAM_SHEAR).coord[:, 0]
     xi_q = reference.get_gauss(matrix_type).coord[:, 0]
     degree = xi_t.size - 1
     values_q = legendre.legvander(xi_q, degree) @ np.linalg.inv(
@@ -469,7 +469,7 @@ def __get_timoshenko_strain_matrix(
     B_e_q = __get_lagrange_strain_matrix(group_elem, dim, matrix_type)
     if dim > 1:
         shear = slice(BeamFormulation.STRAINS[dim].index("gy"), None)
-        tying_e_q = __get_lagrange_strain_matrix(group_elem, dim, MatrixType.beam_shear)
+        tying_e_q = __get_lagrange_strain_matrix(group_elem, dim, MatrixType.BEAM_SHEAR)
         B_e_q[:, :, shear] = __interpolate_tying(
             group_elem, tying_e_q[:, :, shear], matrix_type
         )
@@ -481,5 +481,5 @@ Timoshenko = BeamFormulation(
 )
 """Timoshenko beam: sections rotate independently of the slope, shear strain γ = v' - θ.
 
-Every unknown Lagrange of degree n-1 on SEGn. γ is an assumed strain, the standard cure for shear locking: sampled at the n-1 ``MatrixType.beam_shear`` points and interpolated at degree n-2, so one rule gives the selective reduced K. SEG2 converges in O(h²); SEG3+ are exact under a tip load.
+Every unknown Lagrange of degree n-1 on SEGn. γ is an assumed strain, the standard cure for shear locking: sampled at the n-1 ``MatrixType.BEAM_SHEAR`` points and interpolated at degree n-2, so one rule gives the selective reduced K. SEG2 converges in O(h²); SEG3+ are exact under a tip load.
 """

@@ -57,8 +57,8 @@ if __name__ == "__main__":
     fiberSource = "analytic"
     # fiberSource = "vtu"
 
-    matrixType = MatrixType.rigi
-    # matrixType = MatrixType.mass
+    matrixType = MatrixType.RIGI
+    # matrixType = MatrixType.MASS
     # matrixType = MatrixType.order(5)  # 15 points on TETRA4
 
     order = 1

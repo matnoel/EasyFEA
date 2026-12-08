@@ -77,12 +77,12 @@ def test_GroupElem_rejects_a_node_without_coordinates():
 
 def test_GroupElem__init_matrix_drops_the_cached_matrices():
     groupElem = reference_element(ElemType.QUAD4)
-    jacobian = groupElem.get_jacobian_determinant(MatrixType.rigi)
-    assert groupElem.get_jacobian_determinant(MatrixType.rigi) is jacobian
+    jacobian = groupElem.get_jacobian_determinant(MatrixType.RIGI)
+    assert groupElem.get_jacobian_determinant(MatrixType.RIGI) is jacobian
 
     groupElem._init_matrix()
 
-    assert groupElem.get_jacobian_determinant(MatrixType.rigi) is not jacobian
+    assert groupElem.get_jacobian_determinant(MatrixType.RIGI) is not jacobian
 
 
 def test_GroupElem_gmsh_id_is_the_gmsh_element_number(subtests):
@@ -456,13 +456,13 @@ def _enclosed_measure(mesh: Mesh, displacement: np.ndarray | None = None) -> flo
     measure = 0.0
     for groupElem in mesh.get_list_group_elem(mesh.in_dim - 1):
         x_e_q = groupElem.get_quadrature_coordinates(
-            MatrixType.mass, displacement_matrix=displacement
+            MatrixType.MASS, displacement_matrix=displacement
         )
         normal_e_q = groupElem.get_normals(
-            MatrixType.mass, displacement, normalize=False
+            MatrixType.MASS, displacement, normalize=False
         )
         weight_e_q = FeArray.from_q(
-            groupElem.get_quadrature_weights(MatrixType.mass), groupElem.num_elements
+            groupElem.get_quadrature_weights(MatrixType.MASS), groupElem.num_elements
         )
         measure += float((x_e_q.dot(normal_e_q) * weight_e_q).integrate().sum())
     return measure / mesh.in_dim
@@ -518,14 +518,14 @@ def test_GroupElem_get_normals_follow_the_displacement(subtests):
             displacement[:, 0] = mesh.coord[:, 0]
 
             assert rel_error(_enclosed_measure(mesh, displacement), 2.0) < 1e-12
-            unit_e_q = mesh.get_list_group_elem(2)[0].get_normals(MatrixType.mass)
+            unit_e_q = mesh.get_list_group_elem(2)[0].get_normals(MatrixType.MASS)
             norms = np.linalg.norm(np.asarray(unit_e_q), axis=-1)
             assert rel_error(norms, 1.0) < 1e-12
 
 
 def test_GroupElem_get_normals_rejects_a_volume():
     with pytest.raises(AssertionError):
-        reference_element(ElemType.HEXA8).get_normals(MatrixType.mass)
+        reference_element(ElemType.HEXA8).get_normals(MatrixType.MASS)
 
 
 def test_GroupElem__get_gap_and_normal_measures_along_the_outward_normal(subtests):
@@ -537,7 +537,7 @@ def test_GroupElem__get_gap_and_normal_measures_along_the_outward_normal(subtest
                 [], ElemType.TRI3 if elemType == ElemType.SEG2 else ElemType.TRI6
             )
             surface = mesh.get_list_group_elem(1)[0]
-            samples_e_q = surface.get_quadrature_coordinates(MatrixType.mass)
+            samples_e_q = surface.get_quadrature_coordinates(MatrixType.MASS)
             outward_e_q = np.asarray(samples_e_q) - [1, 2, 0]
             outward_e_q /= np.linalg.norm(outward_e_q, axis=-1, keepdims=True)
 
@@ -569,7 +569,7 @@ def test_GroupElem__get_gap_and_normal_on_a_patch():
 def test_GroupElem_integrate_e_integrates_x_over_the_mesh(mesh_of: MeshOf, subtests):
     """∫ x dΩ = measure · x̄."""
     for elemType in ALL:
-        for matrixType in [MatrixType.rigi, MatrixType.mass]:
+        for matrixType in [MatrixType.RIGI, MatrixType.MASS]:
             with subtests.test(elemType=str(elemType), matrixType=matrixType):
                 groupElem = _main(mesh_of(elemType))
                 dim = groupElem.dim
@@ -777,7 +777,7 @@ def test_GroupElem_get_local_coords_lie_in_the_reference_element(subtests):
         with subtests.test(elemType=str(elemType)):
             local = reference_element(elemType).get_local_coords()
 
-            gauss = Gauss(elemType, MatrixType.mass).coord
+            gauss = Gauss(elemType, MatrixType.MASS).coord
             low = np.minimum(local.min(0), gauss.min(0))
             high = np.maximum(local.max(0), gauss.max(0))
             assert np.array_equal(low, local.min(0))
@@ -793,16 +793,16 @@ def test_GroupElem_get_local_coords_lie_in_the_reference_element(subtests):
 def test_GroupElem_get_gauss_is_the_rule_of_the_element(subtests):
     for elemType in ALL:
         with subtests.test(elemType=str(elemType)):
-            gauss = reference_element(elemType).get_gauss(MatrixType.rigi)
+            gauss = reference_element(elemType).get_gauss(MatrixType.RIGI)
 
-            assert np.array_equal(gauss.coord, Gauss(elemType, MatrixType.rigi).coord)
+            assert np.array_equal(gauss.coord, Gauss(elemType, MatrixType.RIGI).coord)
 
 
 def test_GroupElem_get_quadrature_weights_sum_to_the_reference_measure(subtests):
     for elemType in ALL:
         with subtests.test(elemType=str(elemType)):
             weights = reference_element(elemType).get_quadrature_weights(
-                MatrixType.mass
+                MatrixType.MASS
             )
 
             reference = REFERENCE_MEASURES[elemType.topology]
@@ -817,14 +817,14 @@ def test_GroupElem_get_quadrature_coordinates_maps_the_rule_affinely(subtests):
             dim = reference_element(elemType).dim
             A = np.random.default_rng(dim).random((3, dim)) + np.eye(3)[:, :dim]
             groupElem = reference_element(elemType, A, b)
-            xi_q = groupElem.get_gauss(MatrixType.mass).coord
+            xi_q = groupElem.get_gauss(MatrixType.MASS).coord
 
-            x_e_q = groupElem.get_quadrature_coordinates(MatrixType.mass)
+            x_e_q = groupElem.get_quadrature_coordinates(MatrixType.MASS)
             moved_e_q = groupElem.get_quadrature_coordinates(
-                MatrixType.mass, displacement_matrix=np.ones((groupElem.num_nodes, 3))
+                MatrixType.MASS, displacement_matrix=np.ones((groupElem.num_nodes, 3))
             )
             first_e_q = groupElem.get_quadrature_coordinates(
-                MatrixType.mass, np.array([0])
+                MatrixType.MASS, np.array([0])
             )
 
             assert rel_error(np.asarray(x_e_q)[0], xi_q @ A.T + b) < 1e-12
@@ -840,7 +840,7 @@ def test_GroupElem_interpolate_e_q_is_exact_on_an_affine_field(
             mesh = mesh_of(elemType)
             groupElem = _main(mesh)
             coord = mesh.coord
-            x_e_q = np.asarray(groupElem.get_quadrature_coordinates(MatrixType.rigi))
+            x_e_q = np.asarray(groupElem.get_quadrature_coordinates(MatrixType.RIGI))
 
             scalar_e_q = groupElem.interpolate_e_q(1 + coord @ [1, 2, 3])
             vector_e_q = groupElem.interpolate_e_q(coord[:, :2].ravel())
@@ -872,7 +872,7 @@ def test_GroupElem__get_jacobian_is_the_transposed_affine_map(subtests):
         with subtests.test(elemType=str(elemType)):
             groupElem, A = _affine(elemType)
 
-            J_e_q = groupElem._get_jacobian(MatrixType.rigi)
+            J_e_q = groupElem._get_jacobian(MatrixType.RIGI)
 
             expected = np.broadcast_to(A.T, J_e_q.shape)
             assert rel_error(J_e_q, expected) < 1e-12
@@ -886,7 +886,7 @@ def test_GroupElem__get_jacobian_of_a_face_in_space_keeps_its_area(subtests):
         with subtests.test(elemType=str(elemType)):
             groupElem = reference_element(elemType, R)
 
-            jacobian_e_q = groupElem.get_jacobian_determinant(MatrixType.rigi)
+            jacobian_e_q = groupElem.get_jacobian_determinant(MatrixType.RIGI)
 
             assert groupElem.in_dim == 3
             assert rel_error(jacobian_e_q, 1.0) < 1e-12
@@ -895,10 +895,10 @@ def test_GroupElem__get_jacobian_of_a_face_in_space_keeps_its_area(subtests):
 def test_GroupElem__get_jacobian_of_a_point_is_none():
     groupElem = _point()
 
-    assert groupElem._get_jacobian(MatrixType.rigi) is None
-    assert groupElem.get_jacobian_determinant(MatrixType.rigi) is None
-    assert groupElem.get_weighted_jacobian(MatrixType.rigi) is None
-    assert groupElem._get_inverse_jacobian(MatrixType.rigi) is None
+    assert groupElem._get_jacobian(MatrixType.RIGI) is None
+    assert groupElem.get_jacobian_determinant(MatrixType.RIGI) is None
+    assert groupElem.get_weighted_jacobian(MatrixType.RIGI) is None
+    assert groupElem._get_inverse_jacobian(MatrixType.RIGI) is None
 
 
 def test_GroupElem_get_jacobian_determinant_is_the_determinant_of_the_map(subtests):
@@ -907,9 +907,9 @@ def test_GroupElem_get_jacobian_determinant_is_the_determinant_of_the_map(subtes
             groupElem, A = _affine(elemType)
             det = np.linalg.det(A)
 
-            jacobian_e_q = groupElem.get_jacobian_determinant(MatrixType.rigi)
+            jacobian_e_q = groupElem.get_jacobian_determinant(MatrixType.RIGI)
             signed_e_q = groupElem.get_jacobian_determinant(
-                MatrixType.rigi, absolute_values=False
+                MatrixType.RIGI, absolute_values=False
             )
 
             assert rel_error(jacobian_e_q, abs(det)) < 1e-12
@@ -921,7 +921,7 @@ def test_GroupElem_get_weighted_jacobian_sums_to_the_measure(mesh_of: MeshOf, su
         with subtests.test(elemType=str(elemType)):
             groupElem = _main(mesh_of(elemType))
 
-            wJ_e_q = groupElem.get_weighted_jacobian(MatrixType.mass)
+            wJ_e_q = groupElem.get_weighted_jacobian(MatrixType.MASS)
 
             assert rel_error(wJ_e_q.sum(), MEASURES[groupElem.dim]) < 1e-12
 
@@ -931,7 +931,7 @@ def test_GroupElem__get_inverse_jacobian_inverts_J(subtests):
         with subtests.test(elemType=str(elemType)):
             groupElem, A = _affine(elemType)
 
-            invJ_e_q = groupElem._get_inverse_jacobian(MatrixType.rigi)
+            invJ_e_q = groupElem._get_inverse_jacobian(MatrixType.RIGI)
 
             expected = np.broadcast_to(np.linalg.inv(A.T), invJ_e_q.shape)
             assert rel_error(invJ_e_q, expected) < 1e-12
@@ -960,16 +960,16 @@ def test_GroupElem_get_jacobian_determinant_of_a_curved_line_or_face_is_its_metr
                         [xi[:, 0], a * (1 - xi[:, 0] ** 2), 0 * xi[:, 0]]
                     ),
                 )
-                xi_q = groupElem.get_gauss(MatrixType.rigi).coord
+                xi_q = groupElem.get_gauss(MatrixType.RIGI).coord
                 expected = np.sqrt(1 + 4 * a**2 * xi_q[:, 0] ** 2)
             else:
                 groupElem = _curved(
                     elemType, lambda xi: np.column_stack([xi, c * (xi**2).sum(1)])
                 )
-                xi_q = groupElem.get_gauss(MatrixType.rigi).coord
+                xi_q = groupElem.get_gauss(MatrixType.RIGI).coord
                 expected = np.sqrt(1 + 4 * c**2 * (xi_q**2).sum(1))
 
-            jacobian_e_q = groupElem.get_jacobian_determinant(MatrixType.rigi)
+            jacobian_e_q = groupElem.get_jacobian_determinant(MatrixType.RIGI)
 
             assert groupElem.dim < groupElem.in_dim
             assert rel_error(jacobian_e_q[0], expected) < 1e-12
@@ -982,7 +982,7 @@ def test_GroupElem_get_weighted_jacobian_of_a_circle_converges_at_order_four():
         circle = Circle((0, 0), 2, meshSize)
         mesh = circle.mesh_2d([], ElemType.TRI6)
         boundary = mesh.get_list_group_elem(1)[0]
-        wJ_e_q = boundary.get_weighted_jacobian(MatrixType.mass)
+        wJ_e_q = boundary.get_weighted_jacobian(MatrixType.MASS)
         errors.append(abs(wJ_e_q.sum() - 2 * np.pi))
 
     assert errors[0] / errors[1] > 12
@@ -1031,17 +1031,17 @@ def test_GroupElem__N_is_the_kronecker_delta_at_the_nodes():
 
 
 def test_GroupElem_get_shape_functions_ref_is_a_partition_of_unity():
-    N_q = reference_element(ElemType.QUAD9).get_shape_functions_ref(MatrixType.mass)
+    N_q = reference_element(ElemType.QUAD9).get_shape_functions_ref(MatrixType.MASS)
 
     assert rel_error(N_q.sum(-1), 1.0) < 1e-12
 
 
 def test_GroupElem_get_shape_functions_rep_is_block_diagonal(subtests):
     groupElem = reference_element(ElemType.TRI6)
-    N_q = groupElem.get_shape_functions_ref(MatrixType.mass)
+    N_q = groupElem.get_shape_functions_ref(MatrixType.MASS)
     for repeat in [1, 2, 3]:
         with subtests.test(repeat=repeat):
-            N_rep = groupElem.get_shape_functions_rep(MatrixType.mass, repeat)
+            N_rep = groupElem.get_shape_functions_rep(MatrixType.MASS, repeat)
 
             assert N_rep.shape == (
                 N_q.shape[0],
@@ -1059,7 +1059,7 @@ def test_GroupElem_get_shape_functions_rep_is_block_diagonal(subtests):
 def test_GroupElem_get_shape_functions_rep_of_a_point_is_none():
     groupElem = _point()
 
-    assert groupElem.get_shape_functions_rep(MatrixType.mass, 2) is None
+    assert groupElem.get_shape_functions_rep(MatrixType.MASS, 2) is None
 
 
 def test_GroupElem__shape_gradients_sums_to_zero_at_the_nodes():
@@ -1074,7 +1074,7 @@ def test_GroupElem__shape_gradients_sums_to_zero_at_the_nodes():
 
 def test_GroupElem_get_shape_derivatives_ref_of_order_1_sums_to_zero():
     dN_q = reference_element(ElemType.QUAD9).get_shape_derivatives_ref(
-        MatrixType.mass, 1
+        MatrixType.MASS, 1
     )
 
     assert np.abs(dN_q.sum(-1)).max() < 1e-12
@@ -1090,7 +1090,7 @@ def test_GroupElem_get_shape_derivatives_of_order_1_differentiates_the_coordinat
             dim = groupElem.dim
             coord_e = mesh.coord[groupElem.connect][..., :dim]
 
-            dN_e_q = groupElem.get_shape_derivatives(MatrixType.rigi, 1)
+            dN_e_q = groupElem.get_shape_derivatives(MatrixType.RIGI, 1)
 
             gradient = np.einsum("eqdn,enj->eqdj", dN_e_q, coord_e)
             identity = np.broadcast_to(np.eye(dim), gradient.shape)
@@ -1109,7 +1109,7 @@ def test_GroupElem__shape_hessians_sums_to_zero_at_the_nodes():
 
 def test_GroupElem_get_shape_derivatives_ref_of_order_2_sums_to_zero():
     ddN_q = reference_element(ElemType.QUAD9).get_shape_derivatives_ref(
-        MatrixType.mass, 2
+        MatrixType.MASS, 2
     )
 
     assert np.abs(ddN_q.sum(-1)).max() < 1e-10
@@ -1119,7 +1119,7 @@ def _assert_second_derivative_of_x2(groupElem: _GroupElem) -> None:
     """∂²(x²)/∂x² = 2 at every point, 0 in the other second derivatives."""
     x_n = groupElem.coord[:, 0]
 
-    values = groupElem.get_shape_derivatives(MatrixType.mass, 2) @ x_n**2
+    values = groupElem.get_shape_derivatives(MatrixType.MASS, 2) @ x_n**2
 
     expected = np.zeros(groupElem.dim)
     expected[0] = 2
@@ -1173,7 +1173,7 @@ def test_GroupElem_get_shape_derivatives_of_order_2_of_the_coordinates_vanishes_
 
             groupElem = _curved(elemType, phi)
 
-            ddN_e_q = groupElem.get_shape_derivatives(MatrixType.mass, 2)
+            ddN_e_q = groupElem.get_shape_derivatives(MatrixType.MASS, 2)
 
             values = ddN_e_q @ groupElem.coord[:, :dim]
             assert np.abs(values).max() < 1e-10
@@ -1191,7 +1191,7 @@ def test_GroupElem__shape_derivatives_of_order_3_sum_to_zero_at_the_nodes():
 
 def test_GroupElem_get_shape_derivatives_ref_of_order_3_sums_to_zero():
     dddN_q = reference_element(ElemType.QUAD9).get_shape_derivatives_ref(
-        MatrixType.mass, 3
+        MatrixType.MASS, 3
     )
 
     assert np.abs(dddN_q.sum(-1)).max() < 1e-9
@@ -1209,7 +1209,7 @@ def test_GroupElem__shape_derivatives_of_order_4_sum_to_zero_at_the_nodes():
 
 def test_GroupElem_get_shape_derivatives_ref_of_order_4_sums_to_zero():
     ddddN_q = reference_element(ElemType.QUAD9).get_shape_derivatives_ref(
-        MatrixType.mass, 4
+        MatrixType.MASS, 4
     )
 
     assert np.abs(ddddN_q.sum(-1)).max() < 1e-9
@@ -1221,10 +1221,10 @@ def test_GroupElem_get_shape_functions_ref_and_derivatives_of_a_point_are_none(
     groupElem = GroupElemFactory.create(
         ElemType.POINT, np.array([[0], [1]]), np.array([[0.0, 0, 0], [1, 0, 0]])
     )
-    assert groupElem.get_shape_functions_ref(MatrixType.rigi) is None
+    assert groupElem.get_shape_functions_ref(MatrixType.RIGI) is None
     for order in [1, 2, 3, 4]:
         with subtests.test(order=order):
-            assert groupElem.get_shape_derivatives_ref(MatrixType.rigi, order) is None
+            assert groupElem.get_shape_derivatives_ref(MatrixType.RIGI, order) is None
 
 
 def test_GroupElem_get_shape_derivatives_rejects_an_order_outside_1_to_2(subtests):
@@ -1232,7 +1232,7 @@ def test_GroupElem_get_shape_derivatives_rejects_an_order_outside_1_to_2(subtest
     for order in [0, 3, 4]:
         with subtests.test(order=order):
             with pytest.raises(ValueError, match="order must be 1 or 2"):
-                groupElem.get_shape_derivatives(MatrixType.mass, order)
+                groupElem.get_shape_derivatives(MatrixType.MASS, order)
 
 
 def test_GroupElem_get_shape_derivatives_ref_rejects_an_order_outside_1_to_4(subtests):
@@ -1240,7 +1240,7 @@ def test_GroupElem_get_shape_derivatives_ref_rejects_an_order_outside_1_to_4(sub
     for order in [0, 5, -1]:
         with subtests.test(order=order):
             with pytest.raises(ValueError, match="order must be 1, 2, 3 or 4"):
-                groupElem.get_shape_derivatives_ref(MatrixType.mass, order)
+                groupElem.get_shape_derivatives_ref(MatrixType.MASS, order)
             with pytest.raises(ValueError, match="order must be 1, 2, 3 or 4"):
                 groupElem._shape_derivatives(order)
 
@@ -1272,7 +1272,7 @@ def test_GroupElem_get_strain_matrix_gives_the_mandel_strain_of_an_affine_displa
             E = _strain(groupElem.dim)
             u_e = _affine_displacement_e(mesh, groupElem, E)
 
-            B_e_q = groupElem.get_strain_matrix(MatrixType.rigi)
+            B_e_q = groupElem.get_strain_matrix(MatrixType.RIGI)
 
             strain_e_q = np.einsum("eqij,ej->eqi", B_e_q, u_e)
             expected = np.broadcast_to(mandel(E), strain_e_q.shape)
@@ -1287,7 +1287,7 @@ def test_GroupElem_get_reaction_part_sums_to_Ndpn_times_the_measure(
             with subtests.test(elemType=str(elemType), Ndpn=Ndpn):
                 groupElem = _main(mesh_of(elemType))
 
-                reactionPart_e_q = groupElem.get_reaction_part(MatrixType.mass, Ndpn)
+                reactionPart_e_q = groupElem.get_reaction_part(MatrixType.MASS, Ndpn)
 
                 assert (
                     reactionPart_e_q.shape[-1] == groupElem.num_nodes_per_element * Ndpn
@@ -1308,8 +1308,8 @@ def test_GroupElem_get_diffusion_part_integrates_the_gradient_energy(
             a = np.array([1.0, -2.0, 0.5])[:dim]
             f_e = affine(mesh.coord, a)[groupElem.connect]
 
-            diffusePart_e_q = groupElem.get_diffusion_part(MatrixType.rigi)
-            dN_e_q = groupElem.get_shape_derivatives(MatrixType.rigi, 1)
+            diffusePart_e_q = groupElem.get_diffusion_part(MatrixType.RIGI)
+            dN_e_q = groupElem.get_shape_derivatives(MatrixType.RIGI, 1)
 
             energy = np.einsum("ei,eqid,eqdj,ej->", f_e, diffusePart_e_q, dN_e_q, f_e)
             assert rel_error(energy, MEASURES[dim] * a @ a) < 1e-10
@@ -1323,7 +1323,7 @@ def test_GroupElem_get_source_part_sums_to_Ndpn_times_the_measure(
             with subtests.test(elemType=str(elemType), Ndpn=Ndpn):
                 groupElem = _main(mesh_of(elemType))
 
-                sourcePart_e_q = groupElem.get_source_part(MatrixType.mass, Ndpn)
+                sourcePart_e_q = groupElem.get_source_part(MatrixType.MASS, Ndpn)
 
                 assert sourcePart_e_q.shape[-2:] == (
                     groupElem.num_nodes_per_element * Ndpn,
@@ -1575,7 +1575,7 @@ def _gauss_points(mesh: Mesh) -> tuple[_GroupElem, np.ndarray, np.ndarray]:
     """Interior points of each element: its mass rule, or 8 points for prisms, whose 6-point rule sits on the edges."""
     groupElem = _main(mesh)
     matrixType = (
-        MatrixType.order(3) if groupElem.topology == "PRISM" else MatrixType.mass
+        MatrixType.order(3) if groupElem.topology == "PRISM" else MatrixType.MASS
     )
     xi_q = Gauss(groupElem.elem_type, matrixType).coord  # type: ignore [arg-type]
     N_q = _GroupElem._eval_functions(groupElem._shape_functions(), xi_q)[:, 0]

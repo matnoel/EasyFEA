@@ -348,7 +348,7 @@ def following_pressure(
     u: np.ndarray,
     pressure: float | np.ndarray,
     elements: np.ndarray | None = None,
-    matrix_type: "MatrixType" = MatrixType.mass,
+    matrix_type: "MatrixType" = MatrixType.MASS,
 ) -> tuple[np.ndarray, np.ndarray]:
     r"""Follower-pressure contribution on a 2D surface group in a 3D mesh.
 
@@ -450,7 +450,7 @@ def penalty_contact(
     gap_e_q: FeArray,
     normal_e_q: FeArray,
     elements: np.ndarray | None = None,
-    matrix_type: "MatrixType" = MatrixType.mass,
+    matrix_type: "MatrixType" = MatrixType.MASS,
 ) -> tuple[np.ndarray, np.ndarray]:
     r"""Penalty-contact tangent/residual on a contact surface group.
 
@@ -480,7 +480,7 @@ def penalty_contact(
     elements : np.ndarray, optional
         Candidate contact elements of ``group_elem``, by default all. Outside them the returned arrays are exact zero.
     matrix_type : MatrixType, optional
-        Integration scheme for the surface integral; ``gap_e_q`` / ``normal_e_q`` must be sampled with the same one, by default ``MatrixType.mass``.
+        Integration scheme for the surface integral; ``gap_e_q`` / ``normal_e_q`` must be sampled with the same one, by default ``MatrixType.MASS``.
     """
     assert group_elem.dim in [1, 2], "group_elem must be a 1D or 2D boundary group."
     assert isinstance(gap_e_q, FeArray) and isinstance(normal_e_q, FeArray), (

@@ -58,26 +58,26 @@ def _get_petsc() -> ModuleType | None:
 class SolverType(str, Enum):
     r"""Solver type used to solve the linear system :math:`\Arm \, \mathrm{x} = \brm`"""
 
-    pypardiso = "pypardiso"
+    PYPARDISO = "PYPARDISO"
     """pypardiso.spsolve"""
 
-    petsc = "petsc"
+    PETSC = "PETSC"
 
-    scipy = "scipy"
+    SCIPY = "SCIPY"
     """scipy.sparse.linalg.spsolve"""
-    lsq_linear = "lsq_linear"
+    LSQ_LINEAR = "LSQ_LINEAR"
     """scipy.optimize.lsq_linear"""
-    cg = "cg"
+    CG = "CG"
     """scipy.sparse.linalg.cg"""
-    bicg = "bicg"
+    BICG = "BICG"
     """scipy.sparse.linalg.bicg"""
-    gmres = "gmres"
+    GMRES = "GMRES"
     """scipy.sparse.linalg.gmres"""
-    lgmres = "lgmres"
+    LGMRES = "LGMRES"
     """scipy.sparse.linalg.lgmres"""
 
     def __str__(self):
-        return self.name
+        return self.value
 
 
 class Backend(ABC):
@@ -142,9 +142,9 @@ class _Direct(_Serial):
     """scipy's or pypardiso's spsolve."""
 
     def _solve_axb(self, A, b, x0):
-        if self.type == SolverType.pypardiso and CAN_USE_PYPARDISO:
+        if self.type == SolverType.PYPARDISO and CAN_USE_PYPARDISO:
             return pypardiso.spsolve(A, b)
-        if self.type == SolverType.scipy:
+        if self.type == SolverType.SCIPY:
             return sla.spsolve(A, b)
         raise NotImplementedError(f"{self.type} is not implemented.")
 
@@ -156,11 +156,11 @@ class _Iterative(_Serial):
     """scipy's cg, bicg, gmres or lgmres."""
 
     def _solve_axb(self, A, b, x0):
-        if self.type == SolverType.cg:
+        if self.type == SolverType.CG:
             x, _ = sla.cg(A, b, x0, maxiter=None)
-        elif self.type == SolverType.bicg:
+        elif self.type == SolverType.BICG:
             x, _ = sla.bicg(A, b, x0, maxiter=None)
-        elif self.type == SolverType.gmres:
+        elif self.type == SolverType.GMRES:
             x, _ = sla.gmres(A, b, x0, maxiter=None)
         else:
             x, _ = sla.lgmres(A, b, x0)
@@ -171,7 +171,7 @@ class _LsqLinear(_Serial):
     """scipy's lsq_linear within the bounds `lb`, `ub`."""
 
     def __init__(self, x0=None, lb=None, ub=None) -> None:
-        super().__init__(SolverType.lsq_linear, x0)
+        super().__init__(SolverType.LSQ_LINEAR, x0)
         self.lb = [] if lb is None else lb
         self.ub = [] if ub is None else ub
 
@@ -194,7 +194,7 @@ class _PETSc(Backend):
     """PETSc's KSP with `(ksp, pc, factor)` options, kept by the system, on its owned unknowns."""
 
     def __init__(self, options: tuple[str, str, str], x0=None) -> None:
-        super().__init__(SolverType.petsc, x0)
+        super().__init__(SolverType.PETSC, x0)
         self.options = options
 
     def __str__(self) -> str:
@@ -234,12 +234,12 @@ def get_backend(
 ) -> Backend:
     """The backend of a solver type: PETSc's `(ksp, pc, factor)` `options`, lsq_linear's bounds `lb`, `ub`, an initial guess `x0`."""
     solver_type = SolverType(solver_type)
-    if solver_type == SolverType.petsc:
+    if solver_type == SolverType.PETSC:
         assert options is not None, "petsc needs its (ksp, pc, factor) options"
         return _PETSc(options, x0)
-    if solver_type == SolverType.lsq_linear:
+    if solver_type == SolverType.LSQ_LINEAR:
         return _LsqLinear(x0, lb, ub)
-    if solver_type in (SolverType.pypardiso, SolverType.scipy):
+    if solver_type in (SolverType.PYPARDISO, SolverType.SCIPY):
         return _Direct(solver_type, x0)
     return _Iterative(solver_type, x0)
 

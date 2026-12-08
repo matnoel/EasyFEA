@@ -397,7 +397,7 @@ element group. Both shapes plot as element values with `nodeValues=False`.
 
 ### Per Gauss point, from coordinates
 
-The Gauss points are those of the matrix the parameter enters: `MatrixType.rigi` for a
+The Gauss points are those of the matrix the parameter enters: `MatrixType.RIGI` for a
 stiffness.
 
 ```{eval-rst}
@@ -405,7 +405,7 @@ stiffness.
 
     from EasyFEA import MatrixType
 
-    x_e_pg = mesh.group_elem.get_quadrature_coordinates(MatrixType.rigi)[..., 0]  # (Ne, nPg)
+    x_e_pg = mesh.group_elem.get_quadrature_coordinates(MatrixType.RIGI)[..., 0]  # (Ne, nPg)
     E = 1.0 + 49.0 * x_e_pg
     material = models.elastic.Isotropic(2, E, v=0.3)
 

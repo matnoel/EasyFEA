@@ -36,7 +36,7 @@ def ZZ1(simu: simulations.Elastic) -> tuple[float, np.ndarray]:
     mesh, material = simu.mesh, simu.material
     thickness = material.thickness if simu.dim == 2 else 1.0
     list_kinematics = [
-        Kinematics(groupElem, simu.displacement, MatrixType.rigi)
+        Kinematics(groupElem, simu.displacement, MatrixType.RIGI)
         for groupElem in mesh.get_list_group_elem(simu.dim)
     ]
     list_Sigma = [material.compute_sigma(kinematics) for kinematics in list_kinematics]
@@ -47,7 +47,7 @@ def ZZ1(simu: simulations.Elastic) -> tuple[float, np.ndarray]:
     list_W_e, list_Ws_e = [], []
     for kinematics, Sigma in zip(list_kinematics, list_Sigma):
         groupElem = kinematics.group_elem
-        wJ = thickness * groupElem.get_weighted_jacobian(MatrixType.rigi)
+        wJ = thickness * groupElem.get_weighted_jacobian(MatrixType.RIGI)
         Epsilon = kinematics.compute_epsilon()
         Sigma_s = groupElem.interpolate_e_q(Sigma_n)
         list_W_e.append((wJ * (0.5 * Sigma @ Epsilon)).integrate())

@@ -293,7 +293,7 @@ class _Mapping:
     def __get_jacobian(self) -> _types.FloatArray:
         """Jacobian matrix of each linear simplex (Ne, dim, ncols), plain."""
         group_elem = self.__group_elem
-        dN = group_elem.get_shape_derivatives_ref(MatrixType.rigi, 1)[0]  # (dim, Nnpe)
+        dN = group_elem.get_shape_derivatives_ref(MatrixType.RIGI, 1)[0]  # (dim, Nnpe)
         if group_elem.dim == group_elem.in_dim:
             # nodes first, so the product needs no transposed copy
             coord_p = group_elem.coord[group_elem._nodes_idx[group_elem.connect.T]][
@@ -331,7 +331,7 @@ class _Mapping:
     @cache_computed_values
     def __get_shape_gradients(self) -> FeArray.FeArrayALike:
         """∂N/∂x of each linear simplex (Ne, 1, dim, Nnpe)."""
-        dN = self.__group_elem.get_shape_derivatives_ref(MatrixType.rigi, 1)[
+        dN = self.__group_elem.get_shape_derivatives_ref(MatrixType.RIGI, 1)[
             0
         ]  # (dim, Nnpe)
         invJ = self.__get_inverse_jacobian_plain()  # (Ne, dim, dim)
