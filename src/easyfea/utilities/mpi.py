@@ -5,6 +5,7 @@
 
 
 import os
+import time
 import warnings
 
 import numpy as np
@@ -17,7 +18,7 @@ from ._requires import create_requires_decorator, Params, R
 # Only import mpi4py when actually running under an MPI launcher to avoid
 # MPI_Init hanging when invoked as a plain `python script.py`.
 _MPI_LAUNCHER_VARS = [
-    "OCOMM_WORLD_SIZE",  # Open MPI
+    "OMPI_COMM_WORLD_SIZE",  # Open MPI
     "PMI_SIZE",  # MPICH / Hydra, Slurm pmi2
     "MV2_COMM_WORLD_SIZE",  # MVAPICH2
     "PMIX_RANK",  # PMIx (Open MPI 4+, Slurm pmix)
@@ -151,6 +152,11 @@ def alltoall(values, comm):
     if comm is None:
         return values
     return comm.alltoall(values)
+
+
+def wtime() -> float:
+    """Wall-clock time in seconds: `MPI.Wtime` under MPI, `time.perf_counter` otherwise."""
+    return MPI.Wtime() if CAN_USE_MPI else time.perf_counter()
 
 
 def barrier(comm) -> None:

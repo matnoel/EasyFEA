@@ -6,16 +6,12 @@
 """Module containing the Tic class for timing tasks (code profiling)."""
 
 from __future__ import annotations
-import time
 
 from . import mpi
 
-if mpi.CAN_USE_MPI:
-    from mpi4py import MPI
-
 
 class Tic:
-    __get_time = MPI.Wtime if mpi.CAN_USE_MPI else time.perf_counter
+    __get_time = mpi.wtime
 
     def __init__(self):
         self.__start = Tic.__get_time()

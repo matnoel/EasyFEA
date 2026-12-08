@@ -171,6 +171,7 @@ ignore-names = [
 [tool.importlinter]
 root_package = "easyfea"
 exclude_type_checking_imports = true
+include_external_packages = true
 
 [[tool.importlinter.contracts]]
 # no new upward import; ignore_imports may only shrink (an unmatched entry fails)
@@ -191,3 +192,12 @@ ignore_imports = [
     "easyfea.geoms._geom -> easyfea.fem._mesher",
     "easyfea.geoms._geom -> easyfea.fem._utils",
 ]
+
+[[tool.importlinter.contracts]]
+# mpi4py is imported in utilities.mpi only; everything else goes through its wrappers
+name = "mpi4py only in utilities.mpi"
+type = "forbidden"
+source_modules = ["easyfea"]
+forbidden_modules = ["mpi4py"]
+allow_indirect_imports = true
+ignore_imports = ["easyfea.utilities.mpi -> mpi4py"]
