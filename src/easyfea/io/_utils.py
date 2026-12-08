@@ -113,7 +113,7 @@ def _get_values(
         Mesh used to display the result.
     result : str | _types.AnyArray
         Result you want to display.
-        Must be included in simu.Get_Results() or be a numpy array of size (nn, ne).
+        Must be included in simu.results_available() or be a numpy array of size (nn, ne).
     at_nodes : bool, optional
         Displays result on nodes; otherwise, displays it on elements. Default is True.
 

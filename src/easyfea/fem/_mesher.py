@@ -2289,7 +2289,7 @@ class Mesher:
 
         element_tags are 0-based gmsh element tags, filtered together with
         connect so that element_tags[i] is the tag of the element described by
-        connect[i]. This alignment is required by __Get_groupElem_with_mpi,
+        connect[i]. This alignment is required by the MPI scatter of the group elements,
         which uses element_tags to map partition-entity tags back to connect
         rows.
         """
@@ -2536,7 +2536,7 @@ class Mesher:
 
         if use_mpi:
             # scatter requires one item per rank, hence num_processes == mpi.SIZE above
-            dict_group_elem = mpi.COMM.scatter(list_dict_group_elem, root=0)
+            dict_group_elem = mpi.scatter(list_dict_group_elem, mpi.COMM)
             for group_elem in dict_group_elem.values():
                 group_elem.is_partitioned = True
         else:

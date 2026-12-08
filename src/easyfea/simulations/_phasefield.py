@@ -522,8 +522,8 @@ class PhaseField(_Simu):
             return self._compute_psi_crack()
 
         elif result == "psip":
-            # group by group, in Get_list_groupElem order, so the (ne,) result lines up with
-            # Get_Node_Values on meshes carrying several element groups
+            # group by group, in _get_list_group_elem order, so the (ne,) result lines up with
+            # _get_node_values on meshes carrying several element groups
             values_e = np.concatenate(
                 [
                     np.asarray(self.__compute_driving_energy(group_elem)).mean(1)

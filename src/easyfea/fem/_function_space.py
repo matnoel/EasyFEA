@@ -263,7 +263,7 @@ class _FunctionSpace:
     def get_mesh_values(
         self, dofs_values: _types.FloatArray, dpn: int
     ) -> _types.FloatArray:
-        """Values (mesh.Nn, dpn) at the mesh nodes of the DOF vector ``dofs_values`` (nn*dpn,): the reshape when isoparametric, else per group the values at its nodes or, super-parametric, lifted by the space's shape functions; zero rows at the nodes no main-dimension element covers."""
+        """Values (mesh.num_nodes, dpn) at the mesh nodes of the DOF vector ``dofs_values`` (nn*dpn,): the reshape when isoparametric, else per group the values at its nodes or, super-parametric, lifted by the space's shape functions; zero rows at the nodes no main-dimension element covers."""
         groups = self.__dict_group_elem
         # the values of each node (nn, dpn)
         values = np.asarray(dofs_values).reshape(-1, dpn)
@@ -613,8 +613,8 @@ class _FunctionSpace:
         bucket = unique[:, 0] * size // bound
         order = np.argsort(bucket, kind="stable")
         splits = np.cumsum(np.bincount(bucket, minlength=size))[:-1]
-        received = comm.alltoall(np.split(unique[order], splits))
-        received_held = comm.alltoall(np.split(held_unique[order], splits))
+        received = mpi.alltoall(np.split(unique[order], splits), comm)
+        received_held = mpi.alltoall(np.split(held_unique[order], splits), comm)
         mine = np.vstack([np.empty((0, rows.shape[1]), np.int64), *received])
         mine_held = np.concatenate([np.empty(0, np.int64), *received_held])
         # this bucket's rows, deduplicated over the ranks; held by any rank
@@ -624,13 +624,13 @@ class _FunctionSpace:
         np.maximum.at(bucket_held, bucket_inverse, mine_held)
         # buckets in rank order are in row order: the lower buckets' added ids first
         added = int(np.count_nonzero(bucket_held < 0))
-        offset = comm.exscan(added) or 0
+        offset = mpi.exscan_sum(added, comm)
         ids = _FunctionSpace.__number_bucket(bucket_rows, bucket_held, start + offset)
         sent = np.cumsum([array.shape[0] for array in received])[:-1]
-        back = comm.alltoall(np.split(ids[bucket_inverse], sent))
+        back = mpi.alltoall(np.split(ids[bucket_inverse], sent), comm)
         ids_unique = np.empty(unique.shape[0], dtype=np.int64)
         ids_unique[order] = np.concatenate([np.empty(0, np.int64), *back])
-        return ids_unique[inverse], comm.allreduce(added)
+        return ids_unique[inverse], mpi.reduce_sum(added, comm)
 
     @staticmethod
     def __number_bucket(

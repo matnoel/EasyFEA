@@ -1567,7 +1567,7 @@ def assemble_projector(
     Returns
     -------
     sp.csr_matrix
-        projection matrix (new_mesh.Nn, old_mesh.Nn)
+        projection matrix (new_mesh.num_nodes, old_mesh.num_nodes)
     """
     assert old_mesh.dim == new_mesh.dim, "Mesh dimensions must be the same."
 

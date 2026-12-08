@@ -101,7 +101,7 @@ def __get_vertices(
         homogeneous = True
         for group_elem in mesh.get_list_group_elem(dim_elem):
             idx = group_elem.segments[0] if dim_elem == 1 else group_elem.surfaces[0]
-            verts = coord[group_elem.connect[:, idx], :2]  # (Ne_g, nPts_g, 2)
+            verts = coord[group_elem.connect[:, idx], :2]  # (num_elements_g, nPts_g, 2)
             if num_points is None:
                 num_points = verts.shape[1]
             elif verts.shape[1] != num_points:
@@ -255,7 +255,7 @@ def plot(
     obj : _Simu | Mesh | _GroupElem
         object to plot
     result : str | _types.FloatArray | dict, optional
-        Result used to color the object. Must be included in simu.Get_Results(), be a numpy array of size (nn,), (ne,) or (ne, nq), or a per-group parameter ``{_GroupElem: scalar | (Ne_g,) | (Ne_g, nq)}`` (Gauss points averaged). When None, the object is drawn with ``color``, by default None
+        Result used to color the object. Must be included in simu.results_available(), be a numpy array of size (nn,), (ne,) or (ne, nq), or a per-group parameter ``{_GroupElem: scalar | (num_elements_g,) | (num_elements_g, nq)}`` (Gauss points averaged). When None, the object is drawn with ``color``, by default None
     deform_factor : float, optional
         factor used to display the deformed solution (0 means no deformations), default 0.0
     coef : float, optional

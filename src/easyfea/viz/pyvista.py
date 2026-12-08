@@ -107,7 +107,7 @@ def plot(
     obj : _Simu | Mesh | _GroupElem | MultiBlock | PolyData | UnstructuredGrid
         The object to plot and will be transformed to a mesh
     result : str | _types.FloatArray | dict, optional
-        Scalars used to “color” the mesh, an (ne, nq) array or a per-group parameter ``{_GroupElem: scalar | (Ne_g,) | (Ne_g, nq)}`` (Gauss points averaged), by default None
+        Scalars used to “color” the mesh, an (ne, nq) array or a per-group parameter ``{_GroupElem: scalar | (num_elements_g,) | (num_elements_g, nq)}`` (Gauss points averaged), by default None
     deform_factor : float, optional
         Factor used to display the deformed solution (0 means no deformations), default 0.0
     coef : float, optional
@@ -431,7 +431,9 @@ def plot_nodes(
                 terminal.print_error("The list of nodes is empty.")
                 return
             if nodes.size > mesh.num_nodes:
-                terminal.print_error("The list of nodes must be of size <= mesh.Nn")
+                terminal.print_error(
+                    "The list of nodes must be of size <= mesh.num_nodes"
+                )
                 return
             else:
                 coord = coord[nodes]

@@ -101,7 +101,7 @@ def _get_outward_face_normals(
     sign_e = np.zeros(ne)
     num_holders_e = np.zeros(ne, dtype=int)
     for group in main_groups:
-        # number of the face's vertices each element holds (ne, group.Ne)
+        # number of the face's vertices each element holds (ne, group.num_elements)
         rows = np.repeat(np.arange(ne), num_vertices)
         columns = faces.connect[:, :num_vertices].ravel()
         faces_n = csr_matrix(
@@ -290,7 +290,7 @@ def _view_box(bounds: _types.Numbers) -> _types.FloatArray:
 def _gauss_points_averaged(
     mesh: Mesh, result: str | _types.AnyArray | dict | None
 ) -> str | _types.AnyArray | None:
-    """An ``(ne, nq)`` array, or ``{_GroupElem: scalar | (Ne_g,) | (Ne_g, nq)}``, keyed by the mesh's groups or a field's, flattened in ``get_list_group_elem(dim)`` order, as ``(ne,)`` with the Gauss points averaged; any other ``result`` as is."""
+    """An ``(ne, nq)`` array, or ``{_GroupElem: scalar | (num_elements_g,) | (num_elements_g, nq)}``, keyed by the mesh's groups or a field's, flattened in ``get_list_group_elem(dim)`` order, as ``(ne,)`` with the Gauss points averaged; any other ``result`` as is."""
     if (
         isinstance(result, np.ndarray)
         and result.ndim == 2

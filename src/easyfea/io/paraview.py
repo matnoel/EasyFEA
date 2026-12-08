@@ -87,7 +87,7 @@ def save_simu(
     os.makedirs(folder, exist_ok=True)
 
     if mpi.SIZE > 1:
-        mpi.COMM.Barrier()  # ensure folder exists before all ranks proceed
+        mpi.barrier(mpi.COMM)  # ensure folder exists before all ranks proceed
 
     default_node_fields, default_element_fields = (
         simu.results_node_fields_element_fields(details)
@@ -186,7 +186,7 @@ def _save_mesh(
     os.makedirs(folder, exist_ok=True)
 
     if mpi.SIZE > 1:
-        mpi.COMM.Barrier()  # ensure folder exists before all ranks proceed
+        mpi.barrier(mpi.COMM)  # ensure folder exists before all ranks proceed
 
     pv_files: list[str] = []
     times = []
@@ -461,7 +461,7 @@ def __make_vtu(
         file.write("</VTKFile> \n")
 
     if mpi.SIZE > 1:
-        mpi.COMM.Barrier()  # wait for all ranks to finish writing their .vtu
+        mpi.barrier(mpi.COMM)  # wait for all ranks to finish writing their .vtu
 
         if mpi.RANK == 0:
             piece_files = [
