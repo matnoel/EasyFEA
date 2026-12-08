@@ -1374,7 +1374,15 @@ def test_simu_solve_with_petsc_runs_one_simulation_per_process_under_easyfea_mpi
         pytest.skip("needs mpirun, outside of it")
     script = tmp_path / "sweep.py"
     script.write_text(_SWEEP)
-    env = {**os.environ, "EASYFEA_MPI": "off"}
+    # a worker that already initialised MPI (pytest-xdist) leaves its launcher variables behind: the child must start clean
+    env = {
+        **{
+            key: value
+            for key, value in os.environ.items()
+            if not key.startswith(("OMPI_", "PMIX_", "PRTE_"))
+        },
+        "EASYFEA_MPI": "off",
+    }
 
     subprocess.run(
         [mpirun, "-n", "2", sys.executable, str(script), str(tmp_path)],
