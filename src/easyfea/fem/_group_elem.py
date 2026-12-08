@@ -448,7 +448,7 @@ class _GroupElem:
     ) -> FeArray:
         """Returns the normals for each elements and gauss points (ne, nq, 3).
 
-        With ``normalize=False`` the vectors are returned as computed, i.e. as the cross product of the surface tangents: their norm is then the surface jacobian, so ``weight_q * normals`` is the area-weighted normal ``wJ_e_q * normals_e_q``. On the configuration selected by ``displacement_matrix`` this is the only route to a deformed surface measure, since ``get_weighted_jacobian`` reaches the coordinates through the cached ``get_jacobian_determinant`` / ``_get_jacobian`` and only ever knows the reference configuration.
+        With ``normalize=False`` the vectors are returned as computed, i.e. as the cross product of the surface tangents: their norm is then the surface jacobian, so ``weight_q * normals`` is the area-weighted normal ``wj_e_q * normals_e_q``. On the configuration selected by ``displacement_matrix`` this is the only route to a deformed surface measure, since ``get_weighted_jacobian`` reaches the coordinates through the cached ``get_jacobian_determinant`` / ``_get_jacobian`` and only ever knows the reference configuration.
         """
         return self.__mapping.get_normals(matrix_type, displacement_matrix, normalize)
 
@@ -543,15 +543,15 @@ class _GroupElem:
             integrated values on elements
         """
 
-        wJ_e_q = self.get_weighted_jacobian(matrix_type)
+        wj_e_q = self.get_weighted_jacobian(matrix_type)
         coord_e_q = self.get_quadrature_coordinates(matrix_type)
         eval_e_q: FeArray.FeArrayALike = func(
             coord_e_q[:, :, 0], coord_e_q[:, :, 1], coord_e_q[:, :, 2]
         )
 
-        eval_e_q = FeArray.broadcast(eval_e_q, *wJ_e_q.shape, tensor_shape=())
+        eval_e_q = FeArray.broadcast(eval_e_q, *wj_e_q.shape, tensor_shape=())
 
-        values_e = (wJ_e_q * eval_e_q).integrate()  # type: ignore [attr-defined]
+        values_e = (wj_e_q * eval_e_q).integrate()  # type: ignore [attr-defined]
 
         return values_e
 
@@ -610,11 +610,11 @@ class _GroupElem:
 
         coordo_e_p = self.get_quadrature_coordinates(matrix_type)
 
-        wJ_e_q = self.get_weighted_jacobian(matrix_type)
+        wj_e_q = self.get_weighted_jacobian(matrix_type)
 
-        size = wJ_e_q.sum(axis=(0, 1))
+        size = wj_e_q.sum(axis=(0, 1))
 
-        center = (wJ_e_q * coordo_e_p / size).sum(axis=(0, 1))
+        center = (wj_e_q * coordo_e_p / size).sum(axis=(0, 1))
 
         return center
 
@@ -703,8 +703,8 @@ class _GroupElem:
 
     def _get_moments(self, rho: float | _types.FloatArray = 1.0) -> _types.FloatArray:
         """Per element (ne, 4): the integral of rho, then of rho times x, y and z."""
-        wJ_e_q = self.get_weighted_jacobian(MatrixType.MASS)
-        m_e_q = FeArray.broadcast(rho, *wJ_e_q.shape, tensor_shape=()) * wJ_e_q
+        wj_e_q = self.get_weighted_jacobian(MatrixType.MASS)
+        m_e_q = FeArray.broadcast(rho, *wj_e_q.shape, tensor_shape=()) * wj_e_q
         coord_e_q = self.get_quadrature_coordinates(MatrixType.MASS)
         return np.column_stack([m_e_q.sum(axis=1), (m_e_q * coord_e_q).sum(axis=1)])
 
@@ -716,9 +716,9 @@ class _GroupElem:
         jacobian_e_q = self.get_jacobian_determinant(matrix_type)
         weight_q = self.get_quadrature_weights(matrix_type)
 
-        wJ_e_q = np.asarray(jacobian_e_q) * weight_q
+        wj_e_q = np.asarray(jacobian_e_q) * weight_q
 
-        return FeArray.asfearray(wJ_e_q)
+        return FeArray.asfearray(wj_e_q)
 
     def _get_inverse_jacobian(self, matrix_type: MatrixType) -> FeArray.FeArrayALike:
         """Inverse jacobian matrix: ``dN_e_q = invJ_e_q @ dN_q``."""
@@ -974,10 +974,10 @@ class _GroupElem:
         Shape: ``(ne, nq, npe, dim)``.
         """
 
-        wJ_e_q = self.get_weighted_jacobian(matrix_type)
+        wj_e_q = self.get_weighted_jacobian(matrix_type)
         dN_e_q = self.get_shape_derivatives(matrix_type, 1)
 
-        diffuse_part_e_q = wJ_e_q * dN_e_q.T
+        diffuse_part_e_q = wj_e_q * dN_e_q.T
 
         return diffuse_part_e_q
 
@@ -1001,11 +1001,11 @@ class _GroupElem:
         Shape: ``(ne, nq, npe·num_dofs_per_node, num_dofs_per_node)``.
         """
 
-        wJ_e_q = self.get_weighted_jacobian(matrix_type)
+        wj_e_q = self.get_weighted_jacobian(matrix_type)
         N_q = self.get_shape_functions_rep(matrix_type, num_dofs_per_node)
-        N_e_q = FeArray.from_q(N_q, wJ_e_q.shape[0])
+        N_e_q = FeArray.from_q(N_q, wj_e_q.shape[0])
 
-        source_part_e_q = wJ_e_q * N_e_q.T
+        source_part_e_q = wj_e_q * N_e_q.T
 
         return source_part_e_q
 

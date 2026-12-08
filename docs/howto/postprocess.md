@@ -41,7 +41,7 @@ A scalar or vector field can then be retrieved as a NumPy array via
 
 ```python
 uy  = simu.result("uy")                        # nodal values, shape (nn,)
-Svm = simu.result("Svm", at_nodes=False)     # element values, shape (ne,)
+svm = simu.result("Svm", at_nodes=False)     # element values, shape (ne,)
 uy0 = simu.result("uy", iter=0)                # saved iteration 0, simu left as it is
 ```
 

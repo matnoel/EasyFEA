@@ -1489,7 +1489,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         )
 
         self._set_dofs_values(
-            problem.problem_types, *solutions, load=problem._load_tnp1
+            problem.problem_types, *solutions, load=problem._assembled_load
         )
 
         return solutions[0]
@@ -2456,7 +2456,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             coord_e_p = space_group.get_quadrature_coordinates(matrix_type, elements)
 
             N_q = space_group.get_shape_functions_ref(matrix_type)
-            wJ_e_q = space_group.get_weighted_jacobian(matrix_type)[elements]
+            wj_e_q = space_group.get_weighted_jacobian(matrix_type)[elements]
 
             # initialize the matrix of values for each point used by the elements and each gauss point (ne*npe, dir)
             dofs_values_u = np.zeros(
@@ -2472,7 +2472,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                     eval_e_p = self.__bc_evaluate(coord_e_p, values[u], option="gauss")
                     # integrate the elements (ne, nq, npe)
                     values_e_p = np.einsum(
-                        "ep,ep,pin->epn", wJ_e_q, eval_e_p, N_q, optimize="optimal"
+                        "ep,ep,pin->epn", wj_e_q, eval_e_p, N_q, optimize="optimal"
                     )
 
                 else:
@@ -2493,7 +2493,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                         eval_e = eval_e @ N.T
                     # integrate the elements (ne, nq, npe)
                     values_e_p = np.einsum(
-                        "ep,en,pin->epn", wJ_e_q, eval_e, N_q, optimize="optimal"
+                        "ep,en,pin->epn", wj_e_q, eval_e, N_q, optimize="optimal"
                     )
 
                 # set calculated (sum on integration points) values and dofs
@@ -2652,13 +2652,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         #     matrix_type = MatrixType.MASS
         #     N_q = group_elem.get_shape_functions_ref(matrix_type)
-        #     wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)[elements]
+        #     wj_e_q = group_elem.get_weighted_jacobian(matrix_type)[elements]
 
         #     # evaluate normals on gauss points (ne, nq, in_dim)
         #     normals_e_q = group_elem.get_normals(matrix_type)[elements, :, :in_dim]
         #     # integrate the elements (ne, nq, npe, in_dim)
         #     values_e_q = magnitude * np.einsum(
-        #         "ep,epd,pin->epnd", wJ_e_q, normals_e_q, N_q, optimize="optimal"
+        #         "ep,epd,pin->epnd", wj_e_q, normals_e_q, N_q, optimize="optimal"
         #     )
 
         #     # sum over integration points (ne, npe, in_dim)

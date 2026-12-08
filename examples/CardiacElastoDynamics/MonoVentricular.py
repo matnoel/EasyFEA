@@ -112,7 +112,7 @@ if __name__ == "__main__":
         # Mesh, fibers and sheets
         # ----------------------------------------------
 
-        mesh, fibers_e_pg, sheets_e_pg = get_config_ellipsoid(
+        mesh, fibers_e_q, sheets_e_q = get_config_ellipsoid(
             paths.join(DATA_DIR, mesh_name),
             matrix_type=matrix_type,
             fiber_source=fiber_source,
@@ -130,8 +130,8 @@ if __name__ == "__main__":
         a, a_f, a_fs, a_s = 59.0, 18472.0, 216.0, 2481.0
 
         material = get_material(
-            fibers_e_pg,
-            sheets_e_pg,
+            fibers_e_q,
+            sheets_e_q,
             a,
             a_f,
             a_fs,

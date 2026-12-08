@@ -236,35 +236,35 @@ class PhaseField(_IModel):
 
         return k
 
-    def get_reaction(self, PsiP_e_q: _types.FloatArray) -> FeArray.FeArrayALike:
+    def get_reaction(self, psip_e_q: _types.FloatArray) -> FeArray.FeArrayALike:
         """Returns reaction therm"""
 
-        Gc = FeArray.broadcast(self.Gc, *PsiP_e_q.shape[:2], tensor_shape=())
+        Gc = FeArray.broadcast(self.Gc, *psip_e_q.shape[:2], tensor_shape=())
         l0 = self.l0
 
         # J/m3
         if self.regularization == self.ReguType.AT1:
-            r = 2 * PsiP_e_q
+            r = 2 * psip_e_q
         elif self.regularization == self.ReguType.AT2:
-            r = 2 * PsiP_e_q + (Gc / l0)
+            r = 2 * psip_e_q + (Gc / l0)
         else:
             raise TypeError("regu error")
 
         return r
 
-    def get_source(self, PsiP_e_q: _types.FloatArray) -> FeArray.FeArrayALike:
+    def get_source(self, psip_e_q: _types.FloatArray) -> FeArray.FeArrayALike:
         """Returns source therm"""
 
-        Gc = FeArray.broadcast(self.Gc, *PsiP_e_q.shape[:2], tensor_shape=())
+        Gc = FeArray.broadcast(self.Gc, *psip_e_q.shape[:2], tensor_shape=())
         l0 = self.l0
 
         # J/m3
         if self.regularization == self.ReguType.AT1:
-            f = 2 * PsiP_e_q - ((3 * Gc) / (8 * l0))
+            f = 2 * psip_e_q - ((3 * Gc) / (8 * l0))
             abs_f = np.abs(f)
             f = (f + abs_f) / 2
         elif self.regularization == self.ReguType.AT2:
-            f = 2 * PsiP_e_q
+            f = 2 * psip_e_q
         else:
             raise TypeError("regu error")
 
@@ -312,14 +312,14 @@ class PhaseField(_IModel):
     def compute_psi(self, kinematics: "Kinematics") -> tuple[FeArray, FeArray]:
         """Undegraded elastic energy densities ``(ψ⁺, ψ⁻)`` with ``ψ± = 1/2 σ± : ε``, shape (ne, nq)."""
 
-        Epsilon_e_q = kinematics.compute_epsilon()
+        epsilon_e_q = kinematics.compute_epsilon()
 
-        SigmaP_e_q, SigmaM_e_q = self._split_sigma(kinematics)
+        sigmap_e_q, sigmam_e_q = self._split_sigma(kinematics)
 
         tic = Tic()
 
-        psiP_e_q = 0.5 * Epsilon_e_q @ SigmaP_e_q
-        psiM_e_q = 0.5 * Epsilon_e_q @ SigmaM_e_q
+        psiP_e_q = 0.5 * epsilon_e_q @ sigmap_e_q
+        psiM_e_q = 0.5 * epsilon_e_q @ sigmam_e_q
 
         tic.tac("Matrix", "psiP_e_q and psiM_e_q", False)
 
@@ -329,9 +329,9 @@ class PhaseField(_IModel):
         self, kinematics: "Kinematics", d: _types.FloatArray
     ) -> FeArray.FeArrayALike:
         """Damaged stress ``σ = g(d)·σ⁺ + σ⁻`` for the nodal damage `d`, shape (ne, nq, 3 or 6)."""
-        SigmaP_e_q, SigmaM_e_q = self._split_sigma(kinematics)
+        sigmap_e_q, sigmam_e_q = self._split_sigma(kinematics)
         g_e_q = self.get_degradation(kinematics, d)
-        return g_e_q * SigmaP_e_q + SigmaM_e_q
+        return g_e_q * sigmap_e_q + sigmam_e_q
 
     def compute_c(
         self, kinematics: "Kinematics", d: _types.FloatArray
@@ -386,30 +386,30 @@ class PhaseField(_IModel):
         if self.split == self.SplitType.Bourdin:
             return g_e_q * material.compute_sigma_3d(kinematics)
 
-        Sigma_e_q = self.compute_sigma(kinematics, d)
-        ne, nq, num_strains = Sigma_e_q.shape
+        sigma_e_q = self.compute_sigma(kinematics, d)
+        ne, nq, num_strains = sigma_e_q.shape
 
         def degrade(x):
             return g_e_q * np.maximum(x, 0) + np.minimum(x, 0)
 
         if self.split == self.SplitType.Zhang:
-            Sigma_zz = degrade(material.compute_sigma_3d(kinematics)[..., INDEX["zz"]])
+            sigma_zz = degrade(material.compute_sigma_3d(kinematics)[..., INDEX["zz"]])
         else:
             assert isinstance(material, Isotropic)
             lamb = FeArray.broadcast(material.get_lambda(), ne, nq, tensor_shape=())
             if self.split == self.SplitType.Miehe:
-                Epsilon_e_q = kinematics.compute_epsilon()
-                Sigma_zz = lamb * degrade(Epsilon_e_q[..., 0] + Epsilon_e_q[..., 1])
+                epsilon_e_q = kinematics.compute_epsilon()
+                sigma_zz = lamb * degrade(epsilon_e_q[..., 0] + epsilon_e_q[..., 1])
             else:  # Stress: g·ε⁺ + ε⁻, whose zz is 0 for ν ≥ 0
                 S_e_q = FeArray.broadcast(
                     material.S, ne, nq, tensor_shape=(num_strains, num_strains)
                 )
-                Epsilon_e_q = S_e_q @ Sigma_e_q
-                Sigma_zz = lamb * (Epsilon_e_q[..., 0] + Epsilon_e_q[..., 1])
+                epsilon_e_q = S_e_q @ sigma_e_q
+                sigma_zz = lamb * (epsilon_e_q[..., 0] + epsilon_e_q[..., 1])
 
-        Sigma6_e_q = expand_vector(Sigma_e_q, self.dim)
-        Sigma6_e_q[..., INDEX["zz"]] = Sigma_zz
-        return Sigma6_e_q
+        sigma6_e_q = expand_vector(sigma_e_q, self.dim)
+        sigma6_e_q[..., INDEX["zz"]] = sigma_zz
+        return sigma6_e_q
 
     def compute_epsilon_3d(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
         """Strain (ne, nq, 6) in Kelvin-Mandel form; plane stress εzz elastic, independent of damage; ``ValueError`` unless ``has_epsilon3d``."""
@@ -424,18 +424,18 @@ class PhaseField(_IModel):
     ) -> tuple[FeArray.FeArrayALike, FeArray.FeArrayALike]:
         """Undegraded stresses ``(σ⁺, σ⁻) = (cP : ε, cM : ε)``, shape (ne, nq, 3 or 6)."""
 
-        Epsilon_e_q = kinematics.compute_epsilon()
+        epsilon_e_q = kinematics.compute_epsilon()
 
         cP_e_q, cM_e_q = self._split_c(kinematics)
 
         tic = Tic()
 
-        SigmaP_e_q = cP_e_q @ Epsilon_e_q
-        SigmaM_e_q = cM_e_q @ Epsilon_e_q
+        sigmap_e_q = cP_e_q @ epsilon_e_q
+        sigmam_e_q = cM_e_q @ epsilon_e_q
 
         tic.tac("Matrix", "SigmaP_e_q and SigmaM_e_q", False)
 
-        return SigmaP_e_q, SigmaM_e_q
+        return sigmap_e_q, sigmam_e_q
 
     def _split_c(
         self, kinematics: "Kinematics", verif=False
@@ -495,11 +495,11 @@ class PhaseField(_IModel):
             "Implemented only for ElasIsot material."
         )
 
-        Epsilon_e_q = kinematics.compute_epsilon()
+        epsilon_e_q = kinematics.compute_epsilon()
 
         tic = Tic()
 
-        Rp_e_q, Rm_e_q = self.__rp_rm(Epsilon_e_q)
+        Rp_e_q, Rm_e_q = self.__rp_rm(epsilon_e_q)
 
         dim = material.dim
 
@@ -509,7 +509,7 @@ class PhaseField(_IModel):
         bulk = material.get_bulk()
 
         if material.is_heterogeneous:
-            ne, nq = Epsilon_e_q.shape[:2]
+            ne, nq = epsilon_e_q.shape[:2]
             mu = FeArray.broadcast(mu, ne, nq, tensor_shape=())
             bulk = FeArray.broadcast(bulk, ne, nq, tensor_shape=())
 
@@ -546,8 +546,8 @@ class PhaseField(_IModel):
         material = self.__material
         dim = material.dim
 
-        Epsilon_e_q = kinematics.compute_epsilon()
-        projP_e_q, projM_e_q = self.__spectral_decomposition(Epsilon_e_q, verif)
+        epsilon_e_q = kinematics.compute_epsilon()
+        projP_e_q, projM_e_q = self.__spectral_decomposition(epsilon_e_q, verif)
 
         tic = Tic()
 
@@ -559,7 +559,7 @@ class PhaseField(_IModel):
             )
 
             # Compute Rp and Rm
-            Rp_e_q, Rm_e_q = self.__rp_rm(Epsilon_e_q)
+            Rp_e_q, Rm_e_q = self.__rp_rm(epsilon_e_q)
 
             IxI = self.__build_ixi(dim)
 
@@ -568,7 +568,7 @@ class PhaseField(_IModel):
             lamb = material.get_lambda()
 
             if material.is_heterogeneous:
-                ne, nq = Epsilon_e_q.shape[:2]
+                ne, nq = epsilon_e_q.shape[:2]
                 mu = FeArray.broadcast(mu, ne, nq, tensor_shape=())
                 lamb = FeArray.broadcast(lamb, ne, nq, tensor_shape=())
 
@@ -576,7 +576,7 @@ class PhaseField(_IModel):
             cM_e_q = lamb * (Rm_e_q * IxI) + 2 * mu * projM_e_q
 
         else:
-            ne, nq, num_strains = Epsilon_e_q.shape
+            ne, nq, num_strains = epsilon_e_q.shape
             C_e_q = FeArray.broadcast(
                 material.C, ne, nq, tensor_shape=(num_strains, num_strains)
             )
@@ -615,17 +615,17 @@ class PhaseField(_IModel):
         # Recover stresses
         material = self.__material
 
-        Epsilon_e_q = kinematics.compute_epsilon()
-        ne, nq, num_strains = Epsilon_e_q.shape
+        epsilon_e_q = kinematics.compute_epsilon()
+        ne, nq, num_strains = epsilon_e_q.shape
 
         C_e_q = FeArray.broadcast(
             material.C, ne, nq, tensor_shape=(num_strains, num_strains)
         )
 
-        Sigma_e_q = C_e_q @ Epsilon_e_q
+        sigma_e_q = C_e_q @ epsilon_e_q
 
         # Compute projectors such that SigmaP = Pp : Sigma and SigmaM = Pm : Sigma
-        projP_e_q, projM_e_q = self.__spectral_decomposition(Sigma_e_q, verif)
+        projP_e_q, projM_e_q = self.__spectral_decomposition(sigma_e_q, verif)
 
         tic = Tic()
 
@@ -644,7 +644,7 @@ class PhaseField(_IModel):
             dim = self.dim
 
             # Compute Rp and Rm
-            Rp_e_q, Rm_e_q = self.__rp_rm(Sigma_e_q)
+            Rp_e_q, Rm_e_q = self.__rp_rm(sigma_e_q)
 
             IxI = self.__build_ixi(dim)
 
@@ -722,14 +722,14 @@ class PhaseField(_IModel):
 
         material = self.__material
 
-        Epsilon_e_q = kinematics.compute_epsilon()
+        epsilon_e_q = kinematics.compute_epsilon()
 
         tic = Tic()
         sqrtC, inv_sqrtC = material.get_sqrt_stiffness_compliance()
         # inv(sqrtC) = sqrtS
         tic.tac("Split", "sqrt C and S", False)
 
-        ne, nq, num_strains = Epsilon_e_q.shape
+        ne, nq, num_strains = epsilon_e_q.shape
         C = FeArray.broadcast(
             material.C, ne, nq, tensor_shape=(num_strains, num_strains)
         )
@@ -747,10 +747,10 @@ class PhaseField(_IModel):
             assert np.max(test_C) < 1e-12
 
         # compute new "strain" field
-        Epsilont_e_q = sqrtC @ Epsilon_e_q
+        epsilont_e_q = sqrtC @ epsilon_e_q
 
         # Compute projectors
-        projPt_e_q, projMt_e_q = self.__spectral_decomposition(Epsilont_e_q, verif)
+        projPt_e_q, projMt_e_q = self.__spectral_decomposition(epsilont_e_q, verif)
 
         tic = Tic()
 
@@ -765,7 +765,7 @@ class PhaseField(_IModel):
         tic.tac("Split", "cP_e_q and cM_e_q", False)
 
         if verif:
-            vector_e_q = Epsilon_e_q.copy()
+            vector_e_q = epsilon_e_q.copy()
 
             vectorP = projP_e_q @ vector_e_q
             vectorM = projM_e_q @ vector_e_q

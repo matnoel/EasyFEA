@@ -40,10 +40,10 @@ if __name__ == "__main__":
     e = 20
 
     N = 5  # divisions on every curve
-    m_s = (np.pi / 4 * D / 2) / N  # one arc, divided N times
+    mesh_size = (np.pi / 4 * D / 2) / N  # one arc, divided N times
 
-    circle = Circle((L / 2, H / 2), D, m_s)
-    domain = Domain((0, 0), (L, H), m_s)
+    circle = Circle((L / 2, H / 2), D, mesh_size)
+    domain = Domain((0, 0), (L, H), mesh_size)
 
     # corners and edge midpoints, counterclockwise from the middle of the right edge, so
     # that they follow the same order as the arc ends and midpoints they are joined to

@@ -56,8 +56,8 @@ if __name__ == "__main__":
 
     # model
     Gc = 100
-    num_l = 100
-    l0 = L / num_l
+    num_l0 = 100
+    l0 = L / num_l0
     split = models.PhaseField.SplitType.Miehe
     regu = models.PhaseField.ReguType.AT1
 
@@ -71,7 +71,7 @@ if __name__ == "__main__":
         "",
         mesh_test,
         optim_mesh,
-        num_l0=num_l,
+        num_l0=num_l0,
     )
 
     terminal.print_color(folder_save, "green", end="\n")
@@ -79,9 +79,9 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Geom
     # ----------------------------------------------
-    cl_c = l0 if mesh_test else l0 / 2  # meshSize on the crack
-    cl_d = l0 * 2 if optim_mesh else cl_c
-    m_s = l0 / 2
+    cl1 = l0 if mesh_test else l0 / 2  # meshSize on the crack
+    cl2 = l0 * 2 if optim_mesh else cl1
+    mesh_size = l0 / 2
 
     pt1 = Point(0, -L / 2)
     pt2 = Point(L, -L / 2)
@@ -91,12 +91,12 @@ if __name__ == "__main__":
     pt6 = Point(t + r, e / 2, r=r)
     pt7 = Point(t + r, -e / 2, r=r)
     pt8 = Point(0, -e / 2)
-    points = Points([pt1, pt2, pt3, pt4, pt5, pt6, pt7, pt8], cl_d)
+    points = Points([pt1, pt2, pt3, pt4, pt5, pt6, pt7, pt8], cl2)
 
     contour = points.get_contour()
 
-    circle1 = Circle(Point(t2, -L / 2 + t2), diam, cl_d)
-    circle2 = Circle(Point(t2, L / 2 - t2), diam, cl_d)
+    circle1 = Circle(Point(t2, -L / 2 + t2), diam, cl2)
+    circle2 = Circle(Point(t2, L / 2 - t2), diam, cl2)
 
     if plot_geom:
         ax = viz.matplotlib.plot_geoms(contour)
@@ -107,7 +107,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     refine_geom = (
-        Domain(Point(t, -e * 1.5), Point(L, e * 1.5, thickness), cl_c)
+        Domain(Point(t, -e * 1.5), Point(L, e * 1.5, thickness), cl1)
         if optim_mesh
         else None
     )
@@ -117,7 +117,7 @@ if __name__ == "__main__":
 
     if dim == 2:
         crack = Line(
-            Point(t + r, 0, is_open=True), Point(t + r + 6, 0), cl_c, is_open=True
+            Point(t + r, 0, is_open=True), Point(t + r + 6, 0), cl1, is_open=True
         )
 
         mesh = contour.mesh_2d(
@@ -133,10 +133,10 @@ if __name__ == "__main__":
         pc2 = Point(t + r + 6, 0, 0)
         pc3 = pc2 + [0, 0, thickness]
         pc4 = Point(t + r, 0, thickness, True)
-        line1 = Line(pc1, pc2, cl_c, True)
-        line2 = Line(pc2, pc3, cl_c, False)
-        line3 = Line(pc3, pc4, cl_c, True)
-        line4 = Line(pc4, pc1, cl_c, True)
+        line1 = Line(pc1, pc2, cl1, True)
+        line2 = Line(pc2, pc3, cl1, False)
+        line3 = Line(pc3, pc4, cl1, True)
+        line4 = Line(pc4, pc1, cl1, True)
         crack = Contour([line1, line2, line3, line4], is_open=True)
         cracks = [crack]
 

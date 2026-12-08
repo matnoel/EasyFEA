@@ -40,17 +40,17 @@ def zz1_error(simu: simulations.Elastic) -> tuple[float, np.ndarray]:
     ]
     list_Sigma = [material.compute_sigma(kinematics) for kinematics in list_kinematics]
     # element stresses averaged at the nodes
-    Sigma_n = mesh.get_node_values(
-        np.concatenate([np.mean(Sigma, 1) for Sigma in list_Sigma])
+    sigma_n = mesh.get_node_values(
+        np.concatenate([np.mean(sigma, 1) for sigma in list_Sigma])
     )
     list_W_e, list_Ws_e = [], []
-    for kinematics, Sigma in zip(list_kinematics, list_Sigma):
+    for kinematics, sigma in zip(list_kinematics, list_Sigma):
         group_elem = kinematics.group_elem
         wJ = thickness * group_elem.get_weighted_jacobian(MatrixType.RIGI)
-        Epsilon = kinematics.compute_epsilon()
-        Sigma_s = group_elem.interpolate_e_q(Sigma_n)
-        list_W_e.append((wJ * (0.5 * Sigma @ Epsilon)).integrate())
-        list_Ws_e.append((wJ * (0.5 * Sigma_s @ Epsilon)).integrate())
+        epsilon = kinematics.compute_epsilon()
+        sigma_s = group_elem.interpolate_e_q(sigma_n)
+        list_W_e.append((wJ * (0.5 * sigma @ epsilon)).integrate())
+        list_Ws_e.append((wJ * (0.5 * sigma_s @ epsilon)).integrate())
     W_e, Ws_e = np.concatenate(list_W_e), np.concatenate(list_Ws_e)
     W = W_e.sum()
     return float(abs(W - Ws_e.sum()) / W), np.abs(Ws_e - W_e) / W

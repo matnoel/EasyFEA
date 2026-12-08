@@ -224,13 +224,13 @@ class Elastic(_Simu):
         space = self._get_function_space()
         u = space.get_node_values(self.displacement, self.dim)
 
-        def Sigma_e_q(group_elem: _GroupElem) -> FeArray.FeArrayALike:
+        def sigma_e_q(group_elem: _GroupElem) -> FeArray.FeArrayALike:
             kinematics = Kinematics(group_elem, u, matrix_type)
             if self.material.has_sigma3d:
                 return self.material.compute_sigma_3d(kinematics)
             return expand_vector(self.material.compute_sigma(kinematics), self.dim)
 
-        return _field_per_group_elem(Sigma_e_q, space.get_list_group_elem())
+        return _field_per_group_elem(sigma_e_q, space.get_list_group_elem())
 
     def results_dict_energy(self) -> dict[str, float]:
         dict_energy = {r"$\Psi_{elas}$": float(self._result("Wdef"))}
@@ -243,15 +243,15 @@ class Elastic(_Simu):
             return None  # type: ignore [return-value]
 
         # this rank's elements alone: the summary is printed by rank 0 only
-        Wdef = self.result("Wdef_e", at_nodes=False).sum()  # type: ignore [union-attr]
-        summary += f"\nW def = {Wdef:.2f}"
+        wdef = self.result("Wdef_e", at_nodes=False).sum()  # type: ignore [union-attr]
+        summary += f"\nW def = {wdef:.2f}"
 
         if self.material.has_sigma3d:
-            Svm = self.result("Svm", at_nodes=False)
-            summary += f"\n\nSvm max = {Svm.max():.2f}"  # type: ignore [union-attr]
+            svm = self.result("Svm", at_nodes=False)
+            summary += f"\n\nSvm max = {svm.max():.2f}"  # type: ignore [union-attr]
 
-        Evm = self.result("Evm", at_nodes=False)
-        summary += f"\n\nEvm max = {Evm.max() * 100:3.2f} %"  # type: ignore [union-attr]
+        evm = self.result("Evm", at_nodes=False)
+        summary += f"\n\nEvm max = {evm.max() * 100:3.2f} %"  # type: ignore [union-attr]
 
         dx = self.result("ux", at_nodes=True)
         summary += f"\n\nUx max = {dx.max():.2e}"  # type: ignore [union-attr]

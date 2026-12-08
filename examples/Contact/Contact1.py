@@ -88,14 +88,14 @@ def contact_pressure(simu: RigidContact, indenter: Mesh):
     list_x = []
 
     for group1d in simu.mesh.get_list_group_elem(1):
-        N_pg = group1d.get_shape_functions_ref(matrix_type)[:, 0, :]
+        N_q = group1d.get_shape_functions_ref(matrix_type)[:, 0, :]
         # x = X + u
         elements = group1d.get_elements_tag("top")
-        X_e_pg = group1d.get_quadrature_coordinates(matrix_type)[elements]
-        u_e_pg = simu.displacement.reshape(simu.mesh.num_nodes, 2)
-        x_e_pg = X_e_pg.copy()
+        X_e_q = group1d.get_quadrature_coordinates(matrix_type)[elements]
+        u_e_q = simu.displacement.reshape(simu.mesh.num_nodes, 2)
+        x_e_pg = X_e_q.copy()
         x_e_pg[..., :2] += FeArray.asfearray(
-            np.einsum("pn,enc->epc", N_pg, u_e_pg[group1d.connect[elements]])
+            np.einsum("pn,enc->epc", N_q, u_e_q[group1d.connect[elements]])
         )
         list_x.extend(x_e_pg[..., 0].ravel())
         # get pressure
@@ -105,14 +105,14 @@ def contact_pressure(simu: RigidContact, indenter: Mesh):
                 if "contact" in group_indent.element_tags
                 else None
             )
-            gap_e_pg, _ = group_indent._get_gap_and_normal(
+            gap_e_q, _ = group_indent._get_gap_and_normal(
                 x_e_q=x_e_pg,
                 elements=elements,
                 coord=indenter.center,
                 matrix_type=matrix_type,
             )
-            p_e_pg = simu.penalty * np.maximum(-gap_e_pg, 0.0)
-            list_p.extend(p_e_pg.ravel())
+            p_e_q = simu.penalty * np.maximum(-gap_e_q, 0.0)
+            list_p.extend(p_e_q.ravel())
 
     return np.asarray(list_p), np.asarray(list_x)
 

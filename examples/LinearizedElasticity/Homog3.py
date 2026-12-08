@@ -35,10 +35,10 @@ if __name__ == "__main__":
     b = 13
 
     # inclusions
-    num_l = 40  # number of inclusions following x
-    num_h = 4  # number of inclusions following y
-    c_l = L / (2 * num_l)
-    c_h = h / (2 * num_h)
+    num_x = 40  # number of inclusions following x
+    num_y = 4  # number of inclusions following y
+    c_l = L / (2 * num_x)
+    c_h = h / (2 * num_y)
     is_filled = False
 
     # model
@@ -62,9 +62,9 @@ if __name__ == "__main__":
     domain = geoms.Domain(pt1, pt2, mesh_size)
 
     inclusions = []
-    for i in range(num_l):
+    for i in range(num_x):
         x = c_l + c_l * (2 * i)
-        for j in range(num_h):
+        for j in range(num_y):
             y = c_h + c_h * (2 * j)
 
             ptd1 = geoms.Point(x - c_l / 2, y - c_h / 2)
@@ -153,11 +153,11 @@ if __name__ == "__main__":
     )  # (ne, npe·dim, 3)
 
     group_elem = mesh_rve.group_elem
-    wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)
-    B_e_pg = group_elem.get_strain_matrix(matrix_type)
-    u_e_pg = FeArray.from_e(u_e, B_e_pg.shape[1])
+    wj_e_q = group_elem.get_weighted_jacobian(matrix_type)
+    B_e_q = group_elem.get_strain_matrix(matrix_type)
+    u_e_q = FeArray.from_e(u_e, B_e_q.shape[1])
 
-    C_hom = (wJ_e_q * CMandel @ B_e_pg @ u_e_pg).sum((0, 1)) / area
+    C_hom = (wj_e_q * CMandel @ B_e_q @ u_e_q).sum((0, 1)) / area
 
     # print(np.linalg.eigvals(C_hom))
 

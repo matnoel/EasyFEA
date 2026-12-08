@@ -427,13 +427,13 @@ class _BeamStructure(_IModel):
         group_elem = kinematics.group_elem
         frame_e = self.get_frame(group_elem)
         u_e_q = kinematics.displacement_e_q
-        Epsilon_e_q = FeArray.zeros(*u_e_q.shape[:2], self.__dof_n)
+        epsilon_e_q = FeArray.zeros(*u_e_q.shape[:2], self.__dof_n)
         for formulation, elems in self.get_formulations(group_elem).items():
             B_e_q = formulation.get_strain_matrix(
                 group_elem, frame_e, self.dim, kinematics.matrix_type
             )
-            Epsilon_e_q[elems] = (B_e_q @ u_e_q)[elems]
-        return Epsilon_e_q
+            epsilon_e_q[elems] = (B_e_q @ u_e_q)[elems]
+        return epsilon_e_q
 
     def compute_internal_forces(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
         """Internal forces from each element's formulation: 1D [N], 2D [N, Mz, Ty], 3D [N, Mx, My, Mz, Ty, Tz]."""
@@ -481,41 +481,41 @@ class _BeamStructure(_IModel):
 
         if dim == 1:
             # [Sxx]
-            Sigma_e_q = np.zeros((ne, nq, 1))
-            Sigma_e_q[:, :, 0] = N_e_q / S_e_q  # Sxx = N/S
+            sigma_e_q = np.zeros((ne, nq, 1))
+            sigma_e_q[:, :, 0] = N_e_q / S_e_q  # Sxx = N/S
         elif dim == 2:
             # [Sxx, Syy, Sxy]
             # [Sxx, 0, 0] for euler bernouilli
-            Sigma_e_q = np.zeros((ne, nq, 3))
+            sigma_e_q = np.zeros((ne, nq, 3))
 
             Mz_e_q = internal_forces_e_q[:, :, 1]
-            Sigma_e_q[:, :, 0] = N_e_q / S_e_q - (
+            sigma_e_q[:, :, 0] = N_e_q / S_e_q - (
                 Mz_e_q * y_e_q / Iz_e_q
             )  # Sxx = N/S - Mz*y/Iz
-            Sigma_e_q[:, :, 1] = 0
+            sigma_e_q[:, :, 1] = 0
 
-            Sigma_e_q[:, :, 2] = 0
+            sigma_e_q[:, :, 2] = 0
         elif dim == 3:
             # [Sxx, Syy, Szz, Syz, Sxz, Sxy]
-            Sigma_e_q = np.zeros((ne, nq, 6))
+            sigma_e_q = np.zeros((ne, nq, 6))
 
             Mx_e_q = internal_forces_e_q[:, :, 1]
             My_e_q = internal_forces_e_q[:, :, 2]
             Mz_e_q = internal_forces_e_q[:, :, 3]
 
-            Sigma_e_q[:, :, 0] = (
+            sigma_e_q[:, :, 0] = (
                 N_e_q / S_e_q + My_e_q / Iy_e_q * z_e_q - Mz_e_q / Iz_e_q * y_e_q
             )  # Sxx = N/S + My/Iy*z - Mz/Iz*y
-            Sigma_e_q[:, :, 1] = 0
-            Sigma_e_q[:, :, 2] = 0
-            Sigma_e_q[:, :, 3] = 0
+            sigma_e_q[:, :, 1] = 0
+            sigma_e_q[:, :, 2] = 0
+            sigma_e_q[:, :, 3] = 0
             # Ty = Tz = 0 with euler bernoulli beam
-            Sigma_e_q[:, :, 4] = Mx_e_q / J_e_q * y_e_q  # Sxz = Tz/S + Mx/Ix*y
-            Sigma_e_q[:, :, 5] = -Mx_e_q / J_e_q * z_e_q  # Sxy = Ty/S - Mx/Ix*z
+            sigma_e_q[:, :, 4] = Mx_e_q / J_e_q * y_e_q  # Sxz = Tz/S + Mx/Ix*y
+            sigma_e_q[:, :, 5] = -Mx_e_q / J_e_q * z_e_q  # Sxy = Ty/S - Mx/Ix*z
 
         tic.tac("Matrix", "Sigma_e_q", False)
 
-        return FeArray.asfearray(Sigma_e_q)
+        return FeArray.asfearray(sigma_e_q)
 
     def get_axis(
         self, group_elem: "_GroupElem"

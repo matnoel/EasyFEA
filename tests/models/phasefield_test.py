@@ -81,10 +81,10 @@ def test_phase_field_compute_psi_sums_to_the_elastic_energy(subtests):
     for name, pfm, scale in _cases():
         with subtests.test(case=name, scale=scale):
             affine = affine_kinematics(pfm.dim, scale=scale)
-            psiP, psiM = pfm.compute_psi(affine.kinematics)
+            psip, psim = pfm.compute_psi(affine.kinematics)
             material: _Elastic = pfm.material
             psi = affine.epsilon @ material.C @ affine.epsilon / 2
-            assert rel_error(psiP + psiM, psi) < TOL
+            assert rel_error(psip + psim, psi) < TOL
 
 
 GC, L0 = 2.0, 0.5

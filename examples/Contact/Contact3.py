@@ -31,7 +31,7 @@ if __name__ == "__main__":
     h = 10  # strip height
     r = 3  # fillet radius
     thickness = e / 2  # out-of-plane extent (3D)
-    m_s = t / 5 if dim == 2 else t
+    mesh_size = t / 5 if dim == 2 else t
 
     N = 10  # load steps
     delta = 2 * t
@@ -55,12 +55,12 @@ if __name__ == "__main__":
     lower = Points([p1, p2, p3, p4, p5, p6])
     upper = lower.copy()
     upper.translate(dy=t)
-    contour = Points(list(lower.points) + list(upper.points[::-1]), m_s)
+    contour = Points(list(lower.points) + list(upper.points[::-1]), mesh_size)
 
     if dim == 2:
         mesh = contour.mesh_2d([], ElemType.TRI3)
     else:
-        nz = max(1, round(thickness / m_s))
+        nz = max(1, round(thickness / mesh_size))
         mesh = contour.mesh_extrude([], [0, 0, thickness], [nz], ElemType.TETRA4)
 
     # block

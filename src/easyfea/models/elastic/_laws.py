@@ -119,12 +119,12 @@ class _Elastic(_IModel, ABC):
 
     def compute_sigma(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
         """Stress ``σ = C : ε`` in Kelvin-Mandel form, shape (ne, nq, 3 or 6)."""
-        Epsilon_e_q = kinematics.compute_epsilon()
-        ne, nq, num_strains = Epsilon_e_q.shape
+        epsilon_e_q = kinematics.compute_epsilon()
+        ne, nq, num_strains = epsilon_e_q.shape
         C_e_q = FeArray.broadcast(
             self.C, ne, nq, tensor_shape=(num_strains, num_strains)
         )
-        return C_e_q @ Epsilon_e_q
+        return C_e_q @ epsilon_e_q
 
     @property
     def has_sigma3d(self) -> bool:
@@ -142,26 +142,26 @@ class _Elastic(_IModel, ABC):
             return _kelvin_mandel.expand_vector(
                 self.compute_sigma(kinematics), self.dim
             )
-        Epsilon_e_q = kinematics.compute_epsilon_3d()
-        ne, nq, _ = Epsilon_e_q.shape
+        epsilon_e_q = kinematics.compute_epsilon_3d()
+        ne, nq, _ = epsilon_e_q.shape
         C_e_q = FeArray.broadcast(self._get_stiffness_3d(), ne, nq, tensor_shape=(6, 6))
-        return C_e_q @ Epsilon_e_q
+        return C_e_q @ epsilon_e_q
 
     def compute_epsilon_3d(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
         """Strain (ne, nq, 6) in Kelvin-Mandel form; plane stress ``S3 : σ6``, so εzz (and γyz, γxz if monoclinic) ≠ 0."""
         if self.dim == 3 or not self.plane_stress:
             return kinematics.compute_epsilon_3d()
-        Sigma_e_q = self.compute_sigma_3d(kinematics)
-        ne, nq, _ = Sigma_e_q.shape
+        sigma_e_q = self.compute_sigma_3d(kinematics)
+        ne, nq, _ = sigma_e_q.shape
         _, S3, _, _ = self.__c_s
         S_e_q = FeArray.broadcast(S3, ne, nq, tensor_shape=(6, 6))
-        return S_e_q @ Sigma_e_q
+        return S_e_q @ sigma_e_q
 
     def compute_psi(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
         """Elastic energy density ``ψ = 1/2 σ : ε``, shape (ne, nq)."""
-        Epsilon_e_q = kinematics.compute_epsilon()
-        Sigma_e_q = self.compute_sigma(kinematics)
-        return 0.5 * Sigma_e_q @ Epsilon_e_q
+        epsilon_e_q = kinematics.compute_epsilon()
+        sigma_e_q = self.compute_sigma(kinematics)
+        return 0.5 * sigma_e_q @ epsilon_e_q
 
     @abstractmethod
     def walpole_decomposition(self) -> tuple[_types.FloatArray, _types.FloatArray]:

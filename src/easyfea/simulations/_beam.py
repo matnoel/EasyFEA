@@ -192,7 +192,7 @@ class Beam(_Simu):
         nn = self.mesh.num_nodes
 
         coord_e_q = group_elem.get_quadrature_coordinates(matrix_type, elements)
-        wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)[elements]
+        wj_e_q = group_elem.get_weighted_jacobian(matrix_type)[elements]
         N_e_q = self.__get_shape_functions()[elements]
         N_lag_q = group_elem.get_shape_functions_ref(matrix_type)[:, 0, :]
         space = self._get_function_space(problem_type)
@@ -206,7 +206,7 @@ class Beam(_Simu):
                 eval_e_q = (
                     values[u](*np.moveaxis(coord_e_q, -1, 0))
                     if callable(values[u])
-                    else np.full(wJ_e_q.shape, values[u])
+                    else np.full(wj_e_q.shape, values[u])
                 )
             else:
                 eval_n = np.zeros(nn, dtype=float)
@@ -215,7 +215,7 @@ class Beam(_Simu):
 
             # ∫ Nᵀ q, q along this unknown
             load_e_q = FeArray.asfearray(eval_e_q)
-            values_e_q = load_e_q * wJ_e_q * N_e_q[:, :, row]
+            values_e_q = load_e_q * wj_e_q * N_e_q[:, :, row]
             values_e = values_e_q.integrate()  # type: ignore [attr-defined]
             dofs_values_u[:, u] = values_e.ravel()
             dofs_u[:, u] = space.get_assembly(group_elem, dpn)[elements].ravel()
@@ -401,12 +401,12 @@ class Beam(_Simu):
     def __mass_e_q(self) -> FeArray.FeArrayALike:
         """rho · area · wJ at the mass rule's points of every element."""
         mesh = self.mesh
-        wJ_e_q = mesh.group_elem.get_weighted_jacobian(MatrixType.MASS)
-        rho_e_q = FeArray.broadcast(self.rho, *wJ_e_q.shape, tensor_shape=())
-        area_e_q = FeArray.zeros(*wJ_e_q.shape[:2])
+        wj_e_q = mesh.group_elem.get_weighted_jacobian(MatrixType.MASS)
+        rho_e_q = FeArray.broadcast(self.rho, *wj_e_q.shape, tensor_shape=())
+        area_e_q = FeArray.zeros(*wj_e_q.shape[:2])
         for beam in self._structure.list_beam:
             area_e_q[mesh.elements_tags(beam.name)] = beam.area
-        return rho_e_q * area_e_q * wJ_e_q
+        return rho_e_q * area_e_q * wj_e_q
 
     def __sum_owned(self, values_e: np.ndarray) -> np.ndarray:
         """Sum of `values_e` over the elements, each counted once over the ranks; collective."""
@@ -492,8 +492,8 @@ class Beam(_Simu):
             return self._results_from_elements(values_e, at_nodes)
 
         elif result in ["Sxx", "Syy", "Szz", "Syz", "Sxz", "Sxy"]:
-            Sigma_e = np.asarray(self._compute_sigma()).mean(1)
-            values_e = Sigma_e[:, _STRESSES[dpn].index(result)]
+            sigma_e = np.asarray(self._compute_sigma()).mean(1)
+            values_e = sigma_e[:, _STRESSES[dpn].index(result)]
             return self._results_from_elements(values_e, at_nodes)
 
         elif result == "Stress":
@@ -501,8 +501,8 @@ class Beam(_Simu):
             return self._results_from_elements(values_e, at_nodes)
 
         elif result in _STRAINS[3]:
-            Epsilon_e = np.asarray(self._compute_epsilon()).mean(1)
-            values_e = Epsilon_e[:, _STRAINS[self._structure.dim].index(result)]
+            epsilon_e = np.asarray(self._compute_epsilon()).mean(1)
+            values_e = epsilon_e[:, _STRAINS[self._structure.dim].index(result)]
             return self._results_from_elements(values_e, at_nodes)
 
         elif result == "Strain":

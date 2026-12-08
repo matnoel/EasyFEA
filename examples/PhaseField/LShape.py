@@ -46,7 +46,7 @@ if __name__ == "__main__":
     # geom
     dim = 2
     L = 250  # mm
-    num_l = 50
+    num_l0 = 50
     ep = 100
 
     # model
@@ -84,13 +84,13 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    l0 = L / num_l
+    l0 = L / num_l0
 
     if mesh_test:
-        h_c = l0
+        h1 = l0
     else:
-        h_c = 0.5
-        # h_c = 0.25
+        h1 = 0.5
+        # h1 = 0.25
 
     p1 = Point()
     p2 = Point(L, 0)
@@ -101,13 +101,13 @@ if __name__ == "__main__":
     p7 = Point(0, 2 * L)
     if optim_mesh:
         h = 100
-        refine_domain = Domain(Point(0, L - h / 3), Point(L + h / 3, L + h), h_c)
-        h_d = h_c * 5
+        refine_domain = Domain(Point(0, L - h / 3), Point(L + h / 3, L + h), h1)
+        h2 = h1 * 5
     else:
         refine_domain = None
-        h_d = h_c
+        h2 = h1
 
-    contour = Points([p1, p2, p3, p4, p5, p6, p7], h_d)
+    contour = Points([p1, p2, p3, p4, p5, p6, p7], h2)
 
     circle = Circle(p5, 100)
 
@@ -146,7 +146,7 @@ if __name__ == "__main__":
         "",
         mesh_test,
         optim_mesh,
-        num_l0=num_l,
+        num_l0=num_l0,
     )
 
     terminal.print_color(folder_save, "green", end="\n")

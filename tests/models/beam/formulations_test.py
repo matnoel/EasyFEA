@@ -163,10 +163,10 @@ _TIMOSHENKO_STRAINS = {
 
 def _integrate_bt_db(group_elem, B_e_q, D: np.ndarray, matrix_type) -> np.ndarray:
     """``∫ Bᵀ D B`` at `matrix_type`'s points, (ne, n, n)."""
-    wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)
-    ne, nq = wJ_e_q.shape
+    wj_e_q = group_elem.get_weighted_jacobian(matrix_type)
+    ne, nq = wj_e_q.shape
     D_e_q = FeArray.broadcast(D, ne, nq, tensor_shape=D.shape)
-    return (wJ_e_q * (B_e_q.T @ D_e_q @ B_e_q)).integrate()
+    return (wj_e_q * (B_e_q.T @ D_e_q @ B_e_q)).integrate()
 
 
 def _get_selective_reduced_k_e(group_elem, D: np.ndarray, dim: int) -> np.ndarray:

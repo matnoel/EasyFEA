@@ -117,7 +117,7 @@ if __name__ == "__main__":
         # Mesh, fibers and sheets
         # ----------------------------------------------
 
-        mesh, fibers_e_pg, sheets_e_pg = get_biventricular(
+        mesh, fibers_e_q, sheets_e_q = get_biventricular(
             paths.join(DATA_DIR, mesh_name),
             matrix_type=matrix_type,
             plot_mesh=False,
@@ -137,8 +137,8 @@ if __name__ == "__main__":
         }[config]
 
         material = get_material(
-            fibers_e_pg,
-            sheets_e_pg,
+            fibers_e_q,
+            sheets_e_q,
             a,
             a_f,
             a_fs,

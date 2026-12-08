@@ -282,8 +282,8 @@ class IncompressibleHyperElastic(_Simu):
         space_u = self._get_function_space(self.U)
         for group_elem in space_u.get_list_group_elem():
             kinematics = self.__solved_kinematics(group_elem, matrix_type)
-            wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)
-            W_e_q: FeArray = wJ_e_q * self.material.compute_w(kinematics)
+            wj_e_q = group_elem.get_weighted_jacobian(matrix_type)
+            W_e_q: FeArray = wj_e_q * self.material.compute_w(kinematics)
             list_W.append(self.thickness * W_e_q.integrate())
         if not return_scalar:
             return np.concatenate(list_W)

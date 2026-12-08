@@ -58,10 +58,10 @@ def internal_force(
     of a nonlinear problem: unlike :func:`bilinear.linearized_elasticity`, the stress is given
     rather than derived from ``C : ε(u)``.
     """
-    wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)
+    wj_e_q = group_elem.get_weighted_jacobian(matrix_type)
     B_e_q = group_elem.get_strain_matrix(matrix_type)
     ne, nq, num_strains = B_e_q.shape[:3]
     sigma_e_q = FeArray.broadcast(sigma_e_q, ne, nq, tensor_shape=(num_strains,))
-    wJ_e_q, B_e_q, sigma_e_q = restrict(elements, wJ_e_q, B_e_q, sigma_e_q)
-    values_e = (B_e_q.T @ (wJ_e_q * sigma_e_q)).integrate()
+    wj_e_q, B_e_q, sigma_e_q = restrict(elements, wj_e_q, B_e_q, sigma_e_q)
+    values_e = (B_e_q.T @ (wj_e_q * sigma_e_q)).integrate()
     return scatter(values_e, ne, elements)

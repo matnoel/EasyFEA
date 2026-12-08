@@ -226,20 +226,20 @@ def _integrate(
     elements: _types.IntArray | None,
 ) -> np.ndarray:
     """``∫ coef Aᵀ X A`` at ``MatrixType.BEAM`` (ne, n, n), A `local_e_q` on global dofs, 0 outside `elements`; `X_e` constant along each element."""
-    wJ_e_q = group_elem.get_weighted_jacobian(MatrixType.BEAM)
+    wj_e_q = group_elem.get_weighted_jacobian(MatrixType.BEAM)
     ne, nq, num_rows = local_e_q.shape[:3]
     X_e_q = FeArray.broadcast(X_e, ne, nq, tensor_shape=(num_rows, num_rows))
     coef_e_q = FeArray.broadcast(coef, ne, nq, tensor_shape=())
-    coef_e_q, wJ_e_q, local_e_q, X_e_q, frame_e = restrict(
+    coef_e_q, wj_e_q, local_e_q, X_e_q, frame_e = restrict(
         elements,
         coef_e_q,
-        wJ_e_q,
+        wj_e_q,
         local_e_q,
         X_e_q,
         frame_e,
     )
     A_e_q = _on_global_dofs(local_e_q, frame_e, dim)
-    values_e = (coef_e_q * wJ_e_q * (A_e_q.T @ X_e_q @ A_e_q)).integrate()
+    values_e = (coef_e_q * wj_e_q * (A_e_q.T @ X_e_q @ A_e_q)).integrate()
     return scatter(values_e, ne, elements)
 
 

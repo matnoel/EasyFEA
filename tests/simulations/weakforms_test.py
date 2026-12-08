@@ -103,8 +103,8 @@ def _elastic_forms(mesh: Mesh, rho: float = 0.0, damping: float = 0.0):
     field = Field(mesh.group_elem, 2)
 
     def s(u: Field) -> FeArray:
-        Eps = sym_grad(u)
-        return 2 * mu * Eps + lmbda * trace(Eps) * np.eye(2)
+        eps = sym_grad(u)
+        return 2 * mu * eps + lmbda * trace(eps) * np.eye(2)
 
     @BiLinearForm
     def compute_k(u: Field, v: Field):

@@ -451,7 +451,7 @@ class PhaseField(_Simu):
 
         pfm = self.phase_field_model
 
-        PsiP_e_q = self.__compute_driving_energy(
+        psip_e_q = self.__compute_driving_energy(
             self.__displacement_group_facing(group_elem)
         )
 
@@ -459,11 +459,11 @@ class PhaseField(_Simu):
 
         matrix_type = self.__history_matrix_type
         reaction_e = operators.bilinear.uv(
-            group_elem, pfm.get_reaction(PsiP_e_q), matrix_type=matrix_type
+            group_elem, pfm.get_reaction(psip_e_q), matrix_type=matrix_type
         )
         diffusion_e = operators.bilinear.grad_u_a_grad_v(group_elem, pfm.A, pfm.k)
         source_e = operators.linear.v(
-            group_elem, pfm.get_source(PsiP_e_q), matrix_type=matrix_type
+            group_elem, pfm.get_source(psip_e_q), matrix_type=matrix_type
         )
 
         tic.tac("Matrix", "Construct Kd_e and Fd_e", self._verbosity)
@@ -551,7 +551,7 @@ class PhaseField(_Simu):
 
     def _compute_psi_elas(self) -> float:
         """Computes of the kinematically admissible damaged deformation energy.\n
-        Psi_Elas = 1/2 int_Ω Sig : Eps dΩ"""
+        psi_elas = 1/2 int_Ω Sig : Eps dΩ"""
 
         tic = Tic()
 
@@ -560,15 +560,15 @@ class PhaseField(_Simu):
         # reduced so every rank takes the same branch: compute_energy is collective
         norm2 = mpi.reduce_sum(u[dofs] @ u[dofs], self.mesh.comm)
         if norm2 == 0:
-            Psi_Elas = 0
+            psi_elas = 0
         else:
             with np.errstate(divide="ignore", over="ignore", invalid="ignore"):
                 # the degraded stiffness can overflow where the damage saturates
-                Psi_Elas = self.compute_energy("K", u, self.U, dofs)
+                psi_elas = self.compute_energy("K", u, self.U, dofs)
 
         tic.tac("PostProcessing", "Calc Psi Elas", False)
 
-        return Psi_Elas
+        return psi_elas
 
     def _compute_psi_crack(self) -> float:
         """Computes crack's energy."""
@@ -577,11 +577,11 @@ class PhaseField(_Simu):
 
         d = self.damage
         with np.errstate(divide="ignore", over="ignore", invalid="ignore"):
-            Psi_Crack = self.compute_energy("K", d, self.D, self.get_dofs(self.D))
+            psi_crack = self.compute_energy("K", d, self.D, self.get_dofs(self.D))
 
         tic.tac("PostProcessing", "Calc Psi Crack", False)
 
-        return Psi_Crack
+        return psi_crack
 
     def _compute_psi_ext(self, f: _types.FloatArray) -> float:
         """Computes external's energy."""
@@ -593,11 +593,11 @@ class PhaseField(_Simu):
         dofs = self.get_dofs(problem_type=self.U)
         with np.errstate(divide="ignore", over="ignore", invalid="ignore"):
             # no operator and no 1/2, so this one is a plain reduction rather than compute_energy
-            Psi_Ext = mpi.reduce_sum(float(u[dofs] @ f[dofs]), self.mesh.comm)
+            psi_ext = mpi.reduce_sum(float(u[dofs] @ f[dofs]), self.mesh.comm)
 
         tic.tac("PostProcessing", "Calc Psi Ext", False)
 
-        return Psi_Ext
+        return psi_ext
 
     def _compute_epsilon(
         self, matrix_type: MatrixType = MatrixType.RIGI
@@ -607,13 +607,13 @@ class PhaseField(_Simu):
         u = space.get_node_values(self.displacement, self.dim)
         model = self.phase_field_model
 
-        def Epsilon_e_q(group_elem: _GroupElem) -> FeArray.FeArrayALike:
+        def epsilon_e_q(group_elem: _GroupElem) -> FeArray.FeArrayALike:
             kinematics = Kinematics(group_elem, u, matrix_type)
             if model.has_epsilon3d:
                 return model.compute_epsilon_3d(kinematics)
             return kinematics.compute_epsilon_3d()
 
-        return _field_per_group_elem(Epsilon_e_q, space.get_list_group_elem())
+        return _field_per_group_elem(epsilon_e_q, space.get_list_group_elem())
 
     def _compute_sigma(
         self, matrix_type: MatrixType = MatrixType.RIGI
@@ -624,13 +624,13 @@ class PhaseField(_Simu):
         d = self._get_function_space(self.D).get_node_values(self.damage, 1)
         model = self.phase_field_model
 
-        def Sigma_e_q(group_elem: _GroupElem) -> FeArray.FeArrayALike:
+        def sigma_e_q(group_elem: _GroupElem) -> FeArray.FeArrayALike:
             kinematics = Kinematics(group_elem, u, matrix_type)
             if model.has_sigma3d:
                 return model.compute_sigma_3d(kinematics, d)
             return expand_vector(model.compute_sigma(kinematics, d), self.dim)
 
-        return _field_per_group_elem(Sigma_e_q, space_u.get_list_group_elem())
+        return _field_per_group_elem(sigma_e_q, space_u.get_list_group_elem())
 
     def results_set_bc_summary(self, config: str):
         assert isinstance(config, str)
@@ -697,12 +697,12 @@ class PhaseField(_Simu):
         return resume_iter
 
     def results_dict_energy(self) -> dict[str, float]:
-        Psi_Elas = self._compute_psi_elas()
-        Psi_Crack = self._compute_psi_crack()
+        psi_elas = self._compute_psi_elas()
+        psi_crack = self._compute_psi_crack()
         dict_energy = {
-            r"$\Psi_{elas}$": Psi_Elas,
-            r"$\Psi_{crack}$": Psi_Crack,
-            r"$\Psi_{tot}$": Psi_Crack + Psi_Elas,
+            r"$\Psi_{elas}$": psi_elas,
+            r"$\Psi_{crack}$": psi_crack,
+            r"$\Psi_{tot}$": psi_crack + psi_elas,
         }
         return dict_energy
 

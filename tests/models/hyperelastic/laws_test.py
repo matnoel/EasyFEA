@@ -101,7 +101,7 @@ def test_saint_venant_kirchhoff_compute_d2w_de_is_its_closed_form(affine3: Kinem
     assert at_every_point(SVK.compute_d2w_de(affine3), d2W) < TOL
 
 
-def test_hyper_elastic_starts_undamped_and_passive():
+def test_hyperelastic_starts_undamped_and_passive():
     assert (SVK.eta, SVK.active_stress) == (0.0, 0.0)
 
 
@@ -116,7 +116,7 @@ def _laws_of_k() -> dict:
     }
 
 
-def test_hyper_elastic_k_held_as_a_field_is_each_point_own_law(
+def test_hyperelastic_k_held_as_a_field_is_each_point_own_law(
     kinematics: Kinematics, subtests
 ):
     # TETRA4 at mass: 4 points per element, so per element and per point differ
@@ -138,7 +138,7 @@ def test_hyper_elastic_k_held_as_a_field_is_each_point_own_law(
                         assert np.array_equal(actual[e, q], expected[e, q])
 
 
-def test_hyper_elastic_k_field_of_another_shape_raises_at_the_computation(
+def test_hyperelastic_k_field_of_another_shape_raises_at_the_computation(
     kinematics: Kinematics, subtests
 ):
     ne = kinematics.compute_i1().shape[0]
@@ -150,21 +150,21 @@ def test_hyper_elastic_k_field_of_another_shape_raises_at_the_computation(
                 law(np.ones((ne, 1, 2))).compute_w(kinematics)
 
 
-def test_hyper_elastic_k_refuses_a_negative_entry(subtests):
+def test_hyperelastic_k_refuses_a_negative_entry(subtests):
     for name, law in _laws_of_k().items():
         with subtests.test(name):
             with pytest.raises(AssertionError, match=">= 0"):
                 law(np.array([1.0, -1.0]))
 
 
-def test_hyper_elastic_is_heterogeneous_follows_k(subtests):
+def test_hyperelastic_is_heterogeneous_follows_k(subtests):
     for name, law in _laws_of_k().items():
         with subtests.test(name):
             assert not law(2.0).is_heterogeneous
             assert law(np.array([1.0, 2.0])).is_heterogeneous
 
 
-def test_hyper_elastic_available_laws_lists_every_shipped_law():
+def test_hyperelastic_available_laws_lists_every_shipped_law():
     """Every concrete law except AutoDiff, which runs a potential the user supplies."""
     assert _HyperElastic.available_laws() == [
         NeoHookean,
@@ -330,19 +330,19 @@ def _assert_matches_autodiff(subtests, method: str):
                 assert rel_error(reference(kinematics[dim], *aux), actual) < TOL
 
 
-def test_hyper_elastic_compute_w_matches_autodiff_of_the_jax_potential(subtests):
+def test_hyperelastic_compute_w_matches_autodiff_of_the_jax_potential(subtests):
     _assert_matches_autodiff(subtests, "compute_w")
 
 
-def test_hyper_elastic_compute_dw_de_matches_autodiff_of_the_jax_potential(subtests):
+def test_hyperelastic_compute_dw_de_matches_autodiff_of_the_jax_potential(subtests):
     _assert_matches_autodiff(subtests, "compute_dw_de")
 
 
-def test_hyper_elastic_compute_d2w_de_matches_autodiff_of_the_jax_potential(subtests):
+def test_hyperelastic_compute_d2w_de_matches_autodiff_of_the_jax_potential(subtests):
     _assert_matches_autodiff(subtests, "compute_d2w_de")
 
 
-def test_hyper_elastic_compute_w_is_zero_at_rest(subtests):
+def test_hyperelastic_compute_w_is_zero_at_rest(subtests):
     kinematics = affine_kinematics(3, scale=0.0).kinematics
     for name in ("NeoHookean", "MooneyRivlin", "CiarletGeymonat"):
         with subtests.test(law=name):
@@ -369,7 +369,7 @@ def _active(kinematics: Kinematics, tau=TAU) -> _HyperElastic:
     return material
 
 
-def test_hyper_elastic_set_active_stress_vec_normalizes_the_direction(kinematics):
+def test_hyperelastic_set_active_stress_vec_normalizes_the_direction(kinematics):
     """|FIBER| = 3, so T^ (x) T^ = FIBER (x) FIBER / 9."""
     expected = TAU * mandel(np.outer(FIBER, FIBER) / 9)
 
@@ -379,7 +379,7 @@ def test_hyper_elastic_set_active_stress_vec_normalizes_the_direction(kinematics
     )
 
 
-def test_hyper_elastic_compute_active_stress_is_tau_t_t_in_the_solution_dimension(
+def test_hyperelastic_compute_active_stress_is_tau_t_t_in_the_solution_dimension(
     subtests,
 ):
     for dim in (2, 3):
@@ -393,7 +393,7 @@ def test_hyper_elastic_compute_active_stress_is_tau_t_t_in_the_solution_dimensio
             assert at_every_point(active, expected) < TOL
 
 
-def test_hyper_elastic_compute_active_stress_scales_by_a_field(kinematics, subtests):
+def test_hyperelastic_compute_active_stress_scales_by_a_field(kinematics, subtests):
     ne, nq = kinematics.compute_j().shape
     fields = {
         "element": np.linspace(1.0, 2.0, ne),
@@ -408,7 +408,7 @@ def test_hyper_elastic_compute_active_stress_scales_by_a_field(kinematics, subte
             assert rel_error(active, expected) < TOL
 
 
-def test_hyper_elastic_compute_active_stress_rejects_a_field_of_another_mesh(
+def test_hyperelastic_compute_active_stress_rejects_a_field_of_another_mesh(
     kinematics,
 ):
     ne, _ = kinematics.compute_j().shape
@@ -418,7 +418,7 @@ def test_hyper_elastic_compute_active_stress_rejects_a_field_of_another_mesh(
         material.compute_active_stress(kinematics)
 
 
-def test_hyper_elastic_compute_active_stress_needs_a_direction(kinematics):
+def test_hyperelastic_compute_active_stress_needs_a_direction(kinematics):
     material = SaintVenantKirchhoff(3, LMBDA, MU)
     material.active_stress = TAU
 
@@ -426,7 +426,7 @@ def test_hyper_elastic_compute_active_stress_needs_a_direction(kinematics):
         material.compute_active_stress(kinematics)
 
 
-def test_hyper_elastic_compute_dw_de_ignores_the_active_stress(kinematics):
+def test_hyperelastic_compute_dw_de_ignores_the_active_stress(kinematics):
     """compute_dw_de stays dW/de."""
     assert np.array_equal(
         _active(kinematics).compute_dw_de(kinematics),
@@ -480,7 +480,7 @@ def test_holzapfel_ogden_fibre_term_switches_off_in_compression(subtests):
 # ----------------------------------------------
 
 
-def test_hyper_elastic_potential_is_the_w_dw_de_d2w_de_of_a_point_potential(
+def test_hyperelastic_potential_is_the_w_dw_de_d2w_de_of_a_point_potential(
     kinematics: Kinematics, subtests
 ):
     potential = hyper_elastic_potential(_saint_venant_kirchhoff)
@@ -531,13 +531,13 @@ def _von_mises(sigma: FeArray.FeArrayALike) -> np.ndarray:
     return np.sqrt(1.5) * np.linalg.norm(deviator, axis=-1)
 
 
-def test_hyper_elastic_has_the_3d_fields(subtests):
+def test_hyperelastic_has_the_3d_fields(subtests):
     for name, law in _laws_3d().items():
         with subtests.test(name):
             assert law(2).has_sigma3d and law(2).has_epsilon3d
 
 
-def test_hyper_elastic_compute_sigma_3d_is_the_3d_plane_strain_pk2(subtests):
+def test_hyperelastic_compute_sigma_3d_is_the_3d_plane_strain_pk2(subtests):
     kinematics2, kinematics3 = _plane_strain(2), _plane_strain(3)
     for name, law in _laws_3d().items():
         with subtests.test(name):
@@ -549,7 +549,7 @@ def test_hyper_elastic_compute_sigma_3d_is_the_3d_plane_strain_pk2(subtests):
             assert at_every_point(sigma, expected) < TOL
 
 
-def test_hyper_elastic_compute_sigma_3d_in_plane_parts_are_compute_dw_de(subtests):
+def test_hyperelastic_compute_sigma_3d_in_plane_parts_are_compute_dw_de(subtests):
     kinematics = _kinematics(2)
     for name, law in _laws_3d().items():
         with subtests.test(name):
@@ -559,7 +559,7 @@ def test_hyper_elastic_compute_sigma_3d_in_plane_parts_are_compute_dw_de(subtest
             assert rel_error(reduce_vector(sigma, 2), expected) < TOL
 
 
-def test_hyper_elastic_compute_epsilon_3d_is_the_3d_plane_strain_green_lagrange():
+def test_hyperelastic_compute_epsilon_3d_is_the_3d_plane_strain_green_lagrange():
     epsilon = SaintVenantKirchhoff(2, LMBDA, MU).compute_epsilon_3d(_plane_strain(2))
 
     assert isinstance(epsilon, FeArray) and epsilon.shape == (1, 4, 6)
@@ -568,7 +568,7 @@ def test_hyper_elastic_compute_epsilon_3d_is_the_3d_plane_strain_green_lagrange(
     assert at_every_point(epsilon, expected) < TOL
 
 
-def test_hyper_elastic_compute_sigma_3d_adds_the_whole_active_stress():
+def test_hyperelastic_compute_sigma_3d_adds_the_whole_active_stress():
     """FIBER leaves the plane: τ·T̂z² lands in Szz, τ·T̂yT̂z and τ·T̂xT̂z in the shears."""
     kinematics = _plane_strain(2)
     passive = SaintVenantKirchhoff(2, LMBDA, MU).compute_sigma_3d(kinematics)
@@ -579,7 +579,7 @@ def test_hyper_elastic_compute_sigma_3d_adds_the_whole_active_stress():
     assert rel_error(total, expected) < TOL
 
 
-def test_hyper_elastic_compute_sigma_3d_pressure_adds_minus_p_j_c_inverse():
+def test_hyperelastic_compute_sigma_3d_pressure_adds_minus_p_j_c_inverse():
     kinematics, p = _plane_strain(2), 3.0
     material = NeoHookean(2, K)
 
@@ -593,7 +593,7 @@ def test_hyper_elastic_compute_sigma_3d_pressure_adds_minus_p_j_c_inverse():
     assert np.isclose(expected[ZZ], -p * np.linalg.det(F_PLANE))
 
 
-def test_hyper_elastic_pure_pressure_has_no_von_mises():
+def test_hyperelastic_pure_pressure_has_no_von_mises():
     """At rest, S = −p·I: hydrostatic once Szz is kept, though (−p, −p, 0) is not."""
     kinematics, p = _plane_strain(2, scale=0.0), 3.0
     ne, nq = kinematics.compute_j().shape

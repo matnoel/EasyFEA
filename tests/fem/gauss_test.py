@@ -35,7 +35,7 @@ def _assert_exact(points, weights, exact, order: int, dim: int) -> None:
         assert abs(np.dot(weights, monomial) - exact(*powers)) < 1e-12, powers
 
 
-def _assert_raises_unknown_n_pg(rule) -> None:
+def _assert_raises_unknown_n_q(rule) -> None:
     with pytest.raises(NotImplementedError):
         rule(2)
 
@@ -92,7 +92,7 @@ def test_gauss__triangle_integrates_its_order_exactly(subtests):
 
 
 def test_gauss__triangle_rejects_an_unknown_nq():
-    _assert_raises_unknown_n_pg(Gauss._triangle)
+    _assert_raises_unknown_n_q(Gauss._triangle)
 
 
 def test_gauss__quadrangle_integrates_its_order_exactly(subtests):
@@ -113,7 +113,7 @@ def test_gauss__quadrangle_integrates_its_order_exactly(subtests):
 
 
 def test_gauss__quadrangle_rejects_an_unknown_nq():
-    _assert_raises_unknown_n_pg(Gauss._quadrangle)
+    _assert_raises_unknown_n_q(Gauss._quadrangle)
 
 
 def test_gauss__tetrahedron_integrates_its_order_exactly(subtests):
@@ -131,7 +131,7 @@ def test_gauss__tetrahedron_integrates_its_order_exactly(subtests):
 
 
 def test_gauss__tetrahedron_rejects_an_unknown_nq():
-    _assert_raises_unknown_n_pg(Gauss._tetrahedron)
+    _assert_raises_unknown_n_q(Gauss._tetrahedron)
 
 
 def test_gauss__hexahedron_integrates_its_order_exactly(subtests):
@@ -152,7 +152,7 @@ def test_gauss__hexahedron_integrates_its_order_exactly(subtests):
 
 
 def test_gauss__hexahedron_rejects_an_unknown_nq():
-    _assert_raises_unknown_n_pg(Gauss._hexahedron)
+    _assert_raises_unknown_n_q(Gauss._hexahedron)
 
 
 def test_gauss__prism_integrates_its_order_exactly(subtests):
@@ -174,7 +174,7 @@ def test_gauss__prism_integrates_its_order_exactly(subtests):
 
 
 def test_gauss__prism_rejects_an_unknown_nq():
-    _assert_raises_unknown_n_pg(Gauss._prism)
+    _assert_raises_unknown_n_q(Gauss._prism)
 
 
 def test_gauss_gauss_factory_reduces_beam_shear_to_one_point_less(subtests):

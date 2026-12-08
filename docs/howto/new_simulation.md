@@ -285,10 +285,10 @@ def _trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
     # PhaseField: the history field H, the running max of psi+ with the committed H
     internals = {}
     for group_elem in self._get_function_space().get_list_group_elem():
-        psiP = self.__compute_psi_plus(group_elem)  # of the current displacement
+        psip = self.__compute_psi_plus(group_elem)  # of the current displacement
         # none before a commit
         H = self._state.dict_internals.get(group_elem.elem_type, {}).get("H")
-        internals[group_elem] = {"H": psiP if H is None else np.maximum(psiP, H)}
+        internals[group_elem] = {"H": psip if H is None else np.maximum(psip, H)}
     return internals
 
 @property
@@ -412,7 +412,7 @@ means reading its integration data through three functions, each taking a
 from easyfea.fem import MatrixType
 
 # weighted Jacobians: shape (ne, nq)
-wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)
+wj_e_q = group_elem.get_weighted_jacobian(matrix_type)
 
 # shape function gradients: shape (ne, nq, dim, npe)
 dN_e_q = group_elem.get_shape_derivatives(matrix_type, 1)

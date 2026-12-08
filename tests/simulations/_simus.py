@@ -20,15 +20,15 @@ LOADS = (10.0, 20.0, 30.0)
 """σxx of the saved `pulled_bar` states."""
 
 
-def pulled_bar(mesh: Mesh, loads=LOADS, with_b_cs: bool = False) -> simulations.Elastic:
-    """Isotropic bar (E = 210000, v = 0.3, plane stress) under uniaxial σxx = `load`, its exact displacement injected and saved once per load; `with_b_cs` also declares the clamp and pull, never solved."""
+def pulled_bar(mesh: Mesh, loads=LOADS, with_bcs: bool = False) -> simulations.Elastic:
+    """Isotropic bar (E = 210000, v = 0.3, plane stress) under uniaxial σxx = `load`, its exact displacement injected and saved once per load; `with_bcs` also declares the clamp and pull, never solved."""
     material = models.elastic.Isotropic(mesh.dim)
     simu = simulations.Elastic(mesh, material)
     length = mesh.coord[:, 0].max()
     nodes_clamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
     nodes_pulled = mesh.nodes_conditions(lambda x, y, z: x == length)
     for load in loads:
-        if with_b_cs:
+        if with_bcs:
             simu.bc_init()
             simu.add_dirichlet(nodes_clamped, [0] * mesh.dim, simu.get_unknowns())
             simu.add_surf_load(nodes_pulled, [load], ["x"])

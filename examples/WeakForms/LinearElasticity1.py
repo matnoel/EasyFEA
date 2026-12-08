@@ -66,14 +66,14 @@ if __name__ == "__main__":
     field = Field(mesh.group_elem, dim)
 
     def s(u: Field) -> FeArray:
-        Eps = sym_grad(u)
-        return 2 * mu * Eps + lmbda * trace(Eps) * np.eye(dim)
+        eps = sym_grad(u)
+        return 2 * mu * eps + lmbda * trace(eps) * np.eye(dim)
 
     @BiLinearForm
     def compute_k(u: Field, v: Field):
-        Sig = s(u)
-        Eps = sym_grad(v)
-        return Sig.ddot(Eps)
+        sig = s(u)
+        eps = sym_grad(v)
+        return sig.ddot(eps)
 
     weak_forms = models.WeakForms(field, compute_k)
 
@@ -95,18 +95,18 @@ if __name__ == "__main__":
     viz.matplotlib.plot(simu, "uy", 10, plot_mesh=True)
 
     def von_mises_stress(u):
-        Stress = s(u)
+        stress = s(u)
         if dim == 2:
-            xx = Stress[..., 0, 0]
-            yy = Stress[..., 1, 1]
-            xy = Stress[..., 0, 1]
+            xx = stress[..., 0, 0]
+            yy = stress[..., 1, 1]
+            xy = stress[..., 0, 1]
             return np.sqrt(xx**2 + yy**2 - xx * yy + 3 * xy**2)
         else:
-            Stress_d = Stress - 1 / 3 * trace(Stress) * np.eye(3)
-            return np.sqrt(3 / 2 * Stress_d.ddot(Stress_d))
+            stress_d = stress - 1 / 3 * trace(stress) * np.eye(3)
+            return np.sqrt(3 / 2 * stress_d.ddot(stress_d))
 
-    Svm_e = field.evaluate_e(von_mises_stress, simu.u)
+    svm_e = field.evaluate_e(von_mises_stress, simu.u)
 
-    viz.matplotlib.plot(simu, Svm_e, plot_mesh=True, num_colors=11)
+    viz.matplotlib.plot(simu, svm_e, plot_mesh=True, num_colors=11)
 
     plt.show()

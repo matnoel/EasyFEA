@@ -36,10 +36,10 @@ terminal.clear()
 # Options
 # ----------------------------------------------
 
-plot_d_n = True
-plot_dd_n = True
-plot_ddd_n = True
-plot_dddd_n = True
+plot_dn = True
+plot_ddn = True
+plot_dddn = True
+plot_ddddn = True
 
 # coords = sympy.symbols("x, y, z")
 coords = sympy.symbols("r, s, t")
@@ -77,21 +77,21 @@ def compute_and_print(polynom, *args, use_simplify=True, use_factor=True):
     __print_functions(shape_functions, dim, "N")
 
     # derivative_shape_functions
-    if plot_d_n:
-        d_n_functions = __get_derivative_functions(shape_functions, dim, 1)
-        __print_functions(d_n_functions, dim, "dN")
+    if plot_dn:
+        dN_functions = __get_derivative_functions(shape_functions, dim, 1)
+        __print_functions(dN_functions, dim, "dN")
 
-    if plot_dd_n:
-        dd_n_functions = __get_derivative_functions(shape_functions, dim, 2)
-        __print_functions(dd_n_functions, dim, "ddN")
+    if plot_ddn:
+        ddN_functions = __get_derivative_functions(shape_functions, dim, 2)
+        __print_functions(ddN_functions, dim, "ddN")
 
-    if plot_ddd_n:
-        ddd_n_functions = __get_derivative_functions(shape_functions, dim, 3)
-        __print_functions(ddd_n_functions, dim, "dddN")
+    if plot_dddn:
+        dddN_functions = __get_derivative_functions(shape_functions, dim, 3)
+        __print_functions(dddN_functions, dim, "dddN")
 
-    if plot_dddd_n:
-        dddd_n_functions = __get_derivative_functions(shape_functions, dim, 4)
-        __print_functions(dddd_n_functions, dim, "ddddN")
+    if plot_ddddn:
+        ddddN_functions = __get_derivative_functions(shape_functions, dim, 4)
+        __print_functions(ddddN_functions, dim, "ddddN")
 
 
 def plot_nodes(title: str, *args):
@@ -246,9 +246,9 @@ def __print_functions(functions: list, dim: int, name="", print_array=False):
     print()
     if print_array:
         end = ".reshape(-1, 1)" if len(np.shape(functions)) == 1 else ""
-        num_f = len(functions)
+        num_functions = len(functions)
         print(
-            f"{name} = np.array([{', '.join(f'{name}{i + 1}' for i in range(num_f))}]){end}\n"
+            f"{name} = np.array([{', '.join(f'{name}{i + 1}' for i in range(num_functions))}]){end}\n"
         )
 
 

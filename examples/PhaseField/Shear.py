@@ -93,28 +93,28 @@ if __name__ == "__main__":
         # ----------------------------------------------
         # Mesh
         # ----------------------------------------------
-        cl_c = l0 * 2 if mesh_test else l0 / 2
+        cl1 = l0 * 2 if mesh_test else l0 / 2
         if optim_mesh:
-            cl_d = cl_c * 4
+            cl2 = cl1 * 4
             gap = L * 0.05
             h = L if split == models.PhaseField.SplitType.Bourdin else L / 2 + gap
-            refine_domain = Domain(Point(L / 2 - gap, 0), Point(L, h, thickness), cl_c)
+            refine_domain = Domain(Point(L / 2 - gap, 0), Point(L, h, thickness), cl1)
         else:
-            cl_d = cl_c
+            cl2 = cl1
             refine_domain = None
 
         pt1 = Point()
         pt2 = Point(L)
         pt3 = Point(L, L)
         pt4 = Point(0, L)
-        contour = Points([pt1, pt2, pt3, pt4], cl_d)
+        contour = Points([pt1, pt2, pt3, pt4], cl2)
 
         if dim == 2:
             pt_c1 = Point(0, L / 2, is_open=open_crack)
             pt_c2 = Point(L / 2, L / 2)
-            cracks = [Line(pt_c1, pt_c2, cl_c, is_open=open_crack)]
+            cracks = [Line(pt_c1, pt_c2, cl1, is_open=open_crack)]
         elif dim == 3:
-            mesh_size = cl_d if optim_mesh else cl_c
+            mesh_size = cl2 if optim_mesh else cl1
             pt_c1 = Point(0, L / 2, 0, is_open=open_crack)
             pt_c2 = Point(L / 2, L / 2, 0)
             pt_c3 = Point(L / 2, L / 2, thickness)

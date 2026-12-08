@@ -278,8 +278,8 @@ class HyperElastic(_Simu):
         u = space.get_node_values(self.displacement, self.dim)
         for group_elem in space.get_list_group_elem(self.dim):
             kinematics = Kinematics(group_elem, u, matrix_type)
-            wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)
-            W_e_q = wJ_e_q * self.material.compute_w(kinematics)
+            wj_e_q = group_elem.get_weighted_jacobian(matrix_type)
+            W_e_q = wj_e_q * self.material.compute_w(kinematics)
             list_W.append(thickness * W_e_q.integrate())
 
         if not return_scalar:

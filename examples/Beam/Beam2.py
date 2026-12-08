@@ -25,7 +25,7 @@ if __name__ == "__main__":
 
     # geom
     L = 120
-    num_l = 10
+    mesh_size = L / 10
     h = 13
     b = 13
 
@@ -48,7 +48,7 @@ if __name__ == "__main__":
 
     p1 = (0, 0)
     p2 = (L, 0)
-    line = Line(p1, p2, L / num_l)
+    line = Line(p1, p2, mesh_size)
     beam = models.beam.Isotropic(
         beam_dim,
         line,

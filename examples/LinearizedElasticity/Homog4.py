@@ -330,18 +330,20 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Effective elasticity tensor (C_hom)
     # ----------------------------------------------
-    wJ_e_q = mesh.group_elem.get_weighted_jacobian(matrix_type)
-    B_e_pg = mesh.group_elem.get_strain_matrix(matrix_type)
+    wj_e_q = mesh.group_elem.get_weighted_jacobian(matrix_type)
+    B_e_q = mesh.group_elem.get_strain_matrix(matrix_type)
 
-    ne, nq, num_s, _ = B_e_pg.shape
-    u_e_pg = FeArray.from_e(u_e, nq)
-    C_Mat = FeArray.broadcast(material.C, ne, nq, tensor_shape=(num_s, num_s))
+    ne, nq, num_strains, _ = B_e_q.shape
+    u_e_q = FeArray.from_e(u_e, nq)
+    C_Mat = FeArray.broadcast(
+        material.C, ne, nq, tensor_shape=(num_strains, num_strains)
+    )
 
     x_min, y_min, z_min = mesh.coord.min(axis=0)
     x_max, y_max, z_max = mesh.coord.max(axis=0)
     volume = (x_max - x_min) * (y_max - y_min) * (z_max - z_min)
 
-    C_hom = (wJ_e_q * C_Mat @ B_e_pg @ u_e_pg).sum((0, 1)) / volume
+    C_hom = (wj_e_q * C_Mat @ B_e_q @ u_e_q).sum((0, 1)) / volume
 
     formatted_array = ""
     for i in range(6):

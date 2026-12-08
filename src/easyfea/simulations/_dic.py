@@ -299,7 +299,7 @@ class DIC(_IObserver):
         # Build the Laplacian operator (R)
         # ----------------------------------------------
         matrix_type = MatrixType.MASS
-        wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)  # (ne, nq)
+        wj_e_q = group_elem.get_weighted_jacobian(matrix_type)  # (ne, nq)
         dN_e_q = group_elem.get_shape_derivatives(matrix_type, 1)  # (ne, nq, dim, npe)
 
         dNdx = dN_e_q[:, :, 0]
@@ -313,11 +313,11 @@ class DIC(_IObserver):
 
         dN_x[:, :, 0, ind_x] = dNdx
         dN_x[:, :, 1, ind_y] = dNdx
-        Bx_e = (wJ_e_q * dN_x.T @ dN_x).integrate()  # type: ignore [attr-defined]
+        Bx_e = (wj_e_q * dN_x.T @ dN_x).integrate()  # type: ignore [attr-defined]
 
         dN_y[:, :, 0, ind_x] = dNdy
         dN_y[:, :, 1, ind_y] = dNdy
-        By_e = (wJ_e_q * dN_y.T @ dN_y).integrate()  # type: ignore [attr-defined]
+        By_e = (wj_e_q * dN_y.T @ dN_y).integrate()  # type: ignore [attr-defined]
 
         B_e = Bx_e + By_e
 

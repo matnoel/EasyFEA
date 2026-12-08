@@ -224,7 +224,7 @@ def test_kinematics_compute_j_is_the_determinant_of_f(cases: list[Case], subtest
             case.assert_everywhere(case.kinematics.compute_j(), np.linalg.det(case.F))
 
 
-def test_kinematics_compute_c_is_ft_f(cases: list[Case], subtests):
+def test_kinematics_compute_c_is_ftf(cases: list[Case], subtests):
     for case in cases:
         with subtests.test(dim=case.dim):
             case.assert_everywhere(case.kinematics.compute_c(), case.C)
@@ -348,10 +348,10 @@ def test_kinematics_compute_di1_dc_is_the_identity(cases: list[Case], subtests):
 def test_kinematics_compute_d2i1_dc_is_zero(cases: list[Case], subtests):
     for case in cases:
         with subtests.test(dim=case.dim):
-            d2i1d_c = case.kinematics.compute_d2i1_dc()
+            d2I1dC = case.kinematics.compute_d2i1_dc()
 
-            assert d2i1d_c.shape[-1] == {1: 1, 2: 3, 3: 6}[case.dim]
-            assert not np.any(d2i1d_c)
+            assert d2I1dC.shape[-1] == {1: 1, 2: 3, 3: 6}[case.dim]
+            assert not np.any(d2I1dC)
 
 
 def test_kinematics_compute_i2_is_the_second_invariant(cases: list[Case], subtests):

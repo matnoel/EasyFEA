@@ -88,27 +88,27 @@ if __name__ == "__main__":
         # ----------------------------------------------
         # Mesh
         # ----------------------------------------------
-        cl_c = l0 * 2 if mesh_test else l0 / 2
+        cl1 = l0 * 2 if mesh_test else l0 / 2
         if optim_mesh:
-            cl_d = l0 * 4
+            cl2 = l0 * 4
             refine_zone = diam * 1.5 / 2
             if split in (
                 models.PhaseField.SplitType.Bourdin,
                 models.PhaseField.SplitType.Amor,
             ):
                 refine_geom = Domain(
-                    (0, h / 2 - refine_zone), (L, h / 2 + refine_zone), cl_c
+                    (0, h / 2 - refine_zone), (L, h / 2 + refine_zone), cl1
                 )
             else:
                 refine_geom = Domain(
-                    (L / 2 - refine_zone, 0), (L / 2 + refine_zone, h), cl_c
+                    (L / 2 - refine_zone, 0), (L / 2 + refine_zone, h), cl1
                 )
         else:
-            cl_d = l0 if mesh_test else l0 / 2
+            cl2 = l0 if mesh_test else l0 / 2
             refine_geom = None
 
-        domain = Domain((0, 0), (L, h), cl_d)
-        circle = Circle((L / 2, h / 2), diam, cl_d)
+        domain = Domain((0, 0), (L, h), cl2)
+        circle = Circle((L / 2, h / 2), diam, cl2)
         mesh = domain.mesh_2d([circle], ElemType.TRI3, refine_geoms=[refine_geom])
 
         # Nodes

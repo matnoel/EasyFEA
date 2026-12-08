@@ -98,17 +98,17 @@ def _quad4(make_mesh_2d) -> Mesh:
 def test_phase_field_uniform_history_drives_a_uniform_damage(subtests, make_mesh_2d):
     """Unsplit, the history is E·eps²/2; d = f / r then balances the damage system, its gradient term vanishing."""
     mesh = _quad4(make_mesh_2d)
-    psiP = E * STRAIN**2 / 2
+    psip = E * STRAIN**2 / 2
     for regularization in models.PhaseField.ReguType:
         with subtests.test(regularization=str(regularization)):
             simu = _simu(mesh, regularization=regularization)
             Kd, _, _, Fd = simu.assembly(simu.D)
 
-            d = _reference.homogeneous_damage(psiP, GC, L0, regularization)
+            d = _reference.homogeneous_damage(psip, GC, L0, regularization)
             residual = Kd @ np.full(mesh.num_nodes, d) - Fd
 
             history = simu.result("psiP", at_nodes=False)
-            assert rel_error(history, psiP) < 1e-12
+            assert rel_error(history, psip) < 1e-12
             assert rel_error(residual, 0.0, scale=np.abs(Fd).max()) < 1e-12
 
 
@@ -424,7 +424,7 @@ def test_phase_field_saving_every_step_or_once_gives_the_same_damage():
     assert np.array_equal(once.damage, every_step.damage)
 
 
-def test_phase_field_result_psi_p_between_steps_leaves_the_next_step_alone():
+def test_phase_field_result_psip_between_steps_leaves_the_next_step_alone():
     looked, unlooked = _two_groups(), _two_groups()
 
     _pulled_steps(looked, UNLOADED, between=lambda simu: simu.result("psiP"))

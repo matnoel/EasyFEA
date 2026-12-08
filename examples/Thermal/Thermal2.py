@@ -32,9 +32,9 @@ if __name__ == "__main__":
     a = 1
 
     # load
-    Tmax = 0.5
+    tmax = 0.5
     N = 20
-    dt = Tmax / N
+    dt = tmax / N
 
     # ----------------------------------------------
     # Mesh
@@ -68,7 +68,7 @@ if __name__ == "__main__":
     simu.solver_set_parabolic_algorithm(alpha=0.5, dt=dt)
 
     t = -dt  # init time
-    while t < Tmax:
+    while t < tmax:
         t += dt
 
         simu.solve()

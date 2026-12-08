@@ -58,14 +58,14 @@ def compute(W, params: list, details=True):
 
         for param_j in params:
             p_j = str(param_j)
-            d2_wd_ii_ij = sympy.diff(dWdIi, param_j)
-            if d2_wd_ii_ij != 0:
+            d2WdIiIj = sympy.diff(dWdIi, param_j)
+            if d2WdIiIj != 0:
                 d2W2 += " + "
                 if details:
-                    print(f"d2Wd{p_i}d{p_j} = {d2_wd_ii_ij}")
+                    print(f"d2Wd{p_i}d{p_j} = {d2WdIiIj}")
                     d2W2 += f"d2Wd{p_i}d{p_j} * tensor_prod(d{p_i}dC, d{p_j}dC)"
                 else:
-                    d2W2 += f"({d2_wd_ii_ij}) * tensor_prod(d{p_i}dC, d{p_j}dC)"
+                    d2W2 += f"({d2WdIiIj}) * tensor_prod(d{p_i}dC, d{p_j}dC)"
 
     if d2W2 == "":
         d2W = f"d2W = 4 * ({d2W1})"

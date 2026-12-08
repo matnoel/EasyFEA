@@ -225,7 +225,7 @@ def test_beam_timoshenko_adds_the_shear_deflection(subtests):
                         assert rel_error(Mz, exact.Mz(x_e)) < TOL
 
 
-def test_beam_timoshenko_shear_strain_is_the_shear_force_over_k_ga(subtests):
+def test_beam_timoshenko_shear_strain_is_the_shear_force_over_kga(subtests):
     """Under a line load, so that γ varies along the elements."""
     for elem_type in ElemType.get_1d():
         for beam_dim in (2, 3):
@@ -242,7 +242,7 @@ def test_beam_timoshenko_shear_strain_is_the_shear_force_over_k_ga(subtests):
                 assert rel_error(strain_e[:, gy], expected) < TOL
 
 
-def test_beam_gy_gz_are_the_shear_forces_over_k_ga(subtests):
+def test_beam_gy_gz_are_the_shear_forces_over_kga(subtests):
     """Timoshenko under a line load in y and z; Euler-Bernoulli has no shear strain."""
     for formulation in (Timoshenko, EulerBernoulli):
         with subtests.test(formulation=formulation):

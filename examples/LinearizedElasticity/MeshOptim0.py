@@ -43,24 +43,24 @@ if __name__ == "__main__":
     # Mesh
     # ----------------------------------------------
     elem_type = ElemType.TRI3
-    m_s = e / 3 * 10
+    mesh_size = e / 3 * 10
 
     # face
-    circle = Circle((0, 0), D, m_s)
+    circle = Circle((0, 0), D, mesh_size)
 
     # eyes
     theta = 45 * np.pi / 180
     sin = np.sin(theta)
     cos = np.cos(theta)
-    eye1 = Circle((-r * sin, r * cos), e, m_s)
-    eye2 = Circle((r * sin, r * cos), e, m_s)
+    eye1 = Circle((-r * sin, r * cos), e, mesh_size)
+    eye2 = Circle((r * sin, r * cos), e, mesh_size)
 
     # happy smile
     s = (D * 0.6) / 2
-    s1 = CircleArc((-s, 0), (s, 0), (0, 0), coef=-1, mesh_size=m_s)
-    s2 = CircleArc((s, 0), (s - e, 0), (s - e / 2, 0), coef=-1, mesh_size=m_s)
-    s3 = CircleArc((s - e, 0), (-s + e, 0), (0, 0), mesh_size=m_s)
-    s4 = CircleArc((-s + e, 0), (-s, 0), (-s + e / 2, 0), coef=-1, mesh_size=m_s)
+    s1 = CircleArc((-s, 0), (s, 0), (0, 0), coef=-1, mesh_size=mesh_size)
+    s2 = CircleArc((s, 0), (s - e, 0), (s - e / 2, 0), coef=-1, mesh_size=mesh_size)
+    s3 = CircleArc((s - e, 0), (-s + e, 0), (0, 0), mesh_size=mesh_size)
+    s4 = CircleArc((-s + e, 0), (-s, 0), (-s + e / 2, 0), coef=-1, mesh_size=mesh_size)
     happy = Contour([s1, s2, s3, s4])
 
     inclusions = [eye1, eye2, happy]

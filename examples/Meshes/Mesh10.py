@@ -63,7 +63,7 @@ if __name__ == "__main__":
     rot3 = (H1 + H2 + H3) * coef_rot - rot2
     assert t < R
 
-    m_s = L / N
+    mesh_size = L / N
 
     vols: list[tuple[Contour, Contour]] = []
 
@@ -132,10 +132,10 @@ if __name__ == "__main__":
         split1, split2 = np.reshape(points, (2, -1))
 
         idx_m = len(split1) // 2
-        spline1 = Points(split1[: idx_m + 1], m_s)
-        spline2 = Points(split1[idx_m:], m_s)
-        spline3 = Points(split2[: idx_m + 1], m_s)
-        spline4 = Points(split2[idx_m:], m_s)
+        spline1 = Points(split1[: idx_m + 1], mesh_size)
+        spline2 = Points(split1[idx_m:], mesh_size)
+        spline3 = Points(split2[: idx_m + 1], mesh_size)
+        spline4 = Points(split2[idx_m:], mesh_size)
 
         # construct contour
         contour = Contour([spline1, spline2, spline3, spline4])
@@ -160,17 +160,17 @@ if __name__ == "__main__":
         C1 = Point(y=P2.y)
         C2 = Point(y=y1)
 
-        L1_l = CircleArc(P1, P2, C1, mesh_size=m_s)
-        L2_l = Line(P2, P5, m_s)
-        L3_l = CircleArc(P5, P6, C2, mesh_size=m_s)
-        L4_l = Line(P6, P1, m_s)
+        L1_l = CircleArc(P1, P2, C1, mesh_size=mesh_size)
+        L2_l = Line(P2, P5, mesh_size)
+        L3_l = CircleArc(P5, P6, C2, mesh_size=mesh_size)
+        L4_l = Line(P6, P1, mesh_size)
 
         contour_l = Contour([L1_l, L2_l, L3_l, L4_l])
 
-        L1_r = CircleArc(P2, P3, C1, mesh_size=m_s)
-        L2_r = Line(P3, P4, m_s)
-        L3_r = CircleArc(P4, P5, C2, mesh_size=m_s)
-        L4_r = Line(P5, P2, m_s)
+        L1_r = CircleArc(P2, P3, C1, mesh_size=mesh_size)
+        L2_r = Line(P3, P4, mesh_size)
+        L3_r = CircleArc(P4, P5, C2, mesh_size=mesh_size)
+        L4_r = Line(P5, P2, mesh_size)
 
         contour_r = Contour([L1_r, L2_r, L3_r, L4_r])
 
@@ -191,10 +191,10 @@ if __name__ == "__main__":
         C1 = Point(0, y0, 0)
         C2 = Point(0, y1, 0)
 
-        L1 = CircleArc(P1, P2, C1, mesh_size=m_s)
-        L2 = Points([Point(*co) for co in coord], m_s)
-        L3 = CircleArc(P3, P4, C2, mesh_size=m_s)
-        L4 = Line(P4, P1, m_s)
+        L1 = CircleArc(P1, P2, C1, mesh_size=mesh_size)
+        L2 = Points([Point(*co) for co in coord], mesh_size)
+        L3 = CircleArc(P3, P4, C2, mesh_size=mesh_size)
+        L4 = Line(P4, P1, mesh_size)
 
         contour = Contour([L1, L2, L3, L4])
 
@@ -241,26 +241,26 @@ if __name__ == "__main__":
     elems = [N / 2] * 4  # number of elements for each lines for blades
 
     # contour1, contour2, nLayers, numElems
-    vols.append((blade_inf, blade_sup, e / m_s, elems))
-    vols.append((blade_sup, blade1, H1 / m_s, elems))
-    vols.append((blade1, blade2, H2 / m_s, elems))
-    vols.append((blade2, blade3, H3 / m_s, elems))
+    vols.append((blade_inf, blade_sup, e / mesh_size, elems))
+    vols.append((blade_sup, blade1, H1 / mesh_size, elems))
+    vols.append((blade1, blade2, H2 / mesh_size, elems))
+    vols.append((blade2, blade3, H3 / mesh_size, elems))
 
     if add_cylinder:
-        elems = [N, L / 2 / m_s] * 2
+        elems = [N, L / 2 / mesh_size] * 2
 
         # cylinder y=-L
         cylin_inf1_l, cylin_inf1_r = cylinder(R, angle_rev, coord_inf_l, -L)
         cylin_sup1_l, cylin_sup1_r = cylinder(R + e, angle_rev, coord_sup_l, -L)
 
-        vols.append((cylin_inf1_l, cylin_sup1_l, e / m_s, elems))
-        vols.append((cylin_inf1_r, cylin_sup1_r, e / m_s, elems))
+        vols.append((cylin_inf1_l, cylin_sup1_l, e / mesh_size, elems))
+        vols.append((cylin_inf1_r, cylin_sup1_r, e / mesh_size, elems))
 
         # cylinder y=L
         cylin_inf2_l, cylin_inf2_r = cylinder(R, angle_rev, coord_inf_r, L)
         cylin_sup2_l, cylin_sup2_r = cylinder(R + e, angle_rev, coord_sup_r, L)
-        vols.append((cylin_inf2_l, cylin_sup2_l, e / m_s, elems))
-        vols.append((cylin_inf2_r, cylin_sup2_r, e / m_s, elems))
+        vols.append((cylin_inf2_l, cylin_sup2_l, e / mesh_size, elems))
+        vols.append((cylin_inf2_r, cylin_sup2_r, e / mesh_size, elems))
 
         elems = [N] * 4
         # cylinder blade left
@@ -275,8 +275,8 @@ if __name__ == "__main__":
         contour_inf_c = cylinder_blade(R, -angle_rev, coord_inf_r[::-1])
         contour_sup_c = cylinder_blade(R + e, -angle_rev, coord_supf_r[::-1])
 
-        vols.append((contour_inf, contour_sup, e / m_s, elems))
-        vols.append((contour_inf_c, contour_sup_c, e / m_s, elems))
+        vols.append((contour_inf, contour_sup, e / mesh_size, elems))
+        vols.append((contour_inf_c, contour_sup_c, e / mesh_size, elems))
 
     # axGeom = viz.matplotlib.init_Axes(3)
     # axGeom.axis('off')

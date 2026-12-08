@@ -42,18 +42,18 @@ if __name__ == "__main__":
     # Mesh
     # ----------------------------------------------
 
-    p_a = (2 * L, 0)
-    p_b = (L, 0)
-    p_c = (L, L)
-    p_d = (0, 0)
-    p_e = (0, L)
+    p1 = (2 * L, 0)
+    p2 = (L, 0)
+    p3 = (L, L)
+    p4 = (0, 0)
+    p5 = (0, L)
 
-    line1 = Line(p_a, p_c)
-    line2 = Line(p_a, p_b)
-    line3 = Line(p_b, p_c)
-    line4 = Line(p_c, p_e)
-    line5 = Line(p_b, p_d)
-    line6 = Line(p_b, p_e)
+    line1 = Line(p1, p3)
+    line2 = Line(p1, p2)
+    line3 = Line(p2, p3)
+    line4 = Line(p3, p5)
+    line5 = Line(p2, p4)
+    line6 = Line(p2, p5)
     lines = [line1, line2, line3, line4, line5, line6]
 
     contour = Domain((-4 / 2, -8 / 2), (4 / 2, 8 / 2))
@@ -79,12 +79,12 @@ if __name__ == "__main__":
     # ----------------------------------------------
     simu = simulations.Beam(mesh, list_beam)
 
-    nodes_rigi = mesh.nodes_point(p_e)
-    nodes_rigi = np.append(nodes_rigi, mesh.nodes_point(p_d))
-    nodes_a = mesh.nodes_point(p_a)
+    nodes_rigi = mesh.nodes_point(p5)
+    nodes_rigi = np.append(nodes_rigi, mesh.nodes_point(p4))
+    nodes_a = mesh.nodes_point(p1)
 
     # link beams at specified points
-    for point in [p_a, p_b, p_c]:
+    for point in [p1, p2, p3]:
         nodes = mesh.nodes_point(point)
         first_nodes = nodes[0]
         others = nodes[1:]

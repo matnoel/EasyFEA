@@ -47,12 +47,10 @@ class RigidContact(simulations.Elastic):
         matrix_type = MatrixType.MASS
 
         # deformed contact-surface Gauss coordinates x = X + u
-        N_pg = group_elem.get_shape_functions_ref(matrix_type)[:, 0, :]
-        x_e_pg = group_elem.get_quadrature_coordinates(matrix_type).copy()
+        N_q = group_elem.get_shape_functions_ref(matrix_type)[:, 0, :]
+        x_e_q = group_elem.get_quadrature_coordinates(matrix_type).copy()
         u_e = u.reshape(-1, self.dim)[group_elem.connect]
-        x_e_pg[..., : self.dim] += FeArray.asfearray(
-            np.einsum("pn,enc->epc", N_pg, u_e)
-        )
+        x_e_q[..., : self.dim] += FeArray.asfearray(np.einsum("pn,enc->epc", N_q, u_e))
 
         contact_groups = indenter.get_list_group_elem(indenter.dim - 1)
         assert len(contact_groups) > 0, (
@@ -69,7 +67,7 @@ class RigidContact(simulations.Elastic):
             )
 
             gap_e_pg, normal_e_pg = contact_group._get_gap_and_normal(
-                x_e_pg,
+                x_e_q,
                 elements=obstacle,
                 coord=indenter.center,
                 matrix_type=matrix_type,

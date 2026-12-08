@@ -123,7 +123,7 @@ def _linear_and_elastic(
     return simu, ref
 
 
-def test_in_elastic_linear_behavior_matches_elastic_in_2d(subtests, mesh_2d: Mesh):
+def test_inelastic_linear_behavior_matches_elastic_in_2d(subtests, mesh_2d: Mesh):
     for plane_stress in (False, True):
         with subtests.test(plane_stress=plane_stress):
             elastic = _isotropic_2d(plane_stress)
@@ -133,7 +133,7 @@ def test_in_elastic_linear_behavior_matches_elastic_in_2d(subtests, mesh_2d: Mes
             assert rel_error(simu.result("Svm"), ref.result("Svm")) < 1e-12
 
 
-def test_in_elastic_heterogeneous_linear_behavior_matches_elastic():
+def test_inelastic_heterogeneous_linear_behavior_matches_elastic():
     """One group, so that E can be given per element."""
     domain = Domain((0, 0), (L, H), L / 4)
     mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
@@ -146,13 +146,13 @@ def test_in_elastic_heterogeneous_linear_behavior_matches_elastic():
     assert rel_error(simu.result("Svm"), ref.result("Svm")) < 1e-12
 
 
-def test_in_elastic_linear_behavior_matches_elastic_in_3d(mesh_3d: Mesh):
+def test_inelastic_linear_behavior_matches_elastic_in_3d(mesh_3d: Mesh):
     simu, ref = _linear_and_elastic(ELASTIC, mesh_3d)
 
     assert rel_error(simu.displacement, ref.displacement) < 1e-12
 
 
-def test_in_elastic_dt_relaxes_maxwell_by_one_scalar(subtests, mesh_2d: Mesh):
+def test_inelastic_dt_relaxes_maxwell_by_one_scalar(subtests, mesh_2d: Mesh):
     """Every branch carries a fraction of the same C, so the field scales by r(n) at held displacement."""
     nstep = 4
     g, tau = np.array(G), np.array(TAU)
@@ -170,7 +170,7 @@ def test_in_elastic_dt_relaxes_maxwell_by_one_scalar(subtests, mesh_2d: Mesh):
                 assert np.allclose(sxx[n], expected, rtol=1e-10, atol=1e-8)
 
 
-def test_in_elastic_stress_is_the_same_before_and_after_save_iter(mesh_2d: Mesh):
+def test_inelastic_stress_is_the_same_before_and_after_save_iter(mesh_2d: Mesh):
     simu = _relax(mesh_2d, 1)
     _pull(simu, mesh_2d)
     trial = simu.result("Sxx", at_nodes=False)
@@ -181,7 +181,7 @@ def test_in_elastic_stress_is_the_same_before_and_after_save_iter(mesh_2d: Mesh)
     assert np.allclose(simu.result("Sxx", at_nodes=False), trial, rtol=1e-12)
 
 
-def test_in_elastic_reading_a_result_leaves_the_stress_alone(
+def test_inelastic_reading_a_result_leaves_the_stress_alone(
     subtests, mesh_2d: Mesh, mesh_3d: Mesh
 ):
     """The shear components carry a sqrt(2) that reading them must not strip from the committed stress."""
@@ -197,7 +197,7 @@ def test_in_elastic_reading_a_result_leaves_the_stress_alone(
             assert np.allclose(simu.result("Sxy", at_nodes=False), first, rtol=1e-12)
 
 
-def test_in_elastic_stepping_on_from_a_restored_iteration_reproduces_the_history(
+def test_inelastic_stepping_on_from_a_restored_iteration_reproduces_the_history(
     mesh_2d: Mesh,
 ):
     simu = _relax(mesh_2d, 3)
@@ -210,7 +210,7 @@ def test_in_elastic_stepping_on_from_a_restored_iteration_reproduces_the_history
     assert np.allclose(simu.result("Sxx", at_nodes=False), last, rtol=1e-12)
 
 
-def test_in_elastic_writing_into_the_live_state_leaves_the_saved_iteration_alone(
+def test_inelastic_writing_into_the_live_state_leaves_the_saved_iteration_alone(
     mesh_2d: Mesh,
 ):
     simu = _thermo(mesh_2d, plane_stress=True)
@@ -235,7 +235,7 @@ def test_in_elastic_writing_into_the_live_state_leaves_the_saved_iteration_alone
                 assert np.array_equal(v, saved[key]), (key, restore)
 
 
-def test_in_elastic_without_internal_variables_saves_none(mesh_2d: Mesh):
+def test_inelastic_without_internal_variables_saves_none(mesh_2d: Mesh):
     """Plane strain, since plane stress keeps eps_zz."""
     simu = simulations.InElastic(mesh_2d, Linear(_isotropic_2d()))
     _pull(simu, mesh_2d)
@@ -246,7 +246,7 @@ def test_in_elastic_without_internal_variables_saves_none(mesh_2d: Mesh):
     assert not any(key.startswith("internal") for key in results)
 
 
-def test_in_elastic_survives_save_and_load_simu(mesh_2d: Mesh, tmp_path):
+def test_inelastic_survives_save_and_load_simu(mesh_2d: Mesh, tmp_path):
     simu = _relax(mesh_2d, 2)
     simu.save(str(tmp_path))
 
@@ -274,7 +274,7 @@ def _plastic(elastic=ELASTIC) -> Plasticity:
     return Plasticity(elastic, VonMises(SIGMA_Y), LinearHardening(HM))
 
 
-def test_in_elastic_plastic_bar_matches_the_closed_form(subtests, mesh_3d: Mesh):
+def test_inelastic_plastic_bar_matches_the_closed_form(subtests, mesh_3d: Mesh):
     """Without save_iter too: each Solve commits."""
     eps_target = 5 * SIGMA_Y / E
     expected = E * (SIGMA_Y + HM * eps_target) / (E + HM)
@@ -289,7 +289,7 @@ def test_in_elastic_plastic_bar_matches_the_closed_form(subtests, mesh_3d: Mesh)
             assert np.all(simu.result("p", at_nodes=False) > 0)
 
 
-def test_in_elastic_dt_relaxes_norton(mesh_3d: Mesh):
+def test_inelastic_dt_relaxes_norton(mesh_3d: Mesh):
     """simu.dt reaches the material: held displacement, falling stress."""
     behavior = Norton(
         ELASTIC, VonMises(SIGMA_Y), LinearHardening(HM), A=1e-2, n=1.0, sigma_0=SIGMA_Y
@@ -310,7 +310,7 @@ def test_in_elastic_dt_relaxes_norton(mesh_3d: Mesh):
 # ----------------------------------------------
 
 
-def test_in_elastic_a_second_solve_under_the_same_load_is_one_more_step(mesh_3d: Mesh):
+def test_inelastic_a_second_solve_under_the_same_load_is_one_more_step(mesh_3d: Mesh):
     """Rate-independent: nothing more flows. Viscous: one more dt of relaxation, as at a material point."""
     eps_xx = 5 * SIGMA_Y / E
     plastic = simulations.InElastic(mesh_3d, _plastic())
@@ -337,7 +337,7 @@ def test_in_elastic_a_second_solve_under_the_same_load_is_one_more_step(mesh_3d:
         assert np.allclose(sxx[n], ref["stress"][n, 0], rtol=1e-9)
 
 
-def test_in_elastic_an_unconverged_solve_commits_nothing(mesh_2d: Mesh):
+def test_inelastic_an_unconverged_solve_commits_nothing(mesh_2d: Mesh):
     """On the clamped plate: the uniaxial bar converges in one iteration whatever the load."""
     simu = simulations.InElastic(mesh_2d, _plastic(_isotropic_2d()))
     _pull(simu, mesh_2d, 0.5)
@@ -359,7 +359,7 @@ NEW_MESHES = {
 }
 
 
-def test_in_elastic_internal_variables_are_reset_by_a_mesh_change(
+def test_inelastic_internal_variables_are_reset_by_a_mesh_change(
     subtests, mesh_2d: Mesh
 ):
     elastic = _isotropic_2d()
@@ -381,7 +381,7 @@ def test_in_elastic_internal_variables_are_reset_by_a_mesh_change(
             )
 
 
-def test_in_elastic_internal_variables_are_reset_by_setting_the_same_mesh(
+def test_inelastic_internal_variables_are_reset_by_setting_the_same_mesh(
     mesh_2d: Mesh,
 ):
     simu = simulations.InElastic(mesh_2d, _plastic(_isotropic_2d()))
@@ -396,7 +396,7 @@ def test_in_elastic_internal_variables_are_reset_by_setting_the_same_mesh(
     assert np.allclose(simu.result("p", at_nodes=False), p, rtol=1e-12)
 
 
-def test_in_elastic_every_assembly_integrates_from_the_last_committed_state(
+def test_inelastic_every_assembly_integrates_from_the_last_committed_state(
     mesh_2d: Mesh, monkeypatch
 ):
     """The internal state z handed to the behavior is the one the last Solve committed, never a Newton iterate's."""
@@ -405,10 +405,10 @@ def test_in_elastic_every_assembly_integrates_from_the_last_committed_state(
     num_groups = len(mesh_2d.get_list_group_elem(2))
 
     calls: list[tuple[dict, dict]] = []
-    Integrate = behavior.integrate
+    integrate_behavior = behavior.integrate
 
     def spy(kinematics, z, dt=0.0, **external):
-        out = Integrate(kinematics, z, dt, **external)
+        out = integrate_behavior(kinematics, z, dt, **external)
         calls.append(
             (
                 {k: np.array(v) for k, v in z.items()},
@@ -452,7 +452,7 @@ def _heat(simu) -> None:
     simu.solve()
 
 
-def test_in_elastic_set_external_refuses_what_the_behavior_does_not_read(mesh_2d: Mesh):
+def test_inelastic_set_external_refuses_what_the_behavior_does_not_read(mesh_2d: Mesh):
     simu = _thermo(mesh_2d)
     with pytest.raises(AssertionError, match="reads no 'P'"):
         simu.set_external(P=1.0)
@@ -460,7 +460,7 @@ def test_in_elastic_set_external_refuses_what_the_behavior_does_not_read(mesh_2d
         simu.set_external(T=np.ones(mesh_2d.num_nodes + 1))
 
 
-def test_in_elastic_set_external_scalar_is_a_uniform_nodal_field(mesh_2d: Mesh):
+def test_inelastic_set_external_scalar_is_a_uniform_nodal_field(mesh_2d: Mesh):
     scalar, nodal = _thermo(mesh_2d), _thermo(mesh_2d)
     scalar.set_external(T=20.0)
     nodal.set_external(T=np.full(mesh_2d.num_nodes, 20.0))
@@ -471,7 +471,7 @@ def test_in_elastic_set_external_scalar_is_a_uniform_nodal_field(mesh_2d: Mesh):
     assert np.allclose(scalar.result("T"), 20.0)
 
 
-def test_in_elastic_uniform_heating_expands_freely(subtests, mesh_2d: Mesh):
+def test_inelastic_uniform_heating_expands_freely(subtests, mesh_2d: Mesh):
     """No in-plane stress; eps = alpha T in plane stress, (1 + nu) alpha T in plane strain, where eps_zz = 0."""
     T = 20.0
     for plane_stress in (False, True):
@@ -488,7 +488,7 @@ def test_in_elastic_uniform_heating_expands_freely(subtests, mesh_2d: Mesh):
                 assert np.allclose(stress, 0.0, atol=1e-8)
 
 
-def test_in_elastic_external_is_for_the_next_solve_results_for_the_last(mesh_2d: Mesh):
+def test_inelastic_external_is_for_the_next_solve_results_for_the_last(mesh_2d: Mesh):
     """Clamped, so that heating stresses it."""
     simu = _thermo(mesh_2d, plane_stress=True)
     simu.set_external(T=10.0)
@@ -503,12 +503,12 @@ def test_in_elastic_external_is_for_the_next_solve_results_for_the_last(mesh_2d:
     assert np.allclose(simu.set_iter(0)["external/T"], 10.0)
 
 
-def test_in_elastic_save_iter_needs_the_external_variables(mesh_2d: Mesh):
+def test_inelastic_save_iter_needs_the_external_variables(mesh_2d: Mesh):
     with pytest.raises(AssertionError, match="with set_external before"):
         _thermo(mesh_2d).save_iter()
 
 
-def test_in_elastic_external_variables_are_reset_by_a_mesh_change(
+def test_inelastic_external_variables_are_reset_by_a_mesh_change(
     mesh_2d: Mesh, mesh_fine: Mesh
 ):
     simu = _thermo(mesh_2d)
@@ -524,7 +524,7 @@ def test_in_elastic_external_variables_are_reset_by_a_mesh_change(
     assert np.allclose(simu.result("T"), 20.0)
 
 
-def test_in_elastic_external_variables_are_saved_with_each_iteration(
+def test_inelastic_external_variables_are_saved_with_each_iteration(
     mesh_2d: Mesh, tmp_path
 ):
     simu = _thermo(mesh_2d)
@@ -547,12 +547,12 @@ def test_in_elastic_external_variables_are_saved_with_each_iteration(
 # ----------------------------------------------
 
 
-def test_in_elastic_rejects_a_model_that_is_not_a_behavior(mesh_2d: Mesh):
+def test_inelastic_rejects_a_model_that_is_not_a_behavior(mesh_2d: Mesh):
     with pytest.raises(AssertionError, match="_Behavior"):
         simulations.InElastic(mesh_2d, Isotropic(2))
 
 
-def test_in_elastic_dt_is_zero_until_set_and_never_negative(mesh_2d: Mesh):
+def test_inelastic_dt_is_zero_until_set_and_never_negative(mesh_2d: Mesh):
     simu = simulations.InElastic(mesh_2d, Linear(Isotropic(2, E=E, v=nu)))
     assert simu.dt == 0.0
 
@@ -563,7 +563,7 @@ def test_in_elastic_dt_is_zero_until_set_and_never_negative(mesh_2d: Mesh):
         simu.dt = -1.0
 
 
-def test_in_elastic_external_is_a_copy(mesh_2d: Mesh):
+def test_inelastic_external_is_a_copy(mesh_2d: Mesh):
     simu = _thermo(mesh_2d)
     simu.set_external(T=10.0)
 
@@ -572,7 +572,7 @@ def test_in_elastic_external_is_a_copy(mesh_2d: Mesh):
     assert np.all(simu.external["T"] == 10.0)
 
 
-def test_in_elastic_material_is_the_given_behavior(mesh_3d: Mesh):
+def test_inelastic_material_is_the_given_behavior(mesh_3d: Mesh):
     behavior = _plastic()
 
     assert simulations.InElastic(mesh_3d, behavior).material is behavior
@@ -602,7 +602,7 @@ def _sxx(mesh: Mesh) -> float:
     return E * STRAIN / (1 - nu**2 if mesh.dim == 2 else 1)
 
 
-def test_in_elastic_displacement_is_the_dof_vector(mesh_3d: Mesh):
+def test_inelastic_displacement_is_the_dof_vector(mesh_3d: Mesh):
     simu = _stretched_plastic(mesh_3d)
 
     ux = simu.displacement.reshape(mesh_3d.num_nodes, 3)[:, 0]
@@ -611,7 +611,7 @@ def test_in_elastic_displacement_is_the_dof_vector(mesh_3d: Mesh):
     assert np.array_equal(simu.result("ux"), ux)
 
 
-def test_in_elastic__compute_epsilon_is_per_group_and_matches_the_bar(subtests):
+def test_inelastic__compute_epsilon_is_per_group_and_matches_the_bar(subtests):
     for mesh_name in ("QUAD4+TRI3", "HEXA8+PRISM6"):
         with subtests.test(mesh=mesh_name):
             mesh = bar_mesh(mesh_name)
@@ -622,7 +622,7 @@ def test_in_elastic__compute_epsilon_is_per_group_and_matches_the_bar(subtests):
             assert rel_error(Exx, STRAIN) < 1e-10
 
 
-def test_in_elastic__compute_sigma_is_per_group_and_uniaxial(subtests):
+def test_inelastic__compute_sigma_is_per_group_and_uniaxial(subtests):
     for mesh_name in ("QUAD4+TRI3", "HEXA8+PRISM6"):
         with subtests.test(mesh=mesh_name):
             mesh = bar_mesh(mesh_name)
@@ -656,7 +656,7 @@ def _past_yield(mesh: Mesh) -> simulations.InElastic:
     return simu
 
 
-def test_in_elastic_on_a_space_is_the_straight_mesh(subtests):
+def test_inelastic_on_a_space_is_the_straight_mesh(subtests):
     """The history is committed on the space's groups: solved on 1 element."""
     U = simulations.InElastic.U
     for name, elem_type, order, elem_type_iso in (
@@ -681,7 +681,7 @@ def test_in_elastic_on_a_space_is_the_straight_mesh(subtests):
             assert simu.result("ux").shape == (mesh.num_nodes,)
 
 
-def test_in_elastic__compute_sigma_lives_at_the_rigi_points(mesh_2d: Mesh):
+def test_inelastic__compute_sigma_lives_at_the_rigi_points(mesh_2d: Mesh):
     simu = simulations.InElastic(mesh_2d, _plastic(Isotropic(2, E=E, v=nu)))
 
     with pytest.raises(AssertionError, match="rigi"):
@@ -712,7 +712,7 @@ def _plastic_steps(mesh: Mesh, grads: np.ndarray, plane_stress: bool = False):
         yield simu
 
 
-def test_in_elastic_plane_strain_plasticity_is_the_3d_one_and_szz_tends_to_the_mean():
+def test_inelastic_plane_strain_plasticity_is_the_3d_one_and_szz_tends_to_the_mean():
     """An elastic biaxial preload, σzz = ν(σxx + σyy), then an isochoric in-plane flow."""
     preload = 2e-4 * np.eye(2)
     grads = [preload + t * np.diag([1.0, -1.0]) for t in np.linspace(0, 2e-2, 20)]
@@ -733,7 +733,7 @@ def test_in_elastic_plane_strain_plasticity_is_the_3d_one_and_szz_tends_to_the_m
     )
 
 
-def test_in_elastic_plane_stress_plasticity_is_the_3d_one_and_szz_stays_0():
+def test_inelastic_plane_stress_plasticity_is_the_3d_one_and_szz_stays_0():
     """An elastic biaxial preload, εzz = −ν/(1 − ν)(εxx + εyy), then an isochoric in-plane flow."""
     preload = 2e-4 * np.eye(2)
     grads = [preload + t * np.diag([1.0, -1.0]) for t in np.linspace(0, 2e-2, 20)]
@@ -762,12 +762,12 @@ def test_in_elastic_plane_stress_plasticity_is_the_3d_one_and_szz_stays_0():
 
 @pytest.mark.mpi
 @pytest.mark.usefixtures("petsc")
-def test_in_elastic_solve_over_the_ranks_matches_the_serial_solve():
+def test_inelastic_solve_over_the_ranks_matches_the_serial_solve():
     _ranks.check_solve("inelastic")
     _ranks.check_gather("inelastic")
 
 
 @pytest.mark.mpi
 @pytest.mark.usefixtures("petsc")
-def test_in_elastic_solve_over_the_ranks_leaves_the_ghost_rows_equal_to_their_owners():
+def test_inelastic_solve_over_the_ranks_leaves_the_ghost_rows_equal_to_their_owners():
     _ranks.check_ghost_rows("inelastic")

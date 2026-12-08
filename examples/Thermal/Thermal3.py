@@ -36,9 +36,9 @@ if __name__ == "__main__":
     a = 1
 
     # load
-    Tmax = 5
+    tmax = 5
     N = 50
-    dt = Tmax / N
+    dt = tmax / N
 
     # ----------------------------------------------
     # Mesh
@@ -77,7 +77,7 @@ if __name__ == "__main__":
 
     print()
     t = -dt  # init time
-    while t < Tmax:
+    while t < tmax:
         t += dt
 
         simu.solve()

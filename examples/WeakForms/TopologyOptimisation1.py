@@ -96,16 +96,16 @@ if __name__ == "__main__":
     lmbda = elastic.get_lambda()
 
     def s(u: Field) -> FeArray:
-        Eps = sym_grad(u)
-        return 2 * mu * Eps + lmbda * trace(Eps) * np.eye(dim)
+        eps = sym_grad(u)
+        return 2 * mu * eps + lmbda * trace(eps) * np.eye(dim)
 
     p_e = np.ones(mesh.num_elements, dtype=float) * vol_frac
 
     @BiLinearForm
     def compute_k(u: Field, v: Field):
-        Sig = s(u)
-        Eps = sym_grad(v)
-        return Sig.ddot(Eps)
+        sig = s(u)
+        eps = sym_grad(v)
+        return sig.ddot(eps)
 
     @BiLinearForm
     def compute_penalized_k(u: Field, v: Field):
@@ -145,11 +145,11 @@ if __name__ == "__main__":
         # compute compliance for elements
         u_e = field.group_elem.locates_sol_e(u, dim)
         K_e = compute_k.integrate_e(field)
-        uKu_e = np.einsum("ei,eij,ej->e", u_e, K_e, u_e, optimize="optimal")
-        c = (p_e**penal * uKu_e).sum()
+        uku_e = np.einsum("ei,eij,ej->e", u_e, K_e, u_e, optimize="optimal")
+        c = (p_e**penal * uku_e).sum()
 
         # compute sensitivity for elements
-        dCdP_e = -(penal * (p_e ** (penal - 1.0)) * uKu_e)
+        dCdP_e = -(penal * (p_e ** (penal - 1.0)) * uku_e)
 
         # use sensitivity filter
         dCdP_e = np.einsum("ij,j,j", Hij, p_e, dCdP_e) / (

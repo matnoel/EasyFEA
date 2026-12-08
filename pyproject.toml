@@ -158,13 +158,13 @@ ignore = [
 "__init__.py" = ["F401", "E402"]
 
 [tool.ruff.lint.pep8-naming]
-# the math symbols that name a public argument, attribute, function or global (the rest is snake_case)
+# only what ruff flags: math symbols that name a public argument, attribute, function or global (measured with ignore-names = [])
 ignore-names = [
-    "[A-Z]", "[A-Z][0-9]*", "[A-Z][A-Z]", "[A-Z]_*",  # K, C3, EI, K_e, C_voigt, F_tn
-    "[A-Z][a-z]*_e_q", "Sig_zz",  # Sigma_e_q, PsiP_e_q: a tensor on every element and point
-    "d[0-9A-Z]*", "wJ*", "uKu_e",  # dC, dWde, d2Wde_e_q, wJ_e_q
-    "psiP", "kGA", "_kGA",
-    "Gc", "Gl", "Gt", "El", "Et", "Ei", "Ii", "Iy", "Iz", "Ekl", "Mu1", "Mu2",
+    "[A-Z]", "[A-Z][0-9]", "[A-Z][0-9][0-9]", "[A-Z][A-Z]", "[A-Z]_e", "[A-Z]_e_q",  # K, C3, G12, EI, K_e, B_e_q
+    "F_tn", "F_tnp1", "C_X", "C_voigt", "K_", "F_twice", "W_kelvin",
+    "dC", "dT", "dCdP_e", "dW*", "d2W*",  # derivatives of a potential (dWde, d2Wde_e_q)
+    "kGA", "_kGA",
+    "Gc", "Gl", "Gt", "El", "Et", "Ei", "Ii", "Iy", "Iz", "Ekl", "Mu1", "Mu2",  # material symbols keep their capital
 ]
 
 [tool.importlinter]

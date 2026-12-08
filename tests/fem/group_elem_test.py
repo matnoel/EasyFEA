@@ -925,9 +925,9 @@ def test_group_elem_get_weighted_jacobian_sums_to_the_measure(
         with subtests.test(elem_type=str(elem_type)):
             group_elem = _main(mesh_of(elem_type))
 
-            wJ_e_q = group_elem.get_weighted_jacobian(MatrixType.MASS)
+            wj_e_q = group_elem.get_weighted_jacobian(MatrixType.MASS)
 
-            assert rel_error(wJ_e_q.sum(), MEASURES[group_elem.dim]) < 1e-12
+            assert rel_error(wj_e_q.sum(), MEASURES[group_elem.dim]) < 1e-12
 
 
 def test_group_elem__get_inverse_jacobian_inverts_j(subtests):
@@ -986,8 +986,8 @@ def test_group_elem_get_weighted_jacobian_of_a_circle_converges_at_order_four():
         circle = Circle((0, 0), 2, mesh_size)
         mesh = circle.mesh_2d([], ElemType.TRI6)
         boundary = mesh.get_list_group_elem(1)[0]
-        wJ_e_q = boundary.get_weighted_jacobian(MatrixType.MASS)
-        errors.append(abs(wJ_e_q.sum() - 2 * np.pi))
+        wj_e_q = boundary.get_weighted_jacobian(MatrixType.MASS)
+        errors.append(abs(wj_e_q.sum() - 2 * np.pi))
 
     assert errors[0] / errors[1] > 12
 
@@ -1204,19 +1204,19 @@ def test_group_elem_get_shape_derivatives_ref_of_order_3_sums_to_zero():
 def test_group_elem__shape_derivatives_of_order_4_sum_to_zero_at_the_nodes():
     group_elem = reference_element(ElemType.QUAD9)
 
-    dddd_n_n = _GroupElem._eval_functions(
+    ddddN_n = _GroupElem._eval_functions(
         group_elem._shape_derivatives(4), group_elem.get_local_coords()
     )
 
-    assert np.abs(dddd_n_n.sum(-1)).max() < 1e-9
+    assert np.abs(ddddN_n.sum(-1)).max() < 1e-9
 
 
 def test_group_elem_get_shape_derivatives_ref_of_order_4_sums_to_zero():
-    dddd_n_q = reference_element(ElemType.QUAD9).get_shape_derivatives_ref(
+    ddddN_q = reference_element(ElemType.QUAD9).get_shape_derivatives_ref(
         MatrixType.MASS, 4
     )
 
-    assert np.abs(dddd_n_q.sum(-1)).max() < 1e-9
+    assert np.abs(ddddN_q.sum(-1)).max() < 1e-9
 
 
 def test_group_elem_get_shape_functions_ref_and_derivatives_of_a_point_are_none(

@@ -113,7 +113,7 @@ def test_easyfea_to_pyvista_rejects_coordinates_of_the_wrong_shape(make_mesh_2d)
         io.pyvista.easyfea_to_pyvista(mesh, mesh.coord[:, :2])
 
 
-def test_group_elem_to_py_vista_numbers_the_group_nodes_locally(make_mesh_2d):
+def test_group_elem_to_pyvista_numbers_the_group_nodes_locally(make_mesh_2d):
     mesh = make_mesh_2d()
     group_elem = mesh.get_list_group_elem(1)[0]
     elements = group_elem.get_elements_tag("L1")

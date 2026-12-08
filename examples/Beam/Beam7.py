@@ -51,9 +51,9 @@ if __name__ == "__main__":
     load = 800
 
     # time
-    Tmax = 1 / 4
+    tmax = 1 / 4
     N = 50
-    dt = Tmax / N
+    dt = tmax / N
 
     # ----------------------------------------------
     # Mesh

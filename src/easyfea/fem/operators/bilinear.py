@@ -60,13 +60,13 @@ def uv(
 
     ``elements`` restricts the integral to those elements of ``group_elem``; the result stays full-group, exact zero outside.
     """
-    wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)
+    wj_e_q = group_elem.get_weighted_jacobian(matrix_type)
     N_q = group_elem.get_shape_functions_ref(matrix_type)
-    ne, nq = wJ_e_q.shape[:2]
+    ne, nq = wj_e_q.shape[:2]
     coef = FeArray.broadcast(coef, ne, nq, tensor_shape=())
-    coef, wJ_e_q = restrict(elements, coef, wJ_e_q)
+    coef, wj_e_q = restrict(elements, coef, wj_e_q)
     # N is the same on every element: one (ne, nq) @ (nq, Nnpe²) product
-    values_e = einsum("eq,qki,qkj->eij", coef * wJ_e_q, N_q, N_q)
+    values_e = einsum("eq,qki,qkj->eij", coef * wj_e_q, N_q, N_q)
     return scatter(repeat(values_e, num_dofs_per_node), ne, elements)
 
 
@@ -84,12 +84,12 @@ def linearized_elasticity(
     dims ``(nstrain, nstrain)``; the leading dims may be empty (homogeneous),
     ``(ne,)`` (per-element), or ``(ne, nq)`` (per-element per-gauss-point).
     """
-    wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)
+    wj_e_q = group_elem.get_weighted_jacobian(matrix_type)
     B_e_q = group_elem.get_strain_matrix(matrix_type)
     ne, nq, num_strains = B_e_q.shape[:3]
     C = FeArray.broadcast(C, ne, nq, tensor_shape=(num_strains, num_strains))
-    C, wJ_e_q, B_e_q = restrict(elements, C, wJ_e_q, B_e_q)
-    values_e = einsum("eqji,eqjk->eik", B_e_q, wJ_e_q * (C @ B_e_q))
+    C, wj_e_q, B_e_q = restrict(elements, C, wj_e_q, B_e_q)
+    values_e = einsum("eqji,eqjk->eik", B_e_q, wj_e_q * (C @ B_e_q))
     return scatter(values_e, ne, elements)
 
 
@@ -119,15 +119,15 @@ def mass_along_normal(
     assert group_elem.dim in [1, 2]
 
     dim = 3
-    wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)  # (ne, nq)
-    ne, nq = wJ_e_q.shape
+    wj_e_q = group_elem.get_weighted_jacobian(matrix_type)  # (ne, nq)
+    ne, nq = wj_e_q.shape
     N_q = group_elem.get_shape_functions_rep(matrix_type, dim)  # (nq, dim, dim·npe)
     n_e_q = group_elem.get_normals(matrix_type)  # (ne, nq, dim) unit normal
     nn_e_q = tensor_prod(n_e_q, n_e_q)  # (ne, nq, dim, dim)
 
     coef = FeArray.broadcast(coef, ne, nq, tensor_shape=())
-    coef, wJ_e_q, nn_e_q = restrict(elements, coef, wJ_e_q, nn_e_q)
-    values_e = einsum("eq,qji,eqjk,qkl->eil", coef * wJ_e_q, N_q, nn_e_q, N_q)
+    coef, wj_e_q, nn_e_q = restrict(elements, coef, wj_e_q, nn_e_q)
+    values_e = einsum("eq,qji,eqjk,qkl->eil", coef * wj_e_q, N_q, nn_e_q, N_q)
     return scatter(values_e, ne, elements)
 
 

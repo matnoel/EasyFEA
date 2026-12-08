@@ -54,7 +54,7 @@ if __name__ == "__main__":
     P = 800  # N
 
     # expected energy
-    WdefRef = 2 * P**2 * L / E / h / b * (L**2 / h / b + (1 + v) * 3 / 5)
+    wdef_ref = 2 * P**2 * L / E / h / b * (L**2 / h / b + (1 + v) * 3 / 5)
 
     # ----------------------------------------------
     # Mesh
@@ -136,11 +136,11 @@ if __name__ == "__main__":
             time = tic.tac("Resolutions", "Total time", False)
 
             # Get the computed deformation energy
-            Wdef = simu.result("Wdef")
+            wdef = simu.result("Wdef")
 
             # Store the results for the current mesh size
             times_div.append(time)
-            w_def_n.append(Wdef)
+            w_def_n.append(wdef)
             dofs_div.append(mesh.num_nodes * dim)
             zz1_div.append(zz1_error(simu)[0])
 
@@ -148,8 +148,8 @@ if __name__ == "__main__":
                 print("Error in mesh generation")
 
             print(
-                f"Elem: {mesh.elem_type}, nby: {N:2}, Wdef = {np.round(Wdef, 3)}, "
-                f"error = {np.abs(WdefRef - Wdef) / WdefRef:.2e}"
+                f"Elem: {mesh.elem_type}, nby: {N:2}, Wdef = {np.round(wdef, 3)}, "
+                f"error = {np.abs(wdef_ref - wdef) / wdef_ref:.2e}"
             )
 
         # Store the results for the current element type
@@ -167,15 +167,15 @@ if __name__ == "__main__":
     ax_times = viz.matplotlib.init_axes()
     ax_zz1 = viz.matplotlib.init_axes()
 
-    print(f"\nWSA = {np.round(WdefRef, 4)} mJ")
+    print(f"\nWSA = {np.round(wdef_ref, 4)} mJ")
 
     for e, elem_type in enumerate(elem_types):
         # Convergence of deformation energy
         ax_wdef.plot(dofs_elem_div[e], w_def_elem_n[e])
 
         # Error in deformation energy
-        Wdef = np.array(w_def_elem_n[e])
-        error = (WdefRef - Wdef) / WdefRef * 100
+        wdef = np.array(w_def_elem_n[e])
+        error = (wdef_ref - wdef) / wdef_ref * 100
         ax_error.loglog(dofs_elem_div[e], error)
 
         # Computation time
@@ -194,9 +194,9 @@ if __name__ == "__main__":
                 label=f"{elem_type} (ZZ1)",
             )
 
-    WdefRefArray = np.ones_like(dofs_elem_div[0]) * WdefRef
-    WdefRefArray5 = WdefRefArray * 0.95
-    # WdefRefArray5 = WdefRefArray * 1
+    wdef_ref_array = np.ones_like(dofs_elem_div[0]) * wdef_ref
+    wdef_ref_array5 = wdef_ref_array * 0.95
+    # wdef_ref_array5 = wdef_ref_array * 1
 
     # Deformation energy
     ax_wdef.grid()
@@ -204,8 +204,10 @@ if __name__ == "__main__":
     ax_wdef.set_xlabel("Degrees of Freedom (DOF)")
     ax_wdef.set_ylabel("Strain energy W [mJ]")
     ax_wdef.legend(elem_types)
-    # ax_wdef.fill_between(dofs_div, WdefRefArray, WdefRefArray5, alpha=0.5, color='red')
-    ax_wdef.fill_between(dofs_div, WdefRefArray, WdefRefArray5, alpha=0.5, color="red")
+    # ax_wdef.fill_between(dofs_div, wdef_ref_array, wdef_ref_array5, alpha=0.5, color='red')
+    ax_wdef.fill_between(
+        dofs_div, wdef_ref_array, wdef_ref_array5, alpha=0.5, color="red"
+    )
     plt.figure(ax_wdef.figure)
     viz.matplotlib.save_fig(folder, "Energy")
 

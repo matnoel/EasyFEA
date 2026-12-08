@@ -349,8 +349,8 @@ def test_elastic_p2_on_tetra4_is_the_straight_tetra10(unit_box):
     K, K_iso = simu.assembly()[0], iso.assembly()[0][dofs][:, dofs]
 
     assert rel_error(K.toarray(), K_iso.toarray()) < 1e-12
-    Svm = simu.result("Svm", at_nodes=False)
-    assert rel_error(Svm, iso.result("Svm", at_nodes=False)) < 1e-12
+    svm = simu.result("Svm", at_nodes=False)
+    assert rel_error(svm, iso.result("Svm", at_nodes=False)) < 1e-12
 
 
 def test_elastic_p1_on_a_straight_tetra10_is_the_tetra4(unit_box):
@@ -438,10 +438,10 @@ def test_elastic_isotropic_plane_stress_ezz_is_the_poisson_contraction():
 
     assert np.allclose(Ezz, -v / (1 - v) * (Exx + Eyy), rtol=1e-12)
     assert np.abs(result_e(simu, "Szz")).max() == 0
-    Evm = np.sqrt(
+    evm = np.sqrt(
         0.5 * ((Exx - Eyy) ** 2 + (Eyy - Ezz) ** 2 + (Ezz - Exx) ** 2 + 6 * Exy**2)
     )
-    assert np.allclose(result_e(simu, "Evm"), Evm, rtol=1e-12)
+    assert np.allclose(result_e(simu, "Evm"), evm, rtol=1e-12)
 
 
 def test_elastic_rotated_orthotropic_plane_stress_has_no_out_of_plane_stress():

@@ -335,14 +335,14 @@ class _Behavior(_IModel, _IObserver):
         import jax
         from jax import lax
 
-        def Sig_zz(eps_zz):
+        def sig_zz(eps_zz):
             return update_named(eps6.at[ZZ].set(eps_zz))[0][ZZ]
 
         # sig_zz / C_zz,zz: a strain, so that _tol does not depend on the stress unit
-        _, C_zz = jax.jvp(Sig_zz, (eps_zz0,), (np.ones(()),))
+        _, C_zz = jax.jvp(sig_zz, (eps_zz0,), (np.ones(()),))
         C_zz = lax.stop_gradient(C_zz)
         return newton(
-            lambda eps_zz: Sig_zz(eps_zz) / C_zz,
+            lambda eps_zz: sig_zz(eps_zz) / C_zz,
             eps_zz0,
             tol=self._tol,
             max_iter=self._max_iter,

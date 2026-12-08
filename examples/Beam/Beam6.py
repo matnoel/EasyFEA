@@ -38,7 +38,7 @@ if __name__ == "__main__":
 
     # geom
     L = 120
-    num_l = 10
+    mesh_size = L / 10
     h = 13
     b = 13
     e = 3
@@ -53,9 +53,9 @@ if __name__ == "__main__":
     load = 800
 
     # time
-    Tmax = 1 / 2
+    tmax = 1 / 2
     N = 50
-    dt = Tmax / N
+    dt = tmax / N
 
     # ----------------------------------------------
     # Mesh
@@ -68,7 +68,7 @@ if __name__ == "__main__":
 
     p1 = (0, 0)
     p2 = (L, 0)
-    line = Line(p1, p2, L / num_l)
+    line = Line(p1, p2, mesh_size)
     beam = models.beam.Isotropic(beam_dim, line, section, E, v)
 
     list_beam = [beam]

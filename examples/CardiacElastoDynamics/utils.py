@@ -143,16 +143,16 @@ def _fibers_from_vtu(
     sheet_file = paths.join(path, "sheet.vtu")
     sheets_n = meshio.vtu.read(sheet_file).point_data["s0"][nodes]
 
-    fibers_e_pg = mesh.group_elem.interpolate_e_q(fibers_n, matrix_type)
-    sheets_e_pg = mesh.group_elem.interpolate_e_q(sheets_n, matrix_type)
+    fibers_e_q = mesh.group_elem.interpolate_e_q(fibers_n, matrix_type)
+    sheets_e_q = mesh.group_elem.interpolate_e_q(sheets_n, matrix_type)
 
-    # re-normalise the interpolated fibre (needed for higher-order elements where N_pg bends its magnitude), then project it out of the sheet
-    fibers_e_pg = fibers_e_pg / norm(fibers_e_pg, axis=-1)
-    sheets_e_pg -= (
-        (fibers_e_pg @ sheets_e_pg) / norm(fibers_e_pg, axis=-1) ** 2 * fibers_e_pg
+    # re-normalise the interpolated fibre (needed for higher-order elements where N_q bends its magnitude), then project it out of the sheet
+    fibers_e_q = fibers_e_q / norm(fibers_e_q, axis=-1)
+    sheets_e_q -= (
+        (fibers_e_q @ sheets_e_q) / norm(fibers_e_q, axis=-1) ** 2 * fibers_e_q
     )
 
-    return fibers_e_pg, sheets_e_pg
+    return fibers_e_q, sheets_e_q
 
 
 def _fibers_analytic(
@@ -164,14 +164,14 @@ def _fibers_analytic(
     """Analytic source: solve the transmural distance, interpolate it to the Gauss points, then evaluate the analytic triad directly at the Gauss-point coordinates. The frame is exact and orthonormal at every quadrature point, so no node->Gauss interpolation of the vectors and no Gram-Schmidt are needed."""
     td_n = __compute_transmural_distance(mesh, endo_nodes, epi_nodes)
 
-    coord_e_pg = np.asarray(
+    coord_e_q = np.asarray(
         mesh.group_elem.get_quadrature_coordinates(matrix_type)
     )  # (ne, nq, 3)
-    td_e_pg = np.asarray(mesh.group_elem.interpolate_e_q(td_n, matrix_type))  # (ne, nq)
+    td_e_q = np.asarray(mesh.group_elem.interpolate_e_q(td_n, matrix_type))  # (ne, nq)
 
-    fibers_e_pg, sheets_e_pg, _ = __compute_fiber_directions(coord_e_pg, td_e_pg)
+    fibers_e_q, sheets_e_q, _ = __compute_fiber_directions(coord_e_q, td_e_q)
 
-    return FeArray(fibers_e_pg), FeArray(sheets_e_pg)
+    return FeArray(fibers_e_q), FeArray(sheets_e_q)
 
 
 def get_config_ellipsoid(
@@ -211,9 +211,9 @@ def get_config_ellipsoid(
     # fiber + sheet on the Gauss points -------------------------
     matrix_type = _get_rule(mesh, matrix_type)
     if fiber_source == "vtu":
-        fibers_e_pg, sheets_e_pg = _fibers_from_vtu(mesh, path, matrix_type)
+        fibers_e_q, sheets_e_q = _fibers_from_vtu(mesh, path, matrix_type)
     elif fiber_source == "analytic":
-        fibers_e_pg, sheets_e_pg = _fibers_analytic(
+        fibers_e_q, sheets_e_q = _fibers_analytic(
             mesh,
             mesh.nodes_tags("endo", problem_type=simulations.HyperElastic.U),
             mesh.nodes_tags("epi", problem_type=simulations.HyperElastic.U),
@@ -225,7 +225,7 @@ def get_config_ellipsoid(
         )
 
     # f _|_ s at every Gauss point (analytic: by construction; vtu: after Gram-Schmidt)
-    assert np.all(np.abs(fibers_e_pg @ sheets_e_pg) < 1e-12)
+    assert np.all(np.abs(fibers_e_q @ sheets_e_q) < 1e-12)
 
     if plot_fibers:
         coord = np.asarray(
@@ -235,14 +235,14 @@ def get_config_ellipsoid(
         coef = mesh.get_mesh_size().mean() * 0.5
         plotter.add_arrows(
             coord,
-            np.asarray(fibers_e_pg).reshape(-1, 3),
+            np.asarray(fibers_e_q).reshape(-1, 3),
             coef,
             color="r",
             label="fibers",
         )
         plotter.add_arrows(
             coord,
-            np.asarray(sheets_e_pg).reshape(-1, 3),
+            np.asarray(sheets_e_q).reshape(-1, 3),
             coef,
             color="b",
             label="sheets",
@@ -251,7 +251,7 @@ def get_config_ellipsoid(
         plotter.add_legend()
         plotter.show()
 
-    return mesh, fibers_e_pg, sheets_e_pg
+    return mesh, fibers_e_q, sheets_e_q
 
 
 # --------------------------------------------
@@ -363,13 +363,13 @@ def get_biventricular(
     fiber_n = simulations.load_pickle(save_folder, "fiber_n")[nodes]
     sheet_n = simulations.load_pickle(save_folder, "sheet_n")[nodes]
 
-    fibers_e_pg = mesh.group_elem.interpolate_e_q(fiber_n, matrix_type)
-    sheets_e_pg = mesh.group_elem.interpolate_e_q(sheet_n, matrix_type)
+    fibers_e_q = mesh.group_elem.interpolate_e_q(fiber_n, matrix_type)
+    sheets_e_q = mesh.group_elem.interpolate_e_q(sheet_n, matrix_type)
 
-    # re-normalise the interpolated fibre (needed for higher-order elements where N_pg bends its magnitude), then project it out of the sheet
-    fibers_e_pg = fibers_e_pg / norm(fibers_e_pg, axis=-1)
-    sheets_e_pg -= (
-        (fibers_e_pg @ sheets_e_pg) / norm(fibers_e_pg, axis=-1) ** 2 * fibers_e_pg
+    # re-normalise the interpolated fibre (needed for higher-order elements where N_q bends its magnitude), then project it out of the sheet
+    fibers_e_q = fibers_e_q / norm(fibers_e_q, axis=-1)
+    sheets_e_q -= (
+        (fibers_e_q @ sheets_e_q) / norm(fibers_e_q, axis=-1) ** 2 * fibers_e_q
     )
 
     if plot_fibers:
@@ -380,14 +380,14 @@ def get_biventricular(
         coef = mesh.get_mesh_size().mean() * 0.5
         plotter.add_arrows(
             coord,
-            np.asarray(fibers_e_pg).reshape(-1, 3),
+            np.asarray(fibers_e_q).reshape(-1, 3),
             coef,
             color="r",
             label="fibers",
         )
         plotter.add_arrows(
             coord,
-            np.asarray(sheets_e_pg).reshape(-1, 3),
+            np.asarray(sheets_e_q).reshape(-1, 3),
             coef,
             color="b",
             label="sheets",
@@ -396,7 +396,7 @@ def get_biventricular(
         plotter.add_legend()
         plotter.show()
 
-    return mesh, fibers_e_pg, sheets_e_pg
+    return mesh, fibers_e_q, sheets_e_q
 
 
 def get_stresses(
@@ -504,8 +504,8 @@ def _holzapfel_ogden(C, T1, T2, *, C0, C1, C2, C3, C4, C5, C6, C7, K, Mu1, Mu2, 
 
 
 def get_material(
-    fibers_e_pg: FeArray,
-    sheets_e_pg: FeArray,
+    fibers_e_q: FeArray,
+    sheets_e_q: FeArray,
     a: float,
     a_f: float,
     a_fs: float,
@@ -536,8 +536,8 @@ def get_material(
     K, Mu1, Mu2, ks = 1e6, 0.0, 0.0, 100.0
 
     # normalised once here, so both branches see the same directions
-    T1 = normalize(fibers_e_pg)
-    T2 = normalize(sheets_e_pg)
+    T1 = normalize(fibers_e_q)
+    T2 = normalize(sheets_e_q)
 
     if use_jax:
         from easyfea.models._autodiff import enable_x64

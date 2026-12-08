@@ -43,9 +43,9 @@ if __name__ == "__main__":
     rho = 8100 * 1e-9
 
     # load
-    Tmax = 0.5
+    tmax = 0.5
     N = 50
-    dt = Tmax / N
+    dt = tmax / N
     time = -dt
 
     # ----------------------------------------------
@@ -71,14 +71,14 @@ if __name__ == "__main__":
     field = Field(mesh.group_elem, dim)
 
     def s(u: Field) -> FeArray:
-        Eps = sym_grad(u)
-        return 2 * mu * Eps + lmbda * trace(Eps) * np.eye(dim)
+        eps = sym_grad(u)
+        return 2 * mu * eps + lmbda * trace(eps) * np.eye(dim)
 
     @BiLinearForm
     def compute_k(u: Field, v: Field):
-        Sig = s(u)
-        Eps = sym_grad(v)
-        return Sig.ddot(Eps)
+        sig = s(u)
+        eps = sym_grad(v)
+        return sig.ddot(eps)
 
     @BiLinearForm
     def compute_m(u: Field, v: Field):
@@ -112,7 +112,7 @@ if __name__ == "__main__":
     simu.bc_init()
     simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())
 
-    while time <= Tmax:
+    while time <= tmax:
         time += dt
 
         simu.solve()

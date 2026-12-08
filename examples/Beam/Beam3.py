@@ -66,13 +66,13 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     p1 = Point()
-    p_l = Point(x=L * 0.75)
+    p_load = Point(x=L * 0.75)
     p2 = Point(x=L)
     line = Line(p1, p2, L / 9)
     beam = models.beam.Isotropic(beam_dim, line, section, E, v)
 
     list_beam = [beam]
-    mesh = Mesher().mesh_beams(list_beam, additional_points=[p_l])
+    mesh = Mesher().mesh_beams(list_beam, additional_points=[p_load])
 
     # ----------------------------------------------
     # Simulation
@@ -85,7 +85,7 @@ if __name__ == "__main__":
     # Apply boundary conditions
     simu.add_dirichlet(mesh.nodes_point(p1), [0] * dof_n, simu.get_unknowns())
     simu.add_dirichlet(mesh.nodes_point(p2), [0] * dof_n, simu.get_unknowns())
-    simu.add_neumann(mesh.nodes_point(p_l), [F], ["y"])
+    simu.add_neumann(mesh.nodes_point(p_load), [F], ["y"])
 
     # Solve the beam problem and get displacement results
     sol = simu.solve()
@@ -110,8 +110,8 @@ if __name__ == "__main__":
     G = beam.mu
     A = section.area
 
-    # general reactions and fixed-end moment (valid for arbitrary p_l.x)
-    a = p_l.x
+    # general reactions and fixed-end moment (valid for arbitrary p_load.x)
+    a = p_load.x
     b = L - a
     Ra = -F * b**2 * (3 * a + b) / L**3  # upward reaction at x=0
     Rb = -F * a**2 * (a + 3 * b) / L**3  # upward reaction at x=L

@@ -47,7 +47,7 @@ def test_load_mesh_names_each_tag_after_its_part_number(make_mesh_2d, tmp_path):
     )
 
 
-def test_ensight_to_py_vista_reads_the_mesh_and_removes_its_case_file(
+def test_ensight_to_pyvista_reads_the_mesh_and_removes_its_case_file(
     make_mesh_2d, tmp_path
 ):
     mesh = main_group_only(make_mesh_2d())
@@ -65,7 +65,7 @@ def test_ensight_to_py_vista_reads_the_mesh_and_removes_its_case_file(
     strict=True,
     reason="save_mesh repeats a part header per element type; VTK keeps the last block",
 )
-def test_ensight_to_py_vista_reads_every_element_of_a_tagged_mesh(
+def test_ensight_to_pyvista_reads_every_element_of_a_tagged_mesh(
     make_mesh_2d, tmp_path
 ):
     mesh = make_mesh_2d()

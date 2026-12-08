@@ -13,7 +13,7 @@ from easyfea import ElemType, simulations, io
 from tests.simulations._simus import LOADS
 
 
-def test_get_bary_centric_coordinates_rebuild_the_local_coordinates(mesh_of, subtests):
+def test_get_barycentric_coordinates_rebuild_the_local_coordinates(mesh_of, subtests):
     for elem_type in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
         if elem_type.topology not in ("SEG", "TRI", "TETRA"):
             continue
@@ -28,7 +28,7 @@ def test_get_bary_centric_coordinates_rebuild_the_local_coordinates(mesh_of, sub
             np.testing.assert_allclose(barycentric @ vertices, local_coords, atol=1e-12)
 
 
-def test_get_bary_centric_coordinates_rejects_a_quadrangle(make_mesh_2d):
+def test_get_barycentric_coordinates_rejects_a_quadrangle(make_mesh_2d):
     group_elem = make_mesh_2d(elem_type=ElemType.QUAD4).group_elem
 
     with pytest.raises(TypeError):

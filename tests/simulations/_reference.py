@@ -25,11 +25,11 @@ def bar_stress(E: float, L: float, ud: float) -> float:
     return E * ud / L
 
 
-def homogeneous_damage(psiP: float, Gc: float, l0: float, regularization: str) -> float:
-    """Uniform phase-field damage driven by a uniform history `psiP`: the gradient term vanishes, leaving d = f / r."""
+def homogeneous_damage(psip: float, Gc: float, l0: float, regularization: str) -> float:
+    """Uniform phase-field damage driven by a uniform history `psip`: the gradient term vanishes, leaving d = f / r."""
     if regularization == "AT1":
-        return max(2 * psiP - 3 * Gc / (8 * l0), 0.0) / (2 * psiP)
-    return 2 * psiP / (2 * psiP + Gc / l0)
+        return max(2 * psip - 3 * Gc / (8 * l0), 0.0) / (2 * psip)
+    return 2 * psip / (2 * psip + Gc / l0)
 
 
 SYMMETRY_PLANES = {

@@ -38,10 +38,10 @@ def component(
         assert isinstance(field, FeArray)
         field = {groups[0]: field}
     assert isinstance(field, dict) and list(field) == groups
-    for group_elem, field_e_pg in field.items():
-        assert isinstance(field_e_pg, FeArray)
+    for group_elem, field_e_q in field.items():
+        assert isinstance(field_e_q, FeArray)
         nq = group_elem.get_gauss(matrix_type).num_quadrature_points
-        assert field_e_pg.shape[:2] == (group_elem.num_elements, nq)
+        assert field_e_q.shape[:2] == (group_elem.num_elements, nq)
     return np.concatenate([np.ravel(f[..., index]) for f in field.values()])
 
 

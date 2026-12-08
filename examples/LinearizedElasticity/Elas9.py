@@ -43,9 +43,9 @@ if __name__ == "__main__":
     b = 13
 
     # time
-    Tmax = 0.5
+    tmax = 0.5
     N = 25
-    dt = Tmax / N
+    dt = tmax / N
     time = -dt
 
     # Dumping
@@ -99,7 +99,7 @@ if __name__ == "__main__":
     simu.bc_init()
     simu.add_dirichlet(nodes_0, [0] * dim, simu.get_unknowns(), description="Fixed")
 
-    while time <= Tmax:
+    while time <= tmax:
         time += dt
 
         simu.solve()

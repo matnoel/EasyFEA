@@ -66,7 +66,7 @@ def _exx(strain: float) -> float:
 # ----------------------------------------------
 
 
-def test_hyper_elastic_autodiff_law_assembles_like_the_shipped_one():
+def test_hyperelastic_autodiff_law_assembles_like_the_shipped_one():
     jax = pytest.importorskip("jax")
     jax.config.update("jax_enable_x64", True)
     jnp = jax.numpy
@@ -98,7 +98,7 @@ def test_hyper_elastic_autodiff_law_assembles_like_the_shipped_one():
     assert rel_error(F_autodiff, F_shipped) < 1e-10
 
 
-def test_hyper_elastic_matrix_type_sets_the_rule_results_are_sampled_at():
+def test_hyperelastic_matrix_type_sets_the_rule_results_are_sampled_at():
     simu = _svk_bar(bar_mesh("TRI3"))
     simu.assembly()
     assert not simu.needs_update
@@ -111,13 +111,13 @@ def test_hyper_elastic_matrix_type_sets_the_rule_results_are_sampled_at():
     assert rel_error(Exx, _exx(STRAIN)) < 1e-10
 
 
-def test_hyper_elastic_material_is_the_given_model():
+def test_hyperelastic_material_is_the_given_model():
     material = models.hyperelastic.NeoHookean(2, K=1e3)
 
     assert _clamped_block(material).material is material
 
 
-def test_hyper_elastic_material_eta_enters_the_residual_once():
+def test_hyperelastic_material_eta_enters_the_residual_once():
     """Turning viscosity off changes nothing else in the assembly, so the difference of the two ``f_e`` is the viscous residual alone."""
     eta = 100.0
     rng = np.random.default_rng(4)
@@ -173,25 +173,25 @@ def _dynamic() -> tuple[simulations.HyperElastic, np.ndarray]:
     return simu, u
 
 
-def test_hyper_elastic_displacement_is_the_dof_vector():
+def test_hyperelastic_displacement_is_the_dof_vector():
     simu, u = _dynamic()
 
     assert np.array_equal(simu.displacement, u)
 
 
-def test_hyper_elastic_speed_is_the_velocity_dof_vector():
+def test_hyperelastic_speed_is_the_velocity_dof_vector():
     simu, u = _dynamic()
 
     assert np.array_equal(simu.speed, 2 * u)
 
 
-def test_hyper_elastic_accel_is_the_acceleration_dof_vector():
+def test_hyperelastic_accel_is_the_acceleration_dof_vector():
     simu, u = _dynamic()
 
     assert np.array_equal(simu.accel, 3 * u)
 
 
-def test_hyper_elastic__compute_w_of_a_svk_stretch_is_half_lmbda_2mu_exx2_v(subtests):
+def test_hyperelastic__compute_w_of_a_svk_stretch_is_half_lmbda_2mu_exx2_v(subtests):
     """W, written in the invariants of C, cancels O(lmbda) terms down to lmbda·eps²: stretched 1 % for a 1e-10 floor."""
     strain = 1e-2
     for mesh_name in ("TRI3", "HEXA8+PRISM6"):
@@ -208,7 +208,7 @@ def test_hyper_elastic__compute_w_of_a_svk_stretch_is_half_lmbda_2mu_exx2_v(subt
             assert rel_error(W_e.sum(), expected) < 1e-10
 
 
-def test_hyper_elastic__compute_j_of_a_stretch_is_the_volume_ratio(subtests):
+def test_hyperelastic__compute_j_of_a_stretch_is_the_volume_ratio(subtests):
     strain = 1e-2
     for mesh_name in ("TRI3", "HEXA8+PRISM6"):
         with subtests.test(mesh=mesh_name):
@@ -232,7 +232,7 @@ def test_hyper_elastic__compute_j_of_a_stretch_is_the_volume_ratio(subtests):
         assert np.abs(simu._compute_j() - (1 + strain)).max() < 1e-12
 
 
-def test_hyper_elastic__compute_green_lagrange_of_a_svk_stretch_is_per_group(subtests):
+def test_hyperelastic__compute_green_lagrange_of_a_svk_stretch_is_per_group(subtests):
     for mesh_name in BAR_MESHES:
         with subtests.test(mesh=mesh_name):
             mesh = bar_mesh(mesh_name)
@@ -243,7 +243,7 @@ def test_hyper_elastic__compute_green_lagrange_of_a_svk_stretch_is_per_group(sub
             assert rel_error(Exx, _exx(STRAIN)) < 1e-10
 
 
-def test_hyper_elastic__compute_second_piola_kirchhoff_of_a_svk_stretch_is_lmbda_tr_e_2mu_e(
+def test_hyperelastic__compute_second_piola_kirchhoff_of_a_svk_stretch_is_lmbda_tre_2mu_e(
     subtests,
 ):
     Exx = _exx(STRAIN)
@@ -260,7 +260,7 @@ def test_hyper_elastic__compute_second_piola_kirchhoff_of_a_svk_stretch_is_lmbda
             assert rel_error(Syy, LMBDA * Exx) < 1e-10
 
 
-def test_hyper_elastic__compute_second_piola_kirchhoff_adds_the_active_stress():
+def test_hyperelastic__compute_second_piola_kirchhoff_adds_the_active_stress():
     """At rest only the active stress tau·T⊗T remains, along the fiber x."""
     tau = 3.0
     mesh = bar_mesh("TRI3")
@@ -295,7 +295,7 @@ def _stretched_box(elem_type: ElemType, order: int | None = None):
     return simu
 
 
-def test_hyper_elastic_p2_on_tetra4_is_the_straight_tetra10():
+def test_hyperelastic_p2_on_tetra4_is_the_straight_tetra10():
     simu = _stretched_box(ElemType.TETRA4, 2)
     iso = _stretched_box(ElemType.TETRA10)
     dofs = dofs_of_iso(simu, iso)
@@ -303,12 +303,12 @@ def test_hyper_elastic_p2_on_tetra4_is_the_straight_tetra10():
     K, K_iso = simu.assembly()[0], iso.assembly()[0][dofs][:, dofs]
 
     assert rel_error(K.toarray(), K_iso.toarray()) < 1e-12
-    Svm = simu.result("Svm", at_nodes=False)
-    assert rel_error(Svm, iso.result("Svm", at_nodes=False)) < 1e-12
+    svm = simu.result("Svm", at_nodes=False)
+    assert rel_error(svm, iso.result("Svm", at_nodes=False)) < 1e-12
     assert rel_error(simu._compute_w(), iso._compute_w()) < 1e-12
 
 
-def test_hyper_elastic_k_per_element_reaches_the_assembly(subtests):
+def test_hyperelastic_k_per_element_reaches_the_assembly(subtests):
     domain = Domain((0, 0), (2, 1), 1)
     mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
     u = 0.1 * mesh.coord[:, :2].ravel() ** 2
@@ -338,7 +338,7 @@ def _affine_hyperelastic(mesh: Mesh, law) -> simulations.HyperElastic:
     return simu
 
 
-def test_hyper_elastic_2d_plane_strain_results_are_the_3d_ones(subtests):
+def test_hyperelastic_2d_plane_strain_results_are_the_3d_ones(subtests):
     laws = {
         "SaintVenantKirchhoff": lambda dim: models.hyperelastic.SaintVenantKirchhoff(
             dim, 1.2, 0.8
@@ -362,6 +362,6 @@ def test_hyper_elastic_2d_plane_strain_results_are_the_3d_ones(subtests):
 
 @pytest.mark.mpi
 @pytest.mark.usefixtures("petsc")
-def test_hyper_elastic_solve_over_the_ranks_matches_the_serial_solve():
+def test_hyperelastic_solve_over_the_ranks_matches_the_serial_solve():
     _ranks.check_solve("newton")
     _ranks.check_gather("newton")

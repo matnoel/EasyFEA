@@ -51,8 +51,8 @@ class Problem(_Problem):
         self.__A_coefs: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self.__term_rows: _types.BoolArray | None = None
         """rows a K, C or M term fills, kept until `need_update`"""
-        self._load_tnp1: _types.FloatArray | None = None
-        """the end-of-step external load of the last b built, committed as the next step's F_n"""
+        self._assembled_load: _types.FloatArray | None = None
+        """the end-of-step external load F_tnp1 of the last `b` built; the solve commits it, and `_Simu._get_committed_load` returns it next step as F_tn (pending until then, committed after)"""
         self.__pinned_for: _types.BoolArray | None = None
         """the free dofs the pinned ones were found for"""
         self.__pinned: tuple[_types.IntArray, dict[ProblemType, _types.FloatArray]] = (
@@ -162,7 +162,7 @@ class Problem(_Problem):
         F_tnp1 = self.__get_load(list_contribution)
         F_tn = simu._get_committed_load(self.problem_types)
         load = simu.time_scheme.evaluate_load(F_tnp1 if F_tn is None else F_tn, F_tnp1)
-        self._load_tnp1 = F_tnp1
+        self._assembled_load = F_tnp1
         b = self.assembly.assemble_vector(list_contribution, load, fields)
 
         tic.tac("Matrix", f"b ({', '.join(self.problem_types)})", simu._verbosity)

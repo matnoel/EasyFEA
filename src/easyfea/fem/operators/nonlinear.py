@@ -68,7 +68,7 @@ def __block_grad_b(
 
 def __add_geometric_tangent(
     K_e: np.ndarray,
-    wJ_e_q: FeArray.FeArrayALike,
+    wj_e_q: FeArray.FeArrayALike,
     kinematics: "Kinematics",
     dWde_e_q: FeArray.FeArrayALike,
 ) -> None:
@@ -79,13 +79,13 @@ def __add_geometric_tangent(
     dN_e_q = group_elem.get_shape_derivatives(
         kinematics.matrix_type, 1
     )  # (ne, nq, dim, npe)
-    g_e = einsum("eq,eqab,eqac,eqcd->ebd", wJ_e_q, dN_e_q, sig_e_q, dN_e_q)
+    g_e = einsum("eq,eqab,eqac,eqcd->ebd", wj_e_q, dN_e_q, sig_e_q, dN_e_q)
     for j in range(dim):
         K_e[:, j::dim, j::dim] += g_e
 
 
 def __second_piola_block(
-    wJ_e_q: FeArray.FeArrayALike,
+    wj_e_q: FeArray.FeArrayALike,
     kinematics: "Kinematics",
     dWde_e_q: FeArray.FeArrayALike,
     d2Wde_e_q: FeArray.FeArrayALike,
@@ -100,13 +100,13 @@ def __second_piola_block(
     _, B_e_q = __block_grad_b(kinematics)
     K_e = einsum(
         "eq,eqji,eqjk,eqkl->eil",
-        wJ_e_q,
+        wj_e_q,
         B_e_q,
         d2Wde_e_q,
         B_e_q,
     )
-    __add_geometric_tangent(K_e, wJ_e_q, kinematics, dWde_e_q)
-    residual_e = einsum("eq,eqi,eqij->ej", wJ_e_q, dWde_e_q, B_e_q)
+    __add_geometric_tangent(K_e, wj_e_q, kinematics, dWde_e_q)
+    residual_e = einsum("eq,eqi,eqij->ej", wj_e_q, dWde_e_q, B_e_q)
     return K_e, residual_e
 
 
@@ -151,10 +151,10 @@ def second_piola_kirchhoff_stress_tensor(
 
     group_elem = kinematics.group_elem
     matrix_type = kinematics.matrix_type
-    wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)
+    wj_e_q = group_elem.get_weighted_jacobian(matrix_type)
 
     return __second_piola_block(
-        wJ_e_q,
+        wj_e_q,
         kinematics,
         material.compute_dw_de(kinematics),
         material.compute_d2w_de(kinematics),
@@ -194,15 +194,15 @@ def active_stress_tensor(
         return None, None  # type: ignore [return-value]
 
     group_elem = kinematics.group_elem
-    wJ_e_q = group_elem.get_weighted_jacobian(kinematics.matrix_type)
+    wj_e_q = group_elem.get_weighted_jacobian(kinematics.matrix_type)
     ndof = group_elem.num_nodes_per_element * group_elem.dim
 
     sig_e_q = material.compute_active_stress(kinematics)
 
     _, B_e_q = __block_grad_b(kinematics)
-    R_e = einsum("eq,eqi,eqij->ej", wJ_e_q, sig_e_q, B_e_q)
+    R_e = einsum("eq,eqi,eqij->ej", wj_e_q, sig_e_q, B_e_q)
     K_e = np.zeros((group_elem.num_elements, ndof, ndof))
-    __add_geometric_tangent(K_e, wJ_e_q, kinematics, sig_e_q)
+    __add_geometric_tangent(K_e, wj_e_q, kinematics, sig_e_q)
 
     return K_e, R_e
 
@@ -226,12 +226,12 @@ def mixed_incompressibility(
     """
     group_elem = kinematics.group_elem
     matrix_type = kinematics.matrix_type
-    wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)
+    wj_e_q = group_elem.get_weighted_jacobian(matrix_type)
     N_q = p_group_elem.get_shape_functions_ref(matrix_type)[:, 0]
-    if N_q.shape[0] != wJ_e_q.shape[1]:
+    if N_q.shape[0] != wj_e_q.shape[1]:
         raise ValueError(
             f"p's {p_group_elem.elem_type} has {N_q.shape[0]} points at "
-            f"{matrix_type}, u's {group_elem.elem_type} {wJ_e_q.shape[1]}: build the "
+            f"{matrix_type}, u's {group_elem.elem_type} {wj_e_q.shape[1]}: build the "
             "kinematics at an explicit rule, MatrixType.order(n), that both share."
         )
 
@@ -244,18 +244,18 @@ def mixed_incompressibility(
     p_e_q = p_group_elem.interpolate_e_q(p_n, matrix_type)
 
     K_uu, R_u = __second_piola_block(
-        wJ_e_q, kinematics, -p_e_q * dJdE_e_q, -p_e_q * d2JdE_e_q
+        wj_e_q, kinematics, -p_e_q * dJdE_e_q, -p_e_q * d2JdE_e_q
     )
 
     _, B_e_q = __block_grad_b(kinematics)
     K_up = -einsum(
         "eq,eqji,eqj,qk->eik",
-        wJ_e_q,
+        wj_e_q,
         B_e_q,
         dJdE_e_q,
         N_q,
     )
-    R_p = einsum("eq,eq,qk->ek", wJ_e_q, 1 - J_e_q, N_q)
+    R_p = einsum("eq,eq,qk->ek", wj_e_q, 1 - J_e_q, N_q)
     return K_uu, R_u, K_up, K_up.transpose(0, 2, 1), R_p
 
 
@@ -300,7 +300,7 @@ def kelvin_voigt_damping(
 
     group_elem = kinematics.group_elem
     matrix_type = kinematics.matrix_type
-    wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)
+    wj_e_q = group_elem.get_weighted_jacobian(matrix_type)
 
     grad_e_q, B_e_q = __block_grad_b(kinematics)
     beta_e_q = kinematics.compute_deta(velocity) @ grad_e_q
@@ -308,15 +308,15 @@ def kelvin_voigt_damping(
 
     # damping matrix C = η · ∫ Bᵀ B (fused einsum, see SPK above)
     subscripts = "eq,eqji,eqjl->eil"
-    C_e = material.eta * einsum(subscripts, wJ_e_q, B_e_q, B_e_q)
+    C_e = material.eta * einsum(subscripts, wj_e_q, B_e_q, B_e_q)
 
     # viscous residual ∫ Bᵀ Σ_visco — same contraction as the active stress
-    R_e = einsum("eq,eqji,eqj->ei", wJ_e_q, B_e_q, sig_e_q)
+    R_e = einsum("eq,eqji,eqj->ei", wj_e_q, B_e_q, sig_e_q)
 
     # configuration tangent ∂(C·v)/∂u = geometric (∫ gradᵀ Sig grad) + material-like
     # (η ∫ Bᵀ (∂Ė/∂u)) pieces
-    K_e = material.eta * einsum(subscripts, wJ_e_q, B_e_q, beta_e_q)
-    __add_geometric_tangent(K_e, wJ_e_q, kinematics, sig_e_q)
+    K_e = material.eta * einsum(subscripts, wj_e_q, B_e_q, beta_e_q)
+    __add_geometric_tangent(K_e, wj_e_q, kinematics, sig_e_q)
 
     return K_e, R_e, C_e
 
@@ -508,11 +508,11 @@ def penalty_contact(
         return K_e, R_e
 
     # surface integration measure and shape functions
-    wJ_e_q = group_elem.get_weighted_jacobian(matrix_type)[
+    wj_e_q = group_elem.get_weighted_jacobian(matrix_type)[
         active
     ]  # (num_active_elements, nq)
     N_q = group_elem.get_shape_functions_ref(matrix_type)[:, 0, :]  # (nq, npe)
-    assert gap_e_q.shape[1] == wJ_e_q.shape[1], (
+    assert gap_e_q.shape[1] == wj_e_q.shape[1], (
         "gap_e_q / normal_e_q must be sampled at the `matrix_type` Gauss points."
     )
 
@@ -526,7 +526,7 @@ def penalty_contact(
 
     # The einsum node/component index order (...i,c...) yields the interleaved
     # (xi, yi, zi, ...) dof layout directly, so no reorder is needed.
-    factor = penalty * wJ_e_q  # (num_active_elements, nq)
+    factor = penalty * wj_e_q  # (num_active_elements, nq)
 
     # R_e = -εₙ ∫ ⟨-gₙ⟩ Nᵢ n dΓ   (internal force → slot R, subtracted; the outward push is what survives)
     R_active = -einsum(
