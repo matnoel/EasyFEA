@@ -14,12 +14,12 @@ import re
 from ..utilities import paths, Tic, _types
 from ..utilities import mpi
 from ..utilities.terminal import print_color as MyPrint, print_error as MyPrintError
-from ..IO._utils import (
-    _Check_gathered,
-    _Init_obj,
-    _Get_values,
-    _Get_space_coord,
-    _Sampled_iterations,
+from ..io._utils import (
+    _check_gathered,
+    _init_obj,
+    _get_values,
+    _get_space_coord,
+    _sampled_iterations,
 )
 from ._utils import tab10_colors as tab10_colors  # public
 from ._utils import tab20_colors as tab20_colors  # public
@@ -329,7 +329,7 @@ def Plot(
 
     tic = Tic()
 
-    simu, mesh, coordDef, inDim = _Init_obj(obj, deformFactor)  # type: ignore
+    simu, mesh, coordDef, inDim = _init_obj(obj, deformFactor)  # type: ignore
     dimElem = mesh.dim  # Dimension of displayed elements
     result = _Gauss_points_averaged(mesh, result)
     clim = (None, None) if clim is None else clim  # type: ignore [assignment]
@@ -354,7 +354,7 @@ def Plot(
 
     if result is not None:
         # Get values and colorbar properties
-        values = _Get_values(simu, mesh, result, nodeValues) * coef
+        values = _get_values(simu, mesh, result, nodeValues) * coef
         ticks, levels, norm, vmin, vmax = __Get_colorbar_properties(
             clim,
             result,
@@ -676,7 +676,7 @@ def Plot_Mesh(
 
     tic = Tic()
 
-    simu, mesh, coordDef, inDim = _Init_obj(obj, deformFactor)
+    simu, mesh, coordDef, inDim = _init_obj(obj, deformFactor)
     coord = mesh.coord
 
     if ax is not None:
@@ -861,7 +861,7 @@ def Plot_Nodes(
 
     tic = Tic()
 
-    _, mesh, coord, inDim = _Init_obj(obj, deformFactor)
+    _, mesh, coord, inDim = _init_obj(obj, deformFactor)
 
     if ax is None:
         ax = Init_Axes(inDim)
@@ -971,7 +971,7 @@ def Plot_Elements(
 
     tic = Tic()
 
-    _, mesh, coord, inDim = _Init_obj(obj, deformFactor)
+    _, mesh, coord, inDim = _init_obj(obj, deformFactor)
 
     if dimElem is None:
         dimElem = 2 if inDim == 3 else mesh.dim
@@ -1118,7 +1118,7 @@ def Plot_BoundaryConditions(
 
     tic = Tic()
 
-    simu, _, coord, _ = _Init_obj(simu, deformFactor)
+    simu, _, coord, _ = _init_obj(simu, deformFactor)
 
     # get Dirichlet and Neumann boundary conditions
     dirchlets = simu.bc_dirichlet
@@ -1150,7 +1150,7 @@ def Plot_BoundaryConditions(
         nDir = len(unknowns)
         # every node, those a non-isoparametric space adds included
         nodes = np.asarray(list(set(bc.nodes)), dtype=int)
-        bcCoord = _Get_space_coord(simu, bc.problem_type, coord, deformFactor)
+        bcCoord = _get_space_coord(simu, bc.problem_type, coord, deformFactor)
         nAll = simu._get_function_space(bc.problem_type).num_nodes
         description = bc.description
 
@@ -1391,7 +1391,7 @@ def Plot_Tags(
 
     tic = Tic()
 
-    _, mesh, coord, inDim = _Init_obj(obj, deformFactor)
+    _, mesh, coord, inDim = _init_obj(obj, deformFactor)
 
     # check if there is available tags in the mesh
     nTtags = [
@@ -1556,9 +1556,9 @@ def Plot_Energy(
         save folder, by default ""
     """
 
-    simu = _Init_obj(simu)[0]  # type: ignore [assignment]
+    simu = _init_obj(simu)[0]  # type: ignore [assignment]
 
-    _Check_gathered(simu, "Plot_Energy")
+    _check_gathered(simu, "Plot_Energy")
 
     # First we check whether the simulation can calculate energies
     if len(simu.results_dict_energy()) == 0:
@@ -1577,7 +1577,7 @@ def Plot_Energy(
         ecart = np.abs(Niter - len(load))
         if ecart != 0:
             Niter -= ecart
-    iterations = _Sampled_iterations(Niter, N)
+    iterations = _sampled_iterations(Niter, N)
 
     list_dict_energy: list[dict[str, float]] = []
     times = []
@@ -1667,7 +1667,7 @@ def Plot_Iter_Summary(simu, folder="", iterMin=None, iterMax=None) -> None:
         upper bound, by default None
     """
 
-    simu = _Init_obj(simu)[0]
+    simu = _init_obj(simu)[0]
 
     # Recover simulation results
     iterations, list_label_values = simu.results_iter_summary()
@@ -1860,16 +1860,16 @@ def Movie_simu(
         `Plot` options, e.g. `plotMesh`, `clim` or `bounds`
     """
 
-    simu, _, _, inDim = _Init_obj(simu)
+    simu, _, _, inDim = _init_obj(simu)
 
     if simu is None:
         MyPrintError("Must give a simulation.")
         return
 
-    _Check_gathered(simu, "Movie_simu")
+    _check_gathered(simu, "Movie_simu")
 
     Niter = simu.num_iterations
-    iterations = _Sampled_iterations(Niter, N)
+    iterations = _sampled_iterations(Niter, N)
 
     ax = Init_Axes(inDim)
     fig = ax.figure
@@ -2023,7 +2023,7 @@ def _Get_list_surfaces(mesh, dimElem: int) -> list[list[int]]:
     Surfaces are a list of index used to construct/plot a surface.\n
     You can go check their values for each groupElem in `EasyFEA/fem/elems/` folder"""
 
-    mesh = _Init_obj(mesh)[1]
+    mesh = _init_obj(mesh)[1]
 
     list_surfaces: list[list[int]] = []  # list of faces
     list_len: list[int] = []  # list that store the size for each faces

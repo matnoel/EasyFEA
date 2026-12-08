@@ -20,7 +20,7 @@ from EasyFEA import (
     ElemType,
     simulations,
     PyVista,
-    IO,
+    io,
 )
 from EasyFEA.geoms import Domain
 
@@ -115,7 +115,7 @@ if __name__ == "__main__":
     Matplotlib.Plot_BoundaryConditions(simu)
 
     if makeParaview:
-        IO.Paraview.Save_simu(simu, folder)
+        io.paraview.save_simu(simu, folder)
 
     if makeMovie:
         PyVista.Movie_simu(

@@ -19,7 +19,7 @@ os.environ["MPLBACKEND"] = "Agg"
 os.environ["PYVISTA_OFF_SCREEN"] = "true"
 
 # not a test file, yet it holds assertions
-pytest.register_assert_rewrite("simulations._ranks")
+pytest.register_assert_rewrite("tests.simulations._ranks")
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:

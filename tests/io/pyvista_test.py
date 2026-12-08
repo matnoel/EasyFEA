@@ -7,9 +7,9 @@ import numpy as np
 import pytest
 import pyvista as pv
 
-from EasyFEA import ElemType, Mesh, IO
+from EasyFEA import ElemType, Mesh, io
 
-from _numerics import rel_error
+from tests._numerics import rel_error
 
 from ._meshes import check_mesh, get_tags, main_group_only
 
@@ -21,12 +21,12 @@ def boundary_area(mesh: Mesh) -> float:
     return sum(groupElem.area for groupElem in mesh.get_list_group_elem(2))
 
 
-def test_Surface_reconstruction_rebuilds_the_boundary_faces(mesh_of, subtests):
+def test_surface_reconstruction_rebuilds_the_boundary_faces(mesh_of, subtests):
     for elemType in ElemType.get_3d():
         with subtests.test(elemType=str(elemType)):
             mesh = mesh_of(elemType)
 
-            newMesh = IO.PyVista.Surface_reconstruction(mesh)
+            newMesh = io.pyvista.surface_reconstruction(mesh)
 
             check_mesh(mesh, newMesh)
             for groupElem1, groupElem2 in zip(
@@ -36,17 +36,17 @@ def test_Surface_reconstruction_rebuilds_the_boundary_faces(mesh_of, subtests):
             assert rel_error(boundary_area(newMesh), boundary_area(mesh)) < 1e-12
 
 
-def test_Surface_reconstruction_returns_a_2D_mesh_unchanged(make_mesh_2D):
+def test_surface_reconstruction_returns_a_2D_mesh_unchanged(make_mesh_2D):
     mesh = make_mesh_2D()
 
-    assert IO.PyVista.Surface_reconstruction(mesh) is mesh
+    assert io.pyvista.surface_reconstruction(mesh) is mesh
 
 
-def test_Surface_reconstruction_rebuilds_the_skin_of_a_volume_only_mesh(make_mesh_3D):
+def test_surface_reconstruction_rebuilds_the_skin_of_a_volume_only_mesh(make_mesh_3D):
     """Faces shared by two elements are inside, so they must not come back."""
     mesh = make_mesh_3D(elemType=ElemType.TETRA4)
 
-    newMesh = IO.PyVista.Surface_reconstruction(main_group_only(mesh))
+    newMesh = io.pyvista.surface_reconstruction(main_group_only(mesh))
 
     assert rel_error(boundary_area(newMesh), boundary_area(mesh)) < 1e-12
 
@@ -56,14 +56,14 @@ def test_Get_pyvista_cell_gives_one_cell_per_element(mesh_of, subtests):
         with subtests.test(elemType=str(elemType)):
             groupElem = mesh_of(elemType).group_elem
 
-            cellType, connect = IO.PyVista._Get_pyvista_cell(groupElem)
+            cellType, connect = io.pyvista._get_pyvista_cell(groupElem)
 
             if elemType in SUBDIVIDED:
                 nTriangles = groupElem.num_elements * np.size(groupElem.triangles) // 3
                 assert cellType == pv.CellType.TRIANGLE
                 assert connect.shape == (nTriangles, 3)
             else:
-                pvMesh = IO.PyVista.EasyFEA_to_PyVista(Mesh({elemType: groupElem}))
+                pvMesh = io.pyvista.easyfea_to_pyvista(Mesh({elemType: groupElem}))
                 assert cellType == pv.CellType(pvMesh.celltypes[0])
                 assert connect.shape == groupElem.connect.shape
                 assert np.array_equal(
@@ -71,13 +71,13 @@ def test_Get_pyvista_cell_gives_one_cell_per_element(mesh_of, subtests):
                 )
 
 
-def test_EasyFEA_to_PyVista_round_trips_through_PyVista_to_EasyFEA(mesh_of, subtests):
+def test_easyfea_to_pyvista_round_trips_through_pyvista_to_easyfea(mesh_of, subtests):
     for elemType in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
         with subtests.test(elemType=str(elemType)):
             mesh = mesh_of(elemType)
 
-            pvMesh = IO.PyVista.EasyFEA_to_PyVista(mesh)
-            newMesh = IO.PyVista.PyVista_to_EasyFEA(pvMesh)
+            pvMesh = io.pyvista.easyfea_to_pyvista(mesh)
+            newMesh = io.pyvista.pyvista_to_easyfea(pvMesh)
 
             assert isinstance(pvMesh, pv.UnstructuredGrid)
             if elemType in SUBDIVIDED:
@@ -86,29 +86,29 @@ def test_EasyFEA_to_PyVista_round_trips_through_PyVista_to_EasyFEA(mesh_of, subt
                 check_mesh(mesh, newMesh)
 
 
-def test_EasyFEA_to_PyVista_main_group_only_aligns_cells_with_elements(make_mesh_2D):
+def test_easyfea_to_pyvista_main_group_only_aligns_cells_with_elements(make_mesh_2D):
     mesh = make_mesh_2D()
 
-    pvMesh = IO.PyVista.EasyFEA_to_PyVista(mesh, useAllElements=False)
+    pvMesh = io.pyvista.easyfea_to_pyvista(mesh, use_all_elements=False)
 
     assert pvMesh.n_cells == mesh.num_elements
     assert np.array_equal(pvMesh.cells_dict[pv.CellType.TRIANGLE], mesh.connect)
 
 
-def test_EasyFEA_to_PyVista_uses_the_given_coordinates(make_mesh_2D):
+def test_easyfea_to_pyvista_uses_the_given_coordinates(make_mesh_2D):
     mesh = make_mesh_2D()
     coord = mesh.coord * 2
 
-    pvMesh = IO.PyVista.EasyFEA_to_PyVista(mesh, coord)
+    pvMesh = io.pyvista.easyfea_to_pyvista(mesh, coord)
 
     np.testing.assert_array_equal(pvMesh.points, coord)
 
 
-def test_EasyFEA_to_PyVista_rejects_coordinates_of_the_wrong_shape(make_mesh_2D):
+def test_easyfea_to_pyvista_rejects_coordinates_of_the_wrong_shape(make_mesh_2D):
     mesh = make_mesh_2D()
 
     with pytest.raises(AssertionError, match="coord must be"):
-        IO.PyVista.EasyFEA_to_PyVista(mesh, mesh.coord[:, :2])
+        io.pyvista.easyfea_to_pyvista(mesh, mesh.coord[:, :2])
 
 
 def test_GroupElem_to_PyVista_numbers_the_group_nodes_locally(make_mesh_2D):
@@ -116,7 +116,7 @@ def test_GroupElem_to_PyVista_numbers_the_group_nodes_locally(make_mesh_2D):
     groupElem = mesh.get_list_group_elem(1)[0]
     elements = groupElem.get_elements_tag("L1")
 
-    pvMesh = IO.PyVista._GroupElem_to_PyVista(groupElem, elements)
+    pvMesh = io.pyvista._group_elem_to_pyvista(groupElem, elements)
 
     assert pvMesh.n_cells == elements.size
     np.testing.assert_array_equal(
@@ -125,16 +125,16 @@ def test_GroupElem_to_PyVista_numbers_the_group_nodes_locally(make_mesh_2D):
     )
 
 
-def test_PyVista_to_EasyFEA_merges_blocks_and_tags_the_nodes_of_each(make_mesh_2D):
+def test_pyvista_to_easyfea_merges_blocks_and_tags_the_nodes_of_each(make_mesh_2D):
     mesh = make_mesh_2D()
-    pvMesh = IO.PyVista.EasyFEA_to_PyVista(mesh, useAllElements=False)
+    pvMesh = io.pyvista.easyfea_to_pyvista(mesh, use_all_elements=False)
 
-    newMesh = IO.PyVista.PyVista_to_EasyFEA(pv.MultiBlock([pvMesh, pvMesh]))
+    newMesh = io.pyvista.pyvista_to_easyfea(pv.MultiBlock([pvMesh, pvMesh]))
 
     assert newMesh.num_elements == 2 * mesh.num_elements
     assert get_tags(newMesh) == ["0", "1"]
 
 
-def test_PyVista_to_EasyFEA_rejects_anything_else():
+def test_pyvista_to_easyfea_rejects_anything_else():
     with pytest.raises(TypeError):
-        IO.PyVista.PyVista_to_EasyFEA(pv.PolyData())  # type: ignore [arg-type]
+        io.pyvista.pyvista_to_easyfea(pv.PolyData())  # type: ignore [arg-type]

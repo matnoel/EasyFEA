@@ -11,7 +11,7 @@ from EasyFEA import ElemType, Mesh
 from EasyFEA.fem import FeArray, MatrixType
 from EasyFEA.geoms import Domain, Point
 
-from _numerics import affine
+from tests._numerics import affine
 
 L, H = 120.0, 13.0
 

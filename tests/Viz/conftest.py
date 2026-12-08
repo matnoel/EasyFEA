@@ -10,7 +10,7 @@ import pytest
 from EasyFEA import ElemType, Mesher, models, simulations
 from EasyFEA.geoms import Domain, Line
 
-from simulations._simus import pulled_bar
+from tests.simulations._simus import pulled_bar
 
 from ._simus import L, H
 

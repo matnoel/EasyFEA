@@ -306,23 +306,23 @@ deadlocking non-root ranks.
 
 ### Export to ParaView
 
-{py:func}`~EasyFEA.IO.Paraview.Save_simu` supports fully parallel export. Each rank
+{py:func}`~EasyFEA.io.paraview.save_simu` supports fully parallel export. Each rank
 writes its own `.vtu` piece; rank 0 additionally writes the `.pvtu` parallel descriptor
 and the `.pvd` timeline. ParaView reads the `.pvd` and assembles all pieces
 automatically.
 
 ```python
-from EasyFEA import IO
+from EasyFEA import io
 
 # Call directly after the solve loop — do NOT call _gather() first.
-IO.Paraview.Save_simu(simu, folder, N=200)
+io.paraview.save_simu(simu, folder, num_samples=200)
 ```
 
 ```{warning}
-Do **not** call {py:meth}`~EasyFEA.simulations._Simu._gather` before {py:func}`~EasyFEA.IO.Paraview.Save_simu` in MPI mode.
+Do **not** call {py:meth}`~EasyFEA.simulations._Simu._gather` before {py:func}`~EasyFEA.io.paraview.save_simu` in MPI mode.
 After `_Gather`, rank 0 holds the full global mesh while other ranks still hold their partitions.
-{py:func}`~EasyFEA.IO.Paraview.Save_simu` would then write the full mesh once (rank 0) and each partition again (other ranks), producing duplicate elements and corrupted fields in ParaView.
-{py:func}`~EasyFEA.IO.Paraview.Save_simu` raises an exception if `simu.is_gathered` is `True` to prevent this.
+{py:func}`~EasyFEA.io.paraview.save_simu` would then write the full mesh once (rank 0) and each partition again (other ranks), producing duplicate elements and corrupted fields in ParaView.
+{py:func}`~EasyFEA.io.paraview.save_simu` raises an exception if `simu.is_gathered` is `True` to prevent this.
 ```
 
 ______________________________________________________________________

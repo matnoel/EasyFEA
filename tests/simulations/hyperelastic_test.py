@@ -11,8 +11,8 @@ from EasyFEA.fem import FeArray, Kinematics, MatrixType, operators
 from EasyFEA.geoms import Domain
 from EasyFEA.simulations import integrate_terms
 
-from _builders import element_mesh
-from _numerics import rel_error
+from tests._builders import element_mesh
+from tests._numerics import rel_error
 from ._simus import dofs_of_iso, inject_uneven_stretch, measure
 from ._fields import (
     BAR_MESHES,

@@ -21,7 +21,7 @@ from EasyFEA import (
     ElemType,
     simulations,
     PyVista,
-    IO,
+    io,
 )
 from EasyFEA.geoms import Circle, Line
 
@@ -111,7 +111,7 @@ if __name__ == "__main__":
     Matplotlib.Plot_BoundaryConditions(simu)
 
     if makeParaview:
-        IO.Paraview.Save_simu(simu, folder)
+        io.paraview.save_simu(simu, folder)
 
     deform = 10
     if makeMovie:

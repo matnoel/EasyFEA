@@ -22,7 +22,7 @@ from EasyFEA import (
     ElemType,
     simulations,
     PyVista,
-    IO,
+    io,
 )
 from EasyFEA.geoms import Point, Points, Domain, Line, Contour
 
@@ -263,7 +263,7 @@ if __name__ == "__main__":
         Matplotlib.Plot_Energy(simu, N=400, folder=folder_save)
 
     if makeParaview:
-        IO.Paraview.Save_simu(simu, folder_save, 400)
+        io.paraview.save_simu(simu, folder_save, 400)
 
     if makeMovie:
         simu.set_iter(-1)

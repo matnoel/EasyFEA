@@ -14,8 +14,8 @@ from EasyFEA.fem import ElemType, _GroupElem
 # a field's space is chosen per problem type, which only Simulations names (rule 7 exception)
 from EasyFEA import simulations
 
-from _builders import element_mesh
-from _numerics import nearest_rows, node_dofs, rel_error
+from tests._builders import element_mesh
+from tests._numerics import nearest_rows, node_dofs, rel_error
 
 
 def assert_restricts(operator: Callable, elements: np.ndarray) -> None:

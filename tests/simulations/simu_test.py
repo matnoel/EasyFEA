@@ -33,9 +33,9 @@ from EasyFEA.simulations.problem import Problem
 from EasyFEA.solvers import Backend, Newton
 from EasyFEA.utilities import mpi
 
-from _builders import element_mesh
-from _numerics import rel_error, scatter
-from _owned import owned_nodes
+from tests._builders import element_mesh
+from tests._numerics import rel_error, scatter
+from tests._owned import owned_nodes
 from . import _ranks, _reference
 from ._fields import bar_mesh
 from ._simus import (

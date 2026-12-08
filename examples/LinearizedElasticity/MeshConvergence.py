@@ -21,7 +21,7 @@ from EasyFEA import (
     Tic,
     ElemType,
     simulations,
-    IO,
+    io,
 )
 from EasyFEA.geoms import Domain, Point
 
@@ -238,7 +238,7 @@ if __name__ == "__main__":
 
     if makeParaview:
         # Generate Paraview files for visualization
-        IO.Paraview.Save_simu(simu, folder, details=True)
+        io.paraview.save_simu(simu, folder, details=True)
 
     # Show the total computation time
     print()

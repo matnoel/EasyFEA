@@ -18,7 +18,7 @@ import pytest
 
 from EasyFEA.models.beam.formulations import BeamFormulation, EulerBernoulli, Timoshenko
 
-from _numerics import quadratic_form, rel_error
+from tests._numerics import quadratic_form, rel_error
 
 L = 2.0
 E, v = 210.0, 0.3

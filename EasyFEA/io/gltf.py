@@ -22,9 +22,9 @@ import numpy as np
 
 from ..utilities._requires import create_requires_decorator
 from ..utilities import mpi
-from ._utils import _Check_gathered, _Init_obj, _Sampled_iterations
-from ._colors import _Get_colors_for_values, _Save_colorbar
-from .PyVista import Surface_reconstruction
+from ._utils import _check_gathered, _init_obj, _sampled_iterations
+from ._colors import _get_colors_for_values, _save_colorbar
+from .pyvista import surface_reconstruction
 
 from ..utilities import paths, terminal
 
@@ -78,23 +78,23 @@ requires_pygltflib = create_requires_decorator("pygltflib")
 # --------------------------------------------
 
 
-def _get_list_nodesValues(list_nodesValues_n: list[np.ndarray]):
+def _get_list_nodes_values(list_nodes_values_n: list[np.ndarray]):
 
-    assert isinstance(list_nodesValues_n, list)
-    assert isinstance(list_nodesValues_n[0], np.ndarray)
+    assert isinstance(list_nodes_values_n, list)
+    assert isinstance(list_nodes_values_n[0], np.ndarray)
 
-    ndim = list_nodesValues_n[0].ndim
+    ndim = list_nodes_values_n[0].ndim
     if ndim == 1:
-        list_nodesValues = list_nodesValues_n
+        list_nodes_values = list_nodes_values_n
     elif ndim == 2:
-        list_nodesValues = [
-            np.linalg.norm(nodesValues_n, axis=1)
-            for nodesValues_n in list_nodesValues_n
+        list_nodes_values = [
+            np.linalg.norm(nodes_values_n, axis=1)
+            for nodes_values_n in list_nodes_values_n
         ]
     else:
         raise NotImplementedError(f"Not implemented for ndim={ndim}.")
 
-    return list_nodesValues
+    return list_nodes_values
 
 
 # --------------------------------------------
@@ -106,8 +106,8 @@ class Data:
     """Data class used to generate gltf data and save offset, bufferViews and accesors."""
 
     __offset = 0
-    __NbufferViews = 0
-    __Naccessors = 0
+    __num_buffer_views = 0
+    __num_accessors = 0
 
     __list_data: list[Data] = []
 
@@ -153,45 +153,47 @@ class Data:
         # - get buffer views index
 
         if isinstance(data, np.ndarray):
-            bufferData = self.__get_buffer_data(data)
-            byteLength = len(bufferData)
+            buffer_data = self.__get_buffer_data(data)
+            byte_length = len(buffer_data)
 
-            bufferViews = [
+            buffer_views = [
                 pygltflib.BufferView(
                     buffer=0,
                     byteOffset=Data.__offset,
-                    byteLength=byteLength,
+                    byteLength=byte_length,
                     target=target,
                 )
             ]
-            Data.__offset += byteLength
+            Data.__offset += byte_length
 
-            self._bufferViews_index = [Data.__NbufferViews]
+            self._buffer_views_index = [Data.__num_buffer_views]
 
             list_min, list_max = list(map(list, zip(self.__get_list_min_max(data))))
 
         elif isinstance(data, list):
-            bufferData = b"".join(
+            buffer_data = b"".join(
                 self.__get_buffer_data(np.asarray(value)) for value in data
             )
-            byteLength = len(self.__get_buffer_data(np.asarray(data[0])))
+            byte_length = len(self.__get_buffer_data(np.asarray(data[0])))
 
             Ndata = len(data)
 
-            offsets = [Data.__offset + i * byteLength for i in range(Ndata + 1)]
+            offsets = [Data.__offset + i * byte_length for i in range(Ndata + 1)]
 
-            bufferViews = [
+            buffer_views = [
                 pygltflib.BufferView(
                     buffer=0,
                     byteOffset=offset,
-                    byteLength=byteLength,
+                    byteLength=byte_length,
                     target=target,
                 )
                 for offset in offsets[:-1]
             ]
             Data.__offset = offsets[-1]
 
-            self._bufferViews_index = [Data.__NbufferViews + i for i in range(Ndata)]
+            self._buffer_views_index = [
+                Data.__num_buffer_views + i for i in range(Ndata)
+            ]
 
             list_min, list_max = list(
                 map(list, zip(*[self.__get_list_min_max(values) for values in data]))
@@ -200,42 +202,42 @@ class Data:
         else:
             raise TypeError
 
-        # update NbufferViews
-        Data.__NbufferViews = self._bufferViews_index[-1] + 1
+        # update the number of buffer views
+        Data.__num_buffer_views = self._buffer_views_index[-1] + 1
 
-        self._bufferData = bufferData
-        self._bufferViews: list[pygltflib.BufferView] = bufferViews
+        self._buffer_data = buffer_data
+        self._buffer_views: list[pygltflib.BufferView] = buffer_views
 
         # get accessors (linked to buffer views)
         self._accessors: list[pygltflib.Accessor] = [
             pygltflib.Accessor(
-                bufferView=bufferView,
+                bufferView=buffer_view,
                 componentType=self._component.value,
                 count=self._count,
                 type=self._type.value,
                 max=list_max[i],
                 min=list_min[i],
             )
-            for i, bufferView in enumerate(self._bufferViews_index)
+            for i, buffer_view in enumerate(self._buffer_views_index)
         ]
         # get accessors index
         self._accessors_index = [
-            Data.__Naccessors + i for i in range(len(self._accessors))
+            Data.__num_accessors + i for i in range(len(self._accessors))
         ]
-        # update Naccessors
-        Data.__Naccessors = self._accessors_index[-1] + 1
+        # update the number of accessors
+        Data.__num_accessors = self._accessors_index[-1] + 1
 
     @classmethod
-    def _Get_list_data(cls) -> list[Data]:
+    def _get_list_data(cls) -> list[Data]:
         """Returns list of Data."""
         return cls.__list_data
 
     @classmethod
-    def _Clear_All(cls) -> None:
+    def _clear_all(cls) -> None:
         """Resets all class data."""
         cls.__offset = 0
-        cls.__NbufferViews = 0
-        cls.__Naccessors = 0
+        cls.__num_buffer_views = 0
+        cls.__num_accessors = 0
         cls.__list_data = []
 
     def __get_list_min_max(self, data: np.ndarray):
@@ -243,14 +245,14 @@ class Data:
 
         assert isinstance(data, np.ndarray)
 
-        usedType = float if self._component is Component.FLOAT else int
+        used_type = float if self._component is Component.FLOAT else int
 
         if data.ndim == 1:
-            list_max = [usedType(data.max(0))]
-            list_min = [usedType(data.min(0))]
+            list_max = [used_type(data.max(0))]
+            list_min = [used_type(data.min(0))]
         elif data.ndim == 2:
-            list_max = [usedType(value) for value in data.max(0)]
-            list_min = [usedType(value) for value in data.min(0)]
+            list_max = [used_type(value) for value in data.max(0)]
+            list_min = [used_type(value) for value in data.min(0)]
         else:
             raise ValueError
 
@@ -262,33 +264,33 @@ class Data:
         # return data.tobytes() does not work !
         # return data.reshape(self._count, -1).tobytes() does not work !
 
-        structType = getattr(StructFormat, self._component.name).value
+        struct_type = getattr(StructFormat, self._component.name).value
 
         assert isinstance(data, np.ndarray)
 
         if data.ndim == 1:
-            bufferData = b"".join(struct.pack(structType, value) for value in data)
+            buffer_data = b"".join(struct.pack(struct_type, value) for value in data)
         elif data.ndim == 2:
-            types = structType * data.shape[1]
-            bufferData = b"".join(struct.pack(types, *value) for value in data)
+            types = struct_type * data.shape[1]
+            buffer_data = b"".join(struct.pack(types, *value) for value in data)
         else:
             raise ValueError
 
-        return bufferData
+        return buffer_data
 
 
 @mpi.rank0_only
 @requires_pygltflib
-def Save_simu(
+def save_simu(
     simu: _Simu,
     folder: str,
-    N: int = 200,
+    num_samples: int = 200,
     *,
     results: Sequence[str] = (),
-    deformFactor=1.0,
-    plotMesh=False,
+    deform_factor=1.0,
+    plot_mesh=False,
     fps: int = 30,
-    openWebBrowser=False,
+    open_web_browser=False,
 ) -> str | None:
     """Saves the simulation as glb files, one per result component.
 
@@ -298,17 +300,17 @@ def Save_simu(
         simulation
     folder : str
         folder where you want to save the glb files
-    N : int, optional
+    num_samples : int, optional
         Maximal number of iterations displayed, by default 200
     results : Sequence[str], optional
         results that you want to plot, by default ()
-    deformFactor : float, optional
+    deform_factor : float, optional
         Factor used to display the deformed solution (0 means no deformations), default 1.0
-    plotMesh : bool, optional
+    plot_mesh : bool, optional
         displays mesh, by default False
     fps : int, optional
         Frames per second, by default 30
-    openWebBrowser : bool, optional
+    open_web_browser : bool, optional
         open in the generated files in your web browser, by default False
 
     Returns
@@ -317,99 +319,99 @@ def Save_simu(
         The folder holding the glb files, None if `simu` is not a simulation.
     """
 
-    simu, mesh, _, _ = _Init_obj(simu)  # type: ignore [assignment]
+    simu, mesh, _, _ = _init_obj(simu)  # type: ignore [assignment]
 
     if simu is None:
         terminal.print_error("Must give a simulation.")
         return None
 
-    _Check_gathered(simu, "GLTF.Save_simu")
+    _check_gathered(simu, "gltf.save_simu")
 
-    updatedMesh = simu.num_meshes > 1
-    reconstructSurface = len(mesh.get_list_group_elem(2)) == 0
-    if not updatedMesh:
-        staticMesh = Surface_reconstruction(mesh) if reconstructSurface else mesh
+    updated_mesh = simu.num_meshes > 1
+    reconstruct_surface = len(mesh.get_list_group_elem(2)) == 0
+    if not updated_mesh:
+        static_mesh = surface_reconstruction(mesh) if reconstruct_surface else mesh
     Niter = simu.num_iterations
-    iterations = _Sampled_iterations(Niter, N)
+    iterations = _sampled_iterations(Niter, num_samples)
 
     for result in results:
         # init list
-        list_displacementMatrix: list[np.ndarray] = []
-        list_nodesValues_n: list[np.ndarray] = []
+        list_displacement_matrix: list[np.ndarray] = []
+        list_nodes_values_n: list[np.ndarray] = []
         list_mesh: list[Mesh] = []
 
         # get values
         with simu._iter_visit():
             for iter in iterations:
                 simu.set_iter(iter)
-                if updatedMesh:
+                if updated_mesh:
                     list_mesh.append(
-                        Surface_reconstruction(simu.mesh)
-                        if reconstructSurface
+                        surface_reconstruction(simu.mesh)
+                        if reconstruct_surface
                         else simu.mesh
                     )
-                list_displacementMatrix.append(
-                    deformFactor * simu.results_displacement_matrix()
+                list_displacement_matrix.append(
+                    deform_factor * simu.results_displacement_matrix()
                 )
-                list_nodesValues_n.append(
+                list_nodes_values_n.append(
                     simu.result(result).reshape(simu.mesh.num_nodes, -1)
                 )
 
         if iterations.size > 1:
-            list_displacementMatrix.append(list_displacementMatrix[0])
-            list_nodesValues_n.append(list_nodesValues_n[0])
-            if updatedMesh:
+            list_displacement_matrix.append(list_displacement_matrix[0])
+            list_nodes_values_n.append(list_nodes_values_n[0])
+            if updated_mesh:
                 list_mesh.append(list_mesh[0])
 
-        dof_n = list_nodesValues_n[0].shape[1]
+        Ndpn = list_nodes_values_n[0].shape[1]
 
-        if dof_n == 1:
+        if Ndpn == 1:
             unknowns = [""]
         else:
-            unknowns = [f"_{d}" for d in range(dof_n)]
+            unknowns = [f"_{d}" for d in range(Ndpn)]
 
         # save each dofs
-        for d in range(dof_n):
-            Save_mesh(
-                list_mesh if updatedMesh else staticMesh,
+        for d in range(Ndpn):
+            save_mesh(
+                list_mesh if updated_mesh else static_mesh,
                 folder,
                 f"{result}{unknowns[d]}",
-                list_displacementMatrix=list_displacementMatrix,
-                list_nodesValues_n=[
-                    nodesValues_n[:, d] for nodesValues_n in list_nodesValues_n
+                list_displacement_matrix=list_displacement_matrix,
+                list_nodes_values_n=[
+                    nodes_values_n[:, d] for nodes_values_n in list_nodes_values_n
                 ],
-                plotMesh=plotMesh,
+                plot_mesh=plot_mesh,
                 fps=fps,
             )
 
-        if dof_n > 1:
-            Save_mesh(
-                list_mesh if updatedMesh else staticMesh,
+        if Ndpn > 1:
+            save_mesh(
+                list_mesh if updated_mesh else static_mesh,
                 folder,
                 f"{result}_norm",
-                list_displacementMatrix=list_displacementMatrix,
-                list_nodesValues_n=list_nodesValues_n,
-                plotMesh=plotMesh,
+                list_displacement_matrix=list_displacement_matrix,
+                list_nodes_values_n=list_nodes_values_n,
+                plot_mesh=plot_mesh,
                 fps=fps,
             )
 
-    if openWebBrowser:
-        Open(folder)
+    if open_web_browser:
+        open_in_browser(folder)
 
     return folder
 
 
 @mpi.rank0_only
 @requires_pygltflib
-def Save_mesh(
+def save_mesh(
     mesh: Mesh | list[Mesh],
     folder: str,
     name: str = "mesh",
     *,
-    useBinary: bool | None = None,
-    list_displacementMatrix: list[np.ndarray] | None = None,
-    list_nodesValues_n: list[np.ndarray] | None = None,
-    plotMesh=False,
+    use_binary: bool | None = None,
+    list_displacement_matrix: list[np.ndarray] | None = None,
+    list_nodes_values_n: list[np.ndarray] | None = None,
+    plot_mesh=False,
     cmap="jet",
     fps: int = 30,
 ) -> str:
@@ -423,13 +425,13 @@ def Save_mesh(
         The directory where the results will be saved.
     name : str, optional
         The name of the glb file, without the extension, by default "mesh"
-    useBinary : bool, optional
+    use_binary : bool, optional
         Only glb is written: False raises ValueError, by default None
-    list_displacementMatrix : list[np.ndarray], optional
+    list_displacement_matrix : list[np.ndarray], optional
         List of displacement matrix, by default None
-    list_nodesValues_n : list[np.ndarray], optional
+    list_nodes_values_n : list[np.ndarray], optional
         List of node values for colors, by default None
-    plotMesh : bool, optional
+    plot_mesh : bool, optional
         displays mesh, by default False
     cmap: str, optional
         the color map used near the figure, by default "jet" \n
@@ -445,50 +447,50 @@ def Save_mesh(
 
     import pygltflib
 
-    if useBinary is False:
+    if use_binary is False:
         raise ValueError("Only binary glb files are written.")
-    list_displacementMatrix = list_displacementMatrix or []
-    list_nodesValues_n = list_nodesValues_n or []
+    list_displacement_matrix = list_displacement_matrix or []
+    list_nodes_values_n = list_nodes_values_n or []
 
-    updatedMesh = isinstance(mesh, list)
+    updated_mesh = isinstance(mesh, list)
     list_mesh = mesh if isinstance(mesh, list) else [mesh]
     mesh = list_mesh[0]
 
     assert mesh.dim >= 2
 
     # check list length
-    Ndisplacement = len(list_displacementMatrix)
-    Nvalues = len(list_nodesValues_n)
+    Ndisplacement = len(list_displacement_matrix)
+    Nvalues = len(list_nodes_values_n)
     if Ndisplacement > 0 and Nvalues > 0:
         assert Ndisplacement == Nvalues, (
-            f"list_displacementMatrix and list_nodesValues_n must have the same length. "
+            f"list_displacement_matrix and list_nodes_values_n must have the same length. "
             f"Got {Ndisplacement} and {Nvalues}"
         )
-        if updatedMesh:
+        if updated_mesh:
             assert Ndisplacement == len(list_mesh)
     Niter = int(np.max([Ndisplacement, Nvalues, 1]))
 
     # get list of nodes values
     if Nvalues > 0:
-        list_nodesValues = _get_list_nodesValues(list_nodesValues_n)
-        if updatedMesh:
-            vMin = np.min([np.min(nodeValues) for nodeValues in list_nodesValues])
-            vMax = np.max([np.max(nodeValues) for nodeValues in list_nodesValues])
+        list_nodes_values = _get_list_nodes_values(list_nodes_values_n)
+        if updated_mesh:
+            v_min = np.min([np.min(node_values) for node_values in list_nodes_values])
+            v_max = np.max([np.max(node_values) for node_values in list_nodes_values])
         else:
-            vMin, vMax = np.min(list_nodesValues), np.max(list_nodesValues)
+            v_min, v_max = np.min(list_nodes_values), np.max(list_nodes_values)
 
-        _Save_colorbar(
-            vMin=vMin,
-            vMax=vMax,
+        _save_colorbar(
+            v_min=v_min,
+            v_max=v_max,
             folder=folder,
             filename=f"colorbar_{name}",
             cmap=cmap,
         )
 
-    Data._Clear_All()
+    Data._clear_all()
 
     # init list of gltf mesh
-    list_gltfMeshes: list[pygltflib.Mesh] = [None] * Niter
+    list_gltf_meshes: list[pygltflib.Mesh] = [None] * Niter
 
     # animation
     if Niter > 1:
@@ -499,15 +501,15 @@ def Save_mesh(
         channels: list[pygltflib.AnimationChannel] = []
 
     for i in range(Niter):
-        if updatedMesh:
+        if updated_mesh:
             mesh = list_mesh[i]
 
-        if updatedMesh or i == 0:
+        if updated_mesh or i == 0:
             # get triangles connectivity
             triangles = np.concatenate(
                 [
-                    groupElem.connect[:, groupElem.triangles].reshape(-1, 3)
-                    for groupElem in mesh.get_list_group_elem(2)
+                    group_elem.connect[:, group_elem.triangles].reshape(-1, 3)
+                    for group_elem in mesh.get_list_group_elem(2)
                 ],
                 axis=0,
             )
@@ -520,28 +522,28 @@ def Save_mesh(
             )
 
             # get default colors
-            defaultColors = (
+            default_colors = (
                 np.ones((mesh.num_nodes, 3)) * 0.5
             )  # Default grey (normalized 0-1)
-            data_defaultColors = Data(
-                defaultColors,
+            data_default_colors = Data(
+                default_colors,
                 mesh.num_nodes,
                 Type.VEC3,
                 Component.FLOAT,
                 Target.ARRAY_BUFFER,
             )
 
-            if plotMesh:
+            if plot_mesh:
                 # get list_lines
                 list_lines: list[np.ndarray] = []
-                for groupElem in mesh.get_list_group_elem(2):
-                    segments = groupElem.segments
+                for group_elem in mesh.get_list_group_elem(2):
+                    segments = group_elem.segments
                     if segments.shape[1] > 2:
                         repeats = [2] * segments.shape[1]
                         repeats[0] = 1
                         repeats[-1] = 1
                         segments = np.repeat(segments, repeats, axis=1)
-                    lines = groupElem.connect[:, segments].reshape(-1, 2)
+                    lines = group_elem.connect[:, segments].reshape(-1, 2)
                     list_lines.append(lines)
 
                 # get lines
@@ -555,9 +557,9 @@ def Save_mesh(
                 )
 
                 # get default colors
-                blackColors = np.zeros((mesh.num_nodes, 3))
-                data_blackColors = Data(
-                    blackColors,
+                black_colors = np.zeros((mesh.num_nodes, 3))
+                data_black_colors = Data(
+                    black_colors,
                     mesh.num_nodes,
                     Type.VEC3,
                     Component.FLOAT,
@@ -567,7 +569,7 @@ def Save_mesh(
         # get mesh coordinates
         coords = mesh.coord
         if Ndisplacement > 0:
-            coords += list_displacementMatrix[i]
+            coords += list_displacement_matrix[i]
         data_coords = Data(
             coords,
             mesh.num_nodes,
@@ -578,14 +580,14 @@ def Save_mesh(
 
         # get colors
         if Nvalues > 0:
-            colors = _Get_colors_for_values(
-                list_nodesValues[i], vMax=vMax, vMin=vMin, cmap=cmap
+            colors = _get_colors_for_values(
+                list_nodes_values[i], v_max=v_max, v_min=v_min, cmap=cmap
             )
             data_colors = Data(
                 colors, mesh.num_nodes, Type.VEC3, Component.FLOAT, Target.ARRAY_BUFFER
             )
         else:
-            data_colors = data_defaultColors
+            data_colors = data_default_colors
 
         # primitives
         primitives = [
@@ -598,12 +600,12 @@ def Save_mesh(
                 material=0,
             )
         ]
-        if plotMesh:
+        if plot_mesh:
             primitives.append(
                 pygltflib.Primitive(
                     attributes={
                         "POSITION": data_coords._accessors_index[0],
-                        "COLOR_0": data_blackColors._accessors_index[0],
+                        "COLOR_0": data_black_colors._accessors_index[0],
                     },
                     indices=data_lines._accessors_index[0],
                     mode=1,  # line mode
@@ -612,8 +614,8 @@ def Save_mesh(
             )
 
         # mesh
-        gltfMesh = pygltflib.Mesh(primitives=primitives)
-        list_gltfMeshes[i] = gltfMesh
+        gltf_mesh = pygltflib.Mesh(primitives=primitives)
+        list_gltf_meshes[i] = gltf_mesh
 
         # animation
         if Niter > 1:
@@ -649,9 +651,9 @@ def Save_mesh(
 
     # create gltf object
     gltf = pygltflib.GLTF2()
-    bufferData = b"".join(data._bufferData for data in Data._Get_list_data())
-    gltf.buffers.append(pygltflib.Buffer(byteLength=len(bufferData)))
-    gltf.set_binary_blob(bufferData)
+    buffer_data = b"".join(data._buffer_data for data in Data._get_list_data())
+    gltf.buffers.append(pygltflib.Buffer(byteLength=len(buffer_data)))
+    gltf.set_binary_blob(buffer_data)
 
     # material
     material = pygltflib.Material()
@@ -659,12 +661,12 @@ def Save_mesh(
     gltf.materials.append(material)
 
     # add buffer views and accessors
-    for data in Data._Get_list_data():
-        gltf.bufferViews.extend(data._bufferViews)
+    for data in Data._get_list_data():
+        gltf.bufferViews.extend(data._buffer_views)
         gltf.accessors.extend(data._accessors)
 
     # add mesh
-    gltf.meshes = list_gltfMeshes
+    gltf.meshes = list_gltf_meshes
 
     # add nodes + scence
     gltf.nodes.extend([pygltflib.Node(mesh=i) for i in range(Niter)])
@@ -689,11 +691,11 @@ def _write_file(file: str, content: str) -> str:
     return file
 
 
-def _Create_modelViewer_folder(
+def _create_model_viewer_folder(
     folder: str,
-    useAnimation: bool = False,
-    useColorbar: bool = False,
-    useModelSelector: bool = False,
+    use_animation: bool = False,
+    use_colorbar: bool = False,
+    use_model_selector: bool = False,
 ):
 
     assert paths.exists(folder)
@@ -759,7 +761,7 @@ def _Create_modelViewer_folder(
         """,
     )
 
-    if useAnimation:
+    if use_animation:
         # -------------------- create animation.css --------------------
         _write_file(
             paths.join(folder, "animation.css"),
@@ -878,7 +880,7 @@ def _Create_modelViewer_folder(
             """,
         )
 
-    if useColorbar:
+    if use_colorbar:
         # -------------------- create colorbar.css --------------------
         _write_file(
             paths.join(folder, "colorbar.css"),
@@ -901,7 +903,7 @@ def _Create_modelViewer_folder(
             """,
         )
 
-    if useModelSelector:
+    if use_model_selector:
         # -------------------- create model-selector.css --------------------
         _write_file(
             paths.join(folder, "model-selector.css"),
@@ -945,75 +947,75 @@ def _Create_modelViewer_folder(
 
 
 @mpi.rank0_only
-def Create_html(
+def create_html(
     path: str,
-    modelViewerDir: str = None,
-    defaultResult: str = None,
-    allowModelSelectorButton=True,
-    allowAninationButton=True,
-    allowColorbar=True,
+    model_viewer_dir: str = None,
+    default_result: str = None,
+    allow_model_selector_button=True,
+    allow_animation_button=True,
+    allow_colorbar=True,
 ):
 
     import pygltflib
 
-    isDir = os.path.isdir(path)
+    is_dir = os.path.isdir(path)
 
-    folder = path if isDir else paths.dirname(path)
+    folder = path if is_dir else paths.dirname(path)
     filename = Path(path).stem
 
     # ---------- get glb files ----------
     extensions = (".glb", "gltf")
-    list_glbFile = [file for file in os.listdir(folder) if file.endswith(extensions)]
-    list_glbFile.sort()
-    if len(list_glbFile) == 0:
+    list_glb_file = [file for file in os.listdir(folder) if file.endswith(extensions)]
+    list_glb_file.sort()
+    if len(list_glb_file) == 0:
         raise FileExistsError(
             f"No glb or gltf files were detected in the {folder} folder."
         )
     list_glb = [
-        pygltflib.GLTF2().load(paths.join(folder, file)) for file in list_glbFile
+        pygltflib.GLTF2().load(paths.join(folder, file)) for file in list_glb_file
     ]
-    NglbFile = len(list_glb)
-    useModelSelector = allowModelSelectorButton and isDir and NglbFile > 1
+    Nglb_files = len(list_glb)
+    use_model_selector = allow_model_selector_button and is_dir and Nglb_files > 1
 
     # get default glb
-    if defaultResult is None:
-        defaultIndex = 0 if isDir else list_glbFile.index(Path(path).name)
+    if default_result is None:
+        default_index = 0 if is_dir else list_glb_file.index(Path(path).name)
     else:
-        defaultIndex = [
+        default_index = [
             i
-            for i, glbFile in enumerate(list_glbFile)
-            if glbFile.startswith(defaultResult)
+            for i, glb_file in enumerate(list_glb_file)
+            if glb_file.startswith(default_result)
         ][0]
 
     # check if there is animation
-    useAnination = allowAninationButton and (
+    use_animation = allow_animation_button and (
         np.any([len(glb.animations) > 0 for glb in list_glb])
-        if isDir
-        else len(list_glb[defaultIndex].animations) > 0
+        if is_dir
+        else len(list_glb[default_index].animations) > 0
     )
 
     # ---------- get colorbars ----------
     list_colorbar = [file for file in os.listdir(folder) if file.startswith("colorbar")]
     list_colorbar.sort()
-    useColorbar = allowColorbar and len(list_colorbar) == NglbFile
+    use_colorbar = allow_colorbar and len(list_colorbar) == Nglb_files
 
     # ---------- get model viewer directory ----------
-    if modelViewerDir is None:
-        modelViewerDir = paths.join(folder, "model-viewer")
-        os.makedirs(modelViewerDir, exist_ok=True)
-        _Create_modelViewer_folder(
-            modelViewerDir,
-            useAnimation=useAnination,
-            useColorbar=useColorbar,
-            useModelSelector=useModelSelector,
+    if model_viewer_dir is None:
+        model_viewer_dir = paths.join(folder, "model-viewer")
+        os.makedirs(model_viewer_dir, exist_ok=True)
+        _create_model_viewer_folder(
+            model_viewer_dir,
+            use_animation=use_animation,
+            use_colorbar=use_colorbar,
+            use_model_selector=use_model_selector,
         )
     else:
-        assert paths.exists(modelViewerDir)
+        assert paths.exists(model_viewer_dir)
 
-    htmlFile = paths.join(folder, f"{filename}.html")
+    html_file = paths.join(folder, f"{filename}.html")
     # get relative path to model-viewer editor from html file
-    relativModelViewerDir = os.path.relpath(
-        modelViewerDir, start=paths.dirname(htmlFile)
+    relative_model_viewer_dir = os.path.relpath(
+        model_viewer_dir, start=paths.dirname(html_file)
     )
 
     # ---------- start html with head contents ----------
@@ -1024,20 +1026,18 @@ def Create_html(
         <title>&lt;model-viewer&gt; with colorbar</title>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <link rel="stylesheet" href="{relativModelViewerDir}/reset.css">
-        <link rel="stylesheet" href="{relativModelViewerDir}/model-viewer.css">
+        <link rel="stylesheet" href="{relative_model_viewer_dir}/reset.css">
+        <link rel="stylesheet" href="{relative_model_viewer_dir}/model-viewer.css">
     """
 
-    if useModelSelector:
-        content += f"""\t<link rel="stylesheet" href="{relativModelViewerDir}/model-selector.css">"""
+    if use_model_selector:
+        content += f"""\t<link rel="stylesheet" href="{relative_model_viewer_dir}/model-selector.css">"""
 
-    if useAnination:
-        content += f"""\t<link rel="stylesheet" href="{relativModelViewerDir}/animation.css">"""
+    if use_animation:
+        content += f"""\t<link rel="stylesheet" href="{relative_model_viewer_dir}/animation.css">"""
 
-    if useColorbar:
-        content += (
-            f"""\t<link rel="stylesheet" href="{relativModelViewerDir}/colorbar.css">"""
-        )
+    if use_colorbar:
+        content += f"""\t<link rel="stylesheet" href="{relative_model_viewer_dir}/colorbar.css">"""
 
     # ---------- start body with model-viewer ----------
     content += f"""
@@ -1047,7 +1047,7 @@ def Create_html(
         <!-- model-viewer -->
         <model-viewer
             id="model-viewer"
-            src="{list_glbFile[defaultIndex]}"
+            src="{list_glb_file[default_index]}"
             camera-controls 
             tone-mapping="neutral"
             shadow-intensity="1"
@@ -1058,37 +1058,37 @@ def Create_html(
     """
 
     # ---------- add model-selector ----------
-    if useModelSelector:
+    if use_model_selector:
         content += """\n\t\t<!-- model-selector -->\n\t\t<select id="model-selector">"""
 
-        for i, glbFile in enumerate(list_glbFile):
-            name = glbFile.split(".")[0]
+        for i, glb_file in enumerate(list_glb_file):
+            name = glb_file.split(".")[0]
             tabs = "\t" * 3
-            selected = "selected" if i == defaultIndex else ""
-            if useColorbar:
+            selected = "selected" if i == default_index else ""
+            if use_colorbar:
                 colorbar = list_colorbar[i]
-                content += f"""\n{tabs}<option value="{glbFile}" data-colorbar="{colorbar}" {selected}>{name}</option>"""
+                content += f"""\n{tabs}<option value="{glb_file}" data-colorbar="{colorbar}" {selected}>{name}</option>"""
             else:
                 content += (
-                    f"""\n{tabs}<option value="{glbFile}" {selected}>{name}</option>"""
+                    f"""\n{tabs}<option value="{glb_file}" {selected}>{name}</option>"""
                 )
 
         content += f"""
         </select>
-        <script src="{relativModelViewerDir}/model-selector.js"></script>
+        <script src="{relative_model_viewer_dir}/model-selector.js"></script>
         """
 
     # ---------- add colorbar ----------
-    if useColorbar:
+    if use_colorbar:
         content += f"""
         <!-- colorbar -->
         <div class="colorbar-overlay img">
-            <img id="colorbar" src="{list_colorbar[defaultIndex]}" alt="Colorbar">
+            <img id="colorbar" src="{list_colorbar[default_index]}" alt="Colorbar">
         </div>
         """
 
     # ---------- add animation ----------
-    if useAnination:
+    if use_animation:
         content += f"""
         <!-- animations -->
         <button id="autoplay-toggle">⏸ Autoplay ON</button>
@@ -1101,7 +1101,7 @@ def Create_html(
             value="0"
             style="display: none;"
         >
-        <script src="{relativModelViewerDir}/animation.js"></script>
+        <script src="{relative_model_viewer_dir}/animation.js"></script>
         """
 
     # ---------- end body and html file ----------
@@ -1111,13 +1111,13 @@ def Create_html(
     """
 
     # write the html file
-    _write_file(htmlFile, content)
+    _write_file(html_file, content)
 
-    return htmlFile, modelViewerDir
+    return html_file, model_viewer_dir
 
 
 @mpi.rank0_only
-def Open(path: str):
+def open_in_browser(path: str):
     """
     Opens the specified file or directory in the default web browser.
 
@@ -1127,11 +1127,11 @@ def Open(path: str):
         Path to a glb/gltf file or a directory containing glb/gltf files.
     """
 
-    htmlFile, modelViewerDir = Create_html(path)  # type: ignore [misc]
+    html_file, model_viewer_dir = create_html(path)  # type: ignore [misc]
 
     # define http root
-    httpRoot = os.path.commonpath([htmlFile, modelViewerDir])
-    os.chdir(httpRoot)
+    http_root = os.path.commonpath([html_file, model_viewer_dir])
+    os.chdir(http_root)
 
     # Create local http server
     server = http.server.ThreadingHTTPServer(
@@ -1146,7 +1146,7 @@ def Open(path: str):
     thread.start()
 
     # open in web browser
-    relativHtmlFile = os.path.relpath(htmlFile, start=httpRoot)
-    webbrowser.open(f"http://localhost:{port}/{relativHtmlFile}")
+    relative_html_file = os.path.relpath(html_file, start=http_root)
+    webbrowser.open(f"http://localhost:{port}/{relative_html_file}")
 
     thread.join()  # prevents the server from shutting down at the end of the script

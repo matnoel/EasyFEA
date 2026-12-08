@@ -12,7 +12,7 @@ import pytest
 from EasyFEA import ElemType, Mesh, models, simulations
 from EasyFEA.solvers import Newton
 
-from _numerics import nearest_rows, rel_error
+from tests._numerics import nearest_rows, rel_error
 from ._simus import he_at1_model, measure
 from . import _reference
 from ._fields import (

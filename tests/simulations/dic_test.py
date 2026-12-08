@@ -11,7 +11,7 @@ import pytest
 from EasyFEA import ElemType, Mesh, simulations
 from EasyFEA.geoms import Domain
 
-from _numerics import rel_error
+from tests._numerics import rel_error
 
 N = 64
 UX, UY = 0.4, -0.3

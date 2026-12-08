@@ -15,8 +15,8 @@ from ..utilities import paths, _types
 from ..fem._mesh import Mesh
 from ..fem._utils import ElemType
 from ..fem._group_elem import _GroupElem, GroupElemFactory
-from ._meshio import _EasyFEA_to_Meshio, _Get_dict_tags_converter
-from .PyVista import requires_pyvista, PyVista_to_EasyFEA
+from ._meshio import _easyfea_to_meshio, _get_dict_tags_converter
+from .pyvista import requires_pyvista, pyvista_to_easyfea
 
 if TYPE_CHECKING:
     import pyvista as pv
@@ -120,12 +120,12 @@ DICT_ENSIGHT_TO_EASYFEA_INDEXES: dict[str, list[int]] = {
 
 
 @requires_pyvista
-def _Ensight_to_PyVista(geoFile: str) -> pv.MultiBlock:
+def _ensight_to_pyvista(geo_file: str) -> pv.MultiBlock:
     """Converts Ensight mesh to PyVista format.
 
     Parameters
     ----------
-    geoFile : str
+    geo_file : str
         Path to the Ensight geo file.
 
     Returns
@@ -137,34 +137,34 @@ def _Ensight_to_PyVista(geoFile: str) -> pv.MultiBlock:
     import pyvista as pv
 
     # create case file
-    folder = paths.dirname(geoFile)
-    name = os.path.basename(geoFile).split(".geo")[0]
-    caseFile = paths.join(folder, f"{name}.case")
-    with open(caseFile, "w", encoding="utf-8") as f:
+    folder = paths.dirname(geo_file)
+    name = os.path.basename(geo_file).split(".geo")[0]
+    case_file = paths.join(folder, f"{name}.case")
+    with open(case_file, "w", encoding="utf-8") as f:
         f.write("FORMAT\n")
         f.write("type: ensight\n")
         f.write("GEOMETRY\n")
         f.write(f"model: 1 {name}.geo\n")
 
     # import case to pyvista
-    reader = pv.EnSightReader(caseFile)
+    reader = pv.EnSightReader(case_file)
 
     # get thepyvista Multi pyvista mesh
-    pyVistaMesh = reader.read()
+    py_vista_mesh = reader.read()
 
     # remove the created case file
-    os.remove(caseFile)
+    os.remove(case_file)
 
-    return pyVistaMesh
+    return py_vista_mesh
 
 
 @requires_pyvista
-def _Ensight_to_Meshio(geoFile: str) -> Mesh:
+def _ensight_to_meshio(geo_file: str) -> Mesh:
     """Converts Ensight mesh to Meshio format.
 
     Parameters
     ----------
-    geoFile : str
+    geo_file : str
         Path to the Ensight geo file.
 
     Returns
@@ -173,16 +173,16 @@ def _Ensight_to_Meshio(geoFile: str) -> Mesh:
         Converted EasyFEA mesh object.
     """
 
-    pyVistaMesh = _Ensight_to_PyVista(geoFile)
+    py_vista_mesh = _ensight_to_pyvista(geo_file)
 
-    mesh = PyVista_to_EasyFEA(pyVistaMesh)
+    mesh = pyvista_to_easyfea(py_vista_mesh)
 
-    meshioMesh = _EasyFEA_to_Meshio(mesh, {})
+    meshio_mesh = _easyfea_to_meshio(mesh, {})
 
-    return meshioMesh
+    return meshio_mesh
 
 
-def Load_mesh(path: str) -> Mesh:
+def load_mesh(path: str) -> Mesh:
     """Converts Ensight mesh to EasyFEA format.
 
     Parameters
@@ -199,7 +199,7 @@ def Load_mesh(path: str) -> Mesh:
     with open(path, "r", encoding="utf-8") as file:
         lines = file.readlines()
 
-    dict_ensightType_data: dict[str, dict[str, _types.IntArray]] = {}
+    dict_ensight_type_data: dict[str, dict[str, _types.IntArray]] = {}
 
     index = 0
     while index < len(lines):
@@ -248,18 +248,18 @@ def Load_mesh(path: str) -> Mesh:
             index += 1 + Ne  # don't change
 
             # append data
-            if ensight not in dict_ensightType_data:
-                dict_ensightType_data[ensight] = {tag: connect}
+            if ensight not in dict_ensight_type_data:
+                dict_ensight_type_data[ensight] = {tag: connect}
             else:
-                dict_ensightType_data[ensight][tag] = connect
+                dict_ensight_type_data[ensight][tag] = connect
 
         else:
             index += 1
 
     # create groups of elements
-    dict_groupElem: dict[ElemType, _GroupElem] = {}
-    for ensight, dict_data in dict_ensightType_data.items():
-        elemType = DICT_ENSIGHT_TO_ELEMTYPE[ensight]
+    dict_group_elem: dict[ElemType, _GroupElem] = {}
+    for ensight, dict_data in dict_ensight_type_data.items():
+        elem_type = DICT_ENSIGHT_TO_ELEMTYPE[ensight]
 
         # import connect
         connect = np.concat(
@@ -275,24 +275,24 @@ def Load_mesh(path: str) -> Mesh:
             indexes = DICT_ENSIGHT_TO_EASYFEA_INDEXES[ensight]
             connect = connect[:, indexes]
         # create the group of elements
-        groupElem = GroupElemFactory.create(elemType, connect, coordinates)
+        group_elem = GroupElemFactory.create(elem_type, connect, coordinates)
 
         # Set tags
         for tag, connect in dict_data.items():
             nodes = list(set(connect.ravel()))
-            groupElem.set_tag(np.asarray(nodes, dtype=int), tag)
+            group_elem.set_tag(np.asarray(nodes, dtype=int), tag)
 
         # add group of elements
-        dict_groupElem[elemType] = groupElem
+        dict_group_elem[elem_type] = group_elem
 
     # create the mesh
-    mesh = Mesh(dict_groupElem)
+    mesh = Mesh(dict_group_elem)
 
     return mesh
 
 
-def Save_mesh(
-    mesh: Mesh, folder: str, name: str, *, useBinary: bool | None = None
+def save_mesh(
+    mesh: Mesh, folder: str, name: str, *, use_binary: bool | None = None
 ) -> str:
     """Converts EasyFEA mesh to Ensight format.
 
@@ -304,7 +304,7 @@ def Save_mesh(
         Directory to save the Ensight .geo file.
     name : str
         The name of the Ensight .geo file, without the extension.
-    useBinary : bool, optional
+    use_binary : bool, optional
         Text only: True raises ValueError, by default None.
 
     Returns
@@ -314,24 +314,24 @@ def Save_mesh(
     """
 
     assert isinstance(mesh, Mesh), "mesh must be a EasyFEA mesh!"
-    if useBinary:
+    if use_binary:
         raise ValueError("Ensight .geo files are written as text only.")
 
     filename = paths.join(folder, f"{name}.geo", mkdir=True)
 
     Nn = mesh.coord.shape[0]
 
-    dict_tags_converter = _Get_dict_tags_converter(mesh)
+    dict_tags_converter = _get_dict_tags_converter(mesh)
     parts = np.unique([value for value in dict_tags_converter.values()])
 
     def get_line(number: int, pos: int = 8):
         return f"{' ' * (pos - len(str(number)))}{number}"
 
-    # get tags with groupElem and elements
+    # get tags with group_elem and elements
     dict_tags = {
-        tag: (groupElem, groupElem.get_elements_tag(tag))
-        for groupElem in mesh.dict_group_elem.values()
-        for tag in groupElem.element_tags
+        tag: (group_elem, group_elem.get_elements_tag(tag))
+        for group_elem in mesh.dict_group_elem.values()
+        for tag in group_elem.element_tags
     }
 
     # offset to ensure that parts starts at 0
@@ -347,23 +347,23 @@ def Save_mesh(
         np.savetxt(file, mesh.coord, fmt="%12.5e", delimiter="")
 
         for part in parts:
-            for tag, (groupElem, elements) in dict_tags.items():
+            for tag, (group_elem, elements) in dict_tags.items():
                 if dict_tags_converter[tag] != part:
                     continue
 
                 # write part (starts at 1)
                 file.write(f"part{get_line(part + offset)}\n")
                 # write description
-                file.write(f"{groupElem.topology}_subdomain {tag}\n")
+                file.write(f"{group_elem.topology}_subdomain {tag}\n")
                 # write ensight name
-                elemType = groupElem.elem_type
-                file.write(f"{DICT_ELEMTYPE_TO_ENSIGHT[elemType]}\n")
+                elem_type = group_elem.elem_type
+                file.write(f"{DICT_ELEMTYPE_TO_ENSIGHT[elem_type]}\n")
                 # write elements
                 file.write(get_line(elements.size) + "\n")
                 # write connect (starts at 1)
-                connect = groupElem.connect[elements] + 1
-                if elemType in DICT_EASYFEA_TO_ENSIGHT_INDEXES:
-                    indexes = DICT_EASYFEA_TO_ENSIGHT_INDEXES[elemType]
+                connect = group_elem.connect[elements] + 1
+                if elem_type in DICT_EASYFEA_TO_ENSIGHT_INDEXES:
+                    indexes = DICT_EASYFEA_TO_ENSIGHT_INDEXES[elem_type]
                     connect = connect[:, indexes]
                 np.savetxt(file, connect, fmt="%8i", delimiter="")
 

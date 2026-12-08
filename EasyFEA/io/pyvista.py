@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 requires_pyvista = create_requires_decorator("matplotlib", "pyvista")
 
 
-def Surface_reconstruction(mesh: Mesh) -> Mesh:
+def surface_reconstruction(mesh: Mesh) -> Mesh:
     """Reconstructs the missing surfaces in a mesh."""
 
     assert isinstance(mesh, Mesh), "mesh must be a EasyFEA mesh!"
@@ -41,60 +41,60 @@ def Surface_reconstruction(mesh: Mesh) -> Mesh:
     # get coordinates with orphan nodes
     coordinates = mesh.coord  # DON'T remove orphan nodes!
 
-    allConnect: list[_types.IntArray] = []
-    allIds: list[tuple[int]] = []
-    elemTypes: list[ElemType] = []
+    all_connect: list[_types.IntArray] = []
+    all_ids: list[tuple[int]] = []
+    elem_types: list[ElemType] = []
     Nface = 0
 
     # A mesh can hold several groups of elements in its dimension, prisms next to
     # hexahedrons for instance. Their faces are collected together: a face shared by two
     # groups is then created twice, just like a face shared by two elements of the same
     # group, and is recognized as an interior one below.
-    for groupElem in mesh.get_list_group_elem(mesh.dim):
-        connectivity = groupElem.connect
+    for group_elem in mesh.get_list_group_elem(mesh.dim):
+        connectivity = group_elem.connect
 
         # get faces to access nodes in connectivity
-        faces = groupElem.faces
-        Nface += groupElem.num_elements * len(faces)
+        faces = group_elem.faces
+        Nface += group_elem.num_elements * len(faces)
 
         # loop over each indices
         for face in faces:
             # get connect for the idx
             connect = connectivity[:, face]
-            allConnect.extend(connect.copy())
+            all_connect.extend(connect.copy())
 
             # Ensure that generated IDs (tuples in this case) are unique
             connect = np.sort(connect, axis=1)
 
             # add unique ids
-            allIds.extend([tuple(nodes) for nodes in connect])
+            all_ids.extend([tuple(nodes) for nodes in connect])
 
         # a prism gives both triangles and quadrangles, and two groups can give the same
-        elemTypes.extend(GroupElemFactory._get_2d_element_types(groupElem.elem_type))
+        elem_types.extend(GroupElemFactory._get_2d_element_types(group_elem.elem_type))
 
     # make sure all nodes are imported
-    assert len(allConnect) == Nface
+    assert len(all_connect) == Nface
 
     # counts the number of repetitions of each identifier
-    counts = Counter(allIds)
+    counts = Counter(all_ids)
     # get unique nodes in all created nodes
-    uniqueNodes: list[_types.IntArray] = [
-        allConnect[i] for i, id in enumerate(allIds) if counts[id] == 1
+    unique_nodes: list[_types.IntArray] = [
+        all_connect[i] for i, id in enumerate(all_ids) if counts[id] == 1
     ]
 
     # contstruct the new group of elements from the existing ones
-    new_dict_groupElem: dict[ElemType, _GroupElem] = {
-        elemType: groupElem
-        for elemType, groupElem in mesh.dict_group_elem.items()
-        if groupElem.dim != 2
+    new_dict_group_elem: dict[ElemType, _GroupElem] = {
+        elem_type: group_elem
+        for elem_type, group_elem in mesh.dict_group_elem.items()
+        if group_elem.dim != 2
     }
 
     # create new elements 2d elements
-    for elemType in dict.fromkeys(elemTypes):
+    for elem_type in dict.fromkeys(elem_types):
         # get connect
-        nPe = GroupElemFactory.DICT_ELEMTYPE[elemType][1]
+        Nnpe = GroupElemFactory.DICT_ELEMTYPE[elem_type][1]
         connect = np.asarray(
-            [nodes for nodes in uniqueNodes if nodes.size == nPe], dtype=int
+            [nodes for nodes in unique_nodes if nodes.size == Nnpe], dtype=int
         )
 
         if connect.size == 0:
@@ -103,49 +103,49 @@ def Surface_reconstruction(mesh: Mesh) -> Mesh:
             continue
 
         # create the new group of elements
-        newGroupElem = GroupElemFactory.create(elemType, connect, coordinates)
-        new_dict_groupElem[elemType] = newGroupElem
+        new_group_elem = GroupElemFactory.create(elem_type, connect, coordinates)
+        new_dict_group_elem[elem_type] = new_group_elem
 
     # create the new mesh
-    newMesh = Mesh(new_dict_groupElem)
+    new_mesh = Mesh(new_dict_group_elem)
 
-    return newMesh
+    return new_mesh
 
 
 @requires_pyvista
-def _Get_pyvista_cell(groupElem: _GroupElem) -> tuple[VTKCellType, _types.IntArray]:
+def _get_pyvista_cell(group_elem: _GroupElem) -> tuple[VTKCellType, _types.IntArray]:
 
-    elemType = groupElem.elem_type
+    elem_type = group_elem.elem_type
 
-    if elemType not in DICT_ELEMTYPE_TO_VTK:
-        raise TypeError(f"{elemType} is not implemented yet.")
+    if elem_type not in DICT_ELEMTYPE_TO_VTK:
+        raise TypeError(f"{elem_type} is not implemented yet.")
 
     # reorder gmsh idx to vtk indexes
-    if elemType in DICT_EASYFEA_TO_VTK_INDEXES:
-        vtkIndexes = DICT_EASYFEA_TO_VTK_INDEXES[elemType]
-    elif elemType in [ElemType.TRI10, ElemType.TRI15]:
+    if elem_type in DICT_EASYFEA_TO_VTK_INDEXES:
+        vtk_indexes = DICT_EASYFEA_TO_VTK_INDEXES[elem_type]
+    elif elem_type in [ElemType.TRI10, ElemType.TRI15]:
         # forced to do this because pyvista simply does not have LAGRANGE_TRIANGLE
         # do not put in DICT_VTK_INDEXES because paraview can read LAGRANGE_TRIANGLE without changing the indices
-        vtkIndexes = np.reshape(groupElem.triangles, (-1, 3)).tolist()
-        elemType = ElemType.TRI3
+        vtk_indexes = np.reshape(group_elem.triangles, (-1, 3)).tolist()
+        elem_type = ElemType.TRI3
     else:
-        vtkIndexes = np.arange(groupElem.num_nodes_per_element).tolist()
+        vtk_indexes = np.arange(group_elem.num_nodes_per_element).tolist()
 
     # get groupelem connectivity
-    connect = groupElem.connect[:, vtkIndexes]
-    connect = np.reshape(connect, (-1, np.shape(vtkIndexes)[-1]))
+    connect = group_elem.connect[:, vtk_indexes]
+    connect = np.reshape(connect, (-1, np.shape(vtk_indexes)[-1]))
 
     # create cellData
-    cellType = DICT_ELEMTYPE_TO_VTK[elemType]
+    cell_type = DICT_ELEMTYPE_TO_VTK[elem_type]
 
-    return cellType, connect
+    return cell_type, connect
 
 
 @requires_pyvista
-def EasyFEA_to_PyVista(
+def easyfea_to_pyvista(
     mesh: Mesh,
     coord: _types.FloatArray | None = None,
-    useAllElements=True,
+    use_all_elements=True,
 ) -> pv.UnstructuredGrid:
     """Converts EasyFEA mesh to PyVista Multiblock format.
 
@@ -155,7 +155,7 @@ def EasyFEA_to_PyVista(
         EasyFEA mesh object.
     coord : _types.FloatArray, optional
         mesh coordinates, by default None
-    useAllElements : bool, optional
+    use_all_elements : bool, optional
         Use all group of elements, by default True
         Uses only the main group of elements if set to False.
 
@@ -168,8 +168,8 @@ def EasyFEA_to_PyVista(
     --------
     Convert and inspect the PyVista mesh:
 
-    >>> from EasyFEA import IO
-    >>> pvMesh = IO.PyVista.EasyFEA_to_PyVista(mesh)
+    >>> from EasyFEA import io
+    >>> pvMesh = io.pyvista.easyfea_to_pyvista(mesh)
     >>> print(pvMesh)
     """
 
@@ -178,36 +178,36 @@ def EasyFEA_to_PyVista(
     assert isinstance(mesh, Mesh), "mesh must be a EasyFEA mesh!"
 
     # init dict of cell data
-    dict_cellData: dict[VTKCellType, np.ndarray] = {}
+    dict_cell_data: dict[VTKCellType, np.ndarray] = {}
 
-    # useAllElements -> every group (all dimensions); otherwise only the groups of the main dimension.
+    # use_all_elements -> every group (all dimensions); otherwise only the groups of the main dimension.
     # The latter follows get_list_group_elem(mesh.dim) order so the cells stay aligned with the element ordering of any per-element field (mesh.num_elements concatenation order).
-    if useAllElements:
-        list_groupElem = list(mesh.dict_group_elem.values())
+    if use_all_elements:
+        list_group_elem = list(mesh.dict_group_elem.values())
     else:
-        list_groupElem = mesh.get_list_group_elem(mesh.dim)
+        list_group_elem = mesh.get_list_group_elem(mesh.dim)
 
-    for groupElem in list_groupElem:
-        cellType, connect = _Get_pyvista_cell(groupElem)
-        dict_cellData[cellType] = connect
+    for group_elem in list_group_elem:
+        cell_type, connect = _get_pyvista_cell(group_elem)
+        dict_cell_data[cell_type] = connect
 
     # get mesh coordinates
     if coord is None:
         coordinates = mesh.coord
     else:
-        expectedShape = mesh.coord.shape
-        assert coord.shape == expectedShape, f"coord must be a {expectedShape} array"
+        expected_shape = mesh.coord.shape
+        assert coord.shape == expected_shape, f"coord must be a {expected_shape} array"
         coordinates = coord
 
     # get UnstructuredGrid
-    pyVistaMesh = pv.UnstructuredGrid(dict_cellData, coordinates)
+    py_vista_mesh = pv.UnstructuredGrid(dict_cell_data, coordinates)
 
-    return pyVistaMesh
+    return py_vista_mesh
 
 
 @requires_pyvista
-def _GroupElem_to_PyVista(
-    groupElem: _GroupElem,
+def _group_elem_to_pyvista(
+    group_elem: _GroupElem,
     elements: _types.IntArray | None = None,
 ) -> pv.UnstructuredGrid:
     """Converts EasyFEA mesh to PyVista Multiblock format.
@@ -227,28 +227,28 @@ def _GroupElem_to_PyVista(
 
     import pyvista as pv
 
-    assert isinstance(groupElem, _GroupElem), "groupElem must be a group of elements!"
+    assert isinstance(group_elem, _GroupElem), "group_elem must be a group of elements!"
 
-    cellType, connect = _Get_pyvista_cell(groupElem)
-    connect = groupElem._nodes_idx[connect]
+    cell_type, connect = _get_pyvista_cell(group_elem)
+    connect = group_elem._nodes_idx[connect]
 
     if isinstance(elements, np.ndarray):
         assert elements.min() >= 0
-        assert elements.max() < groupElem.num_elements
+        assert elements.max() < group_elem.num_elements
         connect = connect[elements]
 
-    pyVistaMesh = pv.UnstructuredGrid({cellType: connect}, groupElem.coord)
+    py_vista_mesh = pv.UnstructuredGrid({cell_type: connect}, group_elem.coord)
 
-    return pyVistaMesh
+    return py_vista_mesh
 
 
 @requires_pyvista
-def PyVista_to_EasyFEA(pyVistaMesh: pv.UnstructuredGrid | pv.MultiBlock) -> Mesh:
+def pyvista_to_easyfea(py_vista_mesh: pv.UnstructuredGrid | pv.MultiBlock) -> Mesh:
     """Converts PyVista mesh to EasyFEA format.
 
     Parameters
     ----------
-    pyVistaMesh : pv.UnstructuredGrid | pv.MultiBlock
+    py_vista_mesh : pv.UnstructuredGrid | pv.MultiBlock
         PyVista mesh object.
 
     Returns
@@ -259,62 +259,62 @@ def PyVista_to_EasyFEA(pyVistaMesh: pv.UnstructuredGrid | pv.MultiBlock) -> Mesh
 
     import pyvista as pv
 
-    dict_groupElem: dict[ElemType, _GroupElem] = {}
+    dict_group_elem: dict[ElemType, _GroupElem] = {}
 
     def read_grid(grid: pv.UnstructuredGrid, part: int):
 
         coordinates = grid.points
 
-        cellTypes = grid.celltypes.astype(int)
+        cell_types = grid.celltypes.astype(int)
 
-        for cellTypeId in list(set(cellTypes)):
+        for cell_type_id in list(set(cell_types)):
             # get cell and element types
-            cellType = VTKCellType(cellTypeId)
-            elemType = DICT_VTK_TO_ELEMTYPE[cellType]
+            cell_type = VTKCellType(cell_type_id)
+            elem_type = DICT_VTK_TO_ELEMTYPE[cell_type]
 
             # get connect
-            connect = grid.cells_dict[cellTypeId].astype(int)
+            connect = grid.cells_dict[cell_type_id].astype(int)
             # reorder vtk idx to gmsh/easyfea indexes
-            if cellType in DICT_VTK_TO_EASYFEA_INDEXES:
-                indexes = DICT_VTK_TO_EASYFEA_INDEXES[cellType]
+            if cell_type in DICT_VTK_TO_EASYFEA_INDEXES:
+                indexes = DICT_VTK_TO_EASYFEA_INDEXES[cell_type]
                 connect = connect[:, indexes]
 
-            if elemType not in dict_groupElem:
-                groupElem = GroupElemFactory.create(elemType, connect, coordinates)
-                groupElem.set_tag(groupElem.nodes, str(part))
+            if elem_type not in dict_group_elem:
+                group_elem = GroupElemFactory.create(elem_type, connect, coordinates)
+                group_elem.set_tag(group_elem.nodes, str(part))
             else:
-                groupElem = dict_groupElem[elemType]
+                group_elem = dict_group_elem[elem_type]
                 # get previous tags
-                tags = groupElem.node_tags
-                nodeTags = [groupElem.get_nodes_tag(tag) for tag in tags]
+                tags = group_elem.node_tags
+                node_tags = [group_elem.get_nodes_tag(tag) for tag in tags]
 
-                # concate new data in previous groupElem
-                newNodes = np.array(list(set(connect.ravel())))
-                connect = np.concat((groupElem.connect, connect), axis=0)
-                groupElem = GroupElemFactory.create(elemType, connect, coordinates)
+                # concate new data in previous group_elem
+                new_nodes = np.array(list(set(connect.ravel())))
+                connect = np.concat((group_elem.connect, connect), axis=0)
+                group_elem = GroupElemFactory.create(elem_type, connect, coordinates)
 
                 # add previous tags
-                for nodes, tag in zip(nodeTags, tags):
-                    groupElem.set_tag(nodes, tag)
+                for nodes, tag in zip(node_tags, tags):
+                    group_elem.set_tag(nodes, tag)
                 # add new tags
-                groupElem.set_tag(newNodes, str(part))
+                group_elem.set_tag(new_nodes, str(part))
 
-            dict_groupElem[elemType] = groupElem
+            dict_group_elem[elem_type] = group_elem
 
-    if isinstance(pyVistaMesh, pv.MultiBlock):
-        pyVistaMesh = pyVistaMesh.as_unstructured_grid_blocks()
+    if isinstance(py_vista_mesh, pv.MultiBlock):
+        py_vista_mesh = py_vista_mesh.as_unstructured_grid_blocks()
 
         # loop over blocks
-        for part in range(pyVistaMesh.n_blocks):
-            grid = pyVistaMesh.get_block(part)
+        for part in range(py_vista_mesh.n_blocks):
+            grid = py_vista_mesh.get_block(part)
             if isinstance(grid, pv.UnstructuredGrid):
                 read_grid(grid, part)
 
-    elif isinstance(pyVistaMesh, pv.UnstructuredGrid):
-        read_grid(pyVistaMesh, 0)
+    elif isinstance(py_vista_mesh, pv.UnstructuredGrid):
+        read_grid(py_vista_mesh, 0)
     else:
         raise TypeError("Wrong type.")
 
-    mesh = Mesh(dict_groupElem)
+    mesh = Mesh(dict_group_elem)
 
     return mesh

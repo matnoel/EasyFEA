@@ -13,7 +13,7 @@ from EasyFEA.fem import FeArray, MatrixType
 from EasyFEA.geoms import Domain, Line, Point
 from EasyFEA.models.beam.formulations import EulerBernoulli, Timoshenko
 
-from _numerics import rel_error
+from tests._numerics import rel_error
 from . import _reference
 
 # Floor is round-off in high-degree shape functions: SEG2 ~1e-13 ... SEG5 ~3e-9.

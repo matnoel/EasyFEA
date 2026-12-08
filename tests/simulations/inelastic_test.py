@@ -24,8 +24,8 @@ from EasyFEA.models.inelastic.isotropic_hardening import Linear as LinearHardeni
 from EasyFEA.models.inelastic.isotropic_hardening import Perfect
 from EasyFEA.models.inelastic.yield_surfaces import VonMises
 
-from _numerics import rel_error, nearest_rows
-from models._reference import ALPHA, ThermoElastic
+from tests._numerics import rel_error, nearest_rows
+from tests.models._reference import ALPHA, ThermoElastic
 from . import _reference
 from ._fields import (
     STRAIN_NAMES,

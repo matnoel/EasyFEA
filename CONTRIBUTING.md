@@ -83,7 +83,7 @@ Plain `pytest` skips the MPI tests; CI runs them in a job of their own.
 ## What gets a test
 
 Every name a user can reach: what a package `__init__` imports, what a public submodule
-it imports defines (e.g. `IO.Gmsh.Load_mesh`), and all their methods and properties,
+it imports defines (e.g. `io.gmsh.load_mesh`), and all their methods and properties,
 `_single` ones included.
 
 Everything else (`__private` names, helpers no package exports) is internal. It gets no
@@ -122,7 +122,7 @@ test of its own: it is tested through the names that use it.
    depends on the element type:
 
    - `tests/fem`, when the value comes from element-specific code;
-   - `tests/IO` and `tests/Viz`;
+   - `tests/io` and `tests/Viz`;
    - the boundary-condition methods of the simulations;
    - `Beam`.
 

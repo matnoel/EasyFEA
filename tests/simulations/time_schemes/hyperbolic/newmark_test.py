@@ -7,7 +7,7 @@ import numpy as np
 
 from EasyFEA import time_schemes
 
-from _numerics import rel_error
+from tests._numerics import rel_error
 from .._reference import BETA, DT, GAMMA
 
 hyperbolic = time_schemes.hyperbolic

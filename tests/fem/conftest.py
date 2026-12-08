@@ -7,7 +7,7 @@ import pytest
 
 from EasyFEA import Mesh
 
-from _builders import grid_mesh, slab_mesh
+from tests._builders import grid_mesh, slab_mesh
 
 
 @pytest.fixture(scope="module")

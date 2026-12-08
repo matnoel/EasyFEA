@@ -5,18 +5,18 @@
 **Post-processing** tools visualize and export simulation results. The viewers live in
 {py:mod}`EasyFEA.Viz`: {py:mod}`~EasyFEA.Viz.Matplotlib` for static matplotlib figures
 and {py:mod}`~EasyFEA.Viz.PyVista` for interactive 3D views. Exports live in
-{py:mod}`EasyFEA.IO`: {py:mod}`~EasyFEA.IO.Paraview` / {py:mod}`~EasyFEA.IO.Vizir` /
-{py:mod}`~EasyFEA.IO.GLTF` / {py:mod}`~EasyFEA.IO.USD` / {py:mod}`~EasyFEA.IO.Gmsh`.
+{py:mod}`EasyFEA.io`: {py:mod}`~EasyFEA.io.paraview` / {py:mod}`~EasyFEA.io.vizir` /
+{py:mod}`~EasyFEA.io.gltf` / {py:mod}`~EasyFEA.io.usd` / {py:mod}`~EasyFEA.io.gmsh`.
 
 ```{eval-rst}
 .. autosummary::
     ~EasyFEA.Viz.Matplotlib
     ~EasyFEA.Viz.PyVista
-    ~EasyFEA.IO.Paraview
-    ~EasyFEA.IO.Vizir
-    ~EasyFEA.IO.USD
-    ~EasyFEA.IO.GLTF
-    ~EasyFEA.IO.Gmsh
+    ~EasyFEA.io.paraview
+    ~EasyFEA.io.vizir
+    ~EasyFEA.io.usd
+    ~EasyFEA.io.gltf
+    ~EasyFEA.io.gmsh
 ```
 
 ______________________________________________________________________
@@ -198,18 +198,18 @@ ______________________________________________________________________
 
 ## Export to ParaView
 
-{py:func}`~EasyFEA.IO.Paraview.Save_simu` generates a `.pvd` timeline and `.vtu` files
+{py:func}`~EasyFEA.io.paraview.save_simu` generates a `.pvd` timeline and `.vtu` files
 that ParaView reads directly:
 
 ```python
-from EasyFEA import IO
+from EasyFEA import io
 
-IO.Paraview.Save_simu(simu, folder_save, N=200)
+io.paraview.save_simu(simu, folder_save, num_samples=200)
 ```
 
-`N` controls the maximum number of iterations exported — EasyFEA selects up to `N`
-equally-spaced snapshots from the full iteration history. Open the resulting
-`Paraview/simulation.pvd` file in ParaView to browse the timeline.
+`num_samples` is the maximum number of iterations exported: EasyFEA selects up to
+`num_samples` equally-spaced snapshots from the full iteration history. Open the
+resulting `Paraview/simulation.pvd` file in ParaView to browse the timeline.
 
 See {ref}`howto-mpi` for parallel ParaView export across MPI ranks.
 
@@ -217,14 +217,14 @@ ______________________________________________________________________
 
 ## Export to Vizir
 
-{py:func}`~EasyFEA.IO.Vizir.Save_simu` exports results to the
+{py:func}`~EasyFEA.io.vizir.save_simu` exports results to the
 [Vizir](https://pyamg.saclay.inria.fr/vizir4.html) format, a high-order FEM
 visualization tool developed by INRIA:
 
 ```python
-from EasyFEA import IO
+from EasyFEA import io
 
-command = IO.Vizir.Save_simu(simu, folder_save, results=["uy", "Svm"], types=[1, 1])
+command = io.vizir.save_simu(simu, folder_save, results=["uy", "Svm"], types=[1, 1])
 print(command)  # prints the vizir command to run for visualization
 ```
 
@@ -232,36 +232,36 @@ ______________________________________________________________________
 
 ## Export to glTF (web / interactive gallery)
 
-{py:func}`~EasyFEA.IO.GLTF.Save_simu` exports results as a
+{py:func}`~EasyFEA.io.gltf.save_simu` exports results as a
 [glTF](https://www.khronos.org/gltf/) file for use in web-based 3D viewers. This is the
 format used to generate the interactive {doc}`../gallery/index` — each model displayed
 there was exported with this function.
 
 ```python
-from EasyFEA import IO
+from EasyFEA import io
 
-IO.GLTF.Save_simu(simu, folder_save, results=["uy", "Svm"])
+io.gltf.save_simu(simu, folder_save, results=["uy", "Svm"])
 ```
 
-To export a mesh without simulation results, use {py:func}`~EasyFEA.IO.GLTF.Save_mesh`.
+To export a mesh without simulation results, use {py:func}`~EasyFEA.io.gltf.save_mesh`.
 It also accepts optional displacement matrices and nodal value arrays for custom
 animations:
 
 ```python
-IO.GLTF.Save_mesh(mesh, folder_save)
+io.gltf.save_mesh(mesh, folder_save)
 ```
 
 ______________________________________________________________________
 
 ## Export to USD (Pixar Universal Scene Description)
 
-{py:func}`~EasyFEA.IO.USD.Save_simu` exports to the [USD](https://openusd.org) format,
+{py:func}`~EasyFEA.io.usd.save_simu` exports to the [USD](https://openusd.org) format,
 compatible with Omniverse, USD Composer, and other DCC tools:
 
 ```python
-from EasyFEA import IO
+from EasyFEA import io
 
-IO.USD.Save_simu(simu, folder_save, results=["uy", "Svm"])
+io.usd.save_simu(simu, folder_save, results=["uy", "Svm"])
 ```
 
 ______________________________________________________________________

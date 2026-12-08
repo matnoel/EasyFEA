@@ -12,7 +12,7 @@ from EasyFEA.models.beam import Isotropic
 from EasyFEA.models.beam._beam import _BeamStructure
 from EasyFEA.models.beam.formulations import EulerBernoulli, Timoshenko
 
-from _numerics import rel_error
+from tests._numerics import rel_error
 
 TOL = 1e-12
 B, H, L = 0.1, 0.2, 2.0

@@ -17,7 +17,7 @@ from EasyFEA.models.inelastic import (
     _Behavior,
 )
 
-from _numerics import affine, assert_tangent_matches_fd, mandel, rel_error
+from tests._numerics import affine, assert_tangent_matches_fd, mandel, rel_error
 
 # fully populated and non-symmetric, so no component of ε or F is trivially zero
 GRAD_U = np.array([[0.02, -0.01, 0.03], [0.015, -0.025, 0.01], [-0.02, 0.005, 0.04]])

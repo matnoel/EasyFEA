@@ -15,10 +15,10 @@ requires_matplotlib = create_requires_decorator("matplotlib")
 
 
 @requires_matplotlib
-def _Get_colors_for_values(
+def _get_colors_for_values(
     values: np.ndarray,
-    vMin: float = None,
-    vMax: float = None,
+    v_min: float = None,
+    v_max: float = None,
     cmap: str = "jet",
 ) -> np.ndarray:
     """
@@ -28,9 +28,9 @@ def _Get_colors_for_values(
     ----------
     values : np.ndarray
         1D array of scalar values to be mapped to colors
-    vMin : float, optional
+    v_min : float, optional
         Minimum value for normalization. If None, uses the minimum of values.
-    vMax : float, optional
+    v_max : float, optional
         Maximum value for normalization. If None, uses the maximum of values.
     cmap: str, optional
         the color map used near the figure, by default "jet" \n
@@ -53,27 +53,27 @@ def _Get_colors_for_values(
     assert values.ndim == 1, "values must be a 1D array"
 
     # Determine normalization bounds
-    vMin = values.min() if vMin is None else vMin
-    vMax = values.max() if vMax is None else vMax
+    v_min = values.min() if v_min is None else v_min
+    v_max = values.max() if v_max is None else v_max
 
     # Normalize values to [0, 1] range
-    if vMax > vMin:
-        normalizedValues = (values - vMin) / (vMax - vMin)
+    if v_max > v_min:
+        normalized_values = (values - v_min) / (v_max - v_min)
     else:
-        normalizedValues = np.zeros_like(values)
+        normalized_values = np.zeros_like(values)
 
     # Apply colormap and extract RGB components
     colormap = plt.get_cmap(cmap)
-    colors = colormap(normalizedValues)[:, :3]  # Discard alpha channel
+    colors = colormap(normalized_values)[:, :3]  # Discard alpha channel
 
     return colors
 
 
 @mpi.rank0_only
 @requires_matplotlib
-def _Save_colorbar(
-    vMin: float,
-    vMax: float,
+def _save_colorbar(
+    v_min: float,
+    v_max: float,
     folder: str,
     filename="colorbar",
     cmap="jet",
@@ -85,9 +85,9 @@ def _Save_colorbar(
 
     Parameters
     ----------
-    vMin : float, optional
+    v_min : float, optional
         Minimum value for normalization. If None, uses the minimum of values.
-    vMax : float, optional
+    v_max : float, optional
         Maximum value for normalization. If None, uses the maximum of values.
     folder : str, optional
         save folder, by default "".
@@ -115,15 +115,15 @@ def _Save_colorbar(
         )
     )
 
-    norm = colors.Normalize(vmin=vMin, vmax=vMax)
+    norm = colors.Normalize(vmin=v_min, vmax=v_max)
 
     cb = colorbar.ColorbarBase(
         ax, cmap=plt.get_cmap(cmap), norm=norm, orientation=orientation
     )
 
     # set explicit ticks
-    nTicks = 5  # Number of tick marks
-    tick_values = np.linspace(vMin, vMax, nTicks)
+    Nticks = 5  # Number of tick marks
+    tick_values = np.linspace(v_min, v_max, Nticks)
     cb.set_ticks(tick_values.tolist())
 
     # set label

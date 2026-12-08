@@ -31,7 +31,7 @@ from EasyFEA.models.inelastic import (
 from EasyFEA.models.inelastic.isotropic_hardening import Linear as LinearIsotropic
 from EasyFEA.models.inelastic.yield_surfaces import VonMises
 
-from _numerics import rel_error
+from tests._numerics import rel_error
 from .._reference import ALPHA, ThermoElastic, affine_kinematics, at_every_point
 
 jax = pytest.importorskip("jax")

@@ -24,7 +24,7 @@ from EasyFEA import (
     Mesh,
     simulations,
     PyVista,
-    IO,
+    io,
     MatrixType,
 )
 from EasyFEA.geoms import Point, Points
@@ -182,7 +182,7 @@ if __name__ == "__main__":
         )
 
     if makeParaview:
-        IO.Paraview.Save_simu(simu, folder)
+        io.paraview.save_simu(simu, folder)
 
     if makeMovie:
 

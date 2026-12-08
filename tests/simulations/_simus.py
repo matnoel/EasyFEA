@@ -11,8 +11,8 @@ from EasyFEA import ElemType, Mesh, models, simulations
 from EasyFEA.fem import BiLinearForm, Field
 from EasyFEA.geoms import Domain
 
-from _builders import element_mesh
-from _numerics import nearest_rows, node_dofs
+from tests._builders import element_mesh
+from tests._numerics import nearest_rows, node_dofs
 
 from . import _reference
 

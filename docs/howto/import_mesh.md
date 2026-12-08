@@ -5,7 +5,7 @@
 A **mesh** can be loaded from an external file instead of being generated from geometry.
 All import paths return a {py:class}`~EasyFEA.fem.Mesh` that can be used directly in any
 simulation ({py:class}`~EasyFEA.simulations._Simu`). Import utilities are available in
-the {py:class}`~EasyFEA.fem.Mesher` class and in {py:mod}`EasyFEA.IO`, one module per
+the {py:class}`~EasyFEA.fem.Mesher` class and in {py:mod}`EasyFEA.io`, one module per
 format.
 
 When a mesh file contains **physical groups** (named regions, boundaries), EasyFEA
@@ -81,38 +81,38 @@ ______________________________________________________________________
 ## From a meshio-compatible format
 
 ```{note}
-The meshio-based formats (`IO.Gmsh`, `IO.Medit`) require the `io` optional dependency:
+The meshio-based formats (`io.gmsh`, `io.medit`) require the `io` optional dependency:
 
 ~~~bash
 pip install EasyFEA[io]
 ~~~
 ```
 
-Each format module has a `Load_mesh` function:
+Each format module has a `load_mesh` function:
 
 ```python
-from EasyFEA import IO
+from EasyFEA import io
 
 # From a Medit .mesh file
-mesh = IO.Medit.Load_mesh("path/to/mesh.mesh")
+mesh = io.medit.load_mesh("path/to/mesh.mesh")
 
 # From a Gmsh .msh file (alternative to Mesher.mesh_import_mesh)
-mesh = IO.Gmsh.Load_mesh("path/to/mesh.msh")
+mesh = io.gmsh.load_mesh("path/to/mesh.msh")
 ```
 
 ______________________________________________________________________
 
 ## From PyVista
 
-Use {py:func}`~EasyFEA.IO.PyVista.PyVista_to_EasyFEA` to convert a PyVista
+Use {py:func}`~EasyFEA.io.pyvista.pyvista_to_easyfea` to convert a PyVista
 `UnstructuredGrid` or `MultiBlock`:
 
 ```python
 import pyvista as pv
-from EasyFEA import IO
+from EasyFEA import io
 
 pv_mesh = pv.read("path/to/mesh.vtk")
-mesh = IO.PyVista.PyVista_to_EasyFEA(pv_mesh)
+mesh = io.pyvista.pyvista_to_easyfea(pv_mesh)
 ```
 
 ______________________________________________________________________
@@ -120,9 +120,9 @@ ______________________________________________________________________
 ## From an Ensight file
 
 ```python
-from EasyFEA import IO
+from EasyFEA import io
 
-mesh = IO.Ensight.Load_mesh("path/to/mesh.geo")
+mesh = io.ensight.load_mesh("path/to/mesh.geo")
 ```
 
 ______________________________________________________________________
@@ -132,19 +132,19 @@ ______________________________________________________________________
 EasyFEA meshes can also be exported to external formats for use in other tools:
 
 ```python
-from EasyFEA import IO
+from EasyFEA import io
 
 # To Gmsh .msh
-IO.Gmsh.Save_mesh(mesh, folder="output/", name="mesh")
+io.gmsh.save_mesh(mesh, folder="output/", name="mesh")
 
 # To Medit .mesh
-IO.Medit.Save_mesh(mesh, folder="output/", name="mesh")
+io.medit.save_mesh(mesh, folder="output/", name="mesh")
 
 # To Ensight .geo
-IO.Ensight.Save_mesh(mesh, folder="output/", name="mesh")
+io.ensight.save_mesh(mesh, folder="output/", name="mesh")
 
 # To PyVista UnstructuredGrid
-pv_mesh = IO.PyVista.EasyFEA_to_PyVista(mesh)
+pv_mesh = io.pyvista.easyfea_to_pyvista(mesh)
 ```
 
 ______________________________________________________________________

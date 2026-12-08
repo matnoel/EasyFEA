@@ -19,7 +19,7 @@ from EasyFEA.fem import (
     normalize,
 )
 
-from _numerics import rel_error
+from tests._numerics import rel_error
 
 RNG = np.random.default_rng(0)
 

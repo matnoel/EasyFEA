@@ -56,12 +56,12 @@ functions for mesh generation:
 - {py:meth}`~EasyFEA.fem.Mesher.mesh_import_part`: Imports a CAD part (e.g., .stp) to
   create a mesh.
 - {py:meth}`~EasyFEA.fem.Mesher.mesh_import_mesh`: Imports an existing Gmsh mesh. Other
-  formats are read by {py:mod}`EasyFEA.IO`:
-- {py:func}`~EasyFEA.IO.Medit.Load_mesh`: Imports a Medit mesh.
-- {py:func}`~EasyFEA.IO.Gmsh.Load_mesh`: Imports a Gmsh mesh.
-- {py:func}`~EasyFEA.IO.PyVista.PyVista_to_EasyFEA`: Imports a PyVista mesh
+  formats are read by {py:mod}`EasyFEA.io`:
+- {py:func}`~EasyFEA.io.medit.load_mesh`: Imports a Medit mesh.
+- {py:func}`~EasyFEA.io.gmsh.load_mesh`: Imports a Gmsh mesh.
+- {py:func}`~EasyFEA.io.pyvista.pyvista_to_easyfea`: Imports a PyVista mesh
   (UnstructuredGrid or MultiBlock).
-- {py:func}`~EasyFEA.IO.Ensight.Load_mesh`: Imports an EnSight mesh.
+- {py:func}`~EasyFEA.io.ensight.load_mesh`: Imports an EnSight mesh.
 
 ```{seealso}
 - {ref}`howto-geom`

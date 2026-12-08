@@ -16,10 +16,10 @@ from PIL import Image
 
 from EasyFEA import ElemType, Matplotlib, Mesher, models, simulations, Tic
 from EasyFEA.geoms import Circle, CircleArc, Domain, Line, Point
-from _owned import owned_nodes
+from tests._owned import owned_nodes
 
-from geoms._shapes import rounded_corners
-from simulations._simus import (
+from tests.geoms._shapes import rounded_corners
+from tests.simulations._simus import (
     LOADS,
     PRESSURE,
     assert_same_state,

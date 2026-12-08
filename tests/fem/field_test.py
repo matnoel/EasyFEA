@@ -11,7 +11,7 @@ import numpy as np
 from EasyFEA.fem import ElemType, MatrixType, Mesh, FeArray, Field, sym_grad, trace
 from EasyFEA.geoms import Domain
 
-from _numerics import affine, rel_error
+from tests._numerics import affine, rel_error
 
 G = np.array([[0.1, 0.2], [-0.3, 0.4]])
 """gradient of the affine vector field x ↦ G x"""

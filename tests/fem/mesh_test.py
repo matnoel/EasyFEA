@@ -22,11 +22,11 @@ from EasyFEA.fem import (
 from EasyFEA.geoms import Points, Circle, Domain, Line, rotate
 from EasyFEA.utilities import _IObserver, Observable
 from EasyFEA.utilities import mpi
-from _owned import owned_elements, owned_nodes, held_nodes
+from tests._owned import owned_elements, owned_nodes, held_nodes
 
-from _builders import grid_mesh, quads_beside_tris, slab_mesh
-from _numerics import rel_error
-from simulations import _ranks
+from tests._builders import grid_mesh, quads_beside_tris, slab_mesh
+from tests._numerics import rel_error
+from tests.simulations import _ranks
 
 L = 2
 H = 1

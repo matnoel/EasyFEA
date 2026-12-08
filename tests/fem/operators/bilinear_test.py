@@ -12,7 +12,14 @@ import numpy as np
 from EasyFEA.fem import ElemType, operators
 from EasyFEA.geoms import Domain
 
-from _numerics import G3, affine, isotropic_stiffness, mandel, quadratic_form, rel_error
+from tests._numerics import (
+    G3,
+    affine,
+    isotropic_stiffness,
+    mandel,
+    quadratic_form,
+    rel_error,
+)
 from .._reference import MEASURES, MeshOf
 from ._reference import assembled, assert_restricts, p2_faces
 

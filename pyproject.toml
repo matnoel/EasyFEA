@@ -115,7 +115,7 @@ disable_error_code = [
 [[tool.mypy.overrides]]
 # the protocol claims report as [assignment]
 module = [
-    "EasyFEA.IO._protocols",
+    "EasyFEA.io._protocols",
     "EasyFEA.Viz._protocols",
 ]
 enable_error_code = ["assignment"]
@@ -168,7 +168,7 @@ type = "layers"
 containers = ["EasyFEA"]
 layers = [
     "Viz",
-    "IO",
+    "io",
     "simulations",
     "solvers",
     "models",

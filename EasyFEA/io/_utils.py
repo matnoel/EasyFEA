@@ -14,30 +14,30 @@ from ..fem import Mesh, _GroupElem
 from ..simulations._simu import ProblemType, _Simu
 
 
-def _Get_space_coord(
+def _get_space_coord(
     simu: "_Simu",
-    problemType: "ProblemType",
+    problem_type: "ProblemType",
     coord: _types.FloatArray,
-    deformFactor: float = 0.0,
+    deform_factor: float = 0.0,
 ) -> _types.FloatArray:
-    """Coordinates of every node of ``problemType``'s space, deformed as ``coord``, the mesh's from `_Init_obj`: the nodes the space adds move with ``problemType`` when it is a displacement."""
-    space = simu._get_function_space(problemType)
-    spaceCoord = space.coord.copy()
+    """Coordinates of every node of ``problem_type``'s space, deformed as ``coord``, the mesh's from `_init_obj`: the nodes the space adds move with ``problem_type`` when it is a displacement."""
+    space = simu._get_function_space(problem_type)
+    space_coord = space.coord.copy()
     Nn = coord.shape[0]
-    spaceCoord[:Nn] = coord
-    dof_n = simu.get_num_dofs_per_node(problemType)
-    if deformFactor != 0 and spaceCoord.shape[0] > Nn and dof_n == simu.dim:
-        u = space.get_node_values(simu._get_u(problemType), dof_n)
-        spaceCoord[Nn:, :dof_n] += u.reshape(-1, dof_n)[Nn:] * np.abs(deformFactor)
-    return spaceCoord
+    space_coord[:Nn] = coord
+    Ndpn = simu.get_num_dofs_per_node(problem_type)
+    if deform_factor != 0 and space_coord.shape[0] > Nn and Ndpn == simu.dim:
+        u = space.get_node_values(simu._get_u(problem_type), Ndpn)
+        space_coord[Nn:, :Ndpn] += u.reshape(-1, Ndpn)[Nn:] * np.abs(deform_factor)
+    return space_coord
 
 
-def _Sampled_iterations(Niter: int, N: int) -> _types.IntArray:
-    """At most `N` of `Niter` saved iterations, evenly spread, the first and last included."""
-    return np.linspace(0, Niter - 1, min(Niter, N), dtype=int)
+def _sampled_iterations(Niter: int, num_samples: int) -> _types.IntArray:
+    """At most `num_samples` of `Niter` saved iterations, evenly spread, the first and last included."""
+    return np.linspace(0, Niter - 1, min(Niter, num_samples), dtype=int)
 
 
-def _Check_gathered(simu: _Simu, name: str) -> None:
+def _check_gathered(simu: _Simu, name: str) -> None:
     """Raises unless ``simu`` holds the whole mesh: run by rank 0 alone, ``name`` would hang on the collectives of a partitioned simulation's results."""
     if not simu.is_gathered:
         raise ValueError(
@@ -46,8 +46,8 @@ def _Check_gathered(simu: _Simu, name: str) -> None:
 
 
 @singledispatch
-def _Init_obj(
-    obj: _Simu | Mesh | _GroupElem, deformFactor: float = 0.0
+def _init_obj(
+    obj: _Simu | Mesh | _GroupElem, deform_factor: float = 0.0
 ) -> tuple[_Simu | None, Mesh, _types.FloatArray, int]:
     """Returns (simu, mesh, coord, inDim) from an ojbect that could be either a _Simu, a Mesh or a _GroupElem object.
 
@@ -55,7 +55,7 @@ def _Init_obj(
     ----------
     obj : _Simu | Mesh | _GroupElem
         An object that contain the mesh
-    deformFactor : float, optional
+    deform_factor : float, optional
         the factor used to deform the mesh, by default 0.0
 
     Returns
@@ -68,38 +68,38 @@ def _Init_obj(
     )
 
 
-@_Init_obj.register
-def _(obj: _Simu, deformFactor: float = 0.0):
+@_init_obj.register
+def _(obj: _Simu, deform_factor: float = 0.0):
     simu = obj
     mesh = simu.mesh
     u = simu.results_displacement_matrix()
-    coord: _types.FloatArray = mesh.coord + u * np.abs(deformFactor)
+    coord: _types.FloatArray = mesh.coord + u * np.abs(deform_factor)
     return simu, mesh, coord, simu.in_dim
 
 
-@_Init_obj.register
-def _(obj: Mesh, deformFactor: float = 0.0):
+@_init_obj.register
+def _(obj: Mesh, deform_factor: float = 0.0):
     simu = None
     mesh = obj
     coord = mesh.coord
-    inDim = mesh.in_dim
-    return simu, mesh, coord, inDim
+    in_dim = mesh.in_dim
+    return simu, mesh, coord, in_dim
 
 
-@_Init_obj.register
-def _(obj: _GroupElem, deformFactor: float = 0.0):
+@_init_obj.register
+def _(obj: _GroupElem, deform_factor: float = 0.0):
     simu = None
     mesh = Mesh({obj.elem_type: obj})
     coord = mesh.coord
-    inDim = mesh.in_dim
-    return simu, mesh, coord, inDim
+    in_dim = mesh.in_dim
+    return simu, mesh, coord, in_dim
 
 
-def _Get_values(
+def _get_values(
     simu: _Simu | None,
     mesh: Mesh,
     result: str | _types.AnyArray,
-    nodeValues=True,
+    at_nodes=True,
 ) -> _types.AnyArray:
     """Retrieves values and ensures compatibility with the mesh.
 
@@ -112,7 +112,7 @@ def _Get_values(
     result : str | _types.AnyArray
         Result you want to display.
         Must be included in simu.Get_Results() or be a numpy array of size (Nn, Ne).
-    nodeValues : bool, optional
+    at_nodes : bool, optional
         Displays result on nodes; otherwise, displays it on elements. Default is True.
 
     Returns
@@ -129,7 +129,7 @@ def _Get_values(
             raise Exception(
                 "obj is a mesh, so the result must be an array of dimension Nn or Ne"
             )
-        values = simu.result(result, nodeValues)  # Retrieve result from option
+        values = simu.result(result, at_nodes)  # Retrieve result from option
         if not isinstance(values, np.ndarray):
             return None  # type: ignore [return-value]
 
@@ -139,15 +139,15 @@ def _Get_values(
         if size not in [Ne, Nn]:
             raise Exception("Must be an array of dimension Nn or Ne")
         else:
-            if size == mesh.num_elements and nodeValues:
+            if size == mesh.num_elements and at_nodes:
                 # calculate nodal values for element values
                 values = mesh.get_node_values(result)
-            elif size == mesh.num_nodes and not nodeValues:
+            elif size == mesh.num_nodes and not at_nodes:
                 # several element groups can share the main dimension (e.g. QUAD4 + TRI3); the per-group mean over nPe collapses the ragged element axis so the result concatenates in get_list_group_elem(dim) order (matching mesh.num_elements)
                 values = np.concatenate(
                     [
-                        np.mean(groupElem.locates_sol_e(result), 1)
-                        for groupElem in mesh.get_list_group_elem(mesh.dim)
+                        np.mean(group_elem.locates_sol_e(result), 1)
+                        for group_elem in mesh.get_list_group_elem(mesh.dim)
                     ]
                 )
     elif result is None:

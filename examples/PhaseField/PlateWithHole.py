@@ -21,7 +21,7 @@ from EasyFEA import (
     ElemType,
     simulations,
     PyVista,
-    IO,
+    io,
 )
 from EasyFEA.geoms import Domain, Circle
 
@@ -248,7 +248,7 @@ if __name__ == "__main__":
         Matplotlib.Plot_Mesh(simu.mesh)
 
     if makeParaview:
-        IO.Paraview.Save_simu(simu, folder_save)
+        io.paraview.save_simu(simu, folder_save)
 
     if makeMovie:
         simu.set_iter(-1)

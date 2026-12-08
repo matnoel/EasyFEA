@@ -20,9 +20,9 @@ from EasyFEA.fem import (
 )
 from EasyFEA.geoms import Domain, Points
 
-from _builders import element_mesh
-from _numerics import rel_error, nearest_rows, node_dofs, scatter
-from _owned import owned_nodes
+from tests._builders import element_mesh
+from tests._numerics import rel_error, nearest_rows, node_dofs, scatter
+from tests._owned import owned_nodes
 from ._simus import (
     PRESSURE,
     incompressible,

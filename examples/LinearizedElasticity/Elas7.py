@@ -20,7 +20,7 @@ This example comes from:
 
 import numpy as np
 
-from EasyFEA import terminal, paths, models, ElemType, simulations, PyVista, IO
+from EasyFEA import terminal, paths, models, ElemType, simulations, PyVista, io
 from EasyFEA.geoms import Points, Point, Circle
 
 if __name__ == "__main__":
@@ -152,6 +152,6 @@ if __name__ == "__main__":
         )
 
     if makeParaview:
-        IO.Paraview.Save_simu(
-            simu, folder, elementFields=["Svm", "Stress", "Strain", "Wdef_e"]
+        io.paraview.save_simu(
+            simu, folder, element_fields=["Svm", "Stress", "Strain", "Wdef_e"]
         )

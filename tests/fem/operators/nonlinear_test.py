@@ -16,8 +16,8 @@ from EasyFEA.geoms import Circle
 # the operators integrate a hyperelastic law, and laws live in models (rule 7 exception)
 from EasyFEA.models.hyperelastic import NeoHookean
 
-from _builders import element_mesh
-from _numerics import (
+from tests._builders import element_mesh
+from tests._numerics import (
     G3,
     H3,
     affine,

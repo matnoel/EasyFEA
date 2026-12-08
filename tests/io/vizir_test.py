@@ -8,9 +8,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from EasyFEA import ElemType, simulations, IO
+from EasyFEA import ElemType, simulations, io
 
-from simulations._simus import LOADS
+from tests.simulations._simus import LOADS
 
 
 def test_Get_BaryCentric_Coordinates_rebuild_the_local_coordinates(mesh_of, subtests):
@@ -22,7 +22,7 @@ def test_Get_BaryCentric_Coordinates_rebuild_the_local_coordinates(mesh_of, subt
             local_coords = groupElem.get_local_coords()
             vertices = local_coords[: groupElem.num_vertices]
 
-            barycentric = IO.Vizir._Get_BaryCentric_Coordinates(groupElem)
+            barycentric = io.vizir._get_barycentric_coordinates(groupElem)
 
             np.testing.assert_allclose(barycentric.sum(1), 1)
             np.testing.assert_allclose(barycentric @ vertices, local_coords, atol=1e-12)
@@ -32,7 +32,7 @@ def test_Get_BaryCentric_Coordinates_rejects_a_quadrangle(make_mesh_2D):
     groupElem = make_mesh_2D(elemType=ElemType.QUAD4).group_elem
 
     with pytest.raises(TypeError):
-        IO.Vizir._Get_BaryCentric_Coordinates(groupElem)
+        io.vizir._get_barycentric_coordinates(groupElem)
 
 
 def test_Get_empty_groupElem_gives_the_element_of_the_requested_order(
@@ -50,7 +50,7 @@ def test_Get_empty_groupElem_gives_the_element_of_the_requested_order(
         with subtests.test(elemType=str(elemType), order=order):
             groupElem = mesh_of(elemType).group_elem
 
-            emptyGroupElem = IO.Vizir._Get_empty_groupElem(groupElem, order)
+            emptyGroupElem = io.vizir._get_empty_group_elem(groupElem, order)
 
             assert emptyGroupElem.elem_type == expected
             assert emptyGroupElem.num_elements == 0
@@ -67,7 +67,7 @@ def test_Write_solution_file_writes_each_element_corner_values(make_mesh_2D, tmp
     mesh = make_mesh_2D()
     ux = mesh.coord[:, 0]
 
-    path = IO.Vizir._Write_solution_file(
+    path = io.vizir._write_solution_file(
         mesh,
         ux,
         mesh.get_assembly(1),
@@ -86,7 +86,7 @@ def test_Write_solution_file_pads_a_2D_vector_to_3_components(make_mesh_2D, tmp_
     mesh = make_mesh_2D()
     u = mesh.coord[:, :2].ravel()
 
-    path = IO.Vizir._Write_solution_file(
+    path = io.vizir._write_solution_file(
         mesh,
         u,
         mesh.get_assembly(2),
@@ -110,7 +110,7 @@ def test_Write_solution_file_writes_the_warp_vector_and_its_factor(
     folder = tmp_path / "sols"
     warp = mesh.coord[:, :2]
 
-    path = IO.Vizir._Write_solution_file(
+    path = io.vizir._write_solution_file(
         mesh,
         mesh.coord[:, 0],
         mesh.get_assembly(1),
@@ -135,7 +135,7 @@ def test_Write_solution_file_rejects_an_unknown_solution_type(make_mesh_2D, tmp_
     mesh = make_mesh_2D()
 
     with pytest.raises(TypeError):
-        IO.Vizir._Write_solution_file(
+        io.vizir._write_solution_file(
             mesh,
             mesh.coord[:, 0],
             mesh.get_assembly(1),
@@ -146,10 +146,10 @@ def test_Write_solution_file_rejects_an_unknown_solution_type(make_mesh_2D, tmp_
         )
 
 
-def test_Save_simu_lists_one_solution_file_per_iteration(
+def test_save_simu_lists_one_solution_file_per_iteration(
     bar_simu: simulations.Elastic, tmp_path
 ):
-    command = IO.Vizir.Save_simu(
+    command = io.vizir.save_simu(
         bar_simu, str(tmp_path), results=["ux", "displacement"], types=[1, 2]
     )
 
@@ -163,16 +163,18 @@ def test_Save_simu_lists_one_solution_file_per_iteration(
         ]
 
 
-def test_Save_simu_samples_at_most_N_iterations(
+def test_save_simu_samples_at_most_N_iterations(
     bar_simu: simulations.Elastic, tmp_path
 ):
-    IO.Vizir.Save_simu(bar_simu, str(tmp_path), N=2, results=["ux"], types=[1])
+    io.vizir.save_simu(
+        bar_simu, str(tmp_path), num_samples=2, results=["ux"], types=[1]
+    )
 
     assert (tmp_path / "ux.sols").read_text(encoding="utf-8").split() == [
         str(tmp_path / f"ux.{i}.sol") for i in (0, len(LOADS) - 1)
     ]
 
 
-def test_Save_simu_needs_a_type_per_result(bar_simu: simulations.Elastic, tmp_path):
+def test_save_simu_needs_a_type_per_result(bar_simu: simulations.Elastic, tmp_path):
     with pytest.raises(ValueError, match="types"):
-        IO.Vizir.Save_simu(bar_simu, str(tmp_path), results=["ux"])
+        io.vizir.save_simu(bar_simu, str(tmp_path), results=["ux"])

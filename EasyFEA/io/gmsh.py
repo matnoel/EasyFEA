@@ -15,12 +15,12 @@ import numpy as np
 from ..utilities import paths, terminal, _types
 from ..utilities._requires import create_requires_decorator
 from ..fem._mesh import Mesh
-from ._utils import _Sampled_iterations
+from ._utils import _sampled_iterations
 from ._meshio import (
     requires_meshio,
-    _EasyFEA_to_Meshio,
-    _Meshio_to_EasyFEA,
-    _Get_dict_tags_converter,
+    _easyfea_to_meshio,
+    _meshio_to_easyfea,
+    _get_dict_tags_converter,
 )
 
 if TYPE_CHECKING:
@@ -31,8 +31,8 @@ requires_matplotlib = create_requires_decorator("matplotlib")
 
 
 @requires_meshio
-def Save_mesh(
-    mesh: Mesh, folder: str, name: str, *, useBinary: bool | None = None
+def save_mesh(
+    mesh: Mesh, folder: str, name: str, *, use_binary: bool | None = None
 ) -> str:
     """Converts EasyFEA mesh to Gmsh format.
 
@@ -44,7 +44,7 @@ def Save_mesh(
         Directory to save the Gmsh file.
     name : str
         The name of the Gmsh file, without the extension.
-    useBinary : bool, optional
+    use_binary : bool, optional
         Whether to save as binary, by default None (text).
 
     Returns
@@ -54,40 +54,40 @@ def Save_mesh(
 
     Examples
     --------
-    >>> from EasyFEA import IO
-    >>> IO.Gmsh.Save_mesh(mesh, folder="results", name="my_mesh")
+    >>> from EasyFEA import io
+    >>> io.gmsh.save_mesh(mesh, folder="results", name="my_mesh")
     """
 
     import meshio
 
     assert isinstance(mesh, Mesh), "mesh must be a EasyFEA mesh!"
 
-    dict_tags_converter = _Get_dict_tags_converter(mesh)
+    dict_tags_converter = _get_dict_tags_converter(mesh)
 
     # gmsh:physical is the only key meshio writes as an element reference; anything else lands
     # in $ElementData, where the references are lost and the zeroed gmsh:physical wins on read
-    meshioMesh = _EasyFEA_to_Meshio(mesh, dict_tags_converter, "gmsh:physical")
+    meshio_mesh = _easyfea_to_meshio(mesh, dict_tags_converter, "gmsh:physical")
 
     # gmsh resolves a physical group through the geometrical entities it holds, so leaving
     # gmsh:geometrical unset puts every element in entity 0 and each group then covers the whole
     # mesh. Giving each tag its own entity keeps the groups apart, which is what
     # Mesher.mesh_import_mesh reads back through getNodesForPhysicalGroup.
-    meshioMesh.cell_data["gmsh:geometrical"] = [
-        data.copy() for data in meshioMesh.cell_data["gmsh:physical"]
+    meshio_mesh.cell_data["gmsh:geometrical"] = [
+        data.copy() for data in meshio_mesh.cell_data["gmsh:physical"]
     ]
 
     filename = paths.join(folder, f"{name}.msh", mkdir=True)
 
     terminal.print_color(f"\nCreation of: {filename}", "green")
 
-    meshio.gmsh.write(filename, meshioMesh, "2.2", bool(useBinary))
+    meshio.gmsh.write(filename, meshio_mesh, "2.2", bool(use_binary))
     # Error with 4.1
 
     return filename
 
 
 @requires_meshio
-def Load_mesh(path: str) -> Mesh:
+def load_mesh(path: str) -> Mesh:
     """Converts Gmsh mesh to EasyFEA format.
 
     Args:
@@ -98,37 +98,37 @@ def Load_mesh(path: str) -> Mesh:
 
     Examples
     --------
-    >>> from EasyFEA import IO
-    >>> mesh = IO.Gmsh.Load_mesh("mesh.msh")
+    >>> from EasyFEA import io
+    >>> mesh = io.gmsh.load_mesh("mesh.msh")
     """
 
     import meshio
 
-    meshioMesh: meshio.Mesh = meshio.gmsh.read(path)
+    meshio_mesh: meshio.Mesh = meshio.gmsh.read(path)
 
-    if len(meshioMesh.cells) == 0:
+    if len(meshio_mesh.cells) == 0:
         terminal.print_error(
             f"The gmsh mesh:\n {path}\n does not contain any elements!"
         )
         return None  # type: ignore [return-value]
 
-    mesh = _Meshio_to_EasyFEA(meshioMesh)
+    mesh = _meshio_to_easyfea(meshio_mesh)
 
     return mesh
 
 
 @requires_matplotlib
-def Save_simu(
+def save_simu(
     simu: _Simu,
     folder: str,
-    N: int = 200,
+    num_samples: int = 200,
     *,
     results: Sequence[str] = (),
     details: bool = False,
     edgecolor: str = "black",
-    plotMesh: bool = True,
-    showAxes: bool = False,
-    openGmsh: bool = False,
+    plot_mesh: bool = True,
+    show_axes: bool = False,
+    open_gmsh: bool = False,
 ) -> str:
     """Save the simulation in gmsh.msh format: the mesh, then one nodal view per result, high-order elements included.
 
@@ -138,7 +138,7 @@ def Save_simu(
         simulation
     folder : str
         folder used to save the simu.msh file
-    N : int, optional
+    num_samples : int, optional
         Maximal number of iterations saved, by default 200
     results : Sequence[str], optional
         results saved on top of the default ones, by default ()
@@ -146,11 +146,11 @@ def Save_simu(
         get default result values with details or not see `simu.Results_nodesField_elementsField(details)`, by default False
     edgecolor : str, optional
         color used to plot the edges, by default 'black'
-    plotMesh : bool, optional
+    plot_mesh : bool, optional
         plot the mesh, by default True
-    showAxes : bool, optional
+    show_axes : bool, optional
         show the axes, by default False
-    openGmsh : bool, optional
+    open_gmsh : bool, optional
         opens the gmsh window, by default False
 
     Returns
@@ -174,27 +174,27 @@ def Save_simu(
         gmsh.initialize()
     gmsh.option.setNumber("General.Verbosity", 0)
 
-    def getColor(c: str):
+    def get_color(c: str):
         """transform matplotlib color to rgb"""
         rgb = np.asarray(to_rgb(c)) * 255
         rgb = np.asarray(rgb, dtype=int)
         return rgb
 
-    colorElems = getColor(edgecolor)
+    color_elems = get_color(edgecolor)
 
     # the views hold nodal data on this model, so high-order elements keep all their nodes
     model = "simu"
     gmsh.model.add(model)
     entity = gmsh.model.addDiscreteEntity(mesh.dim)
-    nodeTags = np.arange(1, mesh.num_nodes + 1)
-    gmsh.model.mesh.addNodes(mesh.dim, entity, nodeTags, mesh.coord.ravel())
-    for groupElem in mesh.get_list_group_elem(mesh.dim):
+    node_tags = np.arange(1, mesh.num_nodes + 1)
+    gmsh.model.mesh.addNodes(mesh.dim, entity, node_tags, mesh.coord.ravel())
+    for group_elem in mesh.get_list_group_elem(mesh.dim):
         gmsh.model.mesh.addElementsByType(
-            entity, groupElem.gmsh_id, [], (groupElem.connect + 1).ravel()
+            entity, group_elem.gmsh_id, [], (group_elem.connect + 1).ravel()
         )
     # the mesh draws the edges, curved for high-order elements; the views only the fields
-    gmsh.option.setNumber("Mesh.SurfaceEdges", int(plotMesh))
-    gmsh.option.setNumber("Mesh.VolumeEdges", int(plotMesh))
+    gmsh.option.setNumber("Mesh.SurfaceEdges", int(plot_mesh))
+    gmsh.option.setNumber("Mesh.VolumeEdges", int(plot_mesh))
     gmsh.option.setNumber("Mesh.NumSubEdges", 8)
     gmsh.option.setNumber("Mesh.ColorCarousel", 0)
     for elements in (
@@ -206,13 +206,13 @@ def Save_simu(
         "Pyramids",
         "Prisms",
     ):
-        gmsh.option.setColor(f"Mesh.{elements}", *colorElems)
+        gmsh.option.setColor(f"Mesh.{elements}", *color_elems)
 
     # get nodes and elements field to plot
-    nodesField, elementsField = simu.results_node_fields_element_fields(details)
+    nodes_field, elements_field = simu.results_node_fields_element_fields(details)
     [
         results.append(result)  # type: ignore [func-returns-value]
-        for result in (nodesField + elementsField)
+        for result in (nodes_field + elements_field)
         if result not in results
     ]
 
@@ -221,7 +221,7 @@ def Save_simu(
     }
 
     Niter = simu.num_iterations
-    iterations = _Sampled_iterations(Niter, N)
+    iterations = _sampled_iterations(Niter, num_samples)
 
     with simu._iter_visit():
         for i in iterations:
@@ -231,7 +231,7 @@ def Save_simu(
                     np.asarray(simu.result(result))
                 )  # raw nodal field
 
-    def AddView(name: str, list_values: list[_types.FloatArray]):
+    def add_view(name: str, list_values: list[_types.FloatArray]):
         """Add a view; list_values holds one nodal field per iteration."""
 
         if name == "displacement_matrix_0":
@@ -252,13 +252,13 @@ def Save_simu(
             gmsh.view.option.setNumber(view, "AdaptVisualizationGrid", 1)
             gmsh.view.option.setNumber(view, "MaxRecursionLevel", mesh.group_elem.order)
 
-        if showAxes:
+        if show_axes:
             gmsh.view.option.setNumber(view, "Axes", 1)
             # (0: none, 1: simple axes, 2: box, 3: full grid, 4: open grid, 5: ruler)
 
         for step, values in enumerate(list_values):
             gmsh.view.addHomogeneousModelData(
-                view, step, model, "NodeData", nodeTags, values, time=step
+                view, step, model, "NodeData", node_tags, values, time=step
             )
 
         # the mesh is written with the first view only
@@ -268,29 +268,29 @@ def Save_simu(
         return view
 
     for result, list_values in dict_results.items():
-        nIter = len(list_values)
+        Niter = len(list_values)
 
-        if nIter == 0:
+        if Niter == 0:
             continue
 
-        dof_n = np.reshape(list_values[0], (mesh.num_nodes, -1)).shape[1]
+        Ndpn = np.reshape(list_values[0], (mesh.num_nodes, -1)).shape[1]
 
-        if dof_n == 1:
-            AddView(result, list_values)
+        if Ndpn == 1:
+            add_view(result, list_values)
         else:
             [
-                AddView(
+                add_view(
                     result + f"_{n}",
                     [np.reshape(v, (mesh.num_nodes, -1))[:, n] for v in list_values],
                 )
-                for n in range(dof_n)
+                for n in range(Ndpn)
             ]
 
     # gmsh reads simu.msh.opt when it opens simu.msh, so the views keep their options
     gmsh.write(path + ".opt")
 
     # Launch the GUI to see the results:
-    if "-nopopup" not in sys.argv and openGmsh:
+    if "-nopopup" not in sys.argv and open_gmsh:
         gmsh.fltk.run()
 
     gmsh.finalize()

@@ -12,8 +12,8 @@ from EasyFEA import ElemType, Mesh, models, simulations, SolverType
 from EasyFEA.fem import BiLinearForm, FeArray, Field, LinearForm, sym_grad, trace
 from EasyFEA.geoms import Domain
 
-from _builders import quads_beside_tris
-from _numerics import rel_error
+from tests._builders import quads_beside_tris
+from tests._numerics import rel_error
 from ._simus import laplacian_form
 from . import _ranks
 

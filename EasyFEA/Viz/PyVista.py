@@ -13,14 +13,14 @@ from functools import singledispatch
 
 # utilities
 from ..utilities import paths, terminal, Tic, _types
-from ..IO._utils import (
-    _Check_gathered,
-    _Init_obj,
-    _Get_values,
-    _Get_space_coord,
-    _Sampled_iterations,
+from ..io._utils import (
+    _check_gathered,
+    _init_obj,
+    _get_values,
+    _get_space_coord,
+    _sampled_iterations,
 )
-from ..IO import PyVista as _pvIO
+from ..io.pyvista import _get_pyvista_cell, easyfea_to_pyvista
 from ._utils import (
     _Get_arrow_tails,
     _Get_bc_vectors,
@@ -203,9 +203,9 @@ def Plot(
 
     else:
         pvMesh = _pvMesh(obj, result, deformFactor, nodeValues)
-        inDim = _Init_obj(obj)[-1]
+        inDim = _init_obj(obj)[-1]
         if plotMesh:
-            edges = _pvEdges(_Init_obj(obj)[1], pvMesh.points)
+            edges = _pvEdges(_init_obj(obj)[1], pvMesh.points)
 
     if pvMesh is None:
         # something do not work during the grid creation≠
@@ -419,7 +419,7 @@ def Plot_Nodes(
         The pyvista plotter
     """
 
-    _, mesh, coord, inDim = _Init_obj(obj, deformFactor)
+    _, mesh, coord, inDim = _init_obj(obj, deformFactor)
 
     if nodes is None:
         nodes = mesh.nodes
@@ -552,7 +552,7 @@ def Plot_Elements(
         The pyvista plotter
     """
 
-    _, mesh, coord, inDim = _Init_obj(obj, deformFactor)
+    _, mesh, coord, inDim = _init_obj(obj, deformFactor)
 
     dimElem = mesh.dim if dimElem is None else dimElem
 
@@ -652,7 +652,7 @@ def Plot_Arrows(
         The pyvista plotter
     """
 
-    _, mesh, coord, _ = _Init_obj(obj, deformFactor)
+    _, mesh, coord, _ = _init_obj(obj, deformFactor)
 
     nodes = np.asarray(nodes, dtype=int)
     assert nodes.ndim == 1
@@ -720,7 +720,7 @@ def Plot_BoundaryConditions(
 
     tic = Tic()
 
-    simu, mesh, coord, inDim = _Init_obj(simu, deformFactor)  # type: ignore [assignment]
+    simu, mesh, coord, inDim = _init_obj(simu, deformFactor)  # type: ignore [assignment]
 
     if simu is None:
         terminal.print_error("simu must be a _Simu object")
@@ -772,7 +772,7 @@ def Plot_BoundaryConditions(
 
         # every node, those a non-isoparametric space adds included
         nodes = np.asarray(list(set(nodes)), dtype=int)
-        bcCoord = _Get_space_coord(simu, problemType, coord, deformFactor)
+        bcCoord = _get_space_coord(simu, problemType, coord, deformFactor)
 
         unknowns_rot = ["rx", "ry", "rz"]
 
@@ -925,7 +925,7 @@ def Plot_Tags(
 
     tic = Tic()
 
-    __, mesh, coord, inDim = _Init_obj(obj, deformFactor)
+    __, mesh, coord, inDim = _init_obj(obj, deformFactor)
 
     # check if there is available tags in the mesh
     nTtags = [
@@ -957,7 +957,7 @@ def Plot_Tags(
         dimElems,
     ):
         dim = tag.groupElem.dim
-        cellType, connect = _pvIO._Get_pyvista_cell(tag.groupElem)
+        cellType, connect = _get_pyvista_cell(tag.groupElem)
         grid = pv.UnstructuredGrid({cellType: connect[tag.elements]}, coord)
 
         if dim == 0:
@@ -1144,16 +1144,16 @@ def Movie_simu(
         `Plot` options, e.g. `plotMesh`, `clim` or `bounds`
     """
 
-    simu = _Init_obj(simu)[0]  # type: ignore [assignment]
+    simu = _init_obj(simu)[0]  # type: ignore [assignment]
 
     if simu is None:
         terminal.print_error("Must give a simulation.")
         return
 
-    _Check_gathered(simu, "Movie_simu")
+    _check_gathered(simu, "Movie_simu")
 
     Niter = simu.num_iterations
-    iterations = _Sampled_iterations(Niter, N)
+    iterations = _sampled_iterations(Niter, N)
 
     def DoAnim(plotter, i):
         simu.set_iter(iterations[i])
@@ -1340,12 +1340,12 @@ def _pvMesh(
 ) -> pv.UnstructuredGrid:
     """Creates the pyvista mesh from obj (_Simu, Mesh and _GroupElem objects)"""
 
-    simu, mesh, coord, __ = _Init_obj(obj, deformFactor)
+    simu, mesh, coord, __ = _init_obj(obj, deformFactor)
     result = _Gauss_points_averaged(mesh, result)
 
-    unstructuredGrid = _pvIO.EasyFEA_to_PyVista(mesh, coord, useAllElements=False)
+    unstructuredGrid = easyfea_to_pyvista(mesh, coord, use_all_elements=False)
 
-    values = _Get_values(simu, mesh, result, nodeValues)  # type: ignore [arg-type]
+    values = _get_values(simu, mesh, result, nodeValues)  # type: ignore [arg-type]
 
     # Add the result
     if isinstance(result, str) and result != "":

@@ -7,16 +7,16 @@
 
 from ..utilities import paths, terminal
 from ..fem._mesh import Mesh
-from ._meshio import requires_meshio, _EasyFEA_to_Meshio, _Meshio_to_EasyFEA
+from ._meshio import requires_meshio, _easyfea_to_meshio, _meshio_to_easyfea
 
 
 @requires_meshio
-def Save_mesh(
+def save_mesh(
     mesh: Mesh,
     folder: str,
     name: str,
     *,
-    useBinary: bool | None = None,
+    use_binary: bool | None = None,
     dict_tags_converter: dict[str, int] | None = None,
 ) -> str:
     """Converts EasyFEA mesh to Medit format.
@@ -29,7 +29,7 @@ def Save_mesh(
         Directory to save the Medit file.
     name : str
         The name of the Medit file, without the extension.
-    useBinary : bool, optional
+    use_binary : bool, optional
         Whether to save as binary (.meshb), by default None (text, .mesh).
     dict_tags_converter : dict[str, int], optional
         Dictionary converting string tags to integers, by default None.
@@ -41,27 +41,27 @@ def Save_mesh(
 
     Examples
     --------
-    >>> from EasyFEA import IO
-    >>> IO.Medit.Save_mesh(mesh, folder="results", name="my_mesh")
+    >>> from EasyFEA import io
+    >>> io.medit.save_mesh(mesh, folder="results", name="my_mesh")
     """
 
     import meshio
 
     assert isinstance(mesh, Mesh), "mesh must be a EasyFEA mesh!"
 
-    meshioMesh = _EasyFEA_to_Meshio(mesh, dict_tags_converter or {})
+    meshio_mesh = _easyfea_to_meshio(mesh, dict_tags_converter or {})
 
-    extension = "meshb" if useBinary else "mesh"
+    extension = "meshb" if use_binary else "mesh"
     filename = paths.join(folder, f"{name}.{extension}", mkdir=True)
 
     terminal.print_color(f"\nCreation of: {filename}\n", "green")
-    meshio.medit.write(filename, meshioMesh)
+    meshio.medit.write(filename, meshio_mesh)
 
     return filename
 
 
 @requires_meshio
-def Load_mesh(path: str) -> Mesh:
+def load_mesh(path: str) -> Mesh:
     """Converts Medit mesh to EasyFEA format.
 
     Parameters
@@ -76,21 +76,21 @@ def Load_mesh(path: str) -> Mesh:
 
     Examples
     --------
-    >>> from EasyFEA import IO
-    >>> mesh = IO.Medit.Load_mesh("mesh.mesh")
+    >>> from EasyFEA import io
+    >>> mesh = io.medit.load_mesh("mesh.mesh")
     """
 
     import meshio
 
-    meshioMesh = meshio.medit.read(path)
+    meshio_mesh = meshio.medit.read(path)
     # Please note that your python's meshio must come from https://github.com/matnoel/meshio/tree/medit_higher_order_elements
 
-    if len(meshioMesh.cells) == 0:
+    if len(meshio_mesh.cells) == 0:
         terminal.print_error(
             f"The medit mesh:\n {path}\n does not contain any elements!"
         )
         return None  # type: ignore [return-value]
 
-    mesh = _Meshio_to_EasyFEA(meshioMesh)
+    mesh = _meshio_to_easyfea(meshio_mesh)
 
     return mesh

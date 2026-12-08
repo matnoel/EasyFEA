@@ -11,7 +11,7 @@ import pytest
 from EasyFEA import ElemType, Mesh, models, simulations, time_schemes
 from EasyFEA.geoms import Circle
 
-from _numerics import mandel, rel_error
+from tests._numerics import mandel, rel_error
 from . import _reference
 from ._fields import (
     BAR_MESHES,

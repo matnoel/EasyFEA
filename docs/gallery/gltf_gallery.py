@@ -7,8 +7,8 @@ from pathlib import Path
 
 from sphinx_gallery.py_source_parser import split_code_and_text_blocks
 
-from EasyFEA import paths, Mesh, IO
-from EasyFEA.IO._utils import _Init_obj
+from EasyFEA import paths, Mesh, io
+from EasyFEA.io._utils import _init_obj
 from EasyFEA.simulations import load_simu
 
 docsDir = paths.dirname(__file__, 2)
@@ -55,13 +55,13 @@ class Item:
         else:
             defaultResult = None
 
-        IO.GLTF.Create_html(
+        io.gltf.create_html(
             path=self._outputFolder,
-            modelViewerDir=cacheModelViewerDir,
-            defaultResult=defaultResult,
-            allowModelSelectorButton=True,
-            allowAninationButton=True,
-            allowColorbar=True,
+            model_viewer_dir=cacheModelViewerDir,
+            default_result=defaultResult,
+            allow_model_selector_button=True,
+            allow_animation_button=True,
+            allow_colorbar=True,
         )
 
 
@@ -69,18 +69,18 @@ def PlotMesh(
     item: Item, dict_globals: dict[str], variables: list[str], kwargs: dict
 ) -> str:
     mesh = dict_globals[variables[0]]
-    IO.GLTF.Save_mesh(mesh, folder=item._outputFolder, plotMesh=True, **kwargs)
+    io.gltf.save_mesh(mesh, folder=item._outputFolder, plot_mesh=True, **kwargs)
 
 
 def PlotMeshQuality(
     item: Item, dict_globals: dict[str], variables: list[str], kwargs: dict
 ) -> str:
     mesh: Mesh = dict_globals[variables[0]]
-    IO.GLTF.Save_mesh(
+    io.gltf.save_mesh(
         mesh,
         folder=item._outputFolder,
-        list_nodesValues_n=[mesh.get_quality(at_nodes=True)],
-        plotMesh=True,
+        list_nodes_values_n=[mesh.get_quality(at_nodes=True)],
+        plot_mesh=True,
         cmap="viridis",
     )
 
@@ -93,7 +93,7 @@ def PlotSimu(
     if isinstance(variable, Iterable):
         simu = load_simu(variable[0])
     else:
-        simu, mesh, _, _ = _Init_obj(variable)
+        simu, mesh, _, _ = _init_obj(variable)
 
     if simu.num_iterations == 0:
         simu.save_iter()
@@ -101,10 +101,10 @@ def PlotSimu(
     if "fps" not in kwargs.keys():
         kwargs["fps"] = 10
 
-    if "N" not in kwargs.keys():
-        kwargs["N"] = 20
+    if "num_samples" not in kwargs.keys():
+        kwargs["num_samples"] = 20
 
-    IO.GLTF.Save_simu(simu, folder=item._outputFolder, **kwargs)
+    io.gltf.save_simu(simu, folder=item._outputFolder, **kwargs)
 
 
 def PlotOptimTopo(
@@ -116,10 +116,10 @@ def PlotOptimTopo(
 
     list_nodesValues_n = [mesh.get_node_values(p_e) for p_e in list_p_e]
 
-    IO.GLTF.Save_mesh(
+    io.gltf.save_mesh(
         mesh,
         folder=item._outputFolder,
-        list_nodesValues_n=list_nodesValues_n,
+        list_nodes_values_n=list_nodesValues_n,
         cmap="binary",
         **kwargs,
     )
@@ -131,18 +131,18 @@ def PlotHomog(item: Item, dict_globals: dict[str], variables: list[str], kwargs)
 
     N = simu.num_iterations + 1
 
-    IO.GLTF.Save_simu(
+    io.gltf.save_simu(
         simu,
         item._outputFolder,
         results=["displacement"],
-        deformFactor=0.3,
-        plotMesh=True,
-        N=N,
+        deform_factor=0.3,
+        plot_mesh=True,
+        num_samples=N,
         fps=1,
     )
 
 
-useMesh = {"plotMesh": True}
+useMesh = {"plot_mesh": True}
 
 list_item = [
     Item(
@@ -152,7 +152,7 @@ list_item = [
         PlotSimu,
         {
             "results": ["damage", "Svm", "displacement"],
-            "deformFactor": 2,
+            "deform_factor": 2,
             **useMesh,
         },
     ),
@@ -163,7 +163,7 @@ list_item = [
         PlotSimu,
         {
             "results": ["damage", "displacement"],
-            "deformFactor": 2,
+            "deform_factor": 2,
             **useMesh,
         },
     ),
@@ -180,7 +180,7 @@ list_item = [
         PlotSimu,
         {
             "results": ["displacement"],
-            "deformFactor": 1,
+            "deform_factor": 1,
             **useMesh,
             "fps": 5,
         },
@@ -192,7 +192,7 @@ list_item = [
         PlotSimu,
         {
             "results": ["displacement"],
-            "deformFactor": 1,
+            "deform_factor": 1,
             **useMesh,
             "fps": 5,
         },
@@ -222,7 +222,7 @@ list_item = [
         PlotSimu,
         {
             "results": ["displacement", "Svm"],
-            "deformFactor": 1500,
+            "deform_factor": 1500,
             **useMesh,
             "fps": 5,
         },
@@ -235,7 +235,7 @@ list_item = [
         {
             "results": ["displacement", "Svm"],
             **useMesh,
-            "deformFactor": 200,
+            "deform_factor": 200,
         },
     ),
     Item(
@@ -246,9 +246,9 @@ list_item = [
         {
             "results": ["Svm", "displacement"],
             **useMesh,
-            "deformFactor": 200,
+            "deform_factor": 200,
             "fps": 6,
-            "N": 6,
+            "num_samples": 6,
         },
     ),
     Item(
@@ -383,4 +383,4 @@ def Write_index() -> None:
     ```
 """
 
-    IO.GLTF._write_file(indexFile, content)
+    io.gltf._write_file(indexFile, content)

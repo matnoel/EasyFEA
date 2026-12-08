@@ -26,7 +26,7 @@ from EasyFEA.models.hyperelastic import (
     _HyperElastic,
 )
 
-from _numerics import mandel, rel_error
+from tests._numerics import mandel, rel_error
 
 from .._reference import F_3D, affine_kinematics, at_every_point
 

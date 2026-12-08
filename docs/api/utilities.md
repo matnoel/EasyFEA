@@ -3,30 +3,30 @@
 # Utilities, Viz and IO
 
 Once `simu.solve()` has run, {py:mod}`EasyFEA.Viz` draws the results,
-{py:mod}`EasyFEA.IO` reads and writes meshes and simulations, and
+{py:mod}`EasyFEA.io` reads and writes meshes and simulations, and
 {py:mod}`EasyFEA.utilities` holds the helpers every layer uses (console, folders,
 timing).
 
 - {py:mod}`~EasyFEA.Viz.Matplotlib` and {py:mod}`~EasyFEA.Viz.PyVista` are the two
   viewers: `from EasyFEA import Matplotlib, PyVista`.
-- {py:mod}`EasyFEA.IO` has one module per format family, read as
-  `IO.Gmsh.Load_mesh(...)`: {py:mod}`~EasyFEA.IO.Gmsh`, {py:mod}`~EasyFEA.IO.Medit`,
-  {py:mod}`~EasyFEA.IO.Ensight`, {py:mod}`~EasyFEA.IO.PyVista`,
-  {py:mod}`~EasyFEA.IO.Paraview`, {py:mod}`~EasyFEA.IO.Vizir`, {py:mod}`~EasyFEA.IO.USD`
-  and {py:mod}`~EasyFEA.IO.GLTF`.
+- {py:mod}`EasyFEA.io` has one module per format family, read as
+  `io.gmsh.load_mesh(...)`: {py:mod}`~EasyFEA.io.gmsh`, {py:mod}`~EasyFEA.io.medit`,
+  {py:mod}`~EasyFEA.io.ensight`, {py:mod}`~EasyFEA.io.pyvista`,
+  {py:mod}`~EasyFEA.io.paraview`, {py:mod}`~EasyFEA.io.vizir`, {py:mod}`~EasyFEA.io.usd`
+  and {py:mod}`~EasyFEA.io.gltf`.
 
 ```{eval-rst}
 .. autosummary::
     ~EasyFEA.Viz.Matplotlib
     ~EasyFEA.Viz.PyVista
-    ~EasyFEA.IO.Gmsh
-    ~EasyFEA.IO.Medit
-    ~EasyFEA.IO.Ensight
-    ~EasyFEA.IO.PyVista
-    ~EasyFEA.IO.Paraview
-    ~EasyFEA.IO.Vizir
-    ~EasyFEA.IO.USD
-    ~EasyFEA.IO.GLTF
+    ~EasyFEA.io.gmsh
+    ~EasyFEA.io.medit
+    ~EasyFEA.io.ensight
+    ~EasyFEA.io.pyvista
+    ~EasyFEA.io.paraview
+    ~EasyFEA.io.vizir
+    ~EasyFEA.io.usd
+    ~EasyFEA.io.gltf
     ~EasyFEA.utilities.terminal
     ~EasyFEA.utilities.paths
 ```
@@ -46,14 +46,14 @@ timing).
 ## IO API
 
 ```{eval-rst}
-.. automodule:: EasyFEA.IO.Gmsh
-.. automodule:: EasyFEA.IO.Medit
-.. automodule:: EasyFEA.IO.Ensight
-.. automodule:: EasyFEA.IO.PyVista
-.. automodule:: EasyFEA.IO.Paraview
-.. automodule:: EasyFEA.IO.Vizir
-.. automodule:: EasyFEA.IO.USD
-.. automodule:: EasyFEA.IO.GLTF
+.. automodule:: EasyFEA.io.gmsh
+.. automodule:: EasyFEA.io.medit
+.. automodule:: EasyFEA.io.ensight
+.. automodule:: EasyFEA.io.pyvista
+.. automodule:: EasyFEA.io.paraview
+.. automodule:: EasyFEA.io.vizir
+.. automodule:: EasyFEA.io.usd
+.. automodule:: EasyFEA.io.gltf
 ```
 
 ## Utilities API

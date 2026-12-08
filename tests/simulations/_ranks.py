@@ -22,8 +22,8 @@ from EasyFEA.models.inelastic.isotropic_hardening import Linear as LinearHardeni
 from EasyFEA.models.inelastic.yield_surfaces import VonMises
 from EasyFEA.utilities import mpi
 
-from _owned import owned_nodes
-from simulations._simus import incompressible
+from tests._owned import owned_nodes
+from tests.simulations._simus import incompressible
 
 
 def _cracked_plate(elemType: ElemType):

@@ -11,7 +11,7 @@ import pytest
 from EasyFEA import ElemType, Mesh, models, simulations, SolverType
 from EasyFEA.geoms import Domain
 
-from _numerics import rel_error
+from tests._numerics import rel_error
 from . import _reference
 from . import _ranks
 

@@ -12,10 +12,10 @@ import numpy as np
 
 from ..utilities._requires import create_requires_decorator
 from ..utilities import mpi
-from ._utils import _Check_gathered, _Init_obj, _Sampled_iterations
-from ._colors import _Get_colors_for_values, _Save_colorbar
-from .PyVista import Surface_reconstruction
-from .GLTF import _get_list_nodesValues
+from ._utils import _check_gathered, _init_obj, _sampled_iterations
+from ._colors import _get_colors_for_values, _save_colorbar
+from .pyvista import surface_reconstruction
+from .gltf import _get_list_nodes_values
 
 from ..utilities import paths, terminal
 
@@ -28,18 +28,18 @@ requires_pxr = create_requires_decorator("pxr", libraries=["usd-core"])
 
 @mpi.rank0_only
 @requires_pxr
-def Save_simu(
+def save_simu(
     simu: _Simu,
     folder: str,
-    N: int = 50,
+    num_samples: int = 50,
     *,
     results: Sequence[str] = (),
-    deformFactor=1.0,
-    plotMesh=False,
+    deform_factor=1.0,
+    plot_mesh=False,
     cmap: str = "jet",
     fps: int = 30,
     unit: float = 1.0,
-    smoothAnimation: bool = True,
+    smooth_animation: bool = True,
 ) -> str | None:
     """Saves the simulation's results as usdz files, one per result component.
 
@@ -49,13 +49,13 @@ def Save_simu(
         simulation
     folder : str
         folder where you want to save the usdz files
-    N : int, optional
+    num_samples : int, optional
         Maximal number of iterations displayed, by default 50
     results : Sequence[str], optional
         results that you want to plot, by default ()
-    deformFactor : float, optional
+    deform_factor : float, optional
         Factor used to display the deformed solution (0 means no deformations), default 0.0
-    plotMesh : bool, optional
+    plot_mesh : bool, optional
         If True, wrong camera zoom in Keynote.
         If False, good camera zoom in Keynote.
         Default False
@@ -66,7 +66,7 @@ def Save_simu(
         Frames per second, by default 30
     unit: float, optional
         Meters per unit, by default 1.0
-    smoothAnimation: bool, optional
+    smooth_animation: bool, optional
         If True, smooth interpolation on Preview but no animation on Keynote.
         If False, frame-by-frame animation on Previewer and Keynote.
         Default True.
@@ -77,81 +77,81 @@ def Save_simu(
         The folder holding the usdz files, None if `simu` is not a simulation.
     """
 
-    simu, mesh, _, _ = _Init_obj(simu)  # type: ignore [assignment]
+    simu, mesh, _, _ = _init_obj(simu)  # type: ignore [assignment]
 
     if simu is None:
         terminal.print_error("Must give a simulation.")
         return None
 
-    _Check_gathered(simu, "USD.Save_simu")
+    _check_gathered(simu, "usd.save_simu")
 
-    updatedMesh = simu.num_meshes > 1
-    reconstructSurface = len(mesh.get_list_group_elem(2)) == 0
-    if not updatedMesh:
-        staticMesh = Surface_reconstruction(mesh) if reconstructSurface else mesh
+    updated_mesh = simu.num_meshes > 1
+    reconstruct_surface = len(mesh.get_list_group_elem(2)) == 0
+    if not updated_mesh:
+        static_mesh = surface_reconstruction(mesh) if reconstruct_surface else mesh
 
     Niter = simu.num_iterations
-    iterations = _Sampled_iterations(Niter, N)
+    iterations = _sampled_iterations(Niter, num_samples)
 
     for result in results:
         # init list
-        list_displacementMatrix: list[np.ndarray] = []
-        list_nodesValues_n: list[np.ndarray] = []
+        list_displacement_matrix: list[np.ndarray] = []
+        list_nodes_values_n: list[np.ndarray] = []
         list_mesh: list[Mesh] = []
 
         # get values
         with simu._iter_visit():
             for iter in iterations:
                 simu.set_iter(iter)
-                if updatedMesh:
+                if updated_mesh:
                     list_mesh.append(
-                        Surface_reconstruction(simu.mesh)
-                        if reconstructSurface
+                        surface_reconstruction(simu.mesh)
+                        if reconstruct_surface
                         else simu.mesh
                     )
-                list_displacementMatrix.append(
-                    deformFactor * simu.results_displacement_matrix()
+                list_displacement_matrix.append(
+                    deform_factor * simu.results_displacement_matrix()
                 )
-                list_nodesValues_n.append(
+                list_nodes_values_n.append(
                     simu.result(result).reshape(simu.mesh.num_nodes, -1)
                 )
 
-        dof_n = list_nodesValues_n[0].shape[1]
+        Ndpn = list_nodes_values_n[0].shape[1]
 
-        if dof_n == 1:
+        if Ndpn == 1:
             unknowns = [""]
         else:
-            unknowns = [f"_{d}" for d in range(dof_n)]
+            unknowns = [f"_{d}" for d in range(Ndpn)]
 
         # save each dofs
-        for d in range(dof_n):
-            Save_mesh(
-                list_mesh if updatedMesh else staticMesh,
+        for d in range(Ndpn):
+            save_mesh(
+                list_mesh if updated_mesh else static_mesh,
                 folder,
                 f"{result}{unknowns[d]}",
-                list_displacementMatrix=list_displacementMatrix,
-                list_nodesValues_n=[
-                    nodesValues_n[:, d] for nodesValues_n in list_nodesValues_n
+                list_displacement_matrix=list_displacement_matrix,
+                list_nodes_values_n=[
+                    nodes_values_n[:, d] for nodes_values_n in list_nodes_values_n
                 ],
-                plotMesh=plotMesh,
+                plot_mesh=plot_mesh,
                 cmap=cmap,
                 fps=fps,
                 unit=unit,
-                smoothAnimation=smoothAnimation,
+                smooth_animation=smooth_animation,
             )
 
-        if dof_n > 1:
-            Save_mesh(
-                list_mesh if updatedMesh else staticMesh,
+        if Ndpn > 1:
+            save_mesh(
+                list_mesh if updated_mesh else static_mesh,
                 folder,
                 f"{result}_norm",
-                list_displacementMatrix=list_displacementMatrix,
-                list_nodesValues_n=list_nodesValues_n,
-                plotMesh=plotMesh,
+                list_displacement_matrix=list_displacement_matrix,
+                list_nodes_values_n=list_nodes_values_n,
+                plot_mesh=plot_mesh,
                 cmap=cmap,
                 fps=fps,
                 unit=unit,
-                smoothAnimation=smoothAnimation,
+                smooth_animation=smooth_animation,
             )
 
     return folder
@@ -160,8 +160,8 @@ def Save_simu(
 def _get_triangles(mesh: Mesh) -> np.ndarray:
     return np.concatenate(
         [
-            groupElem.connect[:, groupElem.triangles].reshape(-1, 3)
-            for groupElem in mesh.get_list_group_elem(2)
+            group_elem.connect[:, group_elem.triangles].reshape(-1, 3)
+            for group_elem in mesh.get_list_group_elem(2)
         ],
         axis=0,
     )
@@ -169,32 +169,32 @@ def _get_triangles(mesh: Mesh) -> np.ndarray:
 
 def _get_lines(mesh: Mesh) -> np.ndarray:
     list_lines = []
-    for groupElem in mesh.get_list_group_elem(2):
-        segments = groupElem.segments
+    for group_elem in mesh.get_list_group_elem(2):
+        segments = group_elem.segments
         if segments.shape[1] > 2:
             repeats = [2] * segments.shape[1]
             repeats[0] = 1
             repeats[-1] = 1
             segments = np.repeat(segments, repeats, axis=1)
-        list_lines.append(groupElem.connect[:, segments].reshape(-1, 2))
+        list_lines.append(group_elem.connect[:, segments].reshape(-1, 2))
     return np.concatenate(list_lines, axis=0)
 
 
 @mpi.rank0_only
 @requires_pxr
-def Save_mesh(
+def save_mesh(
     mesh: Mesh | list[Mesh],
     folder: str,
     name: str = "mesh",
     *,
-    useBinary: bool | None = None,
-    list_displacementMatrix: list[np.ndarray] | None = None,
-    list_nodesValues_n: list[np.ndarray] | None = None,
-    plotMesh=False,
+    use_binary: bool | None = None,
+    list_displacement_matrix: list[np.ndarray] | None = None,
+    list_nodes_values_n: list[np.ndarray] | None = None,
+    plot_mesh=False,
     cmap: str = "jet",
     fps: int = 30,
     unit: float = 1.0,
-    smoothAnimation: bool = True,
+    smooth_animation: bool = True,
 ) -> str:
     """Saves the mesh as usdz file.
 
@@ -206,13 +206,13 @@ def Save_mesh(
         The directory where the results will be saved.
     name : str, optional
         The name of the usdz file, without the extension, by default "mesh"
-    useBinary : bool, optional
+    use_binary : bool, optional
         usdz is binary only: False raises ValueError, by default None
-    list_displacementMatrix : list[np.ndarray], optional
+    list_displacement_matrix : list[np.ndarray], optional
         List of displacement matrix, by default None
-    list_nodesValues_n : list[np.ndarray], optional
+    list_nodes_values_n : list[np.ndarray], optional
         List of node values for colors, by default None
-    plotMesh : bool, optional
+    plot_mesh : bool, optional
         If True, wrong camera zoom in Keynote.
         If False, good camera zoom in Keynote.
         Default False
@@ -223,7 +223,7 @@ def Save_mesh(
         Frames per second, by default 30
     unit: float, optional
         Meters per unit, by default 1.0
-    smoothAnimation: bool, optional
+    smooth_animation: bool, optional
         If True, smooth interpolation in Preview but no animation in Keynote.
         If False, frame-by-frame animation in Preview and Keynote.
         Default True.
@@ -236,48 +236,48 @@ def Save_mesh(
 
     from pxr import Usd, UsdGeom, Gf, UsdUtils, Vt
 
-    if useBinary is False:
+    if use_binary is False:
         raise ValueError("usdz files are binary only.")
-    list_displacementMatrix = list_displacementMatrix or []
-    list_nodesValues_n = list_nodesValues_n or []
+    list_displacement_matrix = list_displacement_matrix or []
+    list_nodes_values_n = list_nodes_values_n or []
 
-    updatedMesh = isinstance(mesh, list)
+    updated_mesh = isinstance(mesh, list)
     list_mesh = mesh if isinstance(mesh, list) else [mesh]
     mesh = list_mesh[0]
 
     assert mesh.dim >= 2
 
     # check list length
-    Ndisplacement = len(list_displacementMatrix)
-    Nvalues = len(list_nodesValues_n)
+    Ndisplacement = len(list_displacement_matrix)
+    Nvalues = len(list_nodes_values_n)
     if Ndisplacement > 0 and Nvalues > 0:
         assert Ndisplacement == Nvalues, (
-            f"list_displacementMatrix and list_nodesValues_n must have the same length. "
+            f"list_displacement_matrix and list_nodes_values_n must have the same length. "
             f"Got {Ndisplacement} and {Nvalues}"
         )
-        if updatedMesh:
+        if updated_mesh:
             assert Ndisplacement == len(list_mesh)
     Niter = int(np.max([Ndisplacement, Nvalues, 1]))
 
     # get list of nodes values
     if Nvalues > 0:
-        list_nodesValues = _get_list_nodesValues(list_nodesValues_n)
-        if updatedMesh:
-            vMin = np.min([np.min(v) for v in list_nodesValues])
-            vMax = np.max([np.max(v) for v in list_nodesValues])
+        list_nodes_values = _get_list_nodes_values(list_nodes_values_n)
+        if updated_mesh:
+            v_min = np.min([np.min(v) for v in list_nodes_values])
+            v_max = np.max([np.max(v) for v in list_nodes_values])
         else:
-            vMin, vMax = np.min(list_nodesValues), np.max(list_nodesValues)
-        _Save_colorbar(
-            vMin=vMin,
-            vMax=vMax,
+            v_min, v_max = np.min(list_nodes_values), np.max(list_nodes_values)
+        _save_colorbar(
+            v_min=v_min,
+            v_max=v_max,
             folder=folder,
             filename=f"colorbar_{name}",
             cmap=cmap,
         )
 
     # init stage
-    usdcFile = paths.join(folder, f"{name}.usdc")
-    stage = Usd.Stage.CreateNew(usdcFile)
+    usdc_file = paths.join(folder, f"{name}.usdc")
+    stage = Usd.Stage.CreateNew(usdc_file)
     stage.SetTimeCodesPerSecond(fps)
     stage.SetStartTimeCode(0)
     stage.SetEndTimeCode(Niter - 1 if Niter > 1 else 0)
@@ -286,48 +286,48 @@ def Save_mesh(
 
     # get initial topology
     triangles = _get_triangles(mesh)
-    defaultColors = np.full((mesh.num_nodes, 3), 0.5, dtype=np.float32)
-    if plotMesh:
+    default_colors = np.full((mesh.num_nodes, 3), 0.5, dtype=np.float32)
+    if plot_mesh:
         lines = _get_lines(mesh)
 
     # ========== SMOOTH ANIMATION MODE ==========
-    if smoothAnimation:
-        meshPrim = UsdGeom.Mesh.Define(stage, "/Mesh")
-        meshPrim.CreateDoubleSidedAttr(True)
+    if smooth_animation:
+        mesh_prim = UsdGeom.Mesh.Define(stage, "/Mesh")
+        mesh_prim.CreateDoubleSidedAttr(True)
 
         # create time-sampled attributes for triangles
-        faceCount_attr = meshPrim.CreateFaceVertexCountsAttr()
-        faceIndex_attr = meshPrim.CreateFaceVertexIndicesAttr()
-        points_attr = meshPrim.CreatePointsAttr()
-        color_primvar = meshPrim.CreateDisplayColorPrimvar(UsdGeom.Tokens.vertex)
+        face_count_attr = mesh_prim.CreateFaceVertexCountsAttr()
+        face_index_attr = mesh_prim.CreateFaceVertexIndicesAttr()
+        points_attr = mesh_prim.CreatePointsAttr()
+        color_primvar = mesh_prim.CreateDisplayColorPrimvar(UsdGeom.Tokens.vertex)
 
         # and for lines
-        if plotMesh:
-            linePrim = UsdGeom.BasisCurves.Define(stage, "/Lines")
-            linePrim.CreateTypeAttr(UsdGeom.Tokens.linear)
-            linePrim.CreateWrapAttr(UsdGeom.Tokens.nonperiodic)
+        if plot_mesh:
+            line_prim = UsdGeom.BasisCurves.Define(stage, "/Lines")
+            line_prim.CreateTypeAttr(UsdGeom.Tokens.linear)
+            line_prim.CreateWrapAttr(UsdGeom.Tokens.nonperiodic)
             # updatable attributes
-            curveCount_attr = linePrim.CreateCurveVertexCountsAttr()
-            linePoints_attr = linePrim.CreatePointsAttr()
-            lineColor_primvar = linePrim.CreateDisplayColorPrimvar(
+            curve_count_attr = line_prim.CreateCurveVertexCountsAttr()
+            line_points_attr = line_prim.CreatePointsAttr()
+            line_color_primvar = line_prim.CreateDisplayColorPrimvar(
                 UsdGeom.Tokens.uniform
             )
         else:
-            meshPrim.CreateSubdivisionSchemeAttr().Set(UsdGeom.Tokens.none)
+            mesh_prim.CreateSubdivisionSchemeAttr().Set(UsdGeom.Tokens.none)
 
         # set static topology if not updated
-        if not updatedMesh:
-            faceCount_attr.Set(
+        if not updated_mesh:
+            face_count_attr.Set(
                 Vt.IntArray.FromNumpy(np.full(triangles.shape[0], 3, dtype=np.int32))
             )
-            faceIndex_attr.Set(
+            face_index_attr.Set(
                 Vt.IntArray.FromNumpy(triangles.ravel().astype(np.int32))
             )
-            if plotMesh:
-                curveCount_attr.Set(
+            if plot_mesh:
+                curve_count_attr.Set(
                     Vt.IntArray.FromNumpy(np.full(lines.shape[0], 2, dtype=np.int32))
                 )
-                lineColor_primvar.Set(
+                line_color_primvar.Set(
                     Vt.Vec3fArray.FromNumpy(
                         np.zeros((lines.shape[0], 3), dtype=np.float32)
                     )
@@ -336,22 +336,22 @@ def Save_mesh(
         for i in range(Niter):
             timecode = i if Niter > 1 else Usd.TimeCode.Default()
 
-            if updatedMesh:
+            if updated_mesh:
                 mesh = list_mesh[i]
                 # update topology
                 triangles = _get_triangles(mesh)
-                faceCount_attr.Set(
+                face_count_attr.Set(
                     Vt.IntArray.FromNumpy(
                         np.full(triangles.shape[0], 3, dtype=np.int32)
                     ),
                     timecode,
                 )
-                faceIndex_attr.Set(
+                face_index_attr.Set(
                     Vt.IntArray.FromNumpy(triangles.ravel().astype(np.int32)), timecode
                 )
-                if plotMesh:
+                if plot_mesh:
                     lines = _get_lines(mesh)
-                    curveCount_attr.Set(
+                    curve_count_attr.Set(
                         Vt.IntArray.FromNumpy(
                             np.full(lines.shape[0], 2, dtype=np.int32)
                         ),
@@ -361,15 +361,15 @@ def Save_mesh(
             # update coordinates
             coords = mesh.coord.astype(np.float32).copy()
             if Ndisplacement > 0:
-                coords += list_displacementMatrix[i].astype(np.float32)
+                coords += list_displacement_matrix[i].astype(np.float32)
             points_attr.Set(Vt.Vec3fArray.FromNumpy(coords), timecode)
 
-            if plotMesh:
-                linePoints_attr.Set(
+            if plot_mesh:
+                line_points_attr.Set(
                     Vt.Vec3fArray.FromNumpy(coords[lines].reshape(-1, 3)), timecode
                 )
-                if updatedMesh:
-                    lineColor_primvar.Set(
+                if updated_mesh:
+                    line_color_primvar.Set(
                         Vt.Vec3fArray.FromNumpy(
                             np.zeros((lines.shape[0], 3), dtype=np.float32)
                         ),
@@ -378,8 +378,8 @@ def Save_mesh(
 
             # colors
             if Nvalues > 0:
-                colors = _Get_colors_for_values(
-                    list_nodesValues[i], vMax=vMax, vMin=vMin, cmap=cmap
+                colors = _get_colors_for_values(
+                    list_nodes_values[i], v_max=v_max, v_min=v_min, cmap=cmap
                 ).astype(np.float32)
             else:
                 colors = np.full((mesh.num_nodes, 3), 0.5, dtype=np.float32)
@@ -389,57 +389,57 @@ def Save_mesh(
     # ========== SLIDESHOW ANIMATION MODE ==========
     else:
         for i in range(Niter):
-            if updatedMesh:
+            if updated_mesh:
                 mesh = list_mesh[i]
                 triangles = _get_triangles(mesh)
-                defaultColors = np.full((mesh.num_nodes, 3), 0.5, dtype=np.float32)
-                if plotMesh:
+                default_colors = np.full((mesh.num_nodes, 3), 0.5, dtype=np.float32)
+                if plot_mesh:
                     lines = _get_lines(mesh)
 
             # coordinates
             coords = mesh.coord.astype(np.float32)
             if Ndisplacement > 0:
-                coords += list_displacementMatrix[i].astype(np.float32)
+                coords += list_displacement_matrix[i].astype(np.float32)
 
             # create frame
             xform = UsdGeom.Xform.Define(stage, f"/Frame_{i:03d}")
 
-            meshPrim = UsdGeom.Mesh.Define(stage, f"/Frame_{i:03d}/Mesh")
-            meshPrim.CreateDoubleSidedAttr(True)
-            meshPrim.CreateFaceVertexCountsAttr(
+            mesh_prim = UsdGeom.Mesh.Define(stage, f"/Frame_{i:03d}/Mesh")
+            mesh_prim.CreateDoubleSidedAttr(True)
+            mesh_prim.CreateFaceVertexCountsAttr(
                 Vt.IntArray.FromNumpy(np.full(triangles.shape[0], 3, dtype=np.int32))
             )
-            meshPrim.CreateFaceVertexIndicesAttr(
+            mesh_prim.CreateFaceVertexIndicesAttr(
                 Vt.IntArray.FromNumpy(triangles.ravel().astype(np.int32))
             )
-            meshPrim.CreatePointsAttr().Set(Vt.Vec3fArray.FromNumpy(coords))
+            mesh_prim.CreatePointsAttr().Set(Vt.Vec3fArray.FromNumpy(coords))
 
-            if plotMesh:
-                linePrim = UsdGeom.BasisCurves.Define(stage, f"/Frame_{i:03d}/Lines")
-                linePrim.CreateTypeAttr(UsdGeom.Tokens.linear)
-                linePrim.CreateWrapAttr(UsdGeom.Tokens.nonperiodic)
-                linePrim.CreateCurveVertexCountsAttr(
+            if plot_mesh:
+                line_prim = UsdGeom.BasisCurves.Define(stage, f"/Frame_{i:03d}/Lines")
+                line_prim.CreateTypeAttr(UsdGeom.Tokens.linear)
+                line_prim.CreateWrapAttr(UsdGeom.Tokens.nonperiodic)
+                line_prim.CreateCurveVertexCountsAttr(
                     Vt.IntArray.FromNumpy(np.full(lines.shape[0], 2, dtype=np.int32))
                 )
                 line_coords = coords[lines].reshape(-1, 3)
-                linePrim.CreatePointsAttr().Set(Vt.Vec3fArray.FromNumpy(line_coords))
-                linePrim.CreateDisplayColorPrimvar(UsdGeom.Tokens.uniform).Set(
+                line_prim.CreatePointsAttr().Set(Vt.Vec3fArray.FromNumpy(line_coords))
+                line_prim.CreateDisplayColorPrimvar(UsdGeom.Tokens.uniform).Set(
                     Vt.Vec3fArray.FromNumpy(
                         np.zeros((lines.shape[0], 3), dtype=np.float32)
                     )
                 )
             else:
-                meshPrim.CreateSubdivisionSchemeAttr().Set(UsdGeom.Tokens.none)
+                mesh_prim.CreateSubdivisionSchemeAttr().Set(UsdGeom.Tokens.none)
 
             # colors
             if Nvalues > 0:
-                colors = _Get_colors_for_values(
-                    list_nodesValues[i], vMax=vMax, vMin=vMin, cmap=cmap
+                colors = _get_colors_for_values(
+                    list_nodes_values[i], v_max=v_max, v_min=v_min, cmap=cmap
                 ).astype(np.float32)
             else:
-                colors = defaultColors
+                colors = default_colors
 
-            meshPrim.CreateDisplayColorPrimvar(UsdGeom.Tokens.vertex).Set(
+            mesh_prim.CreateDisplayColorPrimvar(UsdGeom.Tokens.vertex).Set(
                 Vt.Vec3fArray.FromNumpy(colors)
             )
 
@@ -457,7 +457,7 @@ def Save_mesh(
 
     stage.GetRootLayer().Save()
 
-    usdzFile = paths.join(folder, f"{name}.usdz")
-    UsdUtils.CreateNewUsdzPackage(usdcFile, usdzFile)
+    usdz_file = paths.join(folder, f"{name}.usdz")
+    UsdUtils.CreateNewUsdzPackage(usdc_file, usdz_file)
 
-    return usdzFile
+    return usdz_file

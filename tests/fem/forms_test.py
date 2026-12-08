@@ -12,7 +12,7 @@ import numpy as np
 
 from EasyFEA.fem import ElemType, Mesh, Field, BiLinearForm, LinearForm
 
-from _numerics import rel_error
+from tests._numerics import rel_error
 
 AREA = 2.0
 

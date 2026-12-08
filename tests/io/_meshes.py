@@ -7,7 +7,7 @@ import numpy as np
 
 from EasyFEA import Mesh
 
-from _numerics import rel_error
+from tests._numerics import rel_error
 
 L = 2
 H = 1

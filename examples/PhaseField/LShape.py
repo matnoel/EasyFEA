@@ -21,7 +21,7 @@ from EasyFEA import (
     ElemType,
     simulations,
     PyVista,
-    IO,
+    io,
 )
 from EasyFEA.geoms import Point, Points, Domain, Circle
 
@@ -251,6 +251,6 @@ if __name__ == "__main__":
         PyVista.Movie_func(Func, iterations.size, folder_save, "damage.gif")
 
     if makeParaview:
-        IO.Paraview.Save_simu(simu, folder_save)
+        io.paraview.save_simu(simu, folder_save)
 
     plt.show()

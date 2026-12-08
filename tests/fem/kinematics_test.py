@@ -11,7 +11,7 @@ import numpy as np
 from EasyFEA.fem import ElemType, MatrixType, Mesh, Kinematics
 from EasyFEA.geoms import Domain, Line
 
-from _numerics import G3, H3, affine, mandel, rel_error, unmandel
+from tests._numerics import G3, H3, affine, mandel, rel_error, unmandel
 
 T1 = np.array([1.0, 2.0, 2.0]) / 3
 T2 = np.array([2.0, -2.0, 1.0]) / 3

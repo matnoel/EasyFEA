@@ -7,7 +7,7 @@ import pytest
 
 from EasyFEA import ElemType, simulations
 
-from simulations._simus import pulled_bar
+from tests.simulations._simus import pulled_bar
 from ._meshes import L, H
 
 

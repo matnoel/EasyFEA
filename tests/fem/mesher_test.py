@@ -13,8 +13,8 @@ import pytest
 from EasyFEA.fem import ElemType, Mesh, Mesher
 from EasyFEA.geoms import Circle, CircleArc, Contour, Domain, Line, Point, Points
 
-from _numerics import rel_error
-from _owned import owned_elements, owned_nodes
+from tests._numerics import rel_error
+from tests._owned import owned_elements, owned_nodes
 
 
 def _reset_gmsh():

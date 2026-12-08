@@ -18,7 +18,7 @@ from EasyFEA.models.elastic import (
 from EasyFEA.models import PhaseField
 from EasyFEA.fem._kelvin_mandel import IDX, reduce_vector
 
-from _numerics import rel_error
+from tests._numerics import rel_error
 from ._reference import GRAD_U, affine_kinematics, at_every_point
 
 TOL = 1e-12

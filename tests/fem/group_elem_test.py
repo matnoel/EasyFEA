@@ -21,10 +21,10 @@ from EasyFEA.fem import (
     _GroupElem,
 )
 from EasyFEA.geoms import Line, Domain, Circle, Points
-from _owned import owned_elements
+from tests._owned import owned_elements
 
-from _builders import element_mesh
-from _numerics import affine, mandel, rel_error
+from tests._builders import element_mesh
+from tests._numerics import affine, mandel, rel_error
 
 from ._reference import MEASURES, REFERENCE_MEASURES, MeshOf, reference_element
 

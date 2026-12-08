@@ -8,7 +8,7 @@ import numpy as np
 
 from EasyFEA.models import get_pmat, apply_pmat
 
-from _numerics import isotropic_stiffness, mandel, rel_error
+from tests._numerics import isotropic_stiffness, mandel, rel_error
 
 
 def _frame(dim: int, lead: tuple) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

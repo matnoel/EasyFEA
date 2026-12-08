@@ -21,7 +21,7 @@ from EasyFEA import (
     ElemType,
     simulations,
     PyVista,
-    IO,
+    io,
 )
 from EasyFEA.geoms import Point, Points, Circle, Line, Contour, Domain
 
@@ -221,7 +221,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     if makeParaview:
-        IO.Paraview.Save_simu(simu, folder_save)
+        io.paraview.save_simu(simu, folder_save)
 
     if makeMovie:
         simu.set_iter(-1)
