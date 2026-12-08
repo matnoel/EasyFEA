@@ -48,7 +48,7 @@ DICT_ELEMTYPE_TO_ENSIGHT: dict[ElemType, str] = {
 """ElemType: Ensight"""
 
 DICT_ENSIGHT_TO_ELEMTYPE: dict[str, ElemType] = {
-    ensight: elemType for elemType, ensight in DICT_ELEMTYPE_TO_ENSIGHT.items()
+    ensight: elem_type for elem_type, ensight in DICT_ELEMTYPE_TO_ENSIGHT.items()
 }
 """Ensight: ElemType"""
 
@@ -113,8 +113,8 @@ DICT_EASYFEA_TO_ENSIGHT_INDEXES: dict[ElemType, list[int]] = {
 """ElemType: list[int]"""
 
 DICT_ENSIGHT_TO_EASYFEA_INDEXES: dict[str, list[int]] = {
-    DICT_ELEMTYPE_TO_ENSIGHT[elemType]: [indexes.index(i) for i in range(len(indexes))]
-    for elemType, indexes in DICT_EASYFEA_TO_ENSIGHT_INDEXES.items()
+    DICT_ELEMTYPE_TO_ENSIGHT[elem_type]: [indexes.index(i) for i in range(len(indexes))]
+    for elem_type, indexes in DICT_EASYFEA_TO_ENSIGHT_INDEXES.items()
 }
 """Ensight: list[int]"""
 

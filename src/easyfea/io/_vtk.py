@@ -115,7 +115,7 @@ DICT_ELEMTYPE_TO_VTK: dict[ElemType, VTKCellType] = {
 """ElemType: CellType"""
 
 DICT_VTK_TO_ELEMTYPE: dict[VTKCellType, ElemType] = {
-    cellType: elemType for elemType, cellType in DICT_ELEMTYPE_TO_VTK.items()
+    cell_type: elem_type for elem_type, cell_type in DICT_ELEMTYPE_TO_VTK.items()
 }
 """CellType: ElemType"""
 
@@ -235,7 +235,7 @@ DICT_EASYFEA_TO_VTK_INDEXES: dict[ElemType, list[int]] = {
 """ElemType: list[int]"""
 
 DICT_VTK_TO_EASYFEA_INDEXES: dict[VTKCellType, list[int]] = {
-    DICT_ELEMTYPE_TO_VTK[elemType]: [indexes.index(i) for i in range(len(indexes))]
-    for elemType, indexes in DICT_EASYFEA_TO_VTK_INDEXES.items()
+    DICT_ELEMTYPE_TO_VTK[elem_type]: [indexes.index(i) for i in range(len(indexes))]
+    for elem_type, indexes in DICT_EASYFEA_TO_VTK_INDEXES.items()
 }
 """CellType: list[int]"""

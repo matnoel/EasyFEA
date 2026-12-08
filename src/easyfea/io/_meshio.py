@@ -52,7 +52,7 @@ DICT_ELEMTYPE_TO_MESHIO = {
 """ElemType: meshioType"""
 
 DICT_MESHIO_TO_ELEMTYPE: dict[str, ElemType] = {
-    meshio: elemType for elemType, meshio in DICT_ELEMTYPE_TO_MESHIO.items()
+    meshio: elem_type for elem_type, meshio in DICT_ELEMTYPE_TO_MESHIO.items()
 }
 """CellType: ElemType"""
 
