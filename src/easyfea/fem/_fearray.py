@@ -80,7 +80,7 @@ class FeArray(np.ndarray):
     - **Rank.** A FeArray's tensor rank is ``ndim - 2`` and a plain array's is its own ``ndim``
       -- always, with no exception and nothing inferred from a shape coincidence. So a
       ``(ne, nq)`` FeArray is a scalar field even where ``ne`` and ``nq`` match a tensor's
-      dimensions, and a plain array is a constant tensor held at every Gauss point. Fields are
+      dimensions, and a plain array is a constant tensor held at every quadrature point. Fields are
       padded to the widest rank, then broadcast once. A plain array that is really a field must
       say so with :meth:`broadcast`, or it multiplies out as a constant tensor.
     - **Type.** An operation stays a FeArray exactly when the ``(ne, nq)`` axes come out
@@ -243,7 +243,7 @@ class FeArray(np.ndarray):
             inputs = FeArray._align(inputs)
         elif ufunc is np.matmul and method == "__call__" and not kwargs:
             # a plain operand is a constant tensor: numpy's own matmul would read the
-            # FeArray's Gauss points as matrix rows
+            # FeArray's quadrature points as matrix rows
             lifted = FeArray._lift_plain(inputs)
             if lifted is not None:
                 left, right = lifted
@@ -410,7 +410,7 @@ class FeArray(np.ndarray):
 
         return result.view(FeArray)
 
-    # A reduction over a tensor axis is still a field; one over elements or Gauss points is
+    # A reduction over a tensor axis is still a field; one over elements or quadrature points is
     # not. Which axes were consumed is read from `axis`, never guessed from the result shape.
     @staticmethod
     def _make_reducer(_name: str):
@@ -454,7 +454,7 @@ class FeArray(np.ndarray):
         return np.asarray(new)
 
     def integrate(self) -> np.ndarray:
-        """Integrate over the Gauss-point axis (axis 1). Returns ``(ne, ...)`` ndarray."""
+        """Integrate over the quadrature-point axis (axis 1). Returns ``(ne, ...)`` ndarray."""
         return np.asarray(super().sum(axis=1))
 
     def _get_idx(self, *arrays) -> list[_types.AnyArray]:
@@ -500,7 +500,7 @@ class FeArray(np.ndarray):
 
     @staticmethod
     def from_e(value_e, num_quadrature_points: int) -> "FeArray":
-        """Per-element values ``(ne, ...)`` repeated over ``num_quadrature_points`` Gauss points, as a read-only view."""
+        """Per-element values ``(ne, ...)`` repeated over ``num_quadrature_points`` quadrature points, as a read-only view."""
         value_e = np.asarray(value_e)
         return FeArray.asfearray(
             np.broadcast_to(
@@ -557,7 +557,7 @@ class FeArray(np.ndarray):
     def broadcast_coef(
         value, num_elements: int, num_quadrature_points: int
     ) -> "FeArray | float":
-        """A scalar coefficient field: a 0-d ``value`` stays a float, uniform over the elements and Gauss points, else :meth:`broadcast` with ``tensor_shape=()``."""
+        """A scalar coefficient field: a 0-d ``value`` stays a float, uniform over the elements and quadrature points, else :meth:`broadcast` with ``tensor_shape=()``."""
         if np.ndim(value) == 0:
             return float(value)
         return FeArray.broadcast(

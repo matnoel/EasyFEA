@@ -31,7 +31,7 @@ from ._utils import (
     _check_kwargs,
     _union_bounds,
     _view_box,
-    _gauss_points_averaged,
+    _quadrature_points_averaged,
     _movie_fps,
 )
 
@@ -255,7 +255,7 @@ def plot(
     obj : _Simu | Mesh | _GroupElem
         object to plot
     result : str | _types.FloatArray | dict, optional
-        Result used to color the object. Must be included in simu.results_available(), be a numpy array of size (nn,), (ne,) or (ne, nq), or a per-group parameter ``{_GroupElem: scalar | (num_elements_g,) | (num_elements_g, nq)}`` (Gauss points averaged). When None, the object is drawn with ``color``, by default None
+        Result used to color the object. Must be included in simu.results_available(), be a numpy array of size (nn,), (ne,) or (ne, nq), or a per-group parameter ``{_GroupElem: scalar | (num_elements_g,) | (num_elements_g, nq)}`` (quadrature points averaged). When None, the object is drawn with ``color``, by default None
     deform_factor : float, optional
         factor used to display the deformed solution (0 means no deformations), default 0.0
     coef : float, optional
@@ -332,7 +332,7 @@ def plot(
 
     simu, mesh, coord_def, in_dim = _init_obj(obj, deform_factor)  # type: ignore
     dim_elem = mesh.dim  # Dimension of displayed elements
-    result = _gauss_points_averaged(mesh, result)
+    result = _quadrature_points_averaged(mesh, result)
     clim = (None, None) if clim is None else clim  # type: ignore [assignment]
     colorbar_title = "" if colorbar_title is None else colorbar_title
 

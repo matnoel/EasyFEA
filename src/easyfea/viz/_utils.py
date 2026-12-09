@@ -290,10 +290,10 @@ def _view_box(bounds: _types.Numbers) -> _types.FloatArray:
     return lims.reshape(3, 2)
 
 
-def _gauss_points_averaged(
+def _quadrature_points_averaged(
     mesh: Mesh, result: str | _types.AnyArray | dict | None
 ) -> str | _types.AnyArray | None:
-    """An ``(ne, nq)`` array, or ``{_GroupElem: scalar | (num_elements_g,) | (num_elements_g, nq)}``, keyed by the mesh's groups or a field's, flattened in ``get_list_group_elem(dim)`` order, as ``(ne,)`` with the Gauss points averaged; any other ``result`` as is."""
+    """An ``(ne, nq)`` array, or ``{_GroupElem: scalar | (num_elements_g,) | (num_elements_g, nq)}``, keyed by the mesh's groups or a field's, flattened in ``get_list_group_elem(dim)`` order, as ``(ne,)`` with the quadrature points averaged; any other ``result`` as is."""
     if (
         isinstance(result, np.ndarray)
         and result.ndim == 2

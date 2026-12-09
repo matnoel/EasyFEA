@@ -334,11 +334,11 @@ class _Mapping:
     def __broadcast_q(
         self, array_e: FeArray.FeArrayALike, matrix_type: MatrixType
     ) -> FeArray:
-        """A per-element (ne, 1, ...) array viewed on the Gauss points of `matrix_type`."""
+        """A per-element (ne, 1, ...) array viewed on the quadrature points of `matrix_type`."""
         return FeArray.broadcast(
             np.asarray(array_e)[:, 0],
             array_e.shape[0],
-            self.__group_elem.get_gauss(matrix_type).num_quadrature_points,
+            self.__group_elem.get_quadrature(matrix_type).num_quadrature_points,
             tensor_shape=array_e.shape[2:],
         )
 
@@ -427,7 +427,7 @@ class _Mapping:
         """Reference second derivatives ``N,kl`` (nq, dim, dim, npe): pure ones from ``_shape_derivatives(2)``, mixed ones by a 5-point stencil on ``_shape_derivatives(1)``, exact on these ≤ quartic bases."""
         group_elem = self.__group_elem
         dim = group_elem.dim
-        xi_q = group_elem.get_gauss(matrix_type).coord
+        xi_q = group_elem.get_quadrature(matrix_type).coord
         ddN_q = group_elem.get_shape_derivatives_ref(matrix_type, 2)  # (nq, dim, npe)
 
         hessian_q = np.zeros((ddN_q.shape[0], dim, dim, ddN_q.shape[2]))

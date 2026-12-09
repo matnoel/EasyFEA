@@ -80,7 +80,7 @@ indenter_cases = {
 
 
 def contact_pressure(simu: RigidContact, indenter: Mesh):
-    """Penalty contact pressure ``εₙ⟨-g⟩`` and x-coordinate on the surface Gauss points."""
+    """Penalty contact pressure ``εₙ⟨-g⟩`` and x-coordinate on the surface quadrature points."""
 
     matrix_type = MatrixType.MASS
 

@@ -238,12 +238,12 @@ ______________________________________________________________________
 ### Reduce your own quantities
 
 The solve is handled for you, but **anything your script computes itself is
-partition-local until you reduce it**. A `.sum()` over elements, a `.min()` over Gauss
-points, a `.max()` over a node tag: each returns this rank's share, silently and without
-error. {py:mod}`easyfea.utilities.mpi` (`from easyfea import mpi`) provides the
-reductions over the mesh's communicator `mesh.comm`, which is `None` when the rank holds
-the mesh whole (serial, gathered, loaded) and then nothing is reduced, so the script is
-written once and runs under any number of ranks:
+partition-local until you reduce it**. A `.sum()` over elements, a `.min()` over
+quadrature points, a `.max()` over a node tag: each returns this rank's share, silently
+and without error. {py:mod}`easyfea.utilities.mpi` (`from easyfea import mpi`) provides
+the reductions over the mesh's communicator `mesh.comm`, which is `None` when the rank
+holds the mesh whole (serial, gathered, loaded) and then nothing is reduced, so the
+script is written once and runs under any number of ranks:
 
 ```python
 from easyfea import mpi

@@ -59,7 +59,7 @@ def assert_spans(elem_type: ElemType, space: list[tuple]) -> None:
     """The shape functions of `elem_type` span exactly `space`.
 
     Interpolating a monomial p from its nodal values, Σᵢ p(ξᵢ) Nᵢ, must give p back, and
-    Σᵢ p(ξᵢ) ∂ᵏNᵢ/∂ξ_dᵏ its derivatives, k ≤ 4, at every Gauss point. With as many
+    Σᵢ p(ξᵢ) ∂ᵏNᵢ/∂ξ_dᵏ its derivatives, k ≤ 4, at every quadrature point. With as many
     monomials as nodes, no other basis passes: one wrong term of N or dN fails. Partition
     of unity, zero-sum derivatives and Nᵢ(ξⱼ) = δᵢⱼ all follow.
     """
@@ -70,8 +70,8 @@ def assert_spans(elem_type: ElemType, space: list[tuple]) -> None:
 
     matrix_type = MatrixType.MASS
     xi_n = group_elem.get_local_coords()
-    xi_q = group_elem.get_gauss(matrix_type).coord
-    # k-th pure derivatives of the shape functions at the Gauss points, (nq, dim, npe); k = 0 has dim 1
+    xi_q = group_elem.get_quadrature(matrix_type).coord
+    # k-th pure derivatives of the shape functions at the quadrature points, (nq, dim, npe); k = 0 has dim 1
     derivatives = [
         group_elem.get_shape_functions_ref(matrix_type),
         group_elem.get_shape_derivatives_ref(matrix_type, 1),

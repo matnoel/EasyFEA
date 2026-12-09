@@ -82,7 +82,7 @@ def linearized_elasticity(
 
     ``C`` is the Hooke tensor in Kelvin–Mandel notation with trailing two
     dims ``(nstrain, nstrain)``; the leading dims may be empty (homogeneous),
-    ``(ne,)`` (per-element), or ``(ne, nq)`` (per-element per-gauss-point).
+    ``(ne,)`` (per-element), or ``(ne, nq)`` (per-element per-quadrature-point).
     """
     wj_e_q = group_elem.get_weighted_jacobian(matrix_type)
     B_e_q = group_elem.get_strain_matrix(matrix_type)
@@ -103,7 +103,7 @@ def mass_along_normal(
 
     Returns ``(ne, npe·3, npe·3)`` in ``(xi, yi, zi, ..., xn, yn, zn)`` order.
 
-    The per-Gauss-point integrand is ``Nᵀ · (n̂ ⊗ n̂) · N`` where ``n̂`` is
+    The per-quadrature-point integrand is ``Nᵀ · (n̂ ⊗ n̂) · N`` where ``n̂`` is
     the reference-configuration unit normal supplied by
     :meth:`_GroupElem.get_normals` and ``N`` is the block-diagonal
     shape-function matrix from :meth:`_GroupElem.get_shape_functions_rep`. Typically

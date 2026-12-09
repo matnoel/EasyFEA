@@ -101,7 +101,7 @@ def _forces(
 ) -> np.ndarray:
     """The formulation's internal forces (ne, nq, dpn) of the nodal field `u`, at `matrix_type`'s rule."""
     group_elem = beam.groupElem
-    nq = group_elem.get_gauss(matrix_type).num_quadrature_points
+    nq = group_elem.get_quadrature(matrix_type).num_quadrature_points
     u_e_q = FeArray.from_e(
         group_elem.locates_sol_e(u, len(BeamFormulation.UNKNOWNS[beam.dim])), nq
     )

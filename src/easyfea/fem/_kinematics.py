@@ -74,7 +74,7 @@ class Kinematics:
         group_elem = self.__group_elem
         dpn = self.__displacement.size // group_elem.num_nodes
         u_e = group_elem.locates_sol_e(self.__displacement, dpn)
-        nq = group_elem.get_gauss(self.__matrix_type).num_quadrature_points
+        nq = group_elem.get_quadrature(self.__matrix_type).num_quadrature_points
         return FeArray.from_e(u_e, nq)
 
     def _get_dims(
@@ -99,12 +99,12 @@ class Kinematics:
 
     @cache_computed_values
     def compute_grad_u(self) -> FeArray:
-        """Displacement gradient ``∇u`` at the Gauss points, padded to ``3×3``, shape ``(ne, nq, 3, 3)``."""
+        """Displacement gradient ``∇u`` at the quadrature points, padded to ``3×3``, shape ``(ne, nq, 3, 3)``."""
         return self.__group_elem.get_gradient(self.__displacement, self.__matrix_type)
 
     @cache_computed_values
     def compute_jacobian_matrix(self) -> FeArray:
-        """Deformation gradient ``F(u) = I + ∇u`` at the Gauss points, padded to ``3×3``.
+        """Deformation gradient ``F(u) = I + ∇u`` at the quadrature points, padded to ``3×3``.
 
         Returns
         -------
@@ -157,7 +157,7 @@ class Kinematics:
 
     @cache_computed_values
     def compute_c(self) -> FeArray:
-        """Right Cauchy-Green tensor ``C(u) = F(u)ᵀ · F(u)`` at the Gauss points, padded to ``3×3``.
+        """Right Cauchy-Green tensor ``C(u) = F(u)ᵀ · F(u)`` at the quadrature points, padded to ``3×3``.
 
         Returns
         -------
@@ -211,7 +211,7 @@ class Kinematics:
 
     @cache_computed_values
     def compute_green_lagrange(self) -> FeArray:
-        """Green-Lagrange strain ``E = 1/2 (C - I)`` at the Gauss points, padded to ``3×3``.
+        """Green-Lagrange strain ``E = 1/2 (C - I)`` at the quadrature points, padded to ``3×3``.
 
         Returns
         -------
@@ -250,7 +250,7 @@ class Kinematics:
 
     @cache_computed_values
     def compute_epsilon(self) -> FeArray:
-        """Linearized strain ``ε = 1/2 (∇uᵀ + ∇u)`` in Kelvin-Mandel vector form at the Gauss points.
+        """Linearized strain ``ε = 1/2 (∇uᵀ + ∇u)`` in Kelvin-Mandel vector form at the quadrature points.
 
         Returns
         -------
@@ -316,7 +316,7 @@ class Kinematics:
         ne, nq, dim = self._get_dims()
         assert dim in [2, 3]
 
-        # Built on a plain ndarray, filled per strain row over *all* Gauss points
+        # Built on a plain ndarray, filled per strain row over *all* quadrature points
         # at once (no Python `for p` loop), then wrapped as a FeArray. `Add`
         # assigns each row's columns; the 0 placeholders are skipped (D stays 0).
         G = np.asarray(G_e_q)  # (ne, nq, 3, 3) — avoids per-entry FeArray cost
@@ -631,7 +631,7 @@ class Kinematics:
     def _get_normalized_components(
         self, T: _types.FloatArray
     ) -> tuple[FeArray.FeArrayALike, FeArray.FeArrayALike, FeArray.FeArrayALike]:
-        """Unpack a **unit** direction into per-Gauss components (Tx, Ty, Tz).
+        """Unpack a **unit** direction into per-quadrature-point components (Tx, Ty, Tz).
 
         The direction must already be normalized: fiber/sheet directions are
         normalized once when the material is built (see :class:`HolzapfelOgden`),

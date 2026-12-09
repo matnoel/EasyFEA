@@ -38,6 +38,9 @@ This document describes the changes made to the project.
 - **Breaking:** simulation record keys are snake_case (`index_mesh`,
   `dict_dofs_values`), so a pickle or results folder saved before this change no longer
   loads. v8 saves stay readable with EasyFEA 8.
+- **Breaking:** `Gauss` is `Quadrature`, `get_gauss` is `get_quadrature`,
+  `Gauss.gauss_factory` is `Quadrature.create`, and the boundary-condition evaluation
+  option `"gauss"` is `"quadrature"`: the rule is not always a Gauss rule.
 - **Breaking:** `get_shape_derivatives_ref` and `get_shape_derivatives` take an `order`
   in place of one getter per order. `_Simu.Get_u_v_a` and `Results_Reshape_*` are
   private. `Niter` is `num_iterations`, the number of saved iterations.

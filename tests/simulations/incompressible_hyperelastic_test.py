@@ -859,9 +859,9 @@ def test_incompressible_hyperelastic__compute_jacobian_of_the_stretch_is_one(sub
 
 
 def _assert_sampled_at_the_rule(calc: Callable, group_elem: _GroupElem) -> None:
-    """`calc(matrix_type)` holds one value per Gauss point of the rule."""
+    """`calc(matrix_type)` holds one value per quadrature point of the rule."""
     for matrix_type in (MatrixType.RIGI, MatrixType.MASS):
-        nq = group_elem.get_gauss(matrix_type).num_quadrature_points
+        nq = group_elem.get_quadrature(matrix_type).num_quadrature_points
         assert all(v.shape[1] == nq for v in calc(matrix_type).values())
 
 

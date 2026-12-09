@@ -1113,7 +1113,7 @@ def test_mesh__get_function_space_rule_samples_the_geometry_where_the_field_inte
         if group_elem.elem_type == ElemType.TETRA10
     )
     rule = mesh_p2._get_function_space(ELASTIC).get_rule(partner, MatrixType.RIGI)
-    assert tetra.get_gauss(rule).num_quadrature_points == 4
+    assert tetra.get_quadrature(rule).num_quadrature_points == 4
 
 
 def test_mesh__get_function_space_get_dof_nodes_skips_the_nodes_without_a_dof(subtests):

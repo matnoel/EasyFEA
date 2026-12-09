@@ -191,7 +191,7 @@ SHAPES = [(), (11,), (11, 4)]
 
 
 def test_elastic_get_sqrt_stiffness_compliance_square_back(subtests):
-    """Whatever the leading axes of C, (11, 4) being properties per Gauss point."""
+    """Whatever the leading axes of C, (11, 4) being properties per quadrature point."""
     for shape in SHAPES:
         with subtests.test(shape=shape):
             n = int(np.prod(shape))
@@ -451,7 +451,7 @@ def test_elastic_walpole_decomposition_with_heterogeneous_moduli(subtests):
             assert rel_error(np.tensordot(ci, Ei, axes=(0, 0)), C) <= 1e-12
 
 
-def test_elastic__axes_per_gauss_point():
+def test_elastic__axes_per_quadrature_point():
     axis1, axis2 = _axes("(Ne,3)")
     nq = 3
     axis1_p, axis2_p = [np.repeat(a[:, np.newaxis], nq, 1) for a in (axis1, axis2)]

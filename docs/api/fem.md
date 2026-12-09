@@ -36,8 +36,8 @@ types:
 
 All implemented element types, along with their corresponding shape functions and
 derivatives, are defined in the {py:mod}`easyfea.fem.elems` module and were defined in
-{ref}`examples-meshes-shape-functions`. The Gauss point quadratures are implemented in
-the {py:class}`~easyfea.fem.Gauss` class.
+{ref}`examples-meshes-shape-functions`. The quadrature point quadratures are implemented
+in the {py:class}`~easyfea.fem.Quadrature` class.
 
 ______________________________________________________________________
 
@@ -77,7 +77,7 @@ ______________________________________________________________________
 ## Operators
 
 The {py:mod}`easyfea.fem.operators` module provides the element-level operators that
-integrate a form over the Gauss points and produce the element matrices/vectors
+integrate a form over the quadrature points and produce the element matrices/vectors
 assembled into the global system (see {ref}`howto-pipeline`). Below, $c$ is a
 scalar/field coefficient, $\Brm$ the strain-displacement operator and $\Nrm$ the shape
 functions.

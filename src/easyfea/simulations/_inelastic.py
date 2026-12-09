@@ -105,7 +105,7 @@ class InElastic(_Simu):
         """The internal variables committed at the last converged solve, virgin before any."""
         internals = self._state.dict_internals
         if not internals:
-            nq = group_elem.get_gauss(MatrixType.RIGI).num_quadrature_points
+            nq = group_elem.get_quadrature(MatrixType.RIGI).num_quadrature_points
             return self.material.virgin_internals_e_q(group_elem.num_elements, nq)
         internal = internals.get(group_elem.elem_type)
         # they could be projected onto the new mesh instead
@@ -120,7 +120,7 @@ class InElastic(_Simu):
     def __external_e_q(
         self, group_elem: _GroupElem, external: dict[str, _types.FloatArray]
     ) -> dict[str, FeArray.FeArrayALike]:
-        """The nodal ``external``, interpolated at the Gauss points."""
+        """The nodal ``external``, interpolated at the quadrature points."""
         # they could be interpolated onto the new mesh instead
         assert all(v.size == group_elem.num_nodes for v in external.values()), (
             "the external variables cannot follow a mesh change - set them again"

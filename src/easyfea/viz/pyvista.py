@@ -29,7 +29,7 @@ from ._utils import (
     PlotOptions,
     _flatten_geoms,
     _check_kwargs,
-    _gauss_points_averaged,
+    _quadrature_points_averaged,
     _view_box,
     _movie_fps,
 )
@@ -107,7 +107,7 @@ def plot(
     obj : _Simu | Mesh | _GroupElem | MultiBlock | PolyData | UnstructuredGrid
         The object to plot and will be transformed to a mesh
     result : str | _types.FloatArray | dict, optional
-        Scalars used to “color” the mesh, an (ne, nq) array or a per-group parameter ``{_GroupElem: scalar | (num_elements_g,) | (num_elements_g, nq)}`` (Gauss points averaged), by default None
+        Scalars used to “color” the mesh, an (ne, nq) array or a per-group parameter ``{_GroupElem: scalar | (num_elements_g,) | (num_elements_g, nq)}`` (quadrature points averaged), by default None
     deform_factor : float, optional
         Factor used to display the deformed solution (0 means no deformations), default 0.0
     coef : float, optional
@@ -1346,7 +1346,7 @@ def _pv_mesh(
     """Creates the pyvista mesh from obj (_Simu, Mesh and _GroupElem objects)"""
 
     simu, mesh, coord, __ = _init_obj(obj, deform_factor)
-    result = _gauss_points_averaged(mesh, result)
+    result = _quadrature_points_averaged(mesh, result)
 
     unstructured_grid = easyfea_to_pyvista(mesh, coord, use_all_elements=False)
 

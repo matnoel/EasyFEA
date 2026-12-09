@@ -143,7 +143,7 @@ def test_fe_array_the_rank_rule_holds_even_when_every_dimension_collides():
 
 
 def test_fe_array_dispatched_reductions_read_the_axis_too():
-    """np.mean(x, 1) reduces a Gauss-point axis; the result is not a field however it is shaped."""
+    """np.mean(x, 1) reduces a quadrature-point axis; the result is not a field however it is shaped."""
     _, vector, matrix = _fields()
 
     assert not isinstance(np.mean(vector, 1), FeArray)
@@ -246,7 +246,7 @@ def test_fe_array_matmul_contracts_the_inner_index(subtests):
 
 
 def test_fe_array_matmul_applies_a_plain_matrix_at_every_point(subtests):
-    """``R @ u`` with a plain ``R``: a constant tensor, never summed over Gauss points."""
+    """``R @ u`` with a plain ``R``: a constant tensor, never summed over quadrature points."""
     for nq in [4, 3]:
         with subtests.test(Nq=nq):
             rng = np.random.default_rng(0)
@@ -413,7 +413,7 @@ def test_fe_array_reshape_keeps_the_type_with_the_fe_axes():
     assert not isinstance(matrix.reshape(20, 3, 3), FeArray)
 
 
-def test_fe_array_integrate_sums_over_the_gauss_points():
+def test_fe_array_integrate_sums_over_the_quadrature_points():
     values = FeArray.asfearray(np.arange(24.0).reshape(2, 3, 4))
 
     res = values.integrate()

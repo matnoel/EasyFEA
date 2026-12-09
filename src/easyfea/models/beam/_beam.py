@@ -455,7 +455,7 @@ class _BeamStructure(_IModel):
 
         group_elem = kinematics.group_elem
         ne = group_elem.num_elements
-        nq = group_elem.get_gauss(kinematics.matrix_type).num_quadrature_points
+        nq = group_elem.get_quadrature(kinematics.matrix_type).num_quadrature_points
 
         dim = self.dim
 

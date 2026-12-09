@@ -453,7 +453,7 @@ def test_hyperelastic_compute_dw_de_ignores_the_active_stress(kinematics):
 
 
 def test_holzapfel_ogden_accepts_fibre_fields(kinematics: Kinematics, subtests):
-    """The fibre directions may vary per Gauss point, as a heart mesh supplies them; `AutoDiff` carries them to its kernel as `aux`."""
+    """The fibre directions may vary per quadrature point, as a heart mesh supplies them; `AutoDiff` carries them to its kernel as `aux`."""
     T1_e_q, T2_e_q = _fibers(kinematics)
     material = HolzapfelOgden(3, T1=T1_e_q, T2=T2_e_q, **HO)
     autodiff = AutoDiff(3, _holzapfel_ogden, (T1_e_q, T2_e_q))

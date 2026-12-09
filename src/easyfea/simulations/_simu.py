@@ -1993,12 +1993,12 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def __bc_evaluate(
         self, coord: _types.FloatArray, values, option="nodes"
     ) -> _types.FloatArray:
-        """Evaluates values at nodes or gauss points."""
+        """Evaluates values at nodes or quadrature points."""
 
-        assert option in ["nodes", "gauss"], "Must be in ['nodes','gauss']"
+        assert option in ["nodes", "quadrature"], "Must be in ['nodes','quadrature']"
         if option == "nodes":
             values_eval = np.zeros(coord.shape[0])
-        elif option == "gauss":
+        elif option == "quadrature":
             values_eval = np.zeros((coord.shape[0], coord.shape[1]))
         else:
             raise TypeError("option error")
@@ -2007,7 +2007,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             # Evaluate function at coordinates
             if option == "nodes":
                 values_eval[:] = values(coord[:, 0], coord[:, 1], coord[:, 2])
-            elif option == "gauss":
+            elif option == "quadrature":
                 values_eval[:, :] = values(
                     coord[:, :, 0], coord[:, :, 1], coord[:, :, 2]
                 )
@@ -2017,7 +2017,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         else:
             if option == "nodes":
                 values_eval[:] = values
-            elif option == "gauss":
+            elif option == "quadrature":
                 values_eval[:, :] = values
             else:
                 raise TypeError("option error")
@@ -2479,14 +2479,14 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             ne = elements.shape[0]
             list_nodes_used.append(space_nodes.ravel())
 
-            # Get the coordinates of the Gauss points if you need to devaluate the function
+            # Get the coordinates of the quadrature points if you need to devaluate the function
             matrix_type = MatrixType.MASS
             coord_e_q = space_group.get_quadrature_coordinates(matrix_type, elements)
 
             N_q = space_group.get_shape_functions_ref(matrix_type)
             wj_e_q = space_group.get_weighted_jacobian(matrix_type)[elements]
 
-            # initialize the matrix of values for each point used by the elements and each gauss point (ne*npe, dir)
+            # initialize the matrix of values for each point used by the elements and each quadrature point (ne*npe, dir)
             dofs_values_u = np.zeros(
                 (ne * space_group.num_nodes_per_element, len(unknowns))
             )
@@ -2496,8 +2496,10 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             # Integrated for all unknowns
             for u, unknown in enumerate(unknowns):
                 if isinstance(values[u], (int, float)) or callable(values[u]):
-                    # evaluate on gauss points (ne, nq)
-                    eval_e_q = self.__bc_evaluate(coord_e_q, values[u], option="gauss")
+                    # evaluate on quadrature points (ne, nq)
+                    eval_e_q = self.__bc_evaluate(
+                        coord_e_q, values[u], option="quadrature"
+                    )
                     # integrate the elements (ne, nq, npe)
                     values_e_q = np.einsum(
                         "ep,ep,pin->epn", wj_e_q, eval_e_q, N_q, optimize="optimal"
@@ -2682,7 +2684,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         #     N_q = group_elem.get_shape_functions_ref(matrix_type)
         #     wj_e_q = group_elem.get_weighted_jacobian(matrix_type)[elements]
 
-        #     # evaluate normals on gauss points (ne, nq, in_dim)
+        #     # evaluate normals on quadrature points (ne, nq, in_dim)
         #     normals_e_q = group_elem.get_normals(matrix_type)[elements, :, :in_dim]
         #     # integrate the elements (ne, nq, npe, in_dim)
         #     values_e_q = magnitude * np.einsum(

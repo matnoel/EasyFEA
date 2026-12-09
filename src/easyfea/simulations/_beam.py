@@ -238,7 +238,7 @@ class Beam(_Simu):
         group_elem = self.mesh.group_elem
         frame_e = structure.get_frame(group_elem)
         dpn = structure.num_dofs_per_node
-        nq = group_elem.get_gauss(MatrixType.BEAM).num_quadrature_points
+        nq = group_elem.get_quadrature(MatrixType.BEAM).num_quadrature_points
         N_e_q = FeArray.zeros(
             group_elem.num_elements, nq, dpn, dpn * group_elem.num_nodes_per_element
         )

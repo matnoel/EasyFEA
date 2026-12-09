@@ -79,11 +79,11 @@ def __compute_fiber_directions(
 ) -> tuple[FloatArray, FloatArray, FloatArray]:
     """Analytic fibre / sheet / sheet-normal triad at each node, vectorised over all nodes. Ported from the per-point `FiberExpression` / `SheetNormalExpression` / `SheetExpression` of cardiac_benchmark_toolkit; the local (e_u, e_v) frame comes from the derivative of the prolate-spheroidal parametrisation, the fibre is that frame rotated by the transmural-interpolated helix angle, the sheet-normal is `e_u x e_v`, and the sheet is `f0 x n0`.
 
-    Works for any leading shape: pass nodal coordinates `(nn, 3)` with `td (nn,)`, or Gauss-point coordinates `(ne, nq, 3)` with `td (ne, nq)`.
+    Works for any leading shape: pass nodal coordinates `(nn, 3)` with `td (nn,)`, or quadrature-point coordinates `(ne, nq, 3)` with `td (ne, nq)`.
 
     Parameters
     ----------
-    coord : (..., 3) array — evaluation-point coordinates (nodes or Gauss points).
+    coord : (..., 3) array — evaluation-point coordinates (nodes or quadrature points).
     td : (...) array — transmural distance in [0, 1] (0 = endo, 1 = epi), broadcasting with `coord[..., 0]`.
 
     Returns
@@ -135,7 +135,7 @@ def _fibers_from_vtu(
     path: str,
     matrix_type: MatrixType,
 ) -> tuple[FeArray, FeArray]:
-    """`fiber.vtu` / `sheet.vtu` source: read the FEniCS-generated nodal `f0` / `s0` on the mesh's nodes (`mesh.global_nodes` under MPI), interpolate them to the Gauss points, then Gram-Schmidt to restore `f _|_ s` (interpolation through the shape functions bends the alignment)."""
+    """`fiber.vtu` / `sheet.vtu` source: read the FEniCS-generated nodal `f0` / `s0` on the mesh's nodes (`mesh.global_nodes` under MPI), interpolate them to the quadrature points, then Gram-Schmidt to restore `f _|_ s` (interpolation through the shape functions bends the alignment)."""
     nodes = mesh.global_nodes
 
     fiber_file = paths.join(path, "fiber.vtu")
@@ -161,7 +161,7 @@ def _fibers_analytic(
     epi_nodes: IntArray,
     matrix_type: MatrixType,
 ) -> tuple[FeArray, FeArray]:
-    """Analytic source: solve the transmural distance, interpolate it to the Gauss points, then evaluate the analytic triad directly at the Gauss-point coordinates. The frame is exact and orthonormal at every quadrature point, so no node->Gauss interpolation of the vectors and no Gram-Schmidt are needed."""
+    """Analytic source: solve the transmural distance, interpolate it to the quadrature points, then evaluate the analytic triad directly at the quadrature-point coordinates. The frame is exact and orthonormal at every quadrature point, so no node->Gauss interpolation of the vectors and no Gram-Schmidt are needed."""
     td_n = __compute_transmural_distance(mesh, endo_nodes, epi_nodes)
 
     coord_e_q = np.asarray(
@@ -208,7 +208,7 @@ def get_config_ellipsoid(
 
     mesh = mesh._with_function_space(simulations.HyperElastic.U, order)
 
-    # fiber + sheet on the Gauss points -------------------------
+    # fiber + sheet on the quadrature points -------------------------
     matrix_type = _get_rule(mesh, matrix_type)
     if fiber_source == "vtu":
         fibers_e_q, sheets_e_q = _fibers_from_vtu(mesh, path, matrix_type)
@@ -224,7 +224,7 @@ def get_config_ellipsoid(
             f"Unknown fiberSource '{fiber_source}' (expected 'vtu' or 'analytic')."
         )
 
-    # f _|_ s at every Gauss point (analytic: by construction; vtu: after Gram-Schmidt)
+    # f _|_ s at every quadrature point (analytic: by construction; vtu: after Gram-Schmidt)
     assert np.all(np.abs(fibers_e_q @ sheets_e_q) < 1e-12)
 
     if plot_fibers:
@@ -520,7 +520,7 @@ def get_material(
     Parameters
     ----------
     fibers_e_pg, sheets_e_pg : FeArray
-        fiber and sheet directions at the Gauss points, ``(ne, nq, 3)``
+        fiber and sheet directions at the quadrature points, ``(ne, nq, 3)``
     a, a_f, a_fs, a_s : float
         isotropic, fiber, fiber-sheet and sheet moduli, in Pa
     eta : float, optional

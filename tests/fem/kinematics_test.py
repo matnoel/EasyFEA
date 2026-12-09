@@ -3,7 +3,7 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-"""Every strain measure of an affine displacement u = G x is exact at every Gauss point: F = I + G."""
+"""Every strain measure of an affine displacement u = G x is exact at every quadrature point: F = I + G."""
 
 import pytest
 import numpy as np
@@ -110,7 +110,7 @@ def test_kinematics_get_parameter_holds_the_value_at_the_integration_points(
 ):
     for case in cases:
         ne = case.mesh.num_elements
-        nq = case.mesh.group_elem.get_gauss(MatrixType.RIGI).num_quadrature_points
+        nq = case.mesh.group_elem.get_quadrature(MatrixType.RIGI).num_quadrature_points
         get = case.kinematics.get_parameter
         with subtests.test("a scalar stays a float", dim=case.dim):
             assert get(2.0) == 2.0 and isinstance(get(2.0), float)
@@ -141,7 +141,7 @@ def test_kinematics_displacement_e_q_repeats_the_element_dofs_and_is_not_cached(
         with subtests.test(dim=case.dim):
             kinematics = case.kinematics
             group_elem = kinematics.group_elem
-            nq = group_elem.get_gauss(kinematics.matrix_type).num_quadrature_points
+            nq = group_elem.get_quadrature(kinematics.matrix_type).num_quadrature_points
 
             u_e_q = kinematics.displacement_e_q
 
@@ -161,7 +161,7 @@ def test_kinematics__get_dims_reads_the_displacement_dimension(
     for case in cases:
         with subtests.test(dim=case.dim):
             group_elem = case.mesh.group_elem
-            nq = group_elem.get_gauss(MatrixType.RIGI).num_quadrature_points
+            nq = group_elem.get_quadrature(MatrixType.RIGI).num_quadrature_points
 
             assert case.kinematics._get_dims() == (
                 group_elem.num_elements,

@@ -66,7 +66,7 @@ mesh group and returns one **contribution** per slot it fills:
 | `R`  | $\Rrm_e$, an internal force, non-linear terms only     | $\brm$, subtracted                  |
 
 The operators are small functions in {py:mod}`easyfea.fem.operators` that integrate a
-form over the Gauss points: {py:mod}`~easyfea.fem.operators.bilinear` (e.g.
+form over the quadrature points: {py:mod}`~easyfea.fem.operators.bilinear` (e.g.
 $\int \Brm^\top \, \bf{C} \, \Brm \, \dO$), {py:mod}`~easyfea.fem.operators.linear` and
 {py:mod}`~easyfea.fem.operators.nonlinear`. A contribution carries its slot, its block
 `(rows, cols)` of fields, its mesh group and the element array times the thickness and
@@ -267,9 +267,9 @@ You could start by debugging the {ref}`HelloWorld` example.
 
 ## EasyFEA beyond forward solves
 
-The FEM infrastructure — `group_elem.Get_*` functions, `FeArray` arithmetic, Gauss-point
-integration — is not restricted to `_Simu` subclasses. You can use it directly to
-evaluate arbitrary integrals or construct custom operators over a mesh.
+The FEM infrastructure — `group_elem.Get_*` functions, `FeArray` arithmetic,
+quadrature-point integration — is not restricted to `_Simu` subclasses. You can use it
+directly to evaluate arbitrary integrals or construct custom operators over a mesh.
 
 {py:class}`~easyfea.simulations.DIC` (Digital Image Correlation) is the canonical
 example: it is a full analysis class built on the same mesh and integration machinery,
@@ -278,4 +278,4 @@ correlation operators directly from `mesh.Get_*` functions and minimises a corre
 functional. See {doc}`../examples/DIC/index` for worked examples.
 
 This means EasyFEA can serve as a general-purpose FEM toolkit for any computation that
-benefits from structured Gauss-point integration over a mesh.
+benefits from structured quadrature-point integration over a mesh.

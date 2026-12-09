@@ -102,7 +102,7 @@ class BiLinearForm(_Form):
                 # get (ne, nq) array
                 values_e_q = form(u, v)
 
-                # sum on gauss points
+                # sum on quadrature points
                 values_e = (values_e_q * dX_e_q).integrate()
 
                 # rows are test functions (v), columns trial functions (u)
@@ -177,7 +177,7 @@ class LinearForm(_Form):
             # get (ne, nq) array
             values_e_q = form(v)
 
-            # sum on gauss points
+            # sum on quadrature points
             values_e = (values_e_q * dX_e_q).integrate()
 
             # add data

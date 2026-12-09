@@ -177,7 +177,7 @@ def test_behavior_update_holds_the_state_by_name():
     assert np.allclose(z["eps_old"], EPS) and np.isclose(z["d"], 0.1)
 
 
-def test_behavior_integrate_every_gauss_point():
+def test_behavior_integrate_every_quadrature_point():
     affine = affine_kinematics(3)
     sig, C_alg, z = Damage(_elastic()).integrate(affine.kinematics)
 

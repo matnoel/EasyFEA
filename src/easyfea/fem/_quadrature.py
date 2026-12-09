@@ -3,7 +3,7 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-"""Module containing the Gauss class used to determine the coordinates and weights of integration points."""
+"""Module containing the Quadrature class used to determine the coordinates and weights of integration points."""
 
 import numpy as np
 
@@ -12,8 +12,8 @@ from ._utils import ElemType, MatrixType, _Order
 from ..utilities import _types
 
 
-class Gauss:
-    """Gauss quadrature."""
+class Quadrature:
+    """quadrature."""
 
     __orders = {
         "TRI": ((1, 1), (3, 2), (6, 4), (7, 5), (12, 6)),
@@ -36,7 +36,7 @@ class Gauss:
         """
 
         if isinstance(matrix_type, (MatrixType, str, _Order)):
-            coord, weights = Gauss.gauss_factory(elem_type, matrix_type)
+            coord, weights = Quadrature.create(elem_type, matrix_type)
         else:
             raise NotImplementedError
 
@@ -368,52 +368,52 @@ class Gauss:
         return x, y, z, weights
 
     @staticmethod
-    def gauss_factory(
+    def create(
         elem_type: ElemType, matrix_type: MatrixType
     ) -> tuple[_types.FloatArray, _types.FloatArray]:
         """Returns the integration points and weights based on the element and matrix type."""
         from ._group_elem import GroupElemFactory
 
         reference_element = GroupElemFactory._get_reference_element(elem_type)
-        nq = Gauss._get_num_quadrature_points(
+        nq = Quadrature._get_num_quadrature_points(
             elem_type.topology, reference_element._get_order(matrix_type)
         )
 
-        return Gauss._gauss_factory_num_quadrature_points(elem_type, nq)
+        return Quadrature._create_num_quadrature_points(elem_type, nq)
 
     @staticmethod
     def _get_num_quadrature_points(topology: str, order: int) -> int:
         """Number of points of the smallest rule on topology exact at order."""
         if topology == "SEG":
             return order // 2 + 1  # Gauss-Legendre, exact at 2 nq - 1
-        for nq, exact in Gauss.__orders.get(topology, ()):
+        for nq, exact in Quadrature.__orders.get(topology, ()):
             if exact >= order:
                 return nq
         raise NotImplementedError(f"No {topology} rule exact at order {order}.")
 
     @staticmethod
-    def _gauss_factory_num_quadrature_points(
+    def _create_num_quadrature_points(
         elem_type: ElemType, nq
     ) -> tuple[_types.FloatArray, _types.FloatArray]:
-        """Returns the integration points and weights based on the element type and the number of Gauss points (nq)."""
+        """Returns the integration points and weights based on the element type and the number of quadrature points (nq)."""
 
         if elem_type.startswith(ElemType.SEG2.topology):
             x, weights = np.polynomial.legendre.leggauss(nq)
 
         elif elem_type.startswith(ElemType.TRI3.topology):
-            xis, etas, weights = Gauss._triangle(nq)  # type: ignore [assignment]
+            xis, etas, weights = Quadrature._triangle(nq)  # type: ignore [assignment]
 
         elif elem_type.startswith(ElemType.QUAD4.topology):
-            xis, etas, weights = Gauss._quadrangle(nq)  # type: ignore [assignment]
+            xis, etas, weights = Quadrature._quadrangle(nq)  # type: ignore [assignment]
 
         elif elem_type.startswith(ElemType.TETRA4.topology):
-            x, y, z, weights = Gauss._tetrahedron(nq)  # type: ignore [assignment]
+            x, y, z, weights = Quadrature._tetrahedron(nq)  # type: ignore [assignment]
 
         elif elem_type.startswith(ElemType.HEXA8.topology):
-            x, y, z, weights = Gauss._hexahedron(nq)  # type: ignore [assignment]
+            x, y, z, weights = Quadrature._hexahedron(nq)  # type: ignore [assignment]
 
         elif elem_type.startswith(ElemType.PRISM6.topology):
-            x, y, z, weights = Gauss._prism(nq)  # type: ignore [assignment]
+            x, y, z, weights = Quadrature._prism(nq)  # type: ignore [assignment]
 
         else:
             raise NotImplementedError(f"Element {elem_type} not implemented.")

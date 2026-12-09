@@ -60,7 +60,7 @@ def test_plot_colors_the_elements_by_the_result(bar_simu):
     assert np.allclose(grid.cell_data["Svm"], bar_simu.result("Svm", at_nodes=False))
 
 
-def test_plot_averages_the_gauss_points_of_an_element_array(bar_simu):
+def test_plot_averages_the_quadrature_points_of_an_element_array(bar_simu):
     ne = bar_simu.mesh.num_elements
     values = np.arange(ne)[:, None] + np.array([-1.0, 0.0, 0.0, 1.0])
 

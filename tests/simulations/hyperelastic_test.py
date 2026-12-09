@@ -275,7 +275,7 @@ def test_hyperelastic__compute_second_piola_kirchhoff_adds_the_active_stress():
     tau = 3.0
     mesh = bar_mesh("TRI3")
     material = models.hyperelastic.SaintVenantKirchhoff(2, LMBDA, MU)
-    nq = mesh.group_elem.get_gauss(MatrixType.RIGI).num_quadrature_points
+    nq = mesh.group_elem.get_quadrature(MatrixType.RIGI).num_quadrature_points
     fibers = np.zeros((mesh.num_elements, nq, 3))
     fibers[..., 0] = 1.0
     material.set_active_stress_vec(FeArray.asfearray(fibers))

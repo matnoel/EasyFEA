@@ -40,13 +40,13 @@ class RigidContact(simulations.Elastic):
     ) -> tuple[np.ndarray, np.ndarray]:
         """Penalty-contact tangent/force on one surface group of the body.
 
-        Integrating over the body's surface is what makes the contribution assemble onto the body's dofs; the gap and outward normal come from projecting that group's deformed Gauss points onto the rigid obstacle `_contactMesh`.
+        Integrating over the body's surface is what makes the contribution assemble onto the body's dofs; the gap and outward normal come from projecting that group's deformed quadrature points onto the rigid obstacle `_contactMesh`.
         """
         indenter: Mesh = self._contactMesh
         assert indenter is not None
         matrix_type = MatrixType.MASS
 
-        # deformed contact-surface Gauss coordinates x = X + u
+        # deformed contact-surface quadrature coordinates x = X + u
         N_q = group_elem.get_shape_functions_ref(matrix_type)[:, 0, :]
         x_e_q = group_elem.get_quadrature_coordinates(matrix_type).copy()
         u_e = u.reshape(-1, self.dim)[group_elem.connect]

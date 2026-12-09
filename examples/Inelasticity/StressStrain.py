@@ -11,7 +11,7 @@ StressStrain
 
 Uniaxial curves for the shipped hardening laws, against their closed forms.
 
-:class:`.MaterialPoint` drives one Gauss point with no mesh and no solver, holding the un-driven
+:class:`.MaterialPoint` drives one quadrature point with no mesh and no solver, holding the un-driven
 components stress-free. Imposing :math:`\varepsilon_{xx}` alone is therefore uniaxial tension,
 and every curve has an exact solution:
 

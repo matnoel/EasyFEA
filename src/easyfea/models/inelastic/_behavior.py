@@ -244,7 +244,7 @@ class _Behavior(_IModel, _IObserver):
         point: Callable,
         in_axes: int | tuple = 0,
     ) -> Callable:
-        """``point`` lifted to every Gauss point, built once until :meth:`need_update`."""
+        """``point`` lifted to every quadrature point, built once until :meth:`need_update`."""
         if name not in self.__dict__:
             from .._autodiff import enable_x64, vmap_e_q
 
@@ -373,7 +373,7 @@ class _Behavior(_IModel, _IObserver):
         dt: float = 0.0,
         **external,
     ) -> tuple[FeArray, FeArray, dict[str, FeArray]]:
-        """Stress, consistent tangent and trial internal state at every Gauss point of `kinematics`, in the model dimension, from the internal state at the last converged step (virgin by default)."""
+        """Stress, consistent tangent and trial internal state at every quadrature point of `kinematics`, in the model dimension, from the internal state at the last converged step (virgin by default)."""
         return self._integrate(kinematics.compute_epsilon(), z_e_q, dt, **external)
 
     def _integrate(
@@ -404,7 +404,7 @@ class _Behavior(_IModel, _IObserver):
         failed = ~np.isfinite(sig).all(-1)
         assert not failed.any(), (
             f"constitutive integration did not converge at {int(failed.sum())} of "
-            f"{failed.size} Gauss points - reduce the load step"
+            f"{failed.size} quadrature points - reduce the load step"
         )
         tic.tac("Matrix", "Behavior integrate", False)
         return sig, C_alg, z
@@ -415,7 +415,7 @@ class _Behavior(_IModel, _IObserver):
         z_e_q: dict[str, FeArray],
         **external,
     ) -> FeArray.FeArrayALike:
-        """Stress at every Gauss point of `kinematics`, in the model dimension, under the internal state ``z_e_q``, with no step."""
+        """Stress at every quadrature point of `kinematics`, in the model dimension, under the internal state ``z_e_q``, with no step."""
         sigma_e_q = self.compute_sigma_3d(kinematics, z_e_q, **external)
         return _kelvin_mandel.reduce_vector(sigma_e_q, self.dim)
 

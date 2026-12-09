@@ -25,7 +25,7 @@ def mesh() -> Mesh:
 
 
 def _shape_function(field: Field) -> np.ndarray:
-    """N of the active node at the Gauss points, (ne, nq)."""
+    """N of the active node at the quadrature points, (ne, nq)."""
     N_q = field.group_elem.get_shape_functions_ref(field.matrix_type)[
         :, 0, field._get_current_active_node()
     ]
@@ -89,7 +89,7 @@ def test_field_ndpn_is_the_given_one(mesh: Mesh):
     assert Field(mesh.group_elem, 2).num_dofs_per_node == 2
 
 
-def test_field_matrix_type_sets_the_gauss_points(mesh: Mesh):
+def test_field_matrix_type_sets_the_quadrature_points(mesh: Mesh):
     rigi = Field(mesh.group_elem, 1, MatrixType.RIGI)
     mass = Field(mesh.group_elem, 1)
 
@@ -97,7 +97,7 @@ def test_field_matrix_type_sets_the_gauss_points(mesh: Mesh):
     assert rigi().shape[1] < mass().shape[1]
 
 
-def test_field_get_coords_are_the_gauss_point_coordinates(mesh: Mesh):
+def test_field_get_coords_are_the_quadrature_point_coordinates(mesh: Mesh):
     field = Field(mesh.group_elem, 1)
     expected = np.asarray(mesh.group_elem.get_quadrature_coordinates(MatrixType.MASS))
 
@@ -206,7 +206,7 @@ def test_field_grad_while_evaluated_is_the_field_gradient(mesh: Mesh):
     assert rel_error(grad_e, np.broadcast_to(G, grad_e.shape)) < 1e-10
 
 
-def test_field_evaluate_e_gives_element_means_or_gauss_values(mesh: Mesh):
+def test_field_evaluate_e_gives_element_means_or_quadrature_values(mesh: Mesh):
     field = Field(mesh.group_elem, 2)
     x_e_q = np.asarray(field.get_coords(concatenate=True))[..., :2]
 

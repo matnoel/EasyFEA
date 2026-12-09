@@ -11,7 +11,7 @@ from abc import ABC, abstractmethod
 
 import numpy as np
 
-from ._gauss import Gauss
+from ._quadrature import Quadrature
 from ._utils import ElemType, MatrixType
 from ..utilities import _types
 from ..utilities._cache import cache_computed_values
@@ -192,7 +192,7 @@ class _ReferenceElement(ABC):
         return ref_distance_n
 
     # --------------------------------------------------------------------------------------------
-    # Gauss
+    # Quadrature
     # --------------------------------------------------------------------------------------------
 
     def _get_order(self, matrix_type: MatrixType) -> int:
@@ -203,13 +203,13 @@ class _ReferenceElement(ABC):
             matrix_type = MatrixType(matrix_type)
         return matrix_type._get_order(self.order, self.topology)
 
-    def get_gauss(self, matrix_type: MatrixType) -> Gauss:
+    def get_quadrature(self, matrix_type: MatrixType) -> Quadrature:
         """Returns integration points according to the matrix type."""
-        return Gauss(self.elem_type, matrix_type)
+        return Quadrature(self.elem_type, matrix_type)
 
     def get_quadrature_weights(self, matrix_type: MatrixType) -> _types.FloatArray:
         """Returns integration point weights according to the matrix type."""
-        return Gauss(self.elem_type, matrix_type).weights
+        return Quadrature(self.elem_type, matrix_type).weights
 
     # --------------------------------------------------------------------------------------------
     # Shape functions
@@ -217,11 +217,11 @@ class _ReferenceElement(ABC):
 
     @staticmethod
     def _eval_functions(
-        functions: _types.FloatArray, gauss_points: _types.FloatArray
+        functions: _types.FloatArray, quadrature_points: _types.FloatArray
     ) -> _types.FloatArray:
-        """Evaluates ``functions`` (npe, dim) at ``gauss_points`` (nq, dim), giving (nq, dim, npe)."""
+        """Evaluates ``functions`` (npe, dim) at ``quadrature_points`` (nq, dim), giving (nq, dim, npe)."""
 
-        nq = gauss_points.shape[0]
+        nq = quadrature_points.shape[0]
         npe = functions.shape[0]
         n_f = functions.shape[1]
 
@@ -230,12 +230,12 @@ class _ReferenceElement(ABC):
         # each function at every point at once, constants broadcast
         for n, function_n in enumerate(functions):
             for f in range(n_f):
-                eval_functions[:, f, n] = function_n[f](*gauss_points.T)  # type: ignore [index]
+                eval_functions[:, f, n] = function_n[f](*quadrature_points.T)  # type: ignore [index]
 
         return eval_functions
 
     def _init_functions(self, order: int) -> _types.FloatArray:
-        """Initializes functions to be evaluated at Gauss points."""
+        """Initializes functions to be evaluated at quadrature points."""
         if self.dim == 1 and self.order < order:
             functions = np.array([lambda x: 0] * self.num_nodes_per_element)
         elif self.dim == 2 and self.order < order:
@@ -255,11 +255,11 @@ class _ReferenceElement(ABC):
     def __tabulate(
         self, functions: _types.FloatArray, matrix_type: MatrixType
     ) -> _types.FloatArray:
-        """functions at the Gauss points of matrix_type (nq, dim, npe), None on a point."""
+        """functions at the quadrature points of matrix_type (nq, dim, npe), None on a point."""
         if self.dim == 0:
             return None  # type: ignore [return-value]
         return _ReferenceElement._eval_functions(
-            functions, self.get_gauss(matrix_type).coord
+            functions, self.get_quadrature(matrix_type).coord
         )
 
     @abstractmethod
@@ -276,7 +276,7 @@ class _ReferenceElement(ABC):
 
     @cache_computed_values
     def get_shape_functions_ref(self, matrix_type: MatrixType) -> _types.FloatArray:
-        """`_shape_functions` at the Gauss points (nq, 1, npe), read-only."""
+        """`_shape_functions` at the quadrature points (nq, 1, npe), read-only."""
         return self.__tabulate(self._shape_functions(), matrix_type)
 
     @abstractmethod
@@ -322,7 +322,7 @@ class _ReferenceElement(ABC):
     def get_shape_derivatives_ref(
         self, matrix_type: MatrixType, order: int
     ) -> _types.FloatArray:
-        """`_shape_derivatives(order)` at the Gauss points (nq, dim, npe), read-only; ``order`` from 1 to 4."""
+        """`_shape_derivatives(order)` at the quadrature points (nq, dim, npe), read-only; ``order`` from 1 to 4."""
         if order not in (1, 2, 3, 4):
             raise ValueError(f"order must be 1, 2, 3 or 4, not {order!r}.")
         return self.__tabulated_derivatives(matrix_type, order)

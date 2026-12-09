@@ -68,8 +68,8 @@ A weak form is defined by:
 - a **bilinear form** $a(u, v)$ that produces the stiffness matrix $\Krm$,
 - a **linear form** $\ell(v)$ that produces the load vector $\Frm$.
 
-EasyFEA assembles $\Krm$ and $\Frm$ automatically from these forms using Gauss
-quadrature over the mesh elements.
+EasyFEA assembles $\Krm$ and $\Frm$ automatically from these forms using quadrature over
+the mesh elements.
 
 ### Available operators
 
@@ -90,8 +90,8 @@ operators from `easyfea.fem` act on `Field` objects and return
 | `A.dot(B)`          | Contracted product (inner product for vectors, matrix–vector for tensors) |
 | `A.ddot(B)`         | Double contraction $A : B$ — used for stress–strain products              |
 
-All operators act element- and Gauss-point-wise over arrays of shape `(ne, nq, ...)`, so
-**no Python loops are needed** over elements or integration points.
+All operators act element- and quadrature-point-wise over arrays of shape
+`(ne, nq, ...)`, so **no Python loops are needed** over elements or integration points.
 
 All weak-form-based simulations are available in {ref}`easyfea-examples-weak-forms`.
 
@@ -429,15 +429,15 @@ The choice of `MatrixType` must match the **integrand form**:
 | $N \cdot N$               | `MatrixType.MASS` | Mass, reaction, capacity ($\Mrm$, $\Crm_t$) |
 
 **Using the wrong matrix type causes under- or over-integration.** `RIGI` and `MASS`
-select different Gauss quadrature rules: `RIGI` uses a rule exact for the polynomial
-degree of $\nabla N \nabla N$, while `MASS` uses a higher rule suited to $N N$. Applying
-`RIGI` to an $N N$ form **under-integrates** it (too few Gauss points, quadrature
-error); applying `MASS` to a $\nabla N \nabla N$ form **over-integrates** it
-(unnecessary cost but also potential numerical issues with some element types). Either
-mistake silently produces wrong matrices.
+select different quadrature rules: `RIGI` uses a rule exact for the polynomial degree of
+$\nabla N \nabla N$, while `MASS` uses a higher rule suited to $N N$. Applying `RIGI` to
+an $N N$ form **under-integrates** it (too few quadrature points, quadrature error);
+applying `MASS` to a $\nabla N \nabla N$ form **over-integrates** it (unnecessary cost
+but also potential numerical issues with some element types). Either mistake silently
+produces wrong matrices.
 
 These arrays are {py:class}`~easyfea.fem.FeArray` objects: they cover all `ne` elements
-and `pg` Gauss points simultaneously. **No Python loops** are needed. Intermediate
+and `pg` quadrature points simultaneously. **No Python loops** are needed. Intermediate
 quantities such as `jacobian_e_q` are computed once and cached on the group element
 object via a cache decorator, so repeated calls are free.
 
@@ -449,8 +449,8 @@ and the heat capacity matrix $C_t$ ($\int_\Omega \rho c \, t \, \delta t \, \dO$
 $N N$ form).
 
 Both forms already exist in {py:mod}`~easyfea.fem.operators.bilinear`, so neither the
-quadrature nor the Gauss-point summation has to be written by hand — this is essentially
-all of {py:class}`~easyfea.simulations.Thermal`'s assembly:
+quadrature nor the quadrature-point summation has to be written by hand — this is
+essentially all of {py:class}`~easyfea.simulations.Thermal`'s assembly:
 
 ```python
 from easyfea.fem import operators

@@ -112,7 +112,7 @@ def test_plot_clim_fixes_the_color_range(bar_simu):
     assert pc.colorbar.ax.get_ylim() == (0, 100)
 
 
-def test_plot_averages_the_gauss_points_of_an_element_array(bar_simu):
+def test_plot_averages_the_quadrature_points_of_an_element_array(bar_simu):
     ne = bar_simu.mesh.num_elements
     values = np.arange(ne)[:, None] + np.array([-1.0, 0.0, 0.0, 1.0])
 

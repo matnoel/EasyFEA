@@ -289,7 +289,10 @@ class PhaseField(_IModel):
             raise Exception("Not implemented.")
 
         assert group_elem.num_elements == g_e_q.shape[0]
-        assert group_elem.get_gauss(matrix_type).num_quadrature_points == g_e_q.shape[1]
+        assert (
+            group_elem.get_quadrature(matrix_type).num_quadrature_points
+            == g_e_q.shape[1]
+        )
 
         return g_e_q
 
@@ -833,7 +836,7 @@ class PhaseField(_IModel):
             # m1 = (matrice_e_q - v2*I)/(v1-v2)
             v1_m_v2 = eigs_e_q[:, :, 0] - eigs_e_q[:, :, 1]
 
-            # element identification and gauss points where vp1 != vp2
+            # element identification and quadrature points where vp1 != vp2
             elems, pdgs = np.where(eigs_e_q[:, :, 0] != eigs_e_q[:, :, 1])
 
             # m1 and m2 [e,q,dim,dim]

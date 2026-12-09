@@ -8,7 +8,7 @@ A mesh uses several element groups.
 For instance, a TRI3 mesh uses POINT, SEG2 and TRI3 elements."""
 
 # Sections :
-# Gauss
+# Quadrature
 # Properties
 # Isoparametric elements
 # Finite element shape functions
@@ -24,7 +24,7 @@ import numpy as np
 from typing import Callable
 
 # fem
-from ._gauss import Gauss
+from ._quadrature import Quadrature
 from ._fearray import FeArray
 from ._function_space import _FunctionSpace
 from ._mapping import _Mapping
@@ -448,7 +448,7 @@ class _GroupElem:
         displacement_matrix: _types.FloatArray | None = None,
         normalize: bool = True,
     ) -> FeArray:
-        """Normals at the Gauss points, ``(ne, nq, 3)``.
+        """Normals at the quadrature points, ``(ne, nq, 3)``.
 
         With ``normalize=False`` they are the raw cross product of the surface tangents, whose norm is the surface jacobian: the only route to a deformed surface measure under ``displacement_matrix``, since ``get_weighted_jacobian`` only knows the reference configuration.
         """
@@ -470,7 +470,7 @@ class _GroupElem:
         Parameters
         ----------
         x_e_q : FeArray
-            query points as a ``(ne, nq, 3)`` FeArray — i.e. element-/Gauss-point-structured coordinates (typically the deformed contact-surface Gauss coordinates ``x = X + u``).
+            query points as a ``(ne, nq, 3)`` FeArray — i.e. element-/quadrature-point-structured coordinates (typically the deformed contact-surface quadrature coordinates ``x = X + u``).
         elements : _types.IntArray, optional
             restrict this surface to these element indices (e.g. a contact patch), by default all.
         coord : Coords, optional
@@ -519,7 +519,7 @@ class _GroupElem:
         normal_e_q = normals[nearest_e_q]  # (ne, nq, 3)
         gap_e_q = np.einsum("eqi,eqi->eq", x_e_q - closest_e_q, normal_e_q)
 
-        # return as FeArrays sharing the same (ne, nq) element/Gauss structure
+        # return as FeArrays sharing the same (ne, nq) element/quadrature structure
         return FeArray.asfearray(gap_e_q), FeArray.asfearray(normal_e_q)
 
     def integrate_e(
@@ -655,12 +655,12 @@ class _GroupElem:
         return self.__reference_element.get_local_coords()
 
     # --------------------------------------------------------------------------------------------
-    # Gauss
+    # Quadrature
     # --------------------------------------------------------------------------------------------
 
-    def get_gauss(self, matrix_type: MatrixType) -> Gauss:
+    def get_quadrature(self, matrix_type: MatrixType) -> Quadrature:
         """Returns integration points according to the matrix type."""
-        return self.__reference_element.get_gauss(matrix_type)
+        return self.__reference_element.get_quadrature(matrix_type)
 
     def get_quadrature_weights(self, matrix_type: MatrixType) -> _types.FloatArray:
         """Returns integration point weights according to the matrix type."""
@@ -683,7 +683,7 @@ class _GroupElem:
     def interpolate_e_q(
         self, sol: _types.FloatArray, matrix_type=MatrixType.RIGI
     ) -> FeArray:
-        """Nodal ``sol`` at the Gauss points, ``(ne, nq)``, or ``(ne, nq, dpn)`` with ``dpn > 1`` values per node."""
+        """Nodal ``sol`` at the quadrature points, ``(ne, nq)``, or ``(ne, nq, dpn)`` with ``dpn > 1`` values per node."""
         N_q = self.get_shape_functions_ref(matrix_type)[:, 0]  # (nq, npe)
         sol_e = sol.reshape(self.__num_nodes, -1)[self.connect]  # (ne, npe, dpn)
         sol_e_q = N_q @ sol_e
@@ -731,7 +731,7 @@ class _GroupElem:
     _eval_functions = staticmethod(_ReferenceElement._eval_functions)
 
     def _init_functions(self, order: int) -> _types.FloatArray:
-        """Initializes functions to be evaluated at Gauss points."""
+        """Initializes functions to be evaluated at quadrature points."""
         return self.__reference_element._init_functions(order)
 
     # N
@@ -741,7 +741,7 @@ class _GroupElem:
         return self.__reference_element._shape_functions()
 
     def get_shape_functions_ref(self, matrix_type: MatrixType) -> _types.FloatArray:
-        """Shape functions evaluated at Gauss points in (ξ, η, ζ).
+        """Shape functions evaluated at quadrature points in (ξ, η, ζ).
 
         ```
         [ N₁  ⋯  Nₙ ]
@@ -802,7 +802,7 @@ class _GroupElem:
     def get_shape_derivatives_ref(
         self, matrix_type: MatrixType, order: int
     ) -> _types.FloatArray:
-        """Derivatives of ``order`` (1 to 4) of the shape functions, evaluated at Gauss points in (ξ, η, ζ), pure ones only.
+        """Derivatives of ``order`` (1 to 4) of the shape functions, evaluated at quadrature points in (ξ, η, ζ), pure ones only.
 
         ```
         [ N₁,ξ…ξ  ⋯  Nₙ,ξ…ξ ]
@@ -873,7 +873,7 @@ class _GroupElem:
         dN_e_q = self.get_shape_derivatives(matrix_type, 1)
 
         ne = self.num_elements
-        nq = self.get_gauss(matrix_type).num_quadrature_points
+        nq = self.get_quadrature(matrix_type).num_quadrature_points
         npe = self.num_nodes_per_element
         dim = self.dim
 
@@ -926,7 +926,7 @@ class _GroupElem:
 
         ```
         reactionPart_e_q = wJ · Nᵀ · N
-        M_e               = (coef · reactionPart_e_q).sum(over Gauss points)
+        M_e               = (coef · reactionPart_e_q).sum(over quadrature points)
         ```
 
         Shape: ``(ne, nq, npe·num_dofs_per_node, npe·num_dofs_per_node)``.
@@ -946,8 +946,8 @@ class _GroupElem:
 
         ```
         diffuse_part_e_q = wJ · dNᵀ
-        D1_e      = (diffuse_part_e_q · A · dN).sum(over Gauss points)
-        D2_e      = (diffuse_part_e_q · dN).sum(over Gauss points)
+        D1_e      = (diffuse_part_e_q · A · dN).sum(over quadrature points)
+        D2_e      = (diffuse_part_e_q · dN).sum(over quadrature points)
         ```
 
         Shape: ``(ne, nq, npe, dim)``.
@@ -972,7 +972,7 @@ class _GroupElem:
 
         ```
         sourcePart_e_q = wJ · Nᵀ
-        F_e             = (f · sourcePart_e_q).sum(over Gauss points)
+        F_e             = (f · sourcePart_e_q).sum(over quadrature points)
         ```
 
         Same pattern as :meth:`get_reaction_part` but for the linear form ``∫ f · v dΩ``. Each ``num_dofs_per_node`` value is cached independently.
@@ -991,7 +991,7 @@ class _GroupElem:
     def get_gradient(
         self, u: _types.FloatArray, matrix_type=MatrixType.RIGI
     ) -> FeArray:
-        """Displacement gradient ``∇u`` at the Gauss points, padded to ``3×3``.
+        """Displacement gradient ``∇u`` at the quadrature points, padded to ``3×3``.
 
         Parameters
         ----------

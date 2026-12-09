@@ -16,7 +16,7 @@ from easyfea.fem import (
     MatrixType,
     Mesh,
     FeArray,
-    Gauss,
+    Quadrature,
     GroupElemFactory,
     _GroupElem,
 )
@@ -789,25 +789,27 @@ def test_group_elem_get_local_coords_lie_in_the_reference_element(subtests):
         with subtests.test(elem_type=str(elem_type)):
             local = reference_element(elem_type).get_local_coords()
 
-            gauss = Gauss(elem_type, MatrixType.MASS).coord
-            low = np.minimum(local.min(0), gauss.min(0))
-            high = np.maximum(local.max(0), gauss.max(0))
+            quadrature = Quadrature(elem_type, MatrixType.MASS).coord
+            low = np.minimum(local.min(0), quadrature.min(0))
+            high = np.maximum(local.max(0), quadrature.max(0))
             assert np.array_equal(low, local.min(0))
             assert np.array_equal(high, local.max(0))
             assert len({tuple(xi) for xi in local}) == local.shape[0]
 
 
 # ----------------------------------------------------------------------------
-# Gauss
+# Quadrature
 # ----------------------------------------------------------------------------
 
 
-def test_group_elem_get_gauss_is_the_rule_of_the_element(subtests):
+def test_group_elem_get_quadrature_is_the_rule_of_the_element(subtests):
     for elem_type in ALL:
         with subtests.test(elem_type=str(elem_type)):
-            gauss = reference_element(elem_type).get_gauss(MatrixType.RIGI)
+            quadrature = reference_element(elem_type).get_quadrature(MatrixType.RIGI)
 
-            assert np.array_equal(gauss.coord, Gauss(elem_type, MatrixType.RIGI).coord)
+            assert np.array_equal(
+                quadrature.coord, Quadrature(elem_type, MatrixType.RIGI).coord
+            )
 
 
 def test_group_elem_get_quadrature_weights_sum_to_the_reference_measure(subtests):
@@ -822,14 +824,14 @@ def test_group_elem_get_quadrature_weights_sum_to_the_reference_measure(subtests
 
 
 def test_group_elem_get_quadrature_coordinates_maps_the_rule_affinely(subtests):
-    """x = A ξ + b at every Gauss point, displaced by `displacement_matrix` if given."""
+    """x = A ξ + b at every quadrature point, displaced by `displacement_matrix` if given."""
     b = np.array([1.0, -2.0, 3.0])
     for elem_type in ALL:
         with subtests.test(elem_type=str(elem_type)):
             dim = reference_element(elem_type).dim
             A = np.random.default_rng(dim).random((3, dim)) + np.eye(3)[:, :dim]
             group_elem = reference_element(elem_type, A, b)
-            xi_q = group_elem.get_gauss(MatrixType.MASS).coord
+            xi_q = group_elem.get_quadrature(MatrixType.MASS).coord
 
             x_e_q = group_elem.get_quadrature_coordinates(MatrixType.MASS)
             moved_e_q = group_elem.get_quadrature_coordinates(
@@ -972,13 +974,13 @@ def test_group_elem_get_jacobian_of_a_curved_line_or_face_is_its_metric(
                         [xi[:, 0], a * (1 - xi[:, 0] ** 2), 0 * xi[:, 0]]
                     ),
                 )
-                xi_q = group_elem.get_gauss(MatrixType.RIGI).coord
+                xi_q = group_elem.get_quadrature(MatrixType.RIGI).coord
                 expected = np.sqrt(1 + 4 * a**2 * xi_q[:, 0] ** 2)
             else:
                 group_elem = _curved(
                     elem_type, lambda xi: np.column_stack([xi, c * (xi**2).sum(1)])
                 )
-                xi_q = group_elem.get_gauss(MatrixType.RIGI).coord
+                xi_q = group_elem.get_quadrature(MatrixType.RIGI).coord
                 expected = np.sqrt(1 + 4 * c**2 * (xi_q**2).sum(1))
 
             jacobian_e_q = group_elem.get_jacobian(MatrixType.RIGI)
@@ -1586,24 +1588,24 @@ def test_group_elem_get_points_in_elem_finds_the_centroid_but_not_a_far_point(su
             assert group_elem.get_points_in_elem(np.empty((0, 3)), 0).size == 0
 
 
-def _gauss_points(mesh: Mesh) -> tuple[_GroupElem, np.ndarray, np.ndarray]:
+def _quadrature_points(mesh: Mesh) -> tuple[_GroupElem, np.ndarray, np.ndarray]:
     """Interior points of each element: its mass rule, or 8 points for prisms, whose 6-point rule sits on the edges."""
     group_elem = _main(mesh)
     matrix_type = (
         MatrixType.order(3) if group_elem.topology == "PRISM" else MatrixType.MASS
     )
-    xi_q = Gauss(group_elem.elem_type, matrix_type).coord  # type: ignore [arg-type]
+    xi_q = Quadrature(group_elem.elem_type, matrix_type).coord  # type: ignore [arg-type]
     N_q = _GroupElem._eval_functions(group_elem._shape_functions(), xi_q)[:, 0]
     x_e_q = np.einsum("qn,end->eqd", N_q, mesh.coord[group_elem.connect])
     return group_elem, x_e_q.reshape(-1, 3), xi_q
 
 
-def test_group_elem_get_mapping_finds_each_gauss_point_in_its_element(
+def test_group_elem_get_mapping_finds_each_quadrature_point_in_its_element(
     mesh_of: MeshOf, subtests
 ):
     for elem_type in ALL:
         with subtests.test(elem_type=str(elem_type)):
-            group_elem, points, xi_q = _gauss_points(mesh_of(elem_type))
+            group_elem, points, xi_q = _quadrature_points(mesh_of(elem_type))
             nq = xi_q.shape[0]
 
             nodes, elements, connect_e_n, coord_in_elem = group_elem.get_mapping(
@@ -1627,7 +1629,7 @@ def test_group_elem_get_mapping_on_given_elements_of_a_distorted_mesh():
     coord = mesh.coord
     coord[(coord[:, 0] == 1) & (coord[:, 1] == 1), :2] = [1.3, 0.8]
     mesh.coord = coord
-    group_elem, points, xi_q = _gauss_points(mesh)
+    group_elem, points, xi_q = _quadrature_points(mesh)
 
     nodes, elements, _, coord_in_elem = group_elem.get_mapping(
         points, np.array([0]), need_coordinates=True
@@ -1644,7 +1646,7 @@ def test_group_elem__get_xi_inverts_the_mapping_of_every_element(
 ):
     for elem_type in ALL:
         with subtests.test(elem_type=str(elem_type)):
-            group_elem, points, xi_q = _gauss_points(mesh_of(elem_type))
+            group_elem, points, xi_q = _quadrature_points(mesh_of(elem_type))
             elements_n = group_elem.elements.repeat(xi_q.shape[0])
 
             xi_n = group_elem._get_xi(points, elements_n)

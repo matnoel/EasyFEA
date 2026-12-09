@@ -121,7 +121,7 @@ def result_strain_or_stress_field_e(
     field: dict,
     result: str,
 ) -> _types.FloatArray:
-    """Per-element ``result`` of a strain/stress ``{group_elem: FeArray}`` field, groups concatenated in order, Gauss points averaged; ``result`` a name of `stress_names`/`strain_names`."""
+    """Per-element ``result`` of a strain/stress ``{group_elem: FeArray}`` field, groups concatenated in order, quadrature points averaged; ``result`` a name of `stress_names`/`strain_names`."""
     key = result if result in _TENSORS else result[1:]
     return np.concatenate(
         [__result_e_q(field_e_q, key).mean(1) for field_e_q in field.values()]

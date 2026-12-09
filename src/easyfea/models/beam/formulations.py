@@ -185,7 +185,7 @@ def __get_derivative_ref(
     """Matrix (nq, nq) giving d/dξ at `matrix_type`'s points of the Legendre polynomial of degree nq-1 through its values there, read-only."""
     xi_q = (
         GroupElemFactory._get_reference_element(elem_type)
-        .get_gauss(matrix_type)
+        .get_quadrature(matrix_type)
         .coord[:, 0]
     )
     nq = xi_q.size
@@ -302,7 +302,7 @@ def __get_hermite_coefs(xi_n: _types.FloatArray) -> _types.FloatArray:
 def __get_hermite_shape_functions_ref(
     elem_type: ElemType, matrix_type: MatrixType, derivative: int
 ) -> _types.FloatArray:
-    """Hermite functions ``[φ₁ ψ₁ ⋯ φₙ ψₙ]`` at the Gauss points, differentiated ``derivative`` times in ξ, read-only.
+    """Hermite functions ``[φ₁ ψ₁ ⋯ φₙ ψₙ]`` at the quadrature points, differentiated ``derivative`` times in ξ, read-only.
 
     They interpolate the deflection from its value ``vᵢ`` and slope ``θᵢ = dv/dx`` at each node:
 
@@ -314,7 +314,7 @@ def __get_hermite_shape_functions_ref(
     """
     reference = GroupElemFactory._get_reference_element(elem_type)
     coefs = __get_hermite_coefs(reference.get_local_coords()[:, 0])
-    xi_q = reference.get_gauss(matrix_type).coord[:, 0]
+    xi_q = reference.get_quadrature(matrix_type).coord[:, 0]
     values = legendre.legval(xi_q, legendre.legder(coefs, derivative)).T
     values_q = values[:, np.newaxis]
     values_q.flags.writeable = False
@@ -403,8 +403,8 @@ Axial u and torsion rx Lagrange, transverse v, w Hermite (C¹), rotations their 
 def __get_tying_ref(elem_type: ElemType, matrix_type: MatrixType) -> _types.FloatArray:
     """Lagrange functions of degree n-2 on the n-1 ``MatrixType.BEAM_SHEAR`` points (the tying points), at `matrix_type`'s points: (nq, n-1), read-only."""
     reference = GroupElemFactory._get_reference_element(elem_type)
-    xi_t = reference.get_gauss(MatrixType.BEAM_SHEAR).coord[:, 0]
-    xi_q = reference.get_gauss(matrix_type).coord[:, 0]
+    xi_t = reference.get_quadrature(MatrixType.BEAM_SHEAR).coord[:, 0]
+    xi_q = reference.get_quadrature(matrix_type).coord[:, 0]
     degree = xi_t.size - 1
     values_q = legendre.legvander(xi_q, degree) @ np.linalg.inv(
         legendre.legvander(xi_t, degree)

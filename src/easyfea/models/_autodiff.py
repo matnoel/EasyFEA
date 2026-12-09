@@ -49,7 +49,7 @@ def vmap_e_q(kernel: Callable, in_axes: int | tuple = 0) -> Callable:
     kernel : Callable
         function of one or more single-point arrays
     in_axes : int | tuple, optional
-        as :func:`jax.vmap` reads it, applied to the element and the Gauss-point axis
+        as :func:`jax.vmap` reads it, applied to the element and the quadrature-point axis
     """
     mapped = jax.jit(jax.vmap(jax.vmap(kernel, in_axes=in_axes), in_axes=in_axes))
 

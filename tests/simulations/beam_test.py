@@ -767,7 +767,7 @@ def _tip_loaded_cantilever() -> tuple[simulations.Beam, np.ndarray]:
 
 def _element_means(simu: simulations.Beam, field, index: int) -> np.ndarray:
     assert isinstance(field, FeArray)
-    nq = simu.mesh.group_elem.get_gauss(MatrixType.BEAM).num_quadrature_points
+    nq = simu.mesh.group_elem.get_quadrature(MatrixType.BEAM).num_quadrature_points
     assert field.shape[:2] == (simu.mesh.num_elements, nq)
     return np.asarray(field[..., index]).mean(1)
 

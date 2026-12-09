@@ -60,7 +60,7 @@ def _material(group_elem, eta: float = 0.0, tau: float = 0.0) -> NeoHookean:
     material = NeoHookean(group_elem.dim, K=1.0)
     material.eta = eta
     if tau:
-        nq = group_elem.get_gauss(MatrixType.RIGI).num_quadrature_points
+        nq = group_elem.get_quadrature(MatrixType.RIGI).num_quadrature_points
         fiber_e_q = np.broadcast_to(FIBER, (group_elem.num_elements, nq, 3))
         material.set_active_stress_vec(FeArray.asfearray(fiber_e_q))
         material.active_stress = tau
@@ -348,7 +348,7 @@ def edges():
 
 
 def _gap(group_elem, u) -> tuple[FeArray, FeArray]:
-    """Signed distance of the displaced Gauss points to the plane, and its normal."""
+    """Signed distance of the displaced quadrature points to the plane, and its normal."""
     x_e_q = np.asarray(group_elem.get_quadrature_coordinates(MatrixType.MASS))
     u_e_q = np.asarray(group_elem.interpolate_e_q(u, MatrixType.MASS))
     x_e_q[..., :2] += u_e_q

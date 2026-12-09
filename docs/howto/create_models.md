@@ -195,7 +195,7 @@ Subclass {py:class}`~easyfea.models.inelastic._Behavior` and write the material 
 
 Strains and stresses are `(6,)` Kelvin–Mandel vectors
 $[xx,\, yy,\, zz,\, \sqrt{2}\,yz,\, \sqrt{2}\,xz,\, \sqrt{2}\,xy]$. EasyFEA lifts
-`update` to every Gauss point, derives the consistent tangent by `jax.jacfwd`, and
+`update` to every quadrature point, derives the consistent tangent by `jax.jacfwd`, and
 handles plane strain and plane stress. An implicit update solves its residual with
 {py:func}`~easyfea.models.inelastic.Newton`, which is differentiable through its root,
 so there is no Jacobian to write:
@@ -372,7 +372,7 @@ ______________________________________________________________________
 ## Heterogeneous parameters
 
 A model parameter is a scalar, an `(ne,)` array (one value per element) or an `(ne, nq)`
-array (one value per Gauss point), `ne` and `nq` being those of the mesh's element
+array (one value per quadrature point), `ne` and `nq` being those of the mesh's element
 group. Both shapes plot as element values with `at_nodes=False`.
 
 ### Per element, from tags
@@ -395,10 +395,10 @@ group. Both shapes plot as element values with `at_nodes=False`.
     viz.matplotlib.plot(mesh, E, at_nodes=False, title="E (ne,)")
 ```
 
-### Per Gauss point, from coordinates
+### Per quadrature point, from coordinates
 
-The Gauss points are those of the matrix the parameter enters: `MatrixType.RIGI` for a
-stiffness.
+The quadrature points are those of the matrix the parameter enters: `MatrixType.RIGI`
+for a stiffness.
 
 ```{eval-rst}
 .. jupyter-execute::

@@ -129,7 +129,7 @@ if __name__ == "__main__":
     # a fibre field, not a constant. FeArray, or a bare (ne, nq, 3) reads as one big tensor.
     ne, nq = (
         mesh.num_elements,
-        mesh.group_elem.get_gauss(MatrixType.RIGI).num_quadrature_points,
+        mesh.group_elem.get_quadrature(MatrixType.RIGI).num_quadrature_points,
     )
     angle = np.linspace(-np.pi / 3, np.pi / 3, ne)[:, None] * np.ones((1, nq))
     zero = np.zeros_like(angle)

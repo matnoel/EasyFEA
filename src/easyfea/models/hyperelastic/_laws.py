@@ -57,16 +57,16 @@ class _HyperElastic(_IModel, ABC):
     def set_active_stress_vec(self, T) -> None:
         r"""Registers the **direction** of the active PK2 contribution.
 
-        Normalises ``T`` per Gauss point and precomputes the Kelvin-Mandel vector form of ``T̂ ⊗ T̂``, which :meth:`compute_active_stress` then scales by :attr:`active_stress`. Only that scalar is updated between steps; the direction is constant across a run, so call this **once** during setup.
+        Normalises ``T`` per quadrature point and precomputes the Kelvin-Mandel vector form of ``T̂ ⊗ T̂``, which :meth:`compute_active_stress` then scales by :attr:`active_stress`. Only that scalar is updated between steps; the direction is constant across a run, so call this **once** during setup.
 
         Note: with a time scheme, set :attr:`active_stress` at the scheme's effective time (midpoint ``t + dt/2``, HHT ``t + (1−α)·dt``, Newmark/Euler ``t + dt``), not the endpoint ``t``.
 
         Parameters
         ----------
         T
-            Direction tensor at every Gauss point, shape ``(ne, nq, 3)``. Need not be unit-norm — divided by ``|T|`` per Gauss point internally.
+            Direction tensor at every quadrature point, shape ``(ne, nq, 3)``. Need not be unit-norm — divided by ``|T|`` per quadrature point internally.
         """
-        # Per-Gauss-point unit normalisation (axis=-1 is the per-vector length).
+        # Per-quadrature-point unit normalisation (axis=-1 is the per-vector length).
         T_hat = normalize(T)
         # The fiber pattern doesn't move with time, so this is precomputed
         # once and only `active_stress` is updated each step.

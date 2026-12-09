@@ -32,12 +32,12 @@ BAR_MESHES = ["TRI3", "QUAD4+TRI3", "HEXA8+PRISM6"]
 def component(
     field, mesh: Mesh, index: int, matrix_type: MatrixType = MatrixType.RIGI
 ) -> np.ndarray:
-    """Component `index` at every Gauss point, after checking `field` is {group_elem: FeArray} over the mesh's groups, one entry per group even for one."""
+    """Component `index` at every quadrature point, after checking `field` is {group_elem: FeArray} over the mesh's groups, one entry per group even for one."""
     groups = mesh.get_list_group_elem()
     assert isinstance(field, dict) and list(field) == groups
     for group_elem, field_e_q in field.items():
         assert isinstance(field_e_q, FeArray)
-        nq = group_elem.get_gauss(matrix_type).num_quadrature_points
+        nq = group_elem.get_quadrature(matrix_type).num_quadrature_points
         assert field_e_q.shape[:2] == (group_elem.num_elements, nq)
     return np.concatenate([np.ravel(f[..., index]) for f in field.values()])
 

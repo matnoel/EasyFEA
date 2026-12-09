@@ -383,8 +383,8 @@ def following_pressure(
     if np.isscalar(pressure) and pressure == 0.0:
         return K_e, R_e
 
-    gauss = group_elem.get_gauss(matrix_type)
-    weights = gauss.weights
+    quadrature = group_elem.get_quadrature(matrix_type)
+    weights = quadrature.weights
 
     # Reference-frame shape functions and r-/s-derivatives
     N_q = group_elem.get_shape_functions_ref(matrix_type)[:, 0, :]  # (nq, npe)
@@ -399,7 +399,7 @@ def following_pressure(
     u_e = u.reshape(-1, dim)[connect][active]
     x_e = X_e + u_e
 
-    # Deformed tangents dxdr_e_q = ∂x/∂r, dxds_e_q = ∂x/∂s at Gauss points
+    # Deformed tangents dxdr_e_q = ∂x/∂r, dxds_e_q = ∂x/∂s at quadrature points
     dxdr_e_q = einsum("qn,enc->eqc", dNr_q, x_e)  # (num_active_elements, nq, 3)
     dxds_e_q = einsum("qn,enc->eqc", dNs_q, x_e)  # (num_active_elements, nq, 3)
     n_e_q = np.cross(dxdr_e_q, dxds_e_q)  # area-weighted deformed normal
@@ -410,7 +410,7 @@ def following_pressure(
         num_active_elements, dim * npe
     )  # (xi, yi, zi, ...)
 
-    # Chain rule on n = a × b (with a = ∂x/∂r, b = ∂x/∂s) gives, at each Gauss point, the 3×3 matrix
+    # Chain rule on n = a × b (with a = ∂x/∂r, b = ∂x/∂s) gives, at each quadrature point, the 3×3 matrix
     #     ∂n / ∂u_{j, :} = ∂φ_j/∂s · S(a)  -  ∂φ_j/∂r · S(b)
     # where S(v) is the skew-symmetric "cross-product" matrix:
     #     S(v) = | 0    −v_2   v_1 |     so that  S(v) · w = v × w.
@@ -456,7 +456,7 @@ def penalty_contact(
 
     Integrated over ``group_elem`` — the contact surface group of the deformable body, so it assembles onto the body dofs — from a precomputed signed normal gap ``gap_e_q`` and outward unit normal ``normal_e_q`` at its integration points. Contact is active only where ``gap < 0``.
 
-    The operator is agnostic to **how** the gap / normal are obtained — by projecting the deformed contact-surface Gauss points onto a rigid obstacle surface (:meth:`_GroupElem._get_gap_and_normal`), by an analytic signed-distance obstacle (plane, sphere, …), etc. They only have to be sampled at the contact-surface Gauss points of ``matrix_type``, the same rule used here for the surface integral.
+    The operator is agnostic to **how** the gap / normal are obtained — by projecting the deformed contact-surface quadrature points onto a rigid obstacle surface (:meth:`_GroupElem._get_gap_and_normal`), by an analytic signed-distance obstacle (plane, sphere, …), etc. They only have to be sampled at the contact-surface quadrature points of ``matrix_type``, the same rule used here for the surface integral.
 
     With penalty ``εₙ``, signed gap ``gₙ``, outward normal ``n`` and test / trial fields ``v`` / ``u``, the weak-form contributions are::
 
@@ -474,9 +474,9 @@ def penalty_contact(
     penalty : float
         Penalty stiffness ``εₙ``.
     gap_e_q : FeArray
-        Signed normal gap at the contact-surface ``matrix_type`` Gauss points, shape ``(ne, nq)`` — full-group, negative under penetration. Rows outside ``elements`` are never read, so an expensive projection may leave them at zero.
+        Signed normal gap at the contact-surface ``matrix_type`` quadrature points, shape ``(ne, nq)`` — full-group, negative under penetration. Rows outside ``elements`` are never read, so an expensive projection may leave them at zero.
     normal_e_q : FeArray
-        Outward unit normal at the same Gauss points, shape ``(ne, nq, 3)``. Must share its ``nq`` with ``gap_e_q``.
+        Outward unit normal at the same quadrature points, shape ``(ne, nq, 3)``. Must share its ``nq`` with ``gap_e_q``.
     elements : np.ndarray, optional
         Candidate contact elements of ``group_elem``, by default all. Outside them the returned arrays are exact zero.
     matrix_type : MatrixType, optional
@@ -513,7 +513,7 @@ def penalty_contact(
     ]  # (num_active_elements, nq)
     N_q = group_elem.get_shape_functions_ref(matrix_type)[:, 0, :]  # (nq, npe)
     assert gap_e_q.shape[1] == wj_e_q.shape[1], (
-        "gap_e_q / normal_e_q must be sampled at the `matrix_type` Gauss points."
+        "gap_e_q / normal_e_q must be sampled at the `matrix_type` quadrature points."
     )
 
     # precomputed gap / outward normal, restricted to the candidate elements

@@ -91,12 +91,12 @@ problems**.
 assemble $\Krm_T = \int \Brm^T \Crm_{alg} \Brm$ and the residual $-\int \Brm^T \Sig$,
 solve, repeat.
 
-*Locally*, at every Gauss point, the material is a
+*Locally*, at every quadrature point, the material is a
 {py:class}`~easyfea.models.inelastic._Behavior`: one `Update(eps, z, dt)` written at one
 3D point in `jax.numpy`, returning the stress and the new internal state. EasyFEA lifts
-it to every Gauss point (`vmap`), derives $\Crm_{alg}$ by `jacfwd` through `Update`,
-pads plane strain, and under plane stress solves $\varepsilon_{zz}$ at each point so
-that $\sigma_{zz} = 0$, the tangent going through that solve too.
+it to every quadrature point (`vmap`), derives $\Crm_{alg}$ by `jacfwd` through
+`Update`, pads plane strain, and under plane stress solves $\varepsilon_{zz}$ at each
+point so that $\sigma_{zz} = 0$, the tangent going through that solve too.
 
 A return mapping is a {py:func}`~easyfea.models.inelastic.Newton` on the internal state
 increments, differentiable through its root, so the consistent tangent needs no
@@ -128,7 +128,8 @@ External variables a behavior declares, such as a temperature, are given by
 commits them with the internal variables, so results read those of the last step.
 
 The displacement can use another order than the mesh (see {ref}`howto-function-spaces`):
-the internal variables then live at the Gauss points of the displacement's elements.
+the internal variables then live at the quadrature points of the displacement's
+elements.
 
 ```{seealso}
 - {ref}`easyfea-examples-inelasticity`
