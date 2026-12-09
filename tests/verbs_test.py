@@ -19,7 +19,11 @@ pytestmark = pytest.mark.structure
 SRC = Path(__file__).parents[1] / "src" / "easyfea"
 
 # not read: the weak-form operators are named after the math they write (uv, grad_u_grad_v, linearized_elasticity, ...)
-SKIPPED_PACKAGES = ("fem/operators/",)
+SKIPPED_MODULES = (
+    "fem/operators/bilinear.py",
+    "fem/operators/linear.py",
+    "fem/operators/nonlinear.py",
+)
 
 # The test reads the first word only. These are nouns as well as verbs, so a name that starts with one passes whichever the author meant: read them twice in a review.
 #   average, filter, format, group, list, order, record, sum
@@ -101,26 +105,30 @@ def _first_word(name: str) -> str:
     return name.lstrip("_").split("_")[0]
 
 
-def _offenders() -> list[str]:
+def _is_exception(name: str) -> bool:
+    name = name.lstrip("_")
+    return name in EXCEPTIONS or any(re.fullmatch(p, name) for p in EXCEPTION_PATTERNS)
+
+
+def _offenders(root: Path, skipped: tuple[str, ...] = ()) -> list[str]:
+    """``file:line name`` of every function under ``root`` that does not start with a verb."""
     offenders = []
-    for file in sorted(SRC.rglob("*.py")):
-        relative = file.relative_to(SRC).as_posix()
-        if relative.startswith(SKIPPED_PACKAGES):
+    for file in sorted(root.rglob("*.py")):
+        relative = file.relative_to(root).as_posix()
+        if relative in skipped:
             continue
         for node in _definitions(ast.parse(file.read_text())):
             name = node.name
             if _is_property(node) or not name.strip("_") or name.endswith("__"):
                 continue
-            if _first_word(name) in VERBS or name.lstrip("_") in EXCEPTIONS:
-                continue
-            if any(re.fullmatch(p, name.lstrip("_")) for p in EXCEPTION_PATTERNS):
+            if _first_word(name) in VERBS or _is_exception(name):
                 continue
             offenders.append(f"{relative}:{node.lineno} {name}")
     return offenders
 
 
 def test_every_function_starts_with_a_verb():
-    offenders = _offenders()
+    offenders = _offenders(SRC, SKIPPED_MODULES)
     assert not offenders, (
         "Start these with a verb, or add the verb to VERBS / the name to EXCEPTIONS with a reason:\n"
         + "\n".join(offenders)
@@ -136,3 +144,27 @@ def test_a_verb_first_name_passes(name):
 
 def test_a_noun_first_name_is_read_as_one():
     assert _first_word("_surfaces") not in VERBS
+
+
+def test_the_walk_reports_exactly_the_non_verb_functions(tmp_path):
+    (tmp_path / "mod.py").write_text(
+        "def get_x(): ...\n"
+        "def surfaces(): ...\n"
+        "def _create_y(): ...\n"
+        "def __surfaces(): ...\n"
+        "def from_voigt(): ...\n"
+        "class A:\n"
+        "    @property\n"
+        "    def area(self): ...\n"
+        "    def mesh(self): ...\n"
+        "    def __init__(self): ...\n"
+        "    def get_z(self):\n"
+        "        def helper(): ...\n"
+    )
+    names = {line.split()[1] for line in _offenders(tmp_path)}
+    assert names == {"surfaces", "__surfaces", "mesh"}
+
+
+def test_a_skipped_module_is_not_read(tmp_path):
+    (tmp_path / "mod.py").write_text("def surfaces(): ...\n")
+    assert _offenders(tmp_path, skipped=("mod.py",)) == []
