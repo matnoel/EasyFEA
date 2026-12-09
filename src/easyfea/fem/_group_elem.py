@@ -429,7 +429,9 @@ class _GroupElem:
         """Returns the column indices used to assemble local matrices into the global matrix."""
         return _FunctionSpace._get_columns(self.get_assembly(num_dofs_per_node))
 
-    def _get_sys_coord(self, displacement_matrix: _types.AnyArray | None = None):
+    def _get_basis_transformation_matrix(
+        self, displacement_matrix: _types.AnyArray | None = None
+    ):
         """Get the basis transformation matrix (ne, 3, 3).\n
         [ix, jx, kx\n
         iy, jy, ky\n
@@ -915,7 +917,7 @@ class _GroupElem:
     @cache_computed_values
     def get_reaction_part(
         self, matrix_type: MatrixType, num_dofs_per_node: int = 1
-    ) -> FeArray.FeArrayALike:
+    ) -> FeArray:
         """Building block of the reaction/mass term — precomputed ``wJ · Nᵀ · N``.
 
         ``num_dofs_per_node=1`` (default) — scalar fields (thermal, phase-field).

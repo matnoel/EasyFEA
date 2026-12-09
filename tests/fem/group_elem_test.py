@@ -411,7 +411,9 @@ def test_group_elem_get_rows_and_get_columns_of_an_empty_group():
 # ----------------------------------------------------------------------------
 
 
-def test_group_elem__get_sys_coord_of_a_segment_is_orthonormal_along_it(subtests):
+def test_group_elem__get_basis_transformation_matrix_of_a_segment_is_orthonormal_along_it(
+    subtests,
+):
     for name, coord in {
         "x axis": [(0, 0, 0), (1, 0, 0)],
         "plane": [(0, 0, 0), (1, 2, 0)],
@@ -421,7 +423,7 @@ def test_group_elem__get_sys_coord_of_a_segment_is_orthonormal_along_it(subtests
         with subtests.test(coord=name):
             group_elem = _segments(coord)
 
-            P_e = group_elem._get_sys_coord()
+            P_e = group_elem._get_basis_transformation_matrix()
 
             identity = np.broadcast_to(np.eye(3), P_e.shape)
             assert rel_error(np.swapaxes(P_e, 1, 2) @ P_e, identity) < 1e-12
@@ -430,25 +432,33 @@ def test_group_elem__get_sys_coord_of_a_segment_is_orthonormal_along_it(subtests
             assert rel_error(P_e[:, :, 0], tangents) < 1e-12
 
 
-def test_group_elem__get_sys_coord_of_a_face_has_k_normal_to_it(subtests):
+def test_group_elem__get_basis_transformation_matrix_of_a_face_has_k_normal_to_it(
+    subtests,
+):
     """A face in the plane x + y + z = cst: k = ±(1, 1, 1)/√3."""
     A = np.array([[1, 0], [0, 1], [-1, -1]])
     for elem_type in ElemType.get_2d():
         with subtests.test(elem_type=str(elem_type)):
             group_elem = reference_element(elem_type, A)
 
-            P_e = group_elem._get_sys_coord(np.ones((group_elem.num_nodes, 3)))
+            P_e = group_elem._get_basis_transformation_matrix(
+                np.ones((group_elem.num_nodes, 3))
+            )
 
             assert rel_error(np.swapaxes(P_e, 1, 2) @ P_e, np.eye(3)[None]) < 1e-12
             assert rel_error(np.abs(P_e[0, :, 2]), np.ones(3) / np.sqrt(3)) < 1e-12
 
 
-def test_group_elem__get_sys_coord_of_a_point_or_volume_is_the_global_frame(subtests):
+def test_group_elem__get_basis_transformation_matrix_of_a_point_or_volume_is_the_global_frame(
+    subtests,
+):
     for elem_type in [ElemType.POINT, ElemType.HEXA8]:
         with subtests.test(elem_type=str(elem_type)):
             group_elem = reference_element(elem_type)
 
-            assert np.array_equal(group_elem._get_sys_coord(), np.eye(3)[None])
+            assert np.array_equal(
+                group_elem._get_basis_transformation_matrix(), np.eye(3)[None]
+            )
 
 
 def _enclosed_measure(mesh: Mesh, displacement: np.ndarray | None = None) -> float:

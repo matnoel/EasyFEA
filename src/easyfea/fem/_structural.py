@@ -21,7 +21,7 @@ def get_frame(
     elements: _types.IntArray | None = None,
 ) -> _types.FloatArray:
     """Frame (ne, 3, 3) of a line group, or of its `elements`, columns (i, j, k): i along the element, j = `y_axis` made orthogonal to i."""
-    i = group_elem._get_sys_coord()[:, :, 0]
+    i = group_elem._get_basis_transformation_matrix()[:, :, 0]
     if elements is not None:
         i = i[elements]
     y = np.broadcast_to(np.asarray(y_axis, dtype=float), i.shape)
