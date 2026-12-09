@@ -64,7 +64,7 @@ io = [
 ]
 jax = ["jax"]
 # parallel runs; petsc4py has no wheel: take both from conda-forge (pixi.toml, docs/howto/use_mpi.md)
-mpi = ["mpi4py", "petsc4py"]
+mpi = ["mpi4py", "petsc4py>=3.23"]
 
 [dependency-groups]
 # Read the Docs builds with these, plus the viz, io and jax extras (.readthedocs.yaml)

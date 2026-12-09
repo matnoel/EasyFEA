@@ -15,7 +15,7 @@ scipy = "*"
 [target.unix.dependencies] # no PETSc on Windows
 openmpi = "*"
 mpi4py = "*"
-petsc4py = "*"
+petsc4py = ">=3.23" # Mat.setPreallocationCOOLocal
 
 [target.osx-arm64.dependencies]
 libblas = { version = "*", build = "*accelerate" } # faster, avoids the gmsh segfault
@@ -53,9 +53,6 @@ python = "3.12.*"
 [feature.py313.dependencies]
 python = "3.13.*"
 
-[feature.py313.target.unix.dependencies]
-petsc4py = ">=3.26" # otherwise the solver picks 3.22
-
 [feature.py314.dependencies]
 python = "3.14.*"
 
@@ -66,7 +63,7 @@ python = "3.13.*"
 easyfea = { path = ".", editable = true }
 
 [environments]
-# `pixi shell`: Python 3.13 and current PETSc, solved together with py313
+# `pixi shell`: Python 3.13, solved together with py313
 default = { features = ["py313"], solve-group = "py313" }
 # what `pip install easyfea` gives: core dependencies only, from PyPI (CI imports easyfea)
 core = { features = ["core"], no-default-feature = true }
