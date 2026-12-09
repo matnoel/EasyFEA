@@ -11,20 +11,18 @@ build:
     - libglu1-mesa
     - git-lfs
   jobs:
+    # uv pip install, not uv sync: sync resolves every extra, and the mpi extra's
+    # petsc4py (source only) would be built just to read its metadata
+    pre_install:
+      - pip install uv
+    post_install:
+      - uv pip install ".[viz,io,jax]" --group docs
     pre_build:
       - git lfs pull
 
 sphinx:
   configuration: docs/conf.py
 
-# uv sync: easyfea with the viz, io and jax extras, and the docs group (pyproject.toml)
+# installed by build.jobs.post_install
 python:
-  install:
-    - method: uv
-      command: sync
-      extras:
-        - viz
-        - io
-        - jax
-      groups:
-        - docs
+  install: []
