@@ -71,7 +71,7 @@ def print_error(text: str) -> str | None:
     return print_color(text, "red")
 
 
-def section(text: str, verbosity=True) -> str:
+def print_section(text: str, verbosity=True) -> str:
     """Creates a new section in the terminal."""
     edges = "======================="
 

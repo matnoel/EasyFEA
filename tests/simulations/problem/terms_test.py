@@ -317,13 +317,13 @@ def test_term__cached_integrates_once_while_the_arguments_are_unchanged():
     group_elem = simu.mesh.group_elem
     operator = Counted()
 
-    first = Term("K", operator, coef=1.0, constant=True)._cached(
+    first = Term("K", operator, coef=1.0, constant=True)._get_cached(
         simu, group_elem, [group_elem]
     )
-    again = Term("K", operator, coef=1.0, constant=True)._cached(
+    again = Term("K", operator, coef=1.0, constant=True)._get_cached(
         simu, group_elem, [group_elem]
     )
-    changed = Term("K", operator, coef=2.0, constant=True)._cached(
+    changed = Term("K", operator, coef=2.0, constant=True)._get_cached(
         simu, group_elem, [group_elem]
     )
 
@@ -340,8 +340,8 @@ def test_term__cached_keeps_terms_of_other_slots_apart():
     damping = Term("C", operator, coef=2.0, constant=True)
 
     for _ in range(2):
-        stiffness._cached(simu, group_elem, [group_elem])
-        damping._cached(simu, group_elem, [group_elem])
+        stiffness._get_cached(simu, group_elem, [group_elem])
+        damping._get_cached(simu, group_elem, [group_elem])
 
     assert operator.calls == 2
 
@@ -358,10 +358,10 @@ def test_term__cached_compares_arguments_by_type_and_value(subtests):
             group_elem = simu.mesh.group_elem
             operator = Recorded()
 
-            Term("K", operator, value=first, constant=True)._cached(
+            Term("K", operator, value=first, constant=True)._get_cached(
                 simu, group_elem, [group_elem]
             )
-            Term("K", operator, value=second, constant=True)._cached(
+            Term("K", operator, value=second, constant=True)._get_cached(
                 simu, group_elem, [group_elem]
             )
 
@@ -376,7 +376,7 @@ def test_term__cached_hits_on_an_argument_holding_nan(subtests):
             operator = Recorded()
 
             for _ in range(2):
-                Term("K", operator, value=value, constant=True)._cached(
+                Term("K", operator, value=value, constant=True)._get_cached(
                     simu, group_elem, [group_elem]
                 )
 
@@ -390,7 +390,7 @@ def test_term__cached_saves_the_arguments_before_the_call():
 
     value = np.zeros(1)
     for _ in range(2):
-        Term("K", operator, value=value, constant=True)._cached(
+        Term("K", operator, value=value, constant=True)._get_cached(
             simu, group_elem, [group_elem]
         )
 

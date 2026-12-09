@@ -130,7 +130,7 @@ def test_inelastic_linear_behavior_matches_elastic_in_2d(subtests, mesh_2d: Mesh
             simu, ref = _linear_and_elastic(elastic, mesh_2d)
 
             assert rel_error(simu.displacement, ref.displacement) < 1e-12
-            assert rel_error(simu.result("Svm"), ref.result("Svm")) < 1e-12
+            assert rel_error(simu.get_result("Svm"), ref.get_result("Svm")) < 1e-12
 
 
 def test_inelastic_heterogeneous_linear_behavior_matches_elastic():
@@ -143,7 +143,7 @@ def test_inelastic_heterogeneous_linear_behavior_matches_elastic():
     simu, ref = _linear_and_elastic(elastic, mesh)
 
     assert rel_error(simu.displacement, ref.displacement) < 1e-12
-    assert rel_error(simu.result("Svm"), ref.result("Svm")) < 1e-12
+    assert rel_error(simu.get_result("Svm"), ref.get_result("Svm")) < 1e-12
 
 
 def test_inelastic_linear_behavior_matches_elastic_in_3d(mesh_3d: Mesh):
@@ -164,7 +164,7 @@ def test_inelastic_dt_relaxes_maxwell_by_one_scalar(subtests, mesh_2d: Mesh):
         with subtests.test(plane_stress=plane_stress):
             simu = _relax(mesh_2d, nstep, plane_stress)
 
-            sxx = [simu.result("Sxx", at_nodes=False, iter=i) for i in range(nstep)]
+            sxx = [simu.get_result("Sxx", at_nodes=False, iter=i) for i in range(nstep)]
             for n in range(1, nstep):
                 expected = r(n + 1) / r(1) * sxx[0]
                 assert np.allclose(sxx[n], expected, rtol=1e-10, atol=1e-8)
@@ -173,12 +173,12 @@ def test_inelastic_dt_relaxes_maxwell_by_one_scalar(subtests, mesh_2d: Mesh):
 def test_inelastic_stress_is_the_same_before_and_after_save_iter(mesh_2d: Mesh):
     simu = _relax(mesh_2d, 1)
     _pull(simu, mesh_2d)
-    trial = simu.result("Sxx", at_nodes=False)
+    trial = simu.get_result("Sxx", at_nodes=False)
     simu.save_iter()
 
-    assert np.allclose(simu.result("Sxx", at_nodes=False), trial, rtol=1e-12)
+    assert np.allclose(simu.get_result("Sxx", at_nodes=False), trial, rtol=1e-12)
     # asking again does not step the material on
-    assert np.allclose(simu.result("Sxx", at_nodes=False), trial, rtol=1e-12)
+    assert np.allclose(simu.get_result("Sxx", at_nodes=False), trial, rtol=1e-12)
 
 
 def test_inelastic_reading_a_result_leaves_the_stress_alone(
@@ -191,23 +191,25 @@ def test_inelastic_reading_a_result_leaves_the_stress_alone(
             simu = simulations.Inelastic(mesh, behavior)
             _pull(simu, mesh)
             simu.save_iter()
-            first = simu.result("Sxy", at_nodes=False)
-            simu.result("Svm", at_nodes=False)
+            first = simu.get_result("Sxy", at_nodes=False)
+            simu.get_result("Svm", at_nodes=False)
 
-            assert np.allclose(simu.result("Sxy", at_nodes=False), first, rtol=1e-12)
+            assert np.allclose(
+                simu.get_result("Sxy", at_nodes=False), first, rtol=1e-12
+            )
 
 
 def test_inelastic_stepping_on_from_a_restored_iteration_reproduces_the_history(
     mesh_2d: Mesh,
 ):
     simu = _relax(mesh_2d, 3)
-    last = simu.result("Sxx", at_nodes=False)
+    last = simu.get_result("Sxx", at_nodes=False)
 
     simu.set_iter(1)
     _pull(simu, mesh_2d)
     simu.save_iter()
 
-    assert np.allclose(simu.result("Sxx", at_nodes=False), last, rtol=1e-12)
+    assert np.allclose(simu.get_result("Sxx", at_nodes=False), last, rtol=1e-12)
 
 
 def test_inelastic_writing_into_the_live_state_leaves_the_saved_iteration_alone(
@@ -255,7 +257,7 @@ def test_inelastic_survives_save_and_load_simu(mesh_2d: Mesh, tmp_path):
         _pull(s, mesh_2d)
         s.save_iter()
 
-    assert np.allclose(loaded.result("Sxx"), simu.result("Sxx"), rtol=1e-12)
+    assert np.allclose(loaded.get_result("Sxx"), simu.get_result("Sxx"), rtol=1e-12)
 
 
 SIGMA_Y, HM = 250.0, 2000.0
@@ -284,9 +286,9 @@ def test_inelastic_plastic_bar_matches_the_closed_form(subtests, mesh_3d: Mesh):
             for eps_xx in np.linspace(eps_target / 10, eps_target, 10):
                 _pull_bar(simu, eps_xx, save)
 
-            Sxx = simu.result("Sxx", at_nodes=False)
+            Sxx = simu.get_result("Sxx", at_nodes=False)
             assert np.allclose(Sxx, expected, rtol=1e-9)
-            assert np.all(simu.result("p", at_nodes=False) > 0)
+            assert np.all(simu.get_result("p", at_nodes=False) > 0)
 
 
 def test_inelastic_dt_relaxes_norton(mesh_3d: Mesh):
@@ -299,7 +301,7 @@ def test_inelastic_dt_relaxes_norton(mesh_3d: Mesh):
     history = []
     for _ in range(6):
         _pull_bar(simu, 5 * SIGMA_Y / E)
-        history.append(float(np.mean(simu.result("Sxx", at_nodes=False))))
+        history.append(float(np.mean(simu.get_result("Sxx", at_nodes=False))))
 
     assert history[-1] < history[0]
     assert np.all(np.diff(history) <= 1e-9)
@@ -315,11 +317,11 @@ def test_inelastic_a_second_solve_under_the_same_load_is_one_more_step(mesh_3d: 
     eps_xx = 5 * SIGMA_Y / E
     plastic = simulations.Inelastic(mesh_3d, _plastic())
     _pull_bar(plastic, eps_xx, save=False)
-    p = plastic.result("p", at_nodes=False)
+    p = plastic.get_result("p", at_nodes=False)
     _pull_bar(plastic, eps_xx, save=False)
 
     assert np.all(p > 0)
-    assert np.allclose(plastic.result("p", at_nodes=False), p, rtol=1e-12)
+    assert np.allclose(plastic.get_result("p", at_nodes=False), p, rtol=1e-12)
 
     eps_xx = 1e-3
     viscous = simulations.Inelastic(mesh_3d, Maxwell(ELASTIC, 0.5, 1.0))
@@ -327,7 +329,7 @@ def test_inelastic_a_second_solve_under_the_same_load_is_one_more_step(mesh_3d: 
     sxx = []
     for _ in range(2):
         _pull_bar(viscous, eps_xx, save=False)
-        sxx.append(viscous.result("Sxx", at_nodes=False))
+        sxx.append(viscous.get_result("Sxx", at_nodes=False))
     ref = MaterialPoint(Maxwell(ELASTIC, 0.5, 1.0)).run(
         strain={"xx": np.full(2, eps_xx)}, dt=DT
     )
@@ -341,7 +343,7 @@ def test_inelastic_an_unconverged_solve_commits_nothing(mesh_2d: Mesh):
     """On the clamped plate: the uniaxial bar converges in one iteration whatever the load."""
     simu = simulations.Inelastic(mesh_2d, _plastic(_isotropic_2d()))
     _pull(simu, mesh_2d, 0.5)
-    p = simu.result("p", at_nodes=False)
+    p = simu.get_result("p", at_nodes=False)
     simu.set_solver_nonlinear_strategy(
         Newton(abs_tol=1e-6, rel_tol=1e-10, inc_tol=1e-11, max_iter=2)
     )
@@ -349,7 +351,7 @@ def test_inelastic_an_unconverged_solve_commits_nothing(mesh_2d: Mesh):
     with pytest.raises(AssertionError, match="Newton did not converge"):
         _pull(simu, mesh_2d, 2.0)
     assert p.max() > 0
-    assert np.allclose(simu.result("p", at_nodes=False), p, rtol=1e-12)
+    assert np.allclose(simu.get_result("p", at_nodes=False), p, rtol=1e-12)
 
 
 NEW_MESHES = {
@@ -375,8 +377,8 @@ def test_inelastic_internal_variables_are_reset_by_a_mesh_change(
             _pull(simu, new_mesh)
 
             assert np.allclose(
-                simu.result("p", at_nodes=False),
-                fresh.result("p", at_nodes=False),
+                simu.get_result("p", at_nodes=False),
+                fresh.get_result("p", at_nodes=False),
                 rtol=1e-12,
             )
 
@@ -386,14 +388,14 @@ def test_inelastic_internal_variables_are_reset_by_setting_the_same_mesh(
 ):
     simu = simulations.Inelastic(mesh_2d, _plastic(_isotropic_2d()))
     _pull(simu, mesh_2d, 0.5)
-    p = simu.result("p", at_nodes=False)
+    p = simu.get_result("p", at_nodes=False)
     simu.mesh = simu.mesh
 
     assert not simu._state.dict_internals
-    assert np.all(simu.result("p", at_nodes=False) == 0)
+    assert np.all(simu.get_result("p", at_nodes=False) == 0)
     _pull(simu, mesh_2d, 0.5)
     assert p.max() > 0
-    assert np.allclose(simu.result("p", at_nodes=False), p, rtol=1e-12)
+    assert np.allclose(simu.get_result("p", at_nodes=False), p, rtol=1e-12)
 
 
 def test_inelastic_every_assembly_integrates_from_the_last_committed_state(
@@ -468,7 +470,7 @@ def test_inelastic_set_external_scalar_is_a_uniform_nodal_field(mesh_2d: Mesh):
     _heat(nodal)
 
     assert np.allclose(scalar.displacement, nodal.displacement, rtol=1e-12)
-    assert np.allclose(scalar.result("T"), 20.0)
+    assert np.allclose(scalar.get_result("T"), 20.0)
 
 
 def test_inelastic_uniform_heating_expands_freely(subtests, mesh_2d: Mesh):
@@ -481,10 +483,10 @@ def test_inelastic_uniform_heating_expands_freely(subtests, mesh_2d: Mesh):
             _heat(simu)
 
             eps = ALPHA * T * (1 if plane_stress else 1 + nu)
-            assert np.isclose(simu.result("ux").max(), eps * L, rtol=1e-10)
-            assert np.isclose(simu.result("uy").max(), eps * H, rtol=1e-10)
+            assert np.isclose(simu.get_result("ux").max(), eps * L, rtol=1e-10)
+            assert np.isclose(simu.get_result("uy").max(), eps * H, rtol=1e-10)
             for result in ("Sxx", "Syy", "Sxy"):
-                stress = simu.result(result, at_nodes=False)
+                stress = simu.get_result(result, at_nodes=False)
                 assert np.allclose(stress, 0.0, atol=1e-8)
 
 
@@ -493,11 +495,11 @@ def test_inelastic_external_is_for_the_next_solve_results_for_the_last(mesh_2d: 
     simu = _thermo(mesh_2d, plane_stress=True)
     simu.set_external(T=10.0)
     _pull(simu, mesh_2d, 0.0)
-    sxx = simu.result("Sxx", at_nodes=False)
+    sxx = simu.get_result("Sxx", at_nodes=False)
 
     simu.set_external(T=20.0)
-    assert np.allclose(simu.result("Sxx", at_nodes=False), sxx, rtol=1e-12)
-    assert np.allclose(simu.result("T"), 10.0)
+    assert np.allclose(simu.get_result("Sxx", at_nodes=False), sxx, rtol=1e-12)
+    assert np.allclose(simu.get_result("T"), 10.0)
     assert np.allclose(simu.external["T"], 20.0)
     simu.save_iter()
     assert np.allclose(simu.set_iter(0)["external/T"], 10.0)
@@ -521,7 +523,7 @@ def test_inelastic_external_variables_are_reset_by_a_mesh_change(
         _heat(simu)
     simu.set_external(T=20.0)
     _heat(simu)
-    assert np.allclose(simu.result("T"), 20.0)
+    assert np.allclose(simu.get_result("T"), 20.0)
 
 
 def test_inelastic_external_variables_are_saved_with_each_iteration(
@@ -539,7 +541,7 @@ def test_inelastic_external_variables_are_saved_with_each_iteration(
         for i, T in enumerate((10.0, 20.0)):
             s.set_iter(i)
             assert np.allclose(s.external["T"], T)
-            assert np.isclose(s.result("ux").max(), (1 + nu) * ALPHA * T * L)
+            assert np.isclose(s.get_result("ux").max(), (1 + nu) * ALPHA * T * L)
 
 
 # ----------------------------------------------
@@ -608,7 +610,7 @@ def test_inelastic_displacement_is_the_dof_vector(mesh_3d: Mesh):
     ux = simu.displacement.reshape(mesh_3d.num_nodes, 3)[:, 0]
 
     assert rel_error(ux, STRAIN * mesh_3d.coord[:, 0]) < 1e-12
-    assert np.array_equal(simu.result("ux"), ux)
+    assert np.array_equal(simu.get_result("ux"), ux)
 
 
 def test_inelastic__compute_epsilon_is_per_group_and_matches_the_bar(subtests):
@@ -670,15 +672,15 @@ def test_inelastic_on_a_space_is_the_straight_mesh(subtests):
             rows = nearest_rows(coord, iso.mesh.coord)
 
             u = simu.displacement.reshape(-1, 2)
-            p = simu.result("p", at_nodes=False)
-            p_iso = iso.result("p", at_nodes=False)
+            p = simu.get_result("p", at_nodes=False)
+            p_iso = iso.get_result("p", at_nodes=False)
 
             assert np.max(p_iso) > 0
             assert rel_error(u, iso.displacement.reshape(-1, 2)[rows]) < 1e-10
             assert rel_error(p, p_iso) < 1e-10
-            Sxx, SxxIso = (s.result("Sxx", at_nodes=False) for s in (simu, iso))
+            Sxx, SxxIso = (s.get_result("Sxx", at_nodes=False) for s in (simu, iso))
             assert rel_error(Sxx, SxxIso) < 1e-10
-            assert simu.result("ux").shape == (mesh.num_nodes,)
+            assert simu.get_result("ux").shape == (mesh.num_nodes,)
 
 
 def test_inelastic__compute_sigma_lives_at_the_rigi_points(mesh_2d: Mesh):

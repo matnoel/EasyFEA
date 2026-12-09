@@ -85,7 +85,7 @@ def test_hyperelastic_autodiff_law_assembles_like_the_shipped_one():
 
     def assembled(material) -> tuple[np.ndarray, np.ndarray]:
         simu = simulations.Hyperelastic(mesh, material)
-        K, b = simu._solver_assemble_system(x={simu.problem_type: u})
+        K, b = simu._assemble_solver_system(x={simu.problem_type: u})
         return K.toarray(), b
 
     K_autodiff, F_autodiff = assembled(
@@ -206,7 +206,7 @@ def test_hyperelastic__compute_strain_energy_of_a_svk_stretch_is_half_lmbda_2mu_
 
             W_e = _concatenate(simu._compute_strain_energy())
 
-            assert rel_error(simu.result("strain_energy"), expected) < 1e-10
+            assert rel_error(simu.get_result("strain_energy"), expected) < 1e-10
             assert W_e.shape == (mesh.num_elements,)
             assert rel_error(W_e.sum(), expected) < 1e-10
 
@@ -313,9 +313,12 @@ def test_hyperelastic_p2_on_tetra4_is_the_straight_tetra10():
     K, K_iso = simu.assemble()[0], iso.assemble()[0][dofs][:, dofs]
 
     assert rel_error(K.toarray(), K_iso.toarray()) < 1e-12
-    svm = simu.result("Svm", at_nodes=False)
-    assert rel_error(svm, iso.result("Svm", at_nodes=False)) < 1e-12
-    assert rel_error(simu.result("strain_energy"), iso.result("strain_energy")) < 1e-12
+    svm = simu.get_result("Svm", at_nodes=False)
+    assert rel_error(svm, iso.get_result("Svm", at_nodes=False)) < 1e-12
+    assert (
+        rel_error(simu.get_result("strain_energy"), iso.get_result("strain_energy"))
+        < 1e-12
+    )
 
 
 def test_hyperelastic_k_per_element_reaches_the_assembly(subtests):
@@ -325,7 +328,7 @@ def test_hyperelastic_k_per_element_reaches_the_assembly(subtests):
 
     def tangent(K: float | np.ndarray) -> np.ndarray:
         simu = simulations.Hyperelastic(mesh, models.hyperelastic.NeoHookean(2, K))
-        return simu._solver_assemble_system(x={simu.problem_type: u})[0].toarray()
+        return simu._assemble_solver_system(x={simu.problem_type: u})[0].toarray()
 
     with subtests.test("a uniform array is the scalar"):
         assert np.array_equal(tangent(np.array([3.0, 3.0])), tangent(3.0))

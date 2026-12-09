@@ -21,11 +21,11 @@ from ._utils import (
     translate,
     rotate,
     mirror,
-    circle_triangle,
-    circle_coords,
-    points_intersect_circles,
-    angle_between,
-    jacobian_matrix,
+    compute_circle_triangle,
+    get_circle_coords,
+    find_circles_intersections,
+    compute_angle_between,
+    compute_jacobian_matrix,
     fillet,
 )
 

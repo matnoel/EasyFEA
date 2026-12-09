@@ -118,7 +118,7 @@ class PhaseField(_Simu):
             num_staggered_iterations=0, time_iter=0.0, conv_iter=0.0, damage_max=0.0
         )
 
-        self._solver_set_petsc4py_options(
+        self._set_solver_petsc4py_options(
             "cg",
             "gamg",
             "petsc",
@@ -233,7 +233,7 @@ class PhaseField(_Simu):
             self._set_solver(None, self.D)
 
         if conv_option == 2:
-            fu = self._solver_get_load(self.U)
+            fu = self._get_solver_load(self.U)
             # A vector of zeros when no external body and surface forces are applied.
 
         tic = Tic()
@@ -344,13 +344,13 @@ class PhaseField(_Simu):
     def get_terms(self, x: UnknownValues, problem_type=None) -> list[Term]:
         """One term per problem: the damaged stiffness for the elastic problem, the damage operator for the other. The two are solved in turn, never together."""
         if problem_type == self.U:
-            return [Term("K", self.__damaged_stiffness)]
+            return [Term("K", self.__compute_damaged_stiffness)]
         elif problem_type == self.D:
-            return [Term("KF", self.__damage)]
+            return [Term("KF", self.__compute_damage)]
         else:
             raise NotImplementedError
 
-    def __damaged_stiffness(self, group_elem: _GroupElem) -> np.ndarray:
+    def __compute_damaged_stiffness(self, group_elem: _GroupElem) -> np.ndarray:
         """Degraded elastic stiffness ``∫Bᵀ c(d) B`` with ``c = g(d)·cP + cM``."""
 
         matrix_type = MatrixType.RIGI
@@ -376,7 +376,7 @@ class PhaseField(_Simu):
     def __solve_elastic(self) -> _types.FloatArray:
         """Computes the displacement field."""
 
-        self._solver_solve_problem_type(self.U)
+        self._solve_problem_type(self.U)
 
         return self.displacement
 
@@ -417,7 +417,7 @@ class PhaseField(_Simu):
             return psip_e_q
         return np.maximum(psip_e_q, H_e_q)  # type: ignore [return-value]
 
-    def __displacement_group_facing(self, group_elem: _GroupElem) -> _GroupElem:
+    def __get_displacement_group_facing(self, group_elem: _GroupElem) -> _GroupElem:
         """The displacement's group facing `group_elem` of the damage's space: u and d share one order, their groups pair up in order."""
         list_group_elem_d = self._get_list_group_elem(self.D)
         for group_d, group_u in zip(
@@ -429,7 +429,7 @@ class PhaseField(_Simu):
             f"no displacement group faces the {group_elem.elem_type} group"
         )
 
-    def _trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
+    def _compute_trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
         """The history field H per group of the displacement's space, with the History solver."""
         if self.phase_field_model.solver != models.PhaseField.SolverType.HISTORY:
             return {}
@@ -438,7 +438,7 @@ class PhaseField(_Simu):
             for group_elem in self._get_list_group_elem(self.U)
         }
 
-    def __damage(self, group_elem: _GroupElem) -> tuple[np.ndarray, np.ndarray]:
+    def __compute_damage(self, group_elem: _GroupElem) -> tuple[np.ndarray, np.ndarray]:
         """Damage operator ``(K_e, F_e)``: reaction + diffusion against the positive energy source.
 
         Both halves are built here rather than as two terms, so ``psi+`` is evaluated once per group — it is the expensive part, and it feeds the reaction *and* the source.
@@ -447,7 +447,7 @@ class PhaseField(_Simu):
         pfm = self.phase_field_model
 
         psip_e_q = self.__compute_driving_energy(
-            self.__displacement_group_facing(group_elem)
+            self.__get_displacement_group_facing(group_elem)
         )
 
         tic = Tic()
@@ -468,7 +468,7 @@ class PhaseField(_Simu):
     def __solve_damage(self) -> _types.FloatArray:
         """Computes the damage field."""
 
-        self._solver_solve_problem_type(self.D)
+        self._solve_problem_type(self.D)
 
         return self.damage
 
@@ -511,7 +511,7 @@ class PhaseField(_Simu):
             "strain_energy",
         ]
 
-    def _result(
+    def _get_result(
         self, result: str, at_nodes: bool = True
     ) -> _types.FloatArray | float | None:
         if result in ["strain_energy"]:
@@ -529,21 +529,21 @@ class PhaseField(_Simu):
                     for group_elem in self._get_list_group_elem(self.U)
                 ]
             )
-            return self._results_from_elements(values_e, at_nodes)
+            return self._get_results_from_elements(values_e, at_nodes)
 
         elif result in get_stress_names(self.phase_field_model):
             # damaged stress, group by group
             values_e = get_result_strain_or_stress_field(self._compute_sigma(), result)
-            return self._results_from_elements(values_e, at_nodes)
+            return self._get_results_from_elements(values_e, at_nodes)
 
         elif result in get_strain_names(self.phase_field_model):
             values_e = get_result_strain_or_stress_field(
                 self._compute_epsilon(), result
             )
-            return self._results_from_elements(values_e, at_nodes)
+            return self._get_results_from_elements(values_e, at_nodes)
 
         else:
-            return super()._result(result, at_nodes)
+            return super()._get_result(result, at_nodes)
 
     def _compute_psi_elas(self) -> float:
         """Computes of the kinematically admissible damaged deformation energy.\n

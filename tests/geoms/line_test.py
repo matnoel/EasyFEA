@@ -50,7 +50,7 @@ def test_line_length_is_kept_by_a_rotation():
 
 
 def test_line_distance_between_two_points():
-    assert Line.distance(Point(1, 2, 3), Point(3, 5, 9)) == pytest.approx(7)
+    assert Line.get_distance(Point(1, 2, 3), Point(3, 5, 9)) == pytest.approx(7)
 
 
 def test_line_get_unit_vector_between_two_points():

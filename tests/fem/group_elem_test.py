@@ -1058,7 +1058,7 @@ def test_group_elem__n_is_the_kronecker_delta_at_the_nodes():
     group_elem = reference_element(ElemType.QUAD9)
 
     values = _GroupElem._eval_functions(
-        group_elem._shape_functions(), group_elem.get_local_coords()
+        group_elem._get_shape_functions(), group_elem.get_local_coords()
     )
 
     assert rel_error(values[:, 0], np.eye(group_elem.num_nodes_per_element)) < 1e-12
@@ -1100,7 +1100,7 @@ def test_group_elem__shape_gradients_sums_to_zero_at_the_nodes():
     group_elem = reference_element(ElemType.QUAD9)
 
     dN_n = _GroupElem._eval_functions(
-        group_elem._shape_derivatives(1), group_elem.get_local_coords()
+        group_elem._get_shape_derivatives(1), group_elem.get_local_coords()
     )
 
     assert np.abs(dN_n.sum(-1)).max() < 1e-12
@@ -1135,7 +1135,7 @@ def test_group_elem__shape_hessians_sums_to_zero_at_the_nodes():
     group_elem = reference_element(ElemType.QUAD9)
 
     ddN_n = _GroupElem._eval_functions(
-        group_elem._shape_derivatives(2), group_elem.get_local_coords()
+        group_elem._get_shape_derivatives(2), group_elem.get_local_coords()
     )
 
     assert np.abs(ddN_n.sum(-1)).max() < 1e-10
@@ -1217,7 +1217,7 @@ def test_group_elem__shape_derivatives_of_order_3_sum_to_zero_at_the_nodes():
     group_elem = reference_element(ElemType.QUAD9)
 
     dddN_n = _GroupElem._eval_functions(
-        group_elem._shape_derivatives(3), group_elem.get_local_coords()
+        group_elem._get_shape_derivatives(3), group_elem.get_local_coords()
     )
 
     assert np.abs(dddN_n.sum(-1)).max() < 1e-9
@@ -1235,7 +1235,7 @@ def test_group_elem__shape_derivatives_of_order_4_sum_to_zero_at_the_nodes():
     group_elem = reference_element(ElemType.QUAD9)
 
     ddddN_n = _GroupElem._eval_functions(
-        group_elem._shape_derivatives(4), group_elem.get_local_coords()
+        group_elem._get_shape_derivatives(4), group_elem.get_local_coords()
     )
 
     assert np.abs(ddddN_n.sum(-1)).max() < 1e-9
@@ -1276,7 +1276,7 @@ def test_group_elem_get_shape_derivatives_ref_rejects_an_order_outside_1_to_4(su
             with pytest.raises(ValueError, match="order must be 1, 2, 3 or 4"):
                 group_elem.get_shape_derivatives_ref(MatrixType.MASS, order)
             with pytest.raises(ValueError, match="order must be 1, 2, 3 or 4"):
-                group_elem._shape_derivatives(order)
+                group_elem._get_shape_derivatives(order)
 
 
 # ----------------------------------------------------------------------------
@@ -1615,7 +1615,7 @@ def _quadrature_points(mesh: Mesh) -> tuple[_GroupElem, np.ndarray, np.ndarray]:
         MatrixType.order(3) if group_elem.topology == "PRISM" else MatrixType.MASS
     )
     xi_q = Quadrature(group_elem.elem_type, matrix_type).coord  # type: ignore [arg-type]
-    N_q = _GroupElem._eval_functions(group_elem._shape_functions(), xi_q)[:, 0]
+    N_q = _GroupElem._eval_functions(group_elem._get_shape_functions(), xi_q)[:, 0]
     x_e_q = np.einsum("qn,end->eqd", N_q, mesh.coord[group_elem.connect])
     return group_elem, x_e_q.reshape(-1, 3), xi_q
 
@@ -1681,7 +1681,7 @@ def test_group_elem__get_xi_solves_a_bilinear_element():
         ElemType.QUAD4, np.array([[0, 1, 2, 3]]), coord
     )
     xi = np.array([[0.3, -0.4]])
-    x = _GroupElem._eval_functions(group_elem._shape_functions(), xi)[:, 0] @ coord
+    x = _GroupElem._eval_functions(group_elem._get_shape_functions(), xi)[:, 0] @ coord
 
     assert rel_error(group_elem._get_xi(x, np.array([0])), xi, scale=1.0) < 1e-12
 
@@ -1694,7 +1694,7 @@ def test_group_elem__get_xi_solves_a_curved_element_with_a_constant_jacobian():
     )
     group_elem = GroupElemFactory.create(ElemType.TRI6, np.arange(6)[None], coord)
     xi = np.array([[0.2, 0.6]])
-    x = _GroupElem._eval_functions(group_elem._shape_functions(), xi)[:, 0] @ coord
+    x = _GroupElem._eval_functions(group_elem._get_shape_functions(), xi)[:, 0] @ coord
 
     assert rel_error(group_elem._get_xi(x, np.array([0])), xi, scale=1.0) < 1e-12
 
@@ -1709,7 +1709,7 @@ def test_group_elem__get_xi_solves_a_curved_tetrahedron():
     )
     xi = np.array([[0.2, 0.3, 0.1]])
     x = (
-        _GroupElem._eval_functions(group_elem._shape_functions(), xi)[:, 0]
+        _GroupElem._eval_functions(group_elem._get_shape_functions(), xi)[:, 0]
         @ group_elem.coord
     )
 
@@ -1738,7 +1738,7 @@ def test_group_elem__get_xi_projects_on_a_curved_line_or_face(subtests):
         with subtests.test(elem_type=str(elem_type)):
             group_elem = _curved(elem_type, phi)
             x = (
-                _GroupElem._eval_functions(group_elem._shape_functions(), xi)[:, 0]
+                _GroupElem._eval_functions(group_elem._get_shape_functions(), xi)[:, 0]
                 @ group_elem.coord
             )
             x += 0.05 * normal / np.linalg.norm(normal)
@@ -1799,7 +1799,7 @@ def test_group_elem__get_containing_elements_finds_the_element_and_its_xi(grid: 
     elem_n, xi_n = group_elem._get_containing_elements(points)
 
     assert group_elem.get_points_in_elem(points[:1], elem_n[0]).size == 1
-    N = _GroupElem._eval_functions(group_elem._shape_functions(), xi_n[:1])[0, 0]
+    N = _GroupElem._eval_functions(group_elem._get_shape_functions(), xi_n[:1])[0, 0]
     assert rel_error(N @ grid.coord[group_elem.connect[elem_n[0]]], points[0]) < 1e-12
     assert elem_n[1] == -1 and np.all(np.isinf(xi_n[1]))
 

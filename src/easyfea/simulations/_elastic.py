@@ -166,7 +166,9 @@ class Elastic(_Simu):
             "strain_energy_e",
         ]
 
-    def _result(self, result: str, at_nodes: bool = True) -> _types.FloatArray | float:
+    def _get_result(
+        self, result: str, at_nodes: bool = True
+    ) -> _types.FloatArray | float:
         if result in get_stress_names(self.material):
             values_e = get_result_strain_or_stress_field(self._compute_sigma(), result)
         elif result in get_strain_names(self.material):
@@ -182,8 +184,8 @@ class Elastic(_Simu):
         elif result == "strain_energy_e":
             values_e = _concatenate(self._compute_strain_energy())
         else:
-            return super()._result(result, at_nodes)
-        return self._results_from_elements(values_e, at_nodes)
+            return super()._get_result(result, at_nodes)
+        return self._get_results_from_elements(values_e, at_nodes)
 
     def _compute_strain_energy(self) -> dict[_GroupElem, _types.FloatArray]:
         """Strain energy of each element, per group: ``∫ ½ σ:ε dΩ``."""
@@ -224,36 +226,36 @@ class Elastic(_Simu):
         }
 
     def get_results_dict_energy(self) -> dict[str, float]:
-        dict_energy = {r"$\Psi_{elas}$": float(self._result("strain_energy"))}
+        dict_energy = {r"$\Psi_{elas}$": float(self._get_result("strain_energy"))}
         return dict_energy
 
     def get_results_iteration_summary(self) -> str:
         summary = ""
 
-        if not self._results_check_available("strain_energy"):
+        if not self._check_results_available("strain_energy"):
             return None  # type: ignore [return-value]
 
         # this rank's elements alone: the summary is printed by rank 0 only
-        wdef = self.result("strain_energy_e", at_nodes=False).sum()  # type: ignore [union-attr]
+        wdef = self.get_result("strain_energy_e", at_nodes=False).sum()  # type: ignore [union-attr]
         summary += f"\nW def = {wdef:.2f}"
 
         if self.material.has_sigma3d:
-            svm = self.result("Svm", at_nodes=False)
+            svm = self.get_result("Svm", at_nodes=False)
             summary += f"\n\nSvm max = {svm.max():.2f}"  # type: ignore [union-attr]
 
-        evm = self.result("Evm", at_nodes=False)
+        evm = self.get_result("Evm", at_nodes=False)
         summary += f"\n\nEvm max = {evm.max() * 100:3.2f} %"  # type: ignore [union-attr]
 
-        dx = self.result("ux", at_nodes=True)
+        dx = self.get_result("ux", at_nodes=True)
         summary += f"\n\nUx max = {dx.max():.2e}"  # type: ignore [union-attr]
         summary += f"\nUx min = {dx.min():.2e}"  # type: ignore [union-attr]
 
-        dy = self.result("uy", at_nodes=True)
+        dy = self.get_result("uy", at_nodes=True)
         summary += f"\n\nUy max = {dy.max():.2e}"  # type: ignore [union-attr]
         summary += f"\nUy min = {dy.min():.2e}"  # type: ignore [union-attr]
 
         if self.dim == 3:
-            dz = self.result("uz", at_nodes=True)
+            dz = self.get_result("uz", at_nodes=True)
             summary += f"\n\nUz max = {dz.max():.2e}"  # type: ignore [union-attr]
             summary += f"\nUz min = {dz.min():.2e}"  # type: ignore [union-attr]
 

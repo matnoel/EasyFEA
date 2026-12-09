@@ -51,10 +51,10 @@ from .problem._terms import (
     _MATRICES,
     Term,
     integrate_terms,
-    _slot_blocks,
+    _get_slot_blocks,
     _Contribution,
 )
-from .problem._dof_layout import DofLayout, _field_size
+from .problem._dof_layout import DofLayout, _get_field_size
 from .problem._problem import Problem
 from .time_schemes import _TimeScheme, Elliptic, Parabolic, hyperbolic
 from ..solvers import (
@@ -117,7 +117,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         The names of each problem type's fields in a saved iteration, by role: u, then v and a when the simulation has them. `save_iter` stores the roles the algorithm integrates (elliptic u, parabolic u and v, hyperbolic u, v and a), `set_iter` restores them, a role not saved as zero. The names are the keys of `_get_dict_results`.
 
-        - def _trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
+        - def _compute_trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
 
         - _external_names
 
@@ -132,9 +132,9 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         - def get_results_available(self) -> list[str]:
 
-        - def _result(self, result: str, at_nodes=True) -> float | _types.FloatArray:
+        - def _get_result(self, result: str, at_nodes=True) -> float | _types.FloatArray:
 
-        Optional: by default the dof-field results — each name of ``dict_dof_fields`` the time scheme integrates, then ``<name>_norm`` and ``<role><unknown>`` (``ux``, ``vy``) when a node carries several dofs — and ``displacement_matrix``. A subclass extends them, ``[*super().get_results_available(), ...]``, and ends `_result` with ``return super()._result(result, at_nodes)``. `_result` reads the current state only: the base `result` checks the name and reads a past iteration inside `_iter_visit`.
+        Optional: by default the dof-field results — each name of ``dict_dof_fields`` the time scheme integrates, then ``<name>_norm`` and ``<role><unknown>`` (``ux``, ``vy``) when a node carries several dofs — and ``displacement_matrix``. A subclass extends them, ``[*super().get_results_available(), ...]``, and ends `_get_result` with ``return super()._get_result(result, at_nodes)``. `_get_result` reads the current state only: the base `get_result` checks the name and reads a past iteration inside `_iter_visit`.
 
         - def get_results_iter_summary(self) -> tuple[list[int], list[tuple[str, _types.FloatArray]]]:
 
@@ -309,7 +309,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         resultant = float(np.sum(reaction[dofs[is_owned[dofs]]]))
         return mpi.reduce_sum(resultant, self.mesh.comm)
 
-    def __solver_get_lb_ub(
+    def __get_solver_lb_ub(
         self, problem_type: ProblemType | tuple[ProblemType, ...]
     ) -> tuple[_types.FloatArray, _types.FloatArray]:
         """:py:meth:`get_lb_ub` of each field of the problem, end to end."""
@@ -362,7 +362,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
     def _get_dict_results(self, iter: int = -1) -> dict:
         """Return the iteration dict at index ``iter``, under flat keys (dof field names, ``internal/<elem_type>/<name>``, ``external/<name>``, scalars), loading from disk if pickled. Pure read — no mutation of simulation state (use :meth:`set_iter` for that); collective on a partitioned mesh."""
-        return self.__results(*self.__read(iter))
+        return self.__get_results(*self.__read(iter))
 
     def _get_results_scalars(self, iter: int = -1) -> dict[str, Any]:
         """The scalars of the saved iteration `iter`, from memory; on rank 0 only under MPI."""
@@ -382,9 +382,11 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         }
         self.__state = saved.with_restored(record)
         self.request_update()
-        return self.__results(saved, scalars)
+        return self.__get_results(saved, scalars)
 
-    def __results(self, saved: _SimuState, scalars: dict[str, Any]) -> dict[str, Any]:
+    def __get_results(
+        self, saved: _SimuState, scalars: dict[str, Any]
+    ) -> dict[str, Any]:
         """`saved` and `scalars` under the flat keys of `_get_dict_results`."""
         roles = tuple(saved.dict_dofs_values)
         return {**saved.get_results(self.dict_dof_fields, roles), **scalars}
@@ -395,13 +397,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         scalars = _iterations.get_scalars(entries, iter, self.mesh.comm)
         index = scalars["index_mesh"]
         mesh = self.__get_mesh(index)
-        if mesh.is_partitioned or _iterations.ranks(entries, iter) is None:
+        if mesh.is_partitioned or _iterations.get_ranks(entries, iter) is None:
             saved = _iterations.get_local(
                 entries,
                 iter,
                 self.folder,
                 mesh.comm,
-                self.__sizes(mesh),
+                self.__get_sizes(mesh),
             )
         else:
             states = _iterations.get_rank_states(entries, iter, self.folder)
@@ -417,7 +419,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Every rank's mesh of index `index`, over which the iteration `iter` was saved; read once."""
         if index not in self.__dict_rank_meshes:
             path = paths.join("Meshes", f"mesh{index}.pickle")
-            rank_paths = _iterations.rank_paths(
+            rank_paths = _iterations.get_rank_paths(
                 self.__list_results, iter, self.folder, path
             )
             self.__dict_rank_meshes[index] = [load_mesh(p) for p in rank_paths]
@@ -430,7 +432,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             for problem_type in self.problem_types
         }
 
-    def __sizes(self, mesh: Mesh) -> _iterations.Sizes:
+    def __get_sizes(self, mesh: Mesh) -> _iterations.Sizes:
         """The rows a saved state holds on `mesh`."""
         list_group_elem = mesh.get_list_group_elem(mesh.dim)
         list_space_group_elem = mesh._get_function_space(
@@ -487,9 +489,9 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
     def get_results_available(self) -> list[str]:
         """Returns a list of available results in the simulation: the dof-field results and ``displacement_matrix``; a subclass extends it."""
-        return [*self.__dof_results(), "displacement_matrix"]
+        return [*self.__get_dof_results(), "displacement_matrix"]
 
-    def __dof_results(self) -> dict[str, tuple[ProblemType, Role, str | None]]:
+    def __get_dof_results(self) -> dict[str, tuple[ProblemType, Role, str | None]]:
         """Each dof-field result → (problem type, role, unknown): unknown None for the field, ``"_norm"`` for its norm."""
         results: dict[str, tuple[ProblemType, Role, str | None]] = {}
         for problem_type, names in self.dict_dof_fields.items():
@@ -504,7 +506,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                         results[f"{role}{unknown}"] = (problem_type, role, unknown)
         return results
 
-    def result(
+    def get_result(
         self, result: str, at_nodes: bool = True, iter: int | None = None
     ) -> _types.FloatArray | float:
         """Returns the result. Use get_results_available() to know the available results; at ``iter``, read with the simulation put back where it was.
@@ -517,20 +519,20 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         Von Mises stress ():
 
-        >>> svm = simu.result("Svm", at_nodes=False)  # shape (ne,)
+        >>> svm = simu.get_result("Svm", at_nodes=False)  # shape (ne,)
 
         Node-interpolated von Mises stress:
 
-        >>> svm = simu.result("Svm")  # shape (nn,)
+        >>> svm = simu.get_result("Svm")  # shape (nn,)
 
         Result at a specific past iteration:
 
-        >>> u5 = simu.result("displacement_norm", iter=5)
+        >>> u5 = simu.get_result("displacement_norm", iter=5)
         """
         if iter is not None:
             with self._iter_visit():
                 self.set_iter(iter)
-                return self.result(result, at_nodes)
+                return self.get_result(result, at_nodes)
 
         available = self.get_results_available()
         if result not in available:
@@ -538,11 +540,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 f"'{result}' is not a result of {type(self).__name__}: {available}."
             )
 
-        return self._result(result, at_nodes)
+        return self._get_result(result, at_nodes)
 
-    def _result(self, result: str, at_nodes: bool = True) -> _types.FloatArray | float:
+    def _get_result(
+        self, result: str, at_nodes: bool = True
+    ) -> _types.FloatArray | float:
         """The available `result` of the current state, at nodes or elements: here the dof-field results and ``displacement_matrix``, a subclass handling its own first."""
-        dof_results = self.__dof_results()
+        dof_results = self.__get_dof_results()
         if result == "displacement_matrix":
             values = self.get_results_displacement_matrix()
         elif result in dof_results:
@@ -562,7 +566,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             raise NotImplementedError(
                 f"{type(self).__name__} lists '{result}' but does not compute it."
             )
-        return self._results_from_nodes(values, at_nodes)
+        return self._get_results_from_nodes(values, at_nodes)
 
     def get_results_iter_summary(
         self,
@@ -614,10 +618,10 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         if mpi.RANK != 0:
             return ""
 
-        text = terminal.section("Mesh", False)
+        text = terminal.print_section("Mesh", False)
         text += "\n" + str(self.mesh)  # type: ignore
 
-        text += terminal.section("Model", False)
+        text += terminal.print_section("Model", False)
         text += "\n" + str(self.model)
 
         text += "\n\nsolver:"
@@ -625,7 +629,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         if self.solver == SolverType.PETSC:
             problems = self._get_monolithic_problems()
             for problem_types in problems:
-                ksp_type, pc_type, solver_type = self._solver_get_petsc4py_options(
+                ksp_type, pc_type, solver_type = self._get_solver_petsc4py_options(
                     problem_types
                 )
                 if len(problem_types) > 1 or len(problems) > 1:
@@ -647,10 +651,10 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             ("Results", results),
         ):
             if summary:
-                text += terminal.section(title, False)
+                text += terminal.print_section(title, False)
                 text += "\n" + textwrap.dedent(summary)
 
-        text += terminal.section("TicTac", False)
+        text += terminal.print_section("TicTac", False)
 
         if Tic.get_n_tic() > 0:
             text += Tic.get_summary(False)
@@ -675,7 +679,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """
 
         if verbosity:
-            terminal.section("Simulation")
+            terminal.print_section("Simulation")
 
         self.__model = model
 
@@ -861,7 +865,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
             self.reset_bc()
             sizes = {
-                problem_type: _field_size(self, problem_type)
+                problem_type: _get_field_size(self, problem_type)
                 for problem_type in self.problem_types
             }
             self.__state = _SimuState.create_initial(
@@ -903,16 +907,16 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             for i in range(self.num_meshes)
         ]
         states = collect(lambda simu: simu.__state)
-        parameters = collect(lambda simu: simu.__element_parameters())
+        parameters = collect(lambda simu: simu.__get_element_parameters())
         if states is not None and parameters is not None:
             self.__dict_rank_meshes = {
-                i: [self.__mesh_of_item(item) for item in rank_items]
+                i: [self.__load_mesh_of_item(item) for item in rank_items]
                 for i, rank_items in enumerate(list_rank_items)
                 if rank_items is not None
             }
             for i, rank_meshes in self.__dict_rank_meshes.items():
-                parts = [mesh._owned_part() for mesh in rank_meshes]
-                mesh = Mesh._assembled(parts, self.mesh.verbosity)
+                parts = [mesh._get_owned_part() for mesh in rank_meshes]
+                mesh = Mesh._get_assembled(parts, self.mesh.verbosity)
                 mesh._reset_matrix()
                 self.__list_mesh[i] = mesh
             self.__mesh = self.__list_mesh[self.__index_mesh]
@@ -931,15 +935,15 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             )
             self.request_update()
 
-            for p, (owner, name) in enumerate(self.__parameters()):
+            for p, (owner, name) in enumerate(self.__get_parameters()):
                 values = [rank_values[p] for rank_values in parameters]
                 if all(value is not None for value in values):
-                    value = _Simu.__placed_per_element(values, rank_meshes, self.mesh)
+                    value = _Simu.__place_per_element(values, rank_meshes, self.mesh)
                     setattr(owner, name, value)
 
         # one by one, each a message of its own
         entries = self.__list_results
-        for index in _iterations.memory(entries):
+        for index in _iterations.get_memory_indices(entries):
             states = collect(
                 lambda simu: _iterations.get_memory(simu.__list_results, index)
             )
@@ -958,17 +962,17 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         item = self.__list_mesh[index]
         return item if isinstance(item, str) else item._get_data()
 
-    def __mesh_of_item(self, item: "str | tuple") -> Mesh:
+    def __load_mesh_of_item(self, item: "str | tuple") -> Mesh:
         """The mesh `__get_mesh_item` gave, detached."""
         if isinstance(item, str):
             return load_mesh(paths.join(self.folder, item))
         return Mesh._from_data(item)
 
-    def __element_parameters(self) -> list[np.ndarray | None]:
+    def __get_element_parameters(self) -> list[np.ndarray | None]:
         """Each parameter's value when one per element of the mesh, None otherwise; raises on one per node."""
         mesh = self.mesh
         values: list[np.ndarray | None] = []
-        for owner, name in self.__parameters():
+        for owner, name in self.__get_parameters():
             value = vars(owner)[name]
             if np.ndim(value) > 0 and len(value) == mesh.num_elements:
                 values.append(np.asarray(value))
@@ -980,7 +984,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 values.append(None)
         return values
 
-    def __parameters(self) -> list[tuple[object, str]]:
+    def __get_parameters(self) -> list[tuple[object, str]]:
         """The parameters of the simulation and of every model it reaches through attributes, as (owner, name)."""
         owners: list[object] = [self]
         for owner in owners:
@@ -1098,7 +1102,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             for problem_type in problem_types
         }
         filled = set()
-        for _, slot, rows, cols in _slot_blocks(terms):
+        for _, slot, rows, cols in _get_slot_blocks(terms):
             if slot in _MATRICES and cols not in problem_types:
                 raise ValueError(
                     f"{rows}'s equation couples to {cols}: assemble ({assembled}, {cols})."
@@ -1159,7 +1163,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 [
                     problem.problem_types
                     for problem in self.__dict_problem.values()
-                    if self.__solver_get(problem.problem_types) != SolverType.PETSC
+                    if self.__get_solver(problem.problem_types) != SolverType.PETSC
                 ]
             )
 
@@ -1175,7 +1179,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         else:
             self.__check_distributed(solver_type)
             self.__dict_solver[problem_types] = SolverType(solver_type)
-        if self.__solver_get(problem_types) != SolverType.PETSC:
+        if self.__get_solver(problem_types) != SolverType.PETSC:
             self.__free_solvers([problem_types])
 
     @staticmethod
@@ -1185,7 +1189,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 f"Only petsc solves a system distributed over the ranks, not {solver_type}."
             )
 
-    def __solver_get(
+    def __get_solver(
         self, problem_type: ProblemType | tuple[ProblemType, ...]
     ) -> SolverType:
         """Solver of one monolithic problem: its own, else `solver`."""
@@ -1371,7 +1375,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             )
         self.__dict_strategy = dict_strategy
 
-    def _solver_get_nonlinear_strategy(
+    def _get_solver_nonlinear_strategy(
         self, problem_type: ProblemType | tuple[ProblemType, ...] | None = None
     ) -> NonlinearStrategy | None:
         """Nonlinear strategy of the monolithic problem holding `problem_type` (default the simulation's), None when linear."""
@@ -1396,14 +1400,14 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                     f"{set(x0) - set(self.problem_types)} are not problems of this simulation."
                 )
             for problem_types in self._get_monolithic_problems():
-                if self._solver_get_nonlinear_strategy(
+                if self._get_solver_nonlinear_strategy(
                     problem_types
                 ) is None and not set(problem_types).isdisjoint(x0):
                     raise ValueError(
                         f"{', '.join(problem_types)} is linear: solved directly, it takes no x0."
                     )
         for problem_types in self._get_monolithic_problems():
-            self._solver_solve_problem_type(problem_types, x0)
+            self._solve_problem_type(problem_types, x0)
 
         self._commit_internal_and_external_states()
 
@@ -1440,7 +1444,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Replaces the entries `save_iter` stores with the next iteration (a loop's convergence); `set_iter` restores those of its iteration."""
         self.__state = self.__state.with_iter_record(**entries)
 
-    def _trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
+    def _compute_trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
         """Internal variables per group reached from the committed ones by the current state; none by default."""
         return {}
 
@@ -1448,7 +1452,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Makes the trial internal variables and the external variables set the committed ones, at the end of a converged solve."""
         internals = {
             group_elem.elem_type: fields
-            for group_elem, fields in self._trial_internals().items()
+            for group_elem, fields in self._compute_trial_internals().items()
         }
         self.__state = self.__state.with_committed_state(
             internals, self._external_names
@@ -1480,7 +1484,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             if solved.isdisjoint(problem.problem_types):
                 problem.request_update()
 
-    def _solver_solve_problem_type(
+    def _solve_problem_type(
         self,
         problem_type: ProblemType | tuple[ProblemType, ...],
         x0: UnknownValues | None = None,
@@ -1499,7 +1503,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         # collective: before the solve, which may raise on one rank only
         problem.warn_orphan_conditions()
         if problem.is_nonlinear:
-            x = self.__nonlinear(problem, backend, x0)
+            x = self.__solve_nonlinear(problem, backend, x0)
         else:
             x = problem.solve(backend)
 
@@ -1520,14 +1524,14 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         return solutions[0]
 
-    def __nonlinear(
+    def __solve_nonlinear(
         self,
         problem: Problem,
         backend: Backend,
         x0: UnknownValues | None,
     ) -> _types.FloatArray:
         """The problem's strategy from `x0`'s fields, `u_n` for the others; its norms and time recorded for the next saved iteration."""
-        strategy = self._solver_get_nonlinear_strategy(problem.problem_types)
+        strategy = self._get_solver_nonlinear_strategy(problem.problem_types)
         assert strategy is not None
         x0 = x0 or {}
         start = problem.dof_layout.concatenate(
@@ -1537,7 +1541,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         )
         name = ", ".join(problem.problem_types)
         if mpi.RANK == 0:
-            terminal.section(f"{name} problem at iteration {self.num_iterations}")
+            terminal.print_section(f"{name} problem at iteration {self.num_iterations}")
         tic = Tic()
         x, norms = strategy(problem, backend, start)
         time_iter = tic.tac(f"Resolution {name}", "Newton iterations", False)
@@ -1551,11 +1555,11 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def __get_backend(self, problem: Problem) -> Backend:
         """The backend of the problem's solver type, options and bounds; guess `u_n` for a linear solve, 0 for Newton's increment."""
         problem_types = problem.problem_types
-        solver_type = self.__solver_get(problem_types)
+        solver_type = self.__get_solver(problem_types)
         options = None
         if solver_type == SolverType.PETSC:
-            options = self._solver_get_petsc4py_options(problem_types)
-        lb, ub = self.__solver_get_lb_ub(problem_types)
+            options = self._get_solver_petsc4py_options(problem_types)
+        lb, ub = self.__get_solver_lb_ub(problem_types)
         nonlinear = problem.is_nonlinear
         if nonlinear and np.size(lb) + np.size(ub) > 0:
             raise NotImplementedError(
@@ -1575,13 +1579,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """The committed value of what the time scheme solves for, `u_n`, `v_n` or `a_n`."""
         return self.__state.get_dofs_values(self.time_scheme.unknown, problem_type)
 
-    def _solver_get_load(
+    def _get_solver_load(
         self, problem_type: ProblemType | tuple[ProblemType, ...] | None = None
     ) -> _types.FloatArray:
         """External load of the monolithic problem holding `problem_type`, Neumann + the terms' F, at the end of the step, of the problem's size."""
         return self.__get_problem(problem_type).get_load()
 
-    def _solver_assemble_system(
+    def _assemble_solver_system(
         self,
         problem_type: ProblemType | tuple[ProblemType, ...] | None = None,
         x: UnknownValues | None = None,
@@ -1592,7 +1596,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             None if x is None else problem.dof_layout.concatenate(x.__getitem__)
         )
 
-    def _solver_set_petsc4py_options(
+    def _set_solver_petsc4py_options(
         self,
         ksp_type: str = "cg",
         pc_type: str = "gamg",
@@ -1749,12 +1753,12 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         # ── External package availability ─────────────────────────────────────
         _external_pc = {"hypre", "ml"}
         if (solver_type != "petsc" or pc_type in _external_pc) and _get_petsc():
-            if solver_type != "petsc" and not _Simu.__petsc_has(solver_type):
+            if solver_type != "petsc" and not _Simu.__has_petsc_package(solver_type):
                 raise ValueError(
                     f"solver_type='{solver_type}' is not available in this PETSc build. "
                     "Check your PETSc installation or use solver_type='petsc'."
                 )
-            if pc_type in _external_pc and not _Simu.__petsc_has(pc_type):
+            if pc_type in _external_pc and not _Simu.__has_petsc_package(pc_type):
                 raise ValueError(
                     f"pc_type='{pc_type}' requires the '{pc_type}' package but it is not "
                     "available in this PETSc build. "
@@ -1780,7 +1784,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 solver_type,
             )
 
-    def _solver_get_petsc4py_options(
+    def _get_solver_petsc4py_options(
         self, problem_type: ProblemType | tuple[ProblemType, ...] | None = None
     ) -> tuple[str, str, str]:
         """Returns (ksp_type, pc_type, solver_type) petsc4py options for the given (or default) problem type, or monolithic problem."""
@@ -1790,25 +1794,27 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         )
 
         if problem_types not in self.__dict_solver_petsc4py_options:
-            self._solver_set_petsc4py_options(
-                *self.__default_petsc4py_options(problem_types),
+            self._set_solver_petsc4py_options(
+                *self.__get_default_petsc4py_options(problem_types),
                 problem_type=problem_types,
             )
 
         return self.__dict_solver_petsc4py_options[problem_types]
 
-    def __default_petsc4py_options(
+    def __get_default_petsc4py_options(
         self, problem_types: tuple[ProblemType, ...]
     ) -> tuple[str, str, str]:
         """Best available (ksp_type, pc_type, solver_type) for the monolithic problem."""
         if len(problem_types) > 1:
             # several fields side by side, possibly a saddle point: an external LU, the ones a saddle point is accepted with under MPI
-            if _Simu.__petsc_has("mumps"):
+            if _Simu.__has_petsc_package("mumps"):
                 return "preonly", "lu", "mumps"
             return (
                 "preonly",
                 "lu",
-                "superlu_dist" if _Simu.__petsc_has("superlu_dist") else "petsc",
+                "superlu_dist"
+                if _Simu.__has_petsc_package("superlu_dist")
+                else "petsc",
             )
         if self.get_num_dofs_per_node(problem_types[0]) == 1:
             # Scalar problems
@@ -1816,9 +1822,9 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             # Good default for scalar SPD problems
             return "cg", "gamg", "petsc"
         # Vector problems
-        if _Simu.__petsc_has("superlu_dist"):
+        if _Simu.__has_petsc_package("superlu_dist"):
             return "preonly", "lu", "superlu_dist"
-        if _Simu.__petsc_has("mumps"):
+        if _Simu.__has_petsc_package("mumps"):
             return "preonly", "lu", "mumps"
         if mpi.SIZE == 1:
             # No external direct solver: built-in LU (serial only).
@@ -1838,7 +1844,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         dof_layout = DofLayout(self, problem_types)
         owners, rank = dof_layout.get_owners()
         size = dof_layout.num_dofs
-        return np.arange(size)[mpi._owned(owners, rank)]
+        return np.arange(size)[mpi._get_owned(owners, rank)]
 
     # ----------------------------------------------
     # Boundary conditions
@@ -1873,7 +1879,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Returns a copy of the Lagrange conditions."""
         return self.__bc_lagrange.copy()
 
-    def _bc_add_lagrange(self, new_bc: LagrangeCondition):
+    def _add_bc_lagrange(self, new_bc: LagrangeCondition):
         """Adds Lagrange conditions."""
         assert isinstance(new_bc, LagrangeCondition)
         self.__bc_lagrange.append(new_bc)
@@ -1883,41 +1889,45 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Returns a copy of the boundary conditions for display."""
         return self.__bc_display.copy()
 
-    def bc_vector_dirichlet(
+    def get_bc_vector_dirichlet(
         self, problem_type: ProblemType = None
     ) -> _types.FloatArray:
         """Returns a vector filled with Dirichlet boundary conditions values."""
         if problem_type is None:
             problem_type = self.problem_type
-        dofs = self.bc_dofs_dirichlet(problem_type)
-        dofs_values = self.bc_values_dirichlet(problem_type)
-        size = _field_size(self, problem_type)
+        dofs = self.get_bc_dofs_dirichlet(problem_type)
+        dofs_values = self.get_bc_values_dirichlet(problem_type)
+        size = _get_field_size(self, problem_type)
         csr_vector = sparse.csr_matrix(
             (dofs_values, (dofs, np.zeros_like(dofs))), shape=(size, 1)
         )
         vector = csr_vector.toarray().ravel()
         return vector
 
-    def bc_vector_neumann(self, problem_type: ProblemType = None) -> _types.FloatArray:
+    def get_bc_vector_neumann(
+        self, problem_type: ProblemType = None
+    ) -> _types.FloatArray:
         """Returns a vector filled with Neuman boundary conditions values."""
         if problem_type is None:
             problem_type = self.problem_type
-        dofs = self.bc_dofs_neumann(problem_type)
-        dofs_values = self.bc_values_neumann(problem_type)
-        size = _field_size(self, problem_type)
+        dofs = self.get_bc_dofs_neumann(problem_type)
+        dofs_values = self.get_bc_values_neumann(problem_type)
+        size = _get_field_size(self, problem_type)
         csr_vector = sparse.csr_matrix(
             (dofs_values, (dofs, np.zeros_like(dofs))), shape=(size, 1)
         )
         vector = csr_vector.toarray().ravel()
         return vector
 
-    def bc_dofs_dirichlet(self, problem_type: ProblemType = None) -> _types.IntArray:
+    def get_bc_dofs_dirichlet(
+        self, problem_type: ProblemType = None
+    ) -> _types.IntArray:
         """Returns dofs related to Dirichlet conditions."""
         if problem_type is None:
             problem_type = self.problem_type
         return BoundaryCondition.get_dofs(problem_type, self.__bc_dirichlet)
 
-    def bc_values_dirichlet(
+    def get_bc_values_dirichlet(
         self, problem_type: ProblemType = None
     ) -> _types.FloatArray:
         """Returns dofs values related to Dirichlet conditions."""
@@ -1925,13 +1935,15 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             problem_type = self.problem_type
         return BoundaryCondition.get_values(problem_type, self.__bc_dirichlet)
 
-    def bc_dofs_neumann(self, problem_type: ProblemType = None) -> _types.IntArray:
+    def get_bc_dofs_neumann(self, problem_type: ProblemType = None) -> _types.IntArray:
         """Returns dofs related to Neumann conditions."""
         if problem_type is None:
             problem_type = self.problem_type
         return BoundaryCondition.get_dofs(problem_type, self.__bc_neumann)
 
-    def bc_values_neumann(self, problem_type: ProblemType = None) -> _types.FloatArray:
+    def get_bc_values_neumann(
+        self, problem_type: ProblemType = None
+    ) -> _types.FloatArray:
         """Returns dofs values related to Neumann conditions."""
         if problem_type is None:
             problem_type = self.problem_type
@@ -1992,7 +2004,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             nodes, len(available_unknowns), components
         )
 
-    def __bc_evaluate(
+    def __evaluate_bc(
         self, coord: _types.FloatArray, values, option="nodes"
     ) -> _types.FloatArray:
         """Evaluates values at nodes or quadrature points."""
@@ -2027,7 +2039,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return values_eval
 
     @staticmethod
-    def __bc_values_on(value: Any, kept: _types.BoolArray) -> Any:
+    def __get_bc_values_on(value: Any, kept: _types.BoolArray) -> Any:
         """The values of a per-node array on the ``kept`` nodes (a function or a constant as is); another size raises."""
         if callable(value) or np.size(value) == 1:
             return value
@@ -2037,7 +2049,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             )
         return np.asarray(value)[kept]
 
-    def __bc_check_inputs(self, nodes, values, unknowns) -> bool:
+    def __check_bc_inputs(self, nodes, values, unknowns) -> bool:
         """Validates inputs shared by all add_* boundary condition methods.
 
         Returns False when inputs are empty (caller should return early).
@@ -2091,7 +2103,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         >>> simu.add_dirichlet(nodes, [lambda x, y, z: 100 * x], ["t"])
         """
 
-        if not self.__bc_check_inputs(nodes, values, unknowns):
+        if not self.__check_bc_inputs(nodes, values, unknowns):
             return
 
         if problem_type is None:
@@ -2114,15 +2126,15 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         dofs_values_dir = np.zeros((space_nodes.size, len(unknowns)))
 
         for d, _ in enumerate(unknowns):
-            value = self.__bc_values_on(values[d], kept)
-            eval_n = self.__bc_evaluate(coordo_n, value, option="nodes")
+            value = self.__get_bc_values_on(values[d], kept)
+            eval_n = self.__evaluate_bc(coordo_n, value, option="nodes")
             dofs_values_dir[:, d] = eval_n.ravel()
 
         dofs_values = dofs_values_dir.ravel()
 
         dofs = self.get_nodes_dofs(space_nodes, unknowns, problem_type)
 
-        self.__bc_add_dirichlet(
+        self.__add_bc_dirichlet(
             problem_type,
             space_nodes,
             dofs_values,
@@ -2165,7 +2177,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         >>> simu.add_neumann(nodes, [-500], ["y"])
         """
 
-        if not self.__bc_check_inputs(nodes, values, unknowns):
+        if not self.__check_bc_inputs(nodes, values, unknowns):
             return
 
         if problem_type is None:
@@ -2173,11 +2185,11 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         self.__check_problem_types(problem_type)
 
-        dofs_values, dofs, nodes = self.__bc_point_load(
+        dofs_values, dofs, nodes = self.__compute_bc_point_load(
             problem_type, nodes, values, unknowns
         )
 
-        self._bc_add_neumann(
+        self._add_bc_neumann(
             problem_type, nodes, dofs_values, dofs, unknowns, description
         )
 
@@ -2218,7 +2230,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         >>> simu.add_line_load(nodes, [lambda x, y, z: -500 * (1 + x)], ["y"])
         """
 
-        if not self.__bc_check_inputs(nodes, values, unknowns):
+        if not self.__check_bc_inputs(nodes, values, unknowns):
             return
 
         if problem_type is None:
@@ -2226,11 +2238,11 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         self.__check_problem_types(problem_type)
 
-        dofs_values, dofs, nodes = self.__bc_line_load(
+        dofs_values, dofs, nodes = self.__compute_bc_line_load(
             problem_type, nodes, values, unknowns
         )
 
-        self._bc_add_neumann(
+        self._add_bc_neumann(
             problem_type, nodes, dofs_values, dofs, unknowns, description
         )
 
@@ -2267,7 +2279,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         >>> simu.add_surface_load(nodes, [-800], ["x"])
         """
 
-        if not self.__bc_check_inputs(nodes, values, unknowns):
+        if not self.__check_bc_inputs(nodes, values, unknowns):
             return
 
         if problem_type is None:
@@ -2278,19 +2290,19 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         dim = self.mesh.dim
 
         if dim == 2:
-            dofs_values, dofs, nodes = self.__bc_line_load(
+            dofs_values, dofs, nodes = self.__compute_bc_line_load(
                 problem_type, nodes, values, unknowns
             )
             # multiplied by thickness
             dofs_values *= self.model.thickness
         elif dim == 3:
-            dofs_values, dofs, nodes = self.__bc_surfload(
+            dofs_values, dofs, nodes = self.__compute_bc_surface_load(
                 problem_type, nodes, values, unknowns
             )
         else:
             raise NotImplementedError("Unknown configuration.")
 
-        self._bc_add_neumann(
+        self._add_bc_neumann(
             problem_type, nodes, dofs_values, dofs, unknowns, description
         )
 
@@ -2337,13 +2349,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             terminal.print_error("Cant apply pressure on scalar problems.")
             return
 
-        dofs_values, dofs, nodes = self.__bc_pressureload(
+        dofs_values, dofs, nodes = self.__compute_bc_pressure_load(
             problem_type, nodes, magnitude
         )
 
         unknowns = self.get_unknowns(problem_type)[: self.mesh.in_dim]
 
-        self._bc_add_neumann(
+        self._add_bc_neumann(
             problem_type, nodes, dofs_values, dofs, unknowns, description
         )
 
@@ -2380,7 +2392,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         >>> simu.add_volume_load(mesh.nodes, [-7800 * 9.81], ["y"])
         """
 
-        if not self.__bc_check_inputs(nodes, values, unknowns):
+        if not self.__check_bc_inputs(nodes, values, unknowns):
             return
 
         if problem_type is None:
@@ -2391,23 +2403,23 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         dim = self.mesh.dim
 
         if dim == 2:
-            dofs_values, dofs, nodes = self.__bc_surfload(
+            dofs_values, dofs, nodes = self.__compute_bc_surface_load(
                 problem_type, nodes, values, unknowns
             )
             # multiplied by thickness
             dofs_values = dofs_values * self.model.thickness
         elif dim == 3:
-            dofs_values, dofs, nodes = self.__bc_volumeload(
+            dofs_values, dofs, nodes = self.__compute_bc_volume_load(
                 problem_type, nodes, values, unknowns
             )
         else:
             raise NotImplementedError("Unknown configuration.")
 
-        self._bc_add_neumann(
+        self._add_bc_neumann(
             problem_type, nodes, dofs_values, dofs, unknowns, description
         )
 
-    def __bc_point_load(
+    def __compute_bc_point_load(
         self,
         problem_type: ProblemType,
         nodes: _types.IntArray,
@@ -2429,8 +2441,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         values_n_d = np.zeros((space_nodes.size, len(unknowns)))
 
         for i in range(len(unknowns)):
-            value = self.__bc_values_on(values[i], kept)
-            eval_n = self.__bc_evaluate(coord_n, value, option="nodes")
+            value = self.__get_bc_values_on(values[i], kept)
+            eval_n = self.__evaluate_bc(coord_n, value, option="nodes")
             eval_n /= space_nodes.size
             values_n_d[:, i] = eval_n.ravel()
 
@@ -2441,7 +2453,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return dofs_values, dofs, space_nodes
 
     @staticmethod
-    def __bc_elements(
+    def __get_bc_elements(
         group_elem: "_GroupElem", space_group: "_GroupElem", nodes: _types.IntArray
     ) -> _types.IntArray:
         """Elements whose nodes the selection holds, on the group with the fewest: a space's selection misses a TRI6's mid nodes under P1, a geometry's a TRI3's added nodes under P2."""
@@ -2450,7 +2462,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         )
         return group.get_elements_nodes(nodes, exclusively=True)
 
-    def __bc_integration_dim(
+    def __compute_bc_integration_dim(
         self,
         dim: int,
         problem_type: ProblemType,
@@ -2473,7 +2485,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         for group_elem, space_group in zip(
             self.mesh.get_list_group_elem(dim), space.get_list_group_elem(dim)
         ):
-            elements = self.__bc_elements(group_elem, space_group, nodes)
+            elements = self.__get_bc_elements(group_elem, space_group, nodes)
             if elements.shape[0] == 0:
                 continue
             connect = group_elem.connect[elements]
@@ -2499,7 +2511,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             for u, unknown in enumerate(unknowns):
                 if isinstance(values[u], (int, float)) or callable(values[u]):
                     # evaluate on quadrature points (ne, nq)
-                    eval_e_q = self.__bc_evaluate(
+                    eval_e_q = self.__evaluate_bc(
                         coord_e_q, values[u], option="quadrature"
                     )
                     # integrate the elements (ne, nq, npe)
@@ -2512,7 +2524,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                     eval_n = np.zeros(nn, dtype=float)
                     # the nodes off the geometry are interpolated below
                     on_geometry = np.asarray(nodes) < nn
-                    eval_n[np.asarray(nodes)[on_geometry]] = self.__bc_values_on(
+                    eval_n[np.asarray(nodes)[on_geometry]] = self.__get_bc_values_on(
                         values[u], on_geometry
                     )
                     eval_e = eval_n[connect]  # (ne, npe)
@@ -2520,7 +2532,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                         # the node values interpolated at the space's nodes (ne, npe space)
                         xi = space_group.get_local_coords()
                         N = group_elem._eval_functions(
-                            group_elem._shape_functions(), xi
+                            group_elem._get_shape_functions(), xi
                         )[:, 0]
                         eval_e = eval_e @ N.T
                     # integrate the elements (ne, nq, npe)
@@ -2543,7 +2555,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         return dofs_values, dofs, nodes_used_by_elements
 
-    def __bc_line_load(
+    def __compute_bc_line_load(
         self,
         problem_type: ProblemType,
         nodes: _types.IntArray,
@@ -2555,7 +2567,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         self._check_dofs(problem_type, unknowns)
 
-        dofs_values, dofs, nodes = self.__bc_integration_dim(
+        dofs_values, dofs, nodes = self.__compute_bc_integration_dim(
             dim=1,
             problem_type=problem_type,
             nodes=nodes,
@@ -2565,7 +2577,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         return dofs_values, dofs, nodes
 
-    def __bc_surfload(
+    def __compute_bc_surface_load(
         self,
         problem_type: ProblemType,
         nodes: _types.IntArray,
@@ -2577,7 +2589,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         self._check_dofs(problem_type, unknowns)
 
-        dofs_values, dofs, nodes = self.__bc_integration_dim(
+        dofs_values, dofs, nodes = self.__compute_bc_integration_dim(
             dim=2,
             problem_type=problem_type,
             nodes=nodes,
@@ -2587,7 +2599,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         return dofs_values, dofs, nodes
 
-    def __bc_volumeload(
+    def __compute_bc_volume_load(
         self,
         problem_type: ProblemType,
         nodes: _types.IntArray,
@@ -2599,7 +2611,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         self._check_dofs(problem_type, unknowns)
 
-        dofs_values, dofs, nodes = self.__bc_integration_dim(
+        dofs_values, dofs, nodes = self.__compute_bc_integration_dim(
             dim=3,
             problem_type=problem_type,
             nodes=nodes,
@@ -2609,7 +2621,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         return dofs_values, dofs, nodes
 
-    def __bc_pressureload(
+    def __compute_bc_pressure_load(
         self, problem_type: ProblemType, nodes: _types.IntArray, magnitude: float
     ) -> tuple[_types.FloatArray, _types.IntArray, _types.IntArray]:
         """Adds a pressure load.\n
@@ -2637,7 +2649,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             np.concatenate(
                 [
                     group_elem.connect[
-                        self.__bc_elements(group_elem, space_group, nodes)
+                        self.__get_bc_elements(group_elem, space_group, nodes)
                     ].ravel()
                     for group_elem, space_group in zip(
                         mesh.get_list_group_elem(dim - 1),
@@ -2653,7 +2665,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         values = [val * magnitude for val in normals[:, :in_dim].T]
 
-        dofs_values, dofs, nodes = self.__bc_integration_dim(
+        dofs_values, dofs, nodes = self.__compute_bc_integration_dim(
             dim - 1,
             problem_type=problem_type,
             nodes=nodes,
@@ -2704,7 +2716,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         # return dofs_values, dofs, Nodes
 
-    def _bc_add_neumann(
+    def _add_bc_neumann(
         self,
         problem_type: ProblemType,
         nodes: _types.IntArray,
@@ -2734,7 +2746,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         tic.tac("Boundary Conditions", "Add Neumann condition ", self._verbosity)
 
-    def __bc_add_dirichlet(
+    def __add_bc_dirichlet(
         self,
         problem_type: ProblemType,
         nodes: _types.IntArray,
@@ -2761,7 +2773,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
     # Functions to create links between degrees of freedom
 
-    def _bc_add_display(
+    def _add_bc_display(
         self,
         nodes: _types.IntArray,
         unknowns: list[str],
@@ -2788,7 +2800,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     # Results
     # ----------------------------------------------
 
-    def _results_check_available(self, result: str) -> bool:
+    def _check_results_available(self, result: str) -> bool:
         """Check that the result is available"""
         available_results = self.get_results_available()
         if result in available_results:
@@ -2815,7 +2827,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Returns the simulation loading summary, empty when the simulation specifies none."""
         return ""
 
-    def _results_from_nodes(
+    def _get_results_from_nodes(
         self, values_n: _types.FloatArray, at_nodes: bool
     ) -> _types.FloatArray:
         """Node values ``(nn, ...)`` or raveled, at nodes (`at_nodes`) or averaged over each element's nodes."""
@@ -2838,7 +2850,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         )
         return values_e.ravel() if is1d else values_e
 
-    def _results_from_elements(
+    def _get_results_from_elements(
         self, values_e: _types.FloatArray, at_nodes: bool
     ) -> _types.FloatArray:
         """Element values ``(ne, ...)`` or raveled, on elements or averaged at nodes (`at_nodes`); at nodes collective on a partitioned mesh, the ghost rows their owners'."""
@@ -2908,7 +2920,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             dump()
         else:
             # every rank's file written before any rank loads one
-            _iterations._collectively(comm, dump)
+            _iterations._run_on_all_ranks(comm, dump)
 
         # Save simulation summary
         path_summary = paths.join(folder, "summary.txt", mkdir=True)
@@ -2918,7 +2930,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             summary += f"\nNproc: {mpi.SIZE}"
         summary += str(self)
         if str(additional_infos) != "":
-            summary += terminal.section("Additional information", False)
+            summary += terminal.print_section("Additional information", False)
             summary += "\n" + str(additional_infos)
 
         if mpi.RANK == 0:
@@ -2932,13 +2944,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
     @staticmethod
     @cache
-    def __petsc_has(package: str) -> bool:
+    def __has_petsc_package(package: str) -> bool:
         """Whether petsc4py is usable and its PETSc build ships `package`."""
         petsc = _get_petsc()
         return petsc is not None and petsc.Sys.hasExternalPackage(package)
 
     @staticmethod
-    def __placed_per_element(
+    def __place_per_element(
         values: list[np.ndarray], rank_meshes: list[Mesh], whole_mesh: Mesh
     ) -> np.ndarray:
         """One value per element of `whole_mesh`, its main groups end to end, from every rank's on its mesh: the rows each rank owns placed at their global ids."""
@@ -2949,7 +2961,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 [group_elem.num_elements for group_elem in list_group_elem]
             )[:-1]
             for group_elem, part in zip(list_group_elem, np.split(value, splits)):
-                owned = mpi._owned(group_elem._element_owners, group_elem.rank)
+                owned = mpi._get_owned(group_elem._element_owners, group_elem.rank)
                 rows = (group_elem._global_elements[owned], part[owned])
                 parts.setdefault(group_elem.elem_type, []).append(rows)
         return np.concatenate(
@@ -3000,7 +3012,9 @@ def load_simu(folder: str, filename: str = "simulation", gather=False) -> _Simu:
     assert paths.exists(path_simu), f"The file {path_simu} cannot be found."
 
     if mpi.SIZE > 1:
-        simu = _iterations._collectively(mpi.COMM, __loaded, path_simu, folder)
+        simu = _iterations._run_on_all_ranks(
+            mpi.COMM, __load_checked, path_simu, folder
+        )
     else:
         simu = __load_pickle(path_simu, folder)
     if simu is None:
@@ -3013,7 +3027,7 @@ def load_simu(folder: str, filename: str = "simulation", gather=False) -> _Simu:
     return simu
 
 
-def __loaded(path: str, folder: str) -> _Simu:
+def __load_checked(path: str, folder: str) -> _Simu:
     """:func:`__load_pickle`, raising when the file is empty."""
     simu = __load_pickle(path, folder)
     if simu is None:

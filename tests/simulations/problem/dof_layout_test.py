@@ -14,7 +14,7 @@ from easyfea.utilities import mpi
 from .._fields import unit_square
 from .. import _ranks
 from .._simus import he_at1_model
-from easyfea.simulations.problem._dof_layout import DofLayout, _field_size
+from easyfea.simulations.problem._dof_layout import DofLayout, _get_field_size
 
 U = simulations.PhaseField.U
 D = simulations.PhaseField.D
@@ -27,8 +27,8 @@ def phasefield() -> simulations.PhaseField:
 def test_dof_layout_field_size_is_nodes_times_dofs_per_node():
     simu = phasefield()
 
-    assert _field_size(simu, U) == 2 * simu.mesh.num_nodes
-    assert _field_size(simu, D) == simu.mesh.num_nodes
+    assert _get_field_size(simu, U) == 2 * simu.mesh.num_nodes
+    assert _get_field_size(simu, D) == simu.mesh.num_nodes
 
 
 def test_dof_layout_slices_follow_each_other_end_to_end():
@@ -60,7 +60,9 @@ def test_dof_layout_concatenate_puts_the_fields_end_to_end():
     layout = DofLayout(simu, (U, D))
     Nn = simu.mesh.num_nodes
 
-    x = layout.concatenate(lambda pt: np.full(_field_size(simu, pt), float(pt == D)))
+    x = layout.concatenate(
+        lambda pt: np.full(_get_field_size(simu, pt), float(pt == D))
+    )
 
     assert np.array_equal(x, np.r_[np.zeros(2 * Nn), np.ones(Nn)])
 

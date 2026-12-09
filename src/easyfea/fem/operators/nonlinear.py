@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 # These helpers back both the hyperelastic and Kelvin–Voigt operators: the block gradient / strain-displacement operator and the geometric-tangent stress block are the same machinery regardless of which stress drives them.
 
 
-from ._utils import einsum
+from ._utils import compute_einsum
 
 _BLOCK_GRAD_B_ATTR = "_block_grad_B_cache"
 
@@ -79,7 +79,7 @@ def __add_geometric_tangent(
     dN_e_q = group_elem.get_shape_derivatives(
         kinematics.matrix_type, 1
     )  # (ne, nq, dim, npe)
-    g_e = einsum("eq,eqab,eqac,eqcd->ebd", wj_e_q, dN_e_q, sig_e_q, dN_e_q)
+    g_e = compute_einsum("eq,eqab,eqac,eqcd->ebd", wj_e_q, dN_e_q, sig_e_q, dN_e_q)
     for j in range(dim):
         K_e[:, j::dim, j::dim] += g_e
 
@@ -98,7 +98,7 @@ def __second_piola_block(
     Both in ``(xi,yi,zi,...,xn,yn,zn)``.
     """
     _, B_e_q = __block_grad_b(kinematics)
-    K_e = einsum(
+    K_e = compute_einsum(
         "eq,eqji,eqjk,eqkl->eil",
         wj_e_q,
         B_e_q,
@@ -106,7 +106,7 @@ def __second_piola_block(
         B_e_q,
     )
     __add_geometric_tangent(K_e, wj_e_q, kinematics, dWde_e_q)
-    residual_e = einsum("eq,eqi,eqij->ej", wj_e_q, dWde_e_q, B_e_q)
+    residual_e = compute_einsum("eq,eqi,eqij->ej", wj_e_q, dWde_e_q, B_e_q)
     return K_e, residual_e
 
 
@@ -200,7 +200,7 @@ def active_stress_tensor(
     sig_e_q = material.compute_active_stress(kinematics)
 
     _, B_e_q = __block_grad_b(kinematics)
-    R_e = einsum("eq,eqi,eqij->ej", wj_e_q, sig_e_q, B_e_q)
+    R_e = compute_einsum("eq,eqi,eqij->ej", wj_e_q, sig_e_q, B_e_q)
     K_e = np.zeros((group_elem.num_elements, ndof, ndof))
     __add_geometric_tangent(K_e, wj_e_q, kinematics, sig_e_q)
 
@@ -248,14 +248,14 @@ def mixed_incompressibility(
     )
 
     _, B_e_q = __block_grad_b(kinematics)
-    K_up = -einsum(
+    K_up = -compute_einsum(
         "eq,eqji,eqj,qk->eik",
         wj_e_q,
         B_e_q,
         dJdE_e_q,
         N_q,
     )
-    R_p = einsum("eq,eq,qk->ek", wj_e_q, 1 - J_e_q, N_q)
+    R_p = compute_einsum("eq,eq,qk->ek", wj_e_q, 1 - J_e_q, N_q)
     return K_uu, R_u, K_up, K_up.transpose(0, 2, 1), R_p
 
 
@@ -308,14 +308,14 @@ def kelvin_voigt_damping(
 
     # damping matrix C = η · ∫ Bᵀ B (fused einsum, see SPK above)
     subscripts = "eq,eqji,eqjl->eil"
-    C_e = material.eta * einsum(subscripts, wj_e_q, B_e_q, B_e_q)
+    C_e = material.eta * compute_einsum(subscripts, wj_e_q, B_e_q, B_e_q)
 
     # viscous residual ∫ Bᵀ Σ_visco — same contraction as the active stress
-    R_e = einsum("eq,eqji,eqj->ei", wj_e_q, B_e_q, sig_e_q)
+    R_e = compute_einsum("eq,eqji,eqj->ei", wj_e_q, B_e_q, sig_e_q)
 
     # configuration tangent ∂(C·v)/∂u = geometric (∫ gradᵀ Sig grad) + material-like
     # (η ∫ Bᵀ (∂Ė/∂u)) pieces
-    K_e = material.eta * einsum(subscripts, wj_e_q, B_e_q, beta_e_q)
+    K_e = material.eta * compute_einsum(subscripts, wj_e_q, B_e_q, beta_e_q)
     __add_geometric_tangent(K_e, wj_e_q, kinematics, sig_e_q)
 
     return K_e, R_e, C_e
@@ -400,13 +400,13 @@ def following_pressure(
     x_e = X_e + u_e
 
     # Deformed tangents dxdr_e_q = ∂x/∂r, dxds_e_q = ∂x/∂s at quadrature points
-    dxdr_e_q = einsum("qn,enc->eqc", dNr_q, x_e)  # (num_active_elements, nq, 3)
-    dxds_e_q = einsum("qn,enc->eqc", dNs_q, x_e)  # (num_active_elements, nq, 3)
+    dxdr_e_q = compute_einsum("qn,enc->eqc", dNr_q, x_e)  # (num_active_elements, nq, 3)
+    dxds_e_q = compute_einsum("qn,enc->eqc", dNs_q, x_e)  # (num_active_elements, nq, 3)
     n_e_q = np.cross(dxdr_e_q, dxds_e_q)  # area-weighted deformed normal
 
     # F[e, i, c] = Σ_p w·p · φ_i · n_c
     factor = weights[None, :] * pressure  # (1, nq)
-    F_active = einsum("eq,qn,eqc->enc", factor, N_q, n_e_q).reshape(
+    F_active = compute_einsum("eq,qn,eqc->enc", factor, N_q, n_e_q).reshape(
         num_active_elements, dim * npe
     )  # (xi, yi, zi, ...)
 
@@ -422,14 +422,14 @@ def following_pressure(
     S_a = __skew(dxdr_e_q)  # S(a),  shape (num_active_elements, nq, 3, 3)
     S_b = __skew(dxds_e_q)  # S(b),  shape (num_active_elements, nq, 3, 3)
     K_active = (
-        einsum(
+        compute_einsum(
             "eq,eqcd,qi,qj->eicjd",
             factor,
             S_a,
             N_q,
             dNs_q,
         )
-        - einsum(
+        - compute_einsum(
             "eq,eqcd,qi,qj->eicjd",
             factor,
             S_b,
@@ -529,7 +529,7 @@ def penalty_contact(
     factor = penalty * wj_e_q  # (num_active_elements, nq)
 
     # R_e = -εₙ ∫ ⟨-gₙ⟩ Nᵢ n dΓ   (internal force → slot R, subtracted; the outward push is what survives)
-    R_active = -einsum(
+    R_active = -compute_einsum(
         "eq,eq,qi,eqc->eic",
         factor,
         pen_e_q,
@@ -538,7 +538,7 @@ def penalty_contact(
     ).reshape(active.size, npe * dim)
 
     # K_e = +εₙ ∫ H Nᵢ Nⱼ (n⊗n) dΓ   (tangent → slot K)
-    K_active = einsum(
+    K_active = compute_einsum(
         "eq,eq,qi,qj,eqc,eqd->eicjd",
         factor,
         H_e_q,

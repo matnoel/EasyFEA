@@ -79,7 +79,7 @@ class _HEXA8(_ReferenceElement):
             dtype=int,
         )
 
-    def _shape_functions(self) -> _types.FloatArray:
+    def _get_shape_functions(self) -> _types.FloatArray:
         N1 = lambda r, s, t: -(r - 1) * (s - 1) * (t - 1) / 8
         N2 = lambda r, s, t: (r + 1) * (s - 1) * (t - 1) / 8
         N3 = lambda r, s, t: -(r + 1) * (s + 1) * (t - 1) / 8
@@ -93,7 +93,7 @@ class _HEXA8(_ReferenceElement):
 
         return N
 
-    def _shape_derivatives_1(self) -> _types.FloatArray:
+    def _get_shape_derivatives_1(self) -> _types.FloatArray:
         dN1 = [
             lambda r, s, t: -(s - 1) * (t - 1) / 8,
             lambda r, s, t: -(r - 1) * (t - 1) / 8,
@@ -139,14 +139,14 @@ class _HEXA8(_ReferenceElement):
 
         return dN
 
-    def _shape_derivatives_2(self) -> _types.FloatArray:
-        return super()._shape_derivatives_2()
+    def _get_shape_derivatives_2(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_2()
 
-    def _shape_derivatives_3(self) -> _types.FloatArray:
-        return super()._shape_derivatives_3()
+    def _get_shape_derivatives_3(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_3()
 
-    def _shape_derivatives_4(self) -> _types.FloatArray:
-        return super()._shape_derivatives_4()
+    def _get_shape_derivatives_4(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_4()
 
 
 class _HEXA20(_ReferenceElement):
@@ -245,7 +245,7 @@ class _HEXA20(_ReferenceElement):
             ]
         )
 
-    def _shape_functions(self) -> _types.FloatArray:
+    def _get_shape_functions(self) -> _types.FloatArray:
         N1 = lambda r, s, t: (r - 1) * (s - 1) * (t - 1) * (r + s + t + 2) / 8
         N2 = lambda r, s, t: (r + 1) * (s - 1) * (t - 1) * (r - s - t - 2) / 8
         N3 = lambda r, s, t: -(r + 1) * (s + 1) * (t - 1) * (r + s - t - 2) / 8
@@ -278,7 +278,7 @@ class _HEXA20(_ReferenceElement):
 
         return N
 
-    def _shape_derivatives_1(self) -> _types.FloatArray:
+    def _get_shape_derivatives_1(self) -> _types.FloatArray:
         dN1 = [
             lambda r, s, t: (
                 r * s * t / 4
@@ -655,7 +655,7 @@ class _HEXA20(_ReferenceElement):
 
         return dN
 
-    def _shape_derivatives_2(self) -> _types.FloatArray:
+    def _get_shape_derivatives_2(self) -> _types.FloatArray:
         ddN1 = [
             lambda r, s, t: (s - 1) * (t - 1) / 4,
             lambda r, s, t: (r - 1) * (t - 1) / 4,
@@ -769,11 +769,11 @@ class _HEXA20(_ReferenceElement):
 
         return ddN
 
-    def _shape_derivatives_3(self) -> _types.FloatArray:
-        return super()._shape_derivatives_3()
+    def _get_shape_derivatives_3(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_3()
 
-    def _shape_derivatives_4(self) -> _types.FloatArray:
-        return super()._shape_derivatives_4()
+    def _get_shape_derivatives_4(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_4()
 
 
 class _HEXA27(_ReferenceElement):
@@ -879,7 +879,7 @@ class _HEXA27(_ReferenceElement):
             dtype=int,
         )
 
-    def _shape_functions(self) -> _types.FloatArray:
+    def _get_shape_functions(self) -> _types.FloatArray:
         N1 = lambda r, s, t: r * s * t * (r - 1) * (s - 1) * (t - 1) / 8
         N2 = lambda r, s, t: r * s * t * (r + 1) * (s - 1) * (t - 1) / 8
         N3 = lambda r, s, t: r * s * t * (r + 1) * (s + 1) * (t - 1) / 8
@@ -923,7 +923,7 @@ class _HEXA27(_ReferenceElement):
 
         return N
 
-    def _shape_derivatives_1(self) -> _types.FloatArray:
+    def _get_shape_derivatives_1(self) -> _types.FloatArray:
         dN1 = [
             lambda r, s, t: (
                 r * s * t * (s - 1) * (t - 1) / 8
@@ -1318,7 +1318,7 @@ class _HEXA27(_ReferenceElement):
 
         return dN
 
-    def _shape_derivatives_2(self) -> _types.FloatArray:
+    def _get_shape_derivatives_2(self) -> _types.FloatArray:
         ddN1 = [
             lambda r, s, t: s * t * (s - 1) * (t - 1) / 4,
             lambda r, s, t: r * t * (r - 1) * (t - 1) / 4,
@@ -1471,11 +1471,11 @@ class _HEXA27(_ReferenceElement):
 
         return ddN
 
-    def _shape_derivatives_3(self) -> _types.FloatArray:
-        return super()._shape_derivatives_3()
+    def _get_shape_derivatives_3(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_3()
 
-    def _shape_derivatives_4(self) -> _types.FloatArray:
-        return super()._shape_derivatives_4()
+    def _get_shape_derivatives_4(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_4()
 
 
 class HEXA8(_GroupElem):

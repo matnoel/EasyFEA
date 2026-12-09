@@ -43,9 +43,9 @@ def _beam(dim: int = 3, line: Line | None = None, section=None, **kwargs) -> Iso
 def _partitioned_section():
     """One rank's piece of a rectangle, shared by the ranks."""
     mesher = Mesher()
-    mesher._surfaces(Domain((0, 0), (B, H), B / 4))
-    mesher._mesh_generate(2, ElemType.TRI3)
-    piece = mesher._mesh_get_meshes(2)[0]
+    mesher._create_surfaces(Domain((0, 0), (B, H), B / 4))
+    mesher._generate_mesh(2, ElemType.TRI3)
+    piece = mesher._get_meshes(2)[0]
     piece.is_partitioned = True
     return piece
 

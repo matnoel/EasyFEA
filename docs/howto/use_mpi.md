@@ -215,18 +215,18 @@ The default depends on the problem: `cg` + `gamg` for a scalar one, a direct LU
 (`superlu_dist`, else `mumps`) for a vector one, `cg` + `gamg` again when no parallel
 direct solver is installed. For large meshes or specific problem types, it can be tuned
 via the advanced method
-{py:meth}`~easyfea.simulations._Simu._solver_set_petsc4py_options`.
+{py:meth}`~easyfea.simulations._Simu._set_solver_petsc4py_options`.
 
 A direct factorization is requested with `ksp_type="preonly"` and `pc_type="lu"`, the
 factorization itself being performed by `solver_type`. MUMPS and SuperLU_DIST both run
 serial and parallel, so the same call is used for any number of ranks:
 
 ```python
-simu._solver_set_petsc4py_options(ksp_type="preonly", pc_type="lu", solver_type="mumps")
+simu._set_solver_petsc4py_options(ksp_type="preonly", pc_type="lu", solver_type="mumps")
 ```
 
 ```{note}
-{py:meth}`~easyfea.simulations._Simu._solver_set_petsc4py_options` is an
+{py:meth}`~easyfea.simulations._Simu._set_solver_petsc4py_options` is an
 advanced API (single-underscore prefix). Use it when the default solver is too
 slow or fails to converge.
 ```
@@ -256,8 +256,8 @@ Two traps worth knowing:
 
 - **Ghost elements are counted twice.** A sum over elements must run over the *owned*
   ones only, or every partition-boundary element contributes from both its ranks.
-  `mesh._owned_part()` selects them; `group_elem._global_elements` maps local rows to
-  global indices. A `min` or `max` needs no such care — a duplicate cannot change an
+  `mesh._get_owned_part()` selects them; `group_elem._global_elements` maps local rows
+  to global indices. A `min` or `max` needs no such care — a duplicate cannot change an
   extremum.
 - **A signed sum must be reduced before it is rectified.** `abs(local.sum())` reduced is
   not `abs(global.sum())`.

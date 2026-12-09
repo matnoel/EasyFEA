@@ -70,7 +70,7 @@ class _TETRA4(_ReferenceElement):
             dtype=int,
         )
 
-    def _shape_functions(self) -> _types.FloatArray:
+    def _get_shape_functions(self) -> _types.FloatArray:
         N1 = lambda r, s, t: -r - s - t + 1
         N2 = lambda r, s, t: r
         N3 = lambda r, s, t: s
@@ -80,7 +80,7 @@ class _TETRA4(_ReferenceElement):
 
         return N
 
-    def _shape_derivatives_1(self) -> _types.FloatArray:
+    def _get_shape_derivatives_1(self) -> _types.FloatArray:
         dN1 = [lambda r, s, t: -1, lambda r, s, t: -1, lambda r, s, t: -1]
         dN2 = [lambda r, s, t: 1, lambda r, s, t: 0, lambda r, s, t: 0]
         dN3 = [lambda r, s, t: 0, lambda r, s, t: 1, lambda r, s, t: 0]
@@ -90,14 +90,14 @@ class _TETRA4(_ReferenceElement):
 
         return dN
 
-    def _shape_derivatives_2(self) -> _types.FloatArray:
-        return super()._shape_derivatives_2()
+    def _get_shape_derivatives_2(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_2()
 
-    def _shape_derivatives_3(self) -> _types.FloatArray:
-        return super()._shape_derivatives_3()
+    def _get_shape_derivatives_3(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_3()
 
-    def _shape_derivatives_4(self) -> _types.FloatArray:
-        return super()._shape_derivatives_4()
+    def _get_shape_derivatives_4(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_4()
 
 
 class _TETRA10(_ReferenceElement):
@@ -166,7 +166,7 @@ class _TETRA10(_ReferenceElement):
             dtype=int,
         )
 
-    def _shape_functions(self) -> _types.FloatArray:
+    def _get_shape_functions(self) -> _types.FloatArray:
         N1 = lambda r, s, t: (r + s + t - 1) * (2 * r + 2 * s + 2 * t - 1)
         N2 = lambda r, s, t: r * (2 * r - 1)
         N3 = lambda r, s, t: s * (2 * s - 1)
@@ -182,7 +182,7 @@ class _TETRA10(_ReferenceElement):
 
         return N
 
-    def _shape_derivatives_1(self) -> _types.FloatArray:
+    def _get_shape_derivatives_1(self) -> _types.FloatArray:
         dN1 = [
             lambda r, s, t: 4 * r + 4 * s + 4 * t - 3,
             lambda r, s, t: 4 * r + 4 * s + 4 * t - 3,
@@ -214,7 +214,7 @@ class _TETRA10(_ReferenceElement):
 
         return dN
 
-    def _shape_derivatives_2(self) -> _types.FloatArray:
+    def _get_shape_derivatives_2(self) -> _types.FloatArray:
         ddN1 = [lambda r, s, t: 4, lambda r, s, t: 4, lambda r, s, t: 4]
         ddN2 = [lambda r, s, t: 4, lambda r, s, t: 0, lambda r, s, t: 0]
         ddN3 = [lambda r, s, t: 0, lambda r, s, t: 4, lambda r, s, t: 0]
@@ -230,11 +230,11 @@ class _TETRA10(_ReferenceElement):
 
         return ddN
 
-    def _shape_derivatives_3(self) -> _types.FloatArray:
-        return super()._shape_derivatives_3()
+    def _get_shape_derivatives_3(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_3()
 
-    def _shape_derivatives_4(self) -> _types.FloatArray:
-        return super()._shape_derivatives_4()
+    def _get_shape_derivatives_4(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_4()
 
 
 class TETRA4(_GroupElem):

@@ -205,7 +205,7 @@ from typing import NamedTuple
 
 import jax
 from easyfea.models.inelastic import (
-    _Behavior, newton, von_mises_stress, ZERO_TENSOR, ZERO_SCALAR,
+    _Behavior, newton, compute_von_mises_stress, ZERO_TENSOR, ZERO_SCALAR,
 )
 
 class LinearHardening(_Behavior):
@@ -225,7 +225,7 @@ class LinearHardening(_Behavior):
 
     def update(self, eps, z, dt):
         def f(sig, p):
-            return von_mises_stress(sig) - self.sigma_y - self.H * p
+            return compute_von_mises_stress(sig) - self.sigma_y - self.H * p
 
         def residual(new):
             sig = self.stress(eps, new)

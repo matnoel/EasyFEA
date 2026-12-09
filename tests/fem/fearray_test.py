@@ -324,15 +324,15 @@ def test_fe_array_t_reverses_the_tensor_axes():
 
 
 def test_fe_array__dot_subscript_contracts_the_last_index_with_the_first():
-    assert FeArray._dot_subscript(1, 1) == "...i,...i->..."
-    assert FeArray._dot_subscript(2, 2) == "...ij,...jk->...ik"
-    assert FeArray._dot_subscript(4, 1) == "...ijkl,...l->...ijk"
+    assert FeArray._get_dot_subscript(1, 1) == "...i,...i->..."
+    assert FeArray._get_dot_subscript(2, 2) == "...ij,...jk->...ik"
+    assert FeArray._get_dot_subscript(4, 1) == "...ijkl,...l->...ijk"
 
 
 def test_fe_array__ddot_subscript_contracts_the_last_two_indices():
-    assert FeArray._ddot_subscript(2, 2) == "...ij,...ij->..."
-    assert FeArray._ddot_subscript(2, 4) == "...ij,...ijkl->...kl"
-    assert FeArray._ddot_subscript(4, 2) == "...ijkl,...kl->...ij"
+    assert FeArray._get_ddot_subscript(2, 2) == "...ij,...ij->..."
+    assert FeArray._get_ddot_subscript(2, 4) == "...ij,...ijkl->...kl"
+    assert FeArray._get_ddot_subscript(4, 2) == "...ijkl,...kl->...ij"
 
 
 def test_fe_array_dot_contracts_the_inner_index(subtests):

@@ -81,8 +81,8 @@ def test_elastic_displacement_of_the_pulled_bar_gives_its_exact_stress(make_mesh
     simu = _pulled_bar(mesh)
     length = mesh.coord[:, 0].max()
 
-    Sxx = simu.result("Sxx", at_nodes=False)
-    Syy = simu.result("Syy", at_nodes=False)
+    Sxx = simu.get_result("Sxx", at_nodes=False)
+    Syy = simu.get_result("Syy", at_nodes=False)
 
     ux = simu.displacement.reshape(mesh.num_nodes, 2)[:, 0]
     assert np.array_equal(ux, UD / length * mesh.coord[:, 0])
@@ -237,9 +237,9 @@ def test_elastic__compute_strain_energy_of_a_pulled_bar_is_half_e_eps2_v(
     length = mesh.coord[:, 0].max()
     expected = E * (UD / length) ** 2 / 2 * measure(mesh)
 
-    W_e = simu.result("strain_energy_e", at_nodes=False)
+    W_e = simu.get_result("strain_energy_e", at_nodes=False)
 
-    assert rel_error(simu.result("strain_energy"), expected) < 1e-10
+    assert rel_error(simu.get_result("strain_energy"), expected) < 1e-10
     assert W_e.shape == (mesh.num_elements,)
     assert rel_error(W_e.sum(), expected) < 1e-10
 
@@ -277,7 +277,7 @@ def test_elastic_results_get_iteration_summary_reports_the_energy_and_extremes(
 
     summary = simu.get_results_iteration_summary()
 
-    assert f"W def = {simu.result('strain_energy'):.2f}" in summary
+    assert f"W def = {simu.get_result('strain_energy'):.2f}" in summary
     assert f"Ux max = {UD:.2e}" in summary
     assert "Uz max" in summary
 
@@ -349,8 +349,8 @@ def test_elastic_p2_on_tetra4_is_the_straight_tetra10(unit_box):
     K, K_iso = simu.assemble()[0], iso.assemble()[0][dofs][:, dofs]
 
     assert rel_error(K.toarray(), K_iso.toarray()) < 1e-12
-    svm = simu.result("Svm", at_nodes=False)
-    assert rel_error(svm, iso.result("Svm", at_nodes=False)) < 1e-12
+    svm = simu.get_result("Svm", at_nodes=False)
+    assert rel_error(svm, iso.get_result("Svm", at_nodes=False)) < 1e-12
 
 
 def test_elastic_p1_on_a_straight_tetra10_is_the_tetra4(unit_box):
@@ -464,7 +464,7 @@ def test_elastic_2d_only_c_offers_no_out_of_plane_stress():
     assert {"Svm", "Szz", "stress"}.isdisjoint(available)
     assert {"Sxx", "Syy", "Sxy", "Ezz", "Evm", "strain"} <= set(available)
     with pytest.raises(ValueError, match="'Svm' is not a result"):
-        simu.result("Svm")
+        simu.get_result("Svm")
     assert np.allclose(
         result_e(simu, "Sxx"),
         C[0] @ mandel(GRAD),

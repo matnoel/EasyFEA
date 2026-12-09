@@ -59,7 +59,9 @@ class Quadrature:
         return self.__weights.size
 
     @staticmethod
-    def _triangle(nq: int) -> tuple[_types.Numbers, _types.Numbers, _types.Numbers]:
+    def _get_triangle_quadrature(
+        nq: int,
+    ) -> tuple[_types.Numbers, _types.Numbers, _types.Numbers]:
         """available [1, 3, 6, 7, 12]\n
         order = [1, 2, 4, 5, 6]"""
         if nq == 1:
@@ -115,7 +117,9 @@ class Quadrature:
         return ksis, etas, weights
 
     @staticmethod
-    def _quadrangle(nq: int) -> tuple[_types.Numbers, _types.Numbers, _types.Numbers]:
+    def _get_quadrangle_quadrature(
+        nq: int,
+    ) -> tuple[_types.Numbers, _types.Numbers, _types.Numbers]:
         """available [4, 9]\n
         order per axis = [3, 5]"""
         if nq == 4:
@@ -146,7 +150,7 @@ class Quadrature:
         return ksis, etas, weights
 
     @staticmethod
-    def _tetrahedron(
+    def _get_tetrahedron_quadrature(
         nq: int,
     ) -> tuple[_types.Numbers, _types.Numbers, _types.Numbers, _types.Numbers]:
         """available [1, 4, 5, 15]\n
@@ -205,7 +209,7 @@ class Quadrature:
         return x, y, z, weights
 
     @staticmethod
-    def _hexahedron(
+    def _get_hexahedron_quadrature(
         nq: int,
     ) -> tuple[_types.Numbers, _types.Numbers, _types.Numbers, _types.Numbers]:
         """available [8, 27]\n
@@ -272,7 +276,7 @@ class Quadrature:
         return x, y, z, weights
 
     @staticmethod
-    def _prism(
+    def _get_prism_quadrature(
         nq: int,
     ) -> tuple[_types.Numbers, _types.Numbers, _types.Numbers, _types.Numbers]:
         """available [6, 8, 21]\n
@@ -401,19 +405,19 @@ class Quadrature:
             x, weights = np.polynomial.legendre.leggauss(nq)
 
         elif elem_type.startswith(ElemType.TRI3.topology):
-            xis, etas, weights = Quadrature._triangle(nq)  # type: ignore [assignment]
+            xis, etas, weights = Quadrature._get_triangle_quadrature(nq)  # type: ignore [assignment]
 
         elif elem_type.startswith(ElemType.QUAD4.topology):
-            xis, etas, weights = Quadrature._quadrangle(nq)  # type: ignore [assignment]
+            xis, etas, weights = Quadrature._get_quadrangle_quadrature(nq)  # type: ignore [assignment]
 
         elif elem_type.startswith(ElemType.TETRA4.topology):
-            x, y, z, weights = Quadrature._tetrahedron(nq)  # type: ignore [assignment]
+            x, y, z, weights = Quadrature._get_tetrahedron_quadrature(nq)  # type: ignore [assignment]
 
         elif elem_type.startswith(ElemType.HEXA8.topology):
-            x, y, z, weights = Quadrature._hexahedron(nq)  # type: ignore [assignment]
+            x, y, z, weights = Quadrature._get_hexahedron_quadrature(nq)  # type: ignore [assignment]
 
         elif elem_type.startswith(ElemType.PRISM6.topology):
-            x, y, z, weights = Quadrature._prism(nq)  # type: ignore [assignment]
+            x, y, z, weights = Quadrature._get_prism_quadrature(nq)  # type: ignore [assignment]
 
         else:
             raise NotImplementedError(f"Element {elem_type} not implemented.")

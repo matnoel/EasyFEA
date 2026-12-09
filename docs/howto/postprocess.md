@@ -40,9 +40,9 @@ A scalar or vector field can then be retrieved as a NumPy array via
 {py:meth}`~easyfea.simulations._Simu.result`:
 
 ```python
-uy  = simu.result("uy")                        # nodal values, shape (nn,)
-svm = simu.result("Svm", at_nodes=False)     # element values, shape (ne,)
-uy0 = simu.result("uy", iter=0)                # saved iteration 0, simu left as it is
+uy  = simu.get_result("uy")                        # nodal values, shape (nn,)
+svm = simu.get_result("Svm", at_nodes=False)     # element values, shape (ne,)
+uy0 = simu.get_result("uy", iter=0)                # saved iteration 0, simu left as it is
 ```
 
 ______________________________________________________________________

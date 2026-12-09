@@ -126,7 +126,7 @@ if __name__ == "__main__":
         macaulay = np.where(x > a, (x - a) ** 3 / 6, 0.0)
         return (Ma / 2 * x**2 + Ra / 6 * x**3 + F * macaulay) / (E * Iz)
 
-    uy = simu.result("uy")
+    uy = simu.get_result("uy")
     err_uy = np.abs(uy_x(x_n) - uy).max() / np.abs(uy_x(a))
     terminal.print_color(f"\nerr uy: {err_uy * 100:.2e}%")
 
@@ -145,7 +145,7 @@ if __name__ == "__main__":
         Ma_plus_Ra_x = Ma + Ra * x
         return np.where(x <= a, Ma_plus_Ra_x, Ma_plus_Ra_x + F * (x - a))
 
-    Mz = simu.result("Mz", at_nodes=False)
+    Mz = simu.get_result("Mz", at_nodes=False)
     err_mz = np.abs(mz_x(x_e) - Mz).max() / np.abs(mz_x(x_e)).max()
     terminal.print_color(f"\nerr Mz : {err_mz * 100:.2e} %")
 
@@ -163,7 +163,7 @@ if __name__ == "__main__":
         x = np.asarray(x)
         return np.where(x < a, -Ra, Rb)
 
-    Ty = simu.result("Ty", at_nodes=False)
+    Ty = simu.get_result("Ty", at_nodes=False)
     err_ty = np.abs(ty_x(x_e) - Ty).max() / max(Ra, Rb)
     terminal.print_color(f"\nerr Ty : {err_ty * 100:.2e} %")
 

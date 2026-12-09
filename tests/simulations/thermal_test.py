@@ -67,7 +67,7 @@ def test_thermal_flux_through_a_slab_does_not_depend_on_the_thickness(subtests):
             simu.add_surface_load(nodes_xl, [q], ["t"])
             K = simu.assemble()[0]
 
-            residual = K @ t - simu.bc_vector_neumann()
+            residual = K @ t - simu.get_bc_vector_neumann()
 
             free = _free(simu)
             assert rel_error(residual[free], 0.0, scale=q * H * thickness) < 1e-12
@@ -78,7 +78,7 @@ def test_thermal_thermal_of_the_held_slab_is_its_result():
 
     expected = _reference.slab_temperature(simu.mesh.coord[:, 0], L, T0, TL)
     assert simu.thermal.shape == (simu.mesh.num_nodes,)
-    assert np.array_equal(simu.result("thermal"), expected)
+    assert np.array_equal(simu.get_result("thermal"), expected)
     assert np.array_equal(simu.thermal, expected)
 
 
@@ -106,7 +106,7 @@ def test_thermal_thermal_rate_of_an_insulated_heated_body_is_r_over_rho_c():
     simu._set_dofs_values(simu.problem_type, np.zeros(mesh.num_nodes), rate)
     C = simu.assemble()[1]
 
-    assert rel_error(C @ simu.thermal_rate, simu.bc_vector_neumann()) < 1e-12
+    assert rel_error(C @ simu.thermal_rate, simu.get_bc_vector_neumann()) < 1e-12
 
 
 def test_thermal_thermal_model_is_the_given_model():

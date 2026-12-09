@@ -321,7 +321,7 @@ def test_plastic__residual_vanishes_at_the_returned_state(subtests):
             dz = jax.tree_util.tree_map(lambda a, b: b - a, z, new)
 
             assert new.p > 0.0
-            for r in behavior._residual(EPS, z, dz, dt):
+            for r in behavior._compute_residual(EPS, z, dz, dt):
                 assert np.abs(r).max() < 1e-9
 
 
@@ -330,8 +330,8 @@ def test_plastic__flows_strictly_inside_only_for_norton(subtests):
         with subtests.test(behavior=name):
             behavior, _ = HOOKED[name]
 
-            assert behavior._flows(1.0) and not behavior._flows(-1.0)
-            assert bool(behavior._flows(0.0)) is on_surface
+            assert behavior._compute_flows(1.0) and not behavior._compute_flows(-1.0)
+            assert bool(behavior._compute_flows(0.0)) is on_surface
 
 
 def test_plastic__surface_stress_subtracts_the_back_stress():
@@ -340,16 +340,18 @@ def test_plastic__surface_stress_subtracts_the_back_stress():
     X = 2 / 3 * behavior.C_X @ new.alpha
 
     assert np.allclose(
-        behavior._surface_stress(EPS, new), behavior.stress(EPS, new) - X
+        behavior._compute_surface_stress(EPS, new), behavior.stress(EPS, new) - X
     )
     plastic, _ = HOOKED["Plasticity"]
-    assert np.allclose(plastic._surface_stress(EPS, new), plastic.stress(EPS, new))
+    assert np.allclose(
+        plastic._compute_surface_stress(EPS, new), plastic.stress(EPS, new)
+    )
 
 
 def test_plastic__first_guess_is_zero_for_plasticity():
     behavior, _ = HOOKED["Plasticity"]
     z = behavior.create_virgin_internals()
-    guess = behavior._first_guess(
+    guess = behavior._get_first_guess(
         EPS,
         1.0,
         z,
@@ -365,7 +367,7 @@ def test_plastic__first_guess_of_a_fast_norton_is_the_radial_return():
     behavior = _norton(1e8)
     z = behavior.create_virgin_internals()
     f_trial = VonMises(SIGMA_Y)(ELASTIC.C @ EPS, 0.0)
-    guess = behavior._first_guess(
+    guess = behavior._get_first_guess(
         EPS,
         f_trial,
         z,
@@ -380,7 +382,7 @@ def test_plastic__first_guess_of_a_fast_norton_is_the_radial_return():
 def test_plasticity__overstress_is_the_yield_function():
     behavior, _ = HOOKED["Plasticity"]
 
-    assert behavior._overstress(3.0, 1e-3, 1.0) == 3.0
+    assert behavior._compute_overstress(3.0, 1e-3, 1.0) == 3.0
 
 
 def test_norton_creep_inverts_the_norton_rate():
@@ -388,7 +390,9 @@ def test_norton_creep_inverts_the_norton_rate():
     behavior = _norton(A, n)
 
     assert np.isclose(behavior.creep(dp, dt), SIGMA_Y * (dp / dt / A) ** (1 / n))
-    assert np.isclose(behavior._overstress(5.0, dp, dt), 5.0 - behavior.creep(dp, dt))
+    assert np.isclose(
+        behavior._compute_overstress(5.0, dp, dt), 5.0 - behavior.creep(dp, dt)
+    )
 
 
 def _kinematics(grad_u: np.ndarray):

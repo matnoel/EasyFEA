@@ -367,10 +367,10 @@ def test_incompressible_hyperelastic_solve_recovers_a_uniaxial_stretch_exactly(
             assert np.array_equal(u, simu.displacement)
             assert np.abs(u - _exact_stretch_u(simu)).max() < 1e-10
             assert np.abs(simu.pressure - p).max() < 1e-10
-            assert np.abs(simu.result("pressure") - p).max() < 1e-10
-            assert simu.result("pressure").shape == (simu.mesh.num_nodes,)
-            assert np.abs(simu.result("Sxx", at_nodes=False) - Sxx).max() < 1e-10
-            assert np.abs(simu.result("Syy", at_nodes=False)).max() < 1e-10
+            assert np.abs(simu.get_result("pressure") - p).max() < 1e-10
+            assert simu.get_result("pressure").shape == (simu.mesh.num_nodes,)
+            assert np.abs(simu.get_result("Sxx", at_nodes=False) - Sxx).max() < 1e-10
+            assert np.abs(simu.get_result("Syy", at_nodes=False)).max() < 1e-10
 
 
 def test_incompressible_hyperelastic_accepts_a_law_without_a_bulk_term(subtests):
@@ -407,7 +407,7 @@ def test_incompressible_hyperelastic_result_p_lifts_p_exactly(subtests):
             nodes = owned_nodes(simu._get_function_space(PRESSURE))
             simu._set_dofs_values(PRESSURE, 1 + p_coord[nodes] @ a)
 
-            values = simu.result("pressure")
+            values = simu.get_result("pressure")
 
             assert values.shape == (simu.mesh.num_nodes,)
             assert np.abs(values - (1 + simu.mesh.coord @ a)).max() < 1e-14
@@ -421,7 +421,7 @@ def test_incompressible_hyperelastic_result_p_on_elements_is_the_vertex_mean(sub
             space = simu._get_function_space(PRESSURE)
             simu._set_dofs_values(PRESSURE, 1 + space.coord[owned_nodes(space)] @ a)
 
-            values = simu.result("pressure", at_nodes=False)
+            values = simu.get_result("pressure", at_nodes=False)
 
             expected = [
                 np.mean(
@@ -460,7 +460,7 @@ def test_incompressible_hyperelastic_save_iter_stores_p_by_name(subtests, tmp_pa
             assert np.array_equal(simu.displacement, first_u)
             assert np.array_equal(simu.pressure, first_p)
             assert (
-                np.abs(simu.result("pressure", iter=1) - (first_p[0] + 1.0)).max()
+                np.abs(simu.get_result("pressure", iter=1) - (first_p[0] + 1.0)).max()
                 < 1e-10
             )
             assert np.array_equal(simu.pressure, first_p)
@@ -497,8 +497,8 @@ def test_incompressible_hyperelastic_p2_on_tetra4_is_the_straight_tetra10_under_
             assert rel_error(simu.displacement, iso.displacement[dofs]) < 1e-10
             assert (
                 rel_error(
-                    simu.result("pressure"),
-                    iso.result("pressure")[rows[: simu.mesh.num_nodes]],
+                    simu.get_result("pressure"),
+                    iso.get_result("pressure")[rows[: simu.mesh.num_nodes]],
                 )
                 < 1e-10
             )
@@ -514,7 +514,7 @@ def _assembled(
 ) -> tuple[sparse.csr_matrix, np.ndarray]:
     """Tangent and right-hand side of ``[u | p]`` at `x`, standing in for Newton's current solution."""
     size = simu.displacement.size
-    return simu._solver_assemble_system(
+    return simu._assemble_solver_system(
         (U, PRESSURE), {U: x[:size], PRESSURE: x[size:]}
     )
 
@@ -754,7 +754,7 @@ def test_incompressible_hyperelastic_stress_is_total(subtests):
         with subtests.test(name):
             simu = incompressible(mesh)
             simu._set_dofs_values(PRESSURE, np.full(simu.pressure.size, p))
-            Sxx = simu.result("Sxx", at_nodes=False)
+            Sxx = simu.get_result("Sxx", at_nodes=False)
             assert np.abs(Sxx + p).max() < 1e-12
 
 
@@ -762,7 +762,7 @@ def test_incompressible_hyperelastic_svm_of_a_pure_pressure_is_zero():
     simu = incompressible(_cube(ElemType.HEXA27, 2))
     simu._set_dofs_values(PRESSURE, np.full(simu.pressure.size, 7.0))
 
-    assert np.abs(simu.result("Svm", at_nodes=False)).max() < 1e-12
+    assert np.abs(simu.get_result("Svm", at_nodes=False)).max() < 1e-12
 
 
 # ----------------------------------------------
@@ -836,7 +836,7 @@ def test_incompressible_hyperelastic__compute_strain_energy_of_the_stretch_is_k_
 
             W_e = _concatenate(simu._compute_strain_energy())
 
-            assert rel_error(simu.result("strain_energy"), expected) < 1e-10
+            assert rel_error(simu.get_result("strain_energy"), expected) < 1e-10
             assert W_e.shape == (simu.mesh.num_elements,)
             assert rel_error(W_e.sum(), expected) < 1e-10
 

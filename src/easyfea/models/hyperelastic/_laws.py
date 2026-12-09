@@ -137,7 +137,7 @@ class _Hyperelastic(_IModel, ABC):
 
     # Model
     @staticmethod
-    def available_laws():
+    def list_available_laws():
         laws = [
             NeoHookean,
             MooneyRivlin,
@@ -973,7 +973,7 @@ class HolzapfelOgden(_Hyperelastic):
 # ----------------------------------------------
 
 
-def hyperelastic_potential(
+def create_hyperelastic_potential(
     W: Callable, in_axes: int | tuple = 0
 ) -> tuple[Callable, Callable, Callable]:
     """Builds the ``(W, dWde, d2Wde)`` trio from the potential alone. Needs jax.
@@ -1058,7 +1058,7 @@ class AutoDiff(_Hyperelastic):
         self.__build()
 
     def __build(self) -> None:
-        self.__W, self.__dw_de, self.__d2w_de = hyperelastic_potential(
+        self.__W, self.__dw_de, self.__d2w_de = create_hyperelastic_potential(
             self.__potential, self.__in_axes
         )
 

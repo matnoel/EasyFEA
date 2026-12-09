@@ -179,7 +179,7 @@ if __name__ == "__main__":
         # viz.matplotlib.plot(simu, "Eyy")
 
         print(
-            f"{title}: dy = {np.max(simu.result('uy')[simu.mesh.get_nodes_point(geoms.Point(L, 0))]):.3f}"
+            f"{title}: dy = {np.max(simu.get_result('uy')[simu.mesh.get_nodes_point(geoms.Point(L, 0))]):.3f}"
         )
 
     simulation(simu_inclusions, "inclusions")

@@ -50,7 +50,7 @@ class Assembly:
         A.data.flags.writeable = False
         return A
 
-    def __csr_map(
+    def __compute_csr_map(
         self, contributing: tuple
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
         """`(inv, indices, indptr, nnz)`: `inv[k]` the CSR-data slot element entry `k` feeds, the rest scipy's canonical pattern; `inv` int32, slots bounded by nnz < 2^31."""
@@ -121,7 +121,7 @@ class Assembly:
         """The CSR map of the contributing blocks, kept per `contributing`."""
         csr_map = self.__maps.get(contributing)
         if csr_map is None:
-            csr_map = self.__csr_map(contributing)
+            csr_map = self.__compute_csr_map(contributing)
             self.__maps[contributing] = csr_map
         return csr_map
 
@@ -154,7 +154,7 @@ class Assembly:
     ) -> _types.FloatArray:
         """`load − Σ coef·R − Σ coef·X_e·field` over the contributions, X_e of the terms declaring no R; a None field is skipped."""
         return load + self.__assemble_vector(
-            self.__element_vectors(list_contribution, fields, True)
+            self.__compute_element_vectors(list_contribution, fields, True)
         )
 
     def get_product(
@@ -164,10 +164,10 @@ class Assembly:
     ) -> _types.FloatArray:
         """`Σ coef·X_e·field` over the contributions' K, C and M, each slot on its field; a None field is skipped."""
         return self.__assemble_vector(
-            self.__element_vectors(list_contribution, fields, False)
+            self.__compute_element_vectors(list_contribution, fields, False)
         )
 
-    def __element_vectors(
+    def __compute_element_vectors(
         self,
         list_contribution: list[_Contribution],
         fields: tuple[_types.FloatArray | None, ...],
@@ -229,7 +229,7 @@ class Assembly:
         return np.bincount(rows, weights=data, minlength=self.num_dofs)
 
 
-def _sizes(list_contribution: list[_Contribution]) -> dict:
+def _get_sizes(list_contribution: list[_Contribution]) -> dict:
     """`{block: {group: entries}}` of every block `list_contribution` fills, the order of its map."""
     sizes: dict = {}
     for contribution in list_contribution:
@@ -246,7 +246,7 @@ def _sum(
     get_map: Callable[[tuple], tuple[np.ndarray, np.ndarray, np.ndarray, int]],
 ) -> sparse.csr_matrix:
     """`Σ coef_slot·coef·X_e` over `list_contribution`'s K, C, M on their union map: a zero-coef slot in the pattern, not in the values."""
-    sizes = _sizes(list_contribution)
+    sizes = _get_sizes(list_contribution)
     # each (block, group)'s element entries, end to end in the map's order
     spans = {}
     size = 0

@@ -123,7 +123,7 @@ def test_save_simu_stores_the_nodal_values_of_every_iteration(
     _, views = read_views(path)
     for i in range(len(LOADS)):
         bar_simu.set_iter(i)
-        np.testing.assert_allclose(views["ux"][i], bar_simu.result("ux"))
+        np.testing.assert_allclose(views["ux"][i], bar_simu.get_result("ux"))
 
 
 def test_save_simu_keeps_every_node_of_a_high_order_mesh(make_mesh_2d, tmp_path):
@@ -135,7 +135,7 @@ def test_save_simu_keeps_every_node_of_a_high_order_mesh(make_mesh_2d, tmp_path)
     element_types, views = read_views(path)
     assert element_types == [mesh.group_elem.gmsh_id]
     simu.set_iter(len(LOADS) - 1)
-    np.testing.assert_allclose(views["ux"][-1], simu.result("ux"))
+    np.testing.assert_allclose(views["ux"][-1], simu.get_result("ux"))
 
 
 def test_save_simu_reopens_with_curved_edges_and_high_order_views(

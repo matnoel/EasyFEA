@@ -63,13 +63,13 @@ def test_my_print_error_prints_in_red():
 
 
 def test_section_centers_the_text_between_edges(capsys):
-    section = terminal.section("Solve")
+    section = terminal.print_section("Solve")
     assert section == f"\n\n{'=' * 20} Solve {'=' * 20}\n"
     assert section in capsys.readouterr().out
 
 
 def test_section_prints_nothing_without_verbosity(capsys):
-    terminal.section("Solve", verbosity=False)
+    terminal.print_section("Solve", verbosity=False)
     assert capsys.readouterr().out == ""
 
 

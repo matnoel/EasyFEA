@@ -32,7 +32,7 @@ def _get_space_coord(
     return space_coord
 
 
-def _sampled_iterations(num_iterations: int, num_samples: int) -> _types.IntArray:
+def _get_sampled_iterations(num_iterations: int, num_samples: int) -> _types.IntArray:
     """At most `num_samples` of `num_iterations` saved iterations, evenly spread, the first and last included."""
     return np.linspace(
         0, num_iterations - 1, min(num_iterations, num_samples), dtype=int
@@ -131,7 +131,7 @@ def _get_values(
             raise Exception(
                 "obj is a mesh, so the result must be an array of dimension nn or ne"
             )
-        values = simu.result(result, at_nodes)  # Retrieve result from option
+        values = simu.get_result(result, at_nodes)  # Retrieve result from option
         if not isinstance(values, np.ndarray):
             return None  # type: ignore [return-value]
 

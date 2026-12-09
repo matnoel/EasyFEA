@@ -15,7 +15,12 @@ from easyfea.utilities import mpi
 from tests.simulations import _ranks
 from easyfea.solvers._backends import get_backend
 from easyfea.solvers._constraints import Constraints, LagrangeConstraint, ResolType
-from easyfea.solvers._system import System, _lagrange, _penalty, _residual_norm
+from easyfea.solvers._system import (
+    System,
+    _apply_lagrange,
+    _apply_penalty,
+    _compute_residual_norm,
+)
 
 # A = tridiag(-1, 2, -1) of size 4
 A = sparse.diags([-1.0, 2.0, -1.0], [-1, 0, 1], shape=(4, 4), format="csr")
@@ -87,7 +92,7 @@ def test_system_solve_rejects_an_iterative_backend_on_a_saddle_point():
 
 def test_lagrange_grows_a_and_b_by_one_row_per_constraint():
     lagrange = LagrangeConstraint(np.array([0, 1]), np.array([1.0, 2.0]), 4.0)
-    big_A, big_b = _lagrange(A, b, [lagrange], None)
+    big_A, big_b = _apply_lagrange(A, b, [lagrange], None)
     alpha = 2.0
     assert big_A.shape == (5, 5)
     assert big_A[4, 0] == alpha * 1.0 and big_A[1, 4] == alpha * 2.0
@@ -98,24 +103,24 @@ def test_lagrange_refuses_mpi():
     class Comm: ...
 
     with pytest.raises(NotImplementedError):
-        _lagrange(A, b, [], Comm())
+        _apply_lagrange(A, b, [], Comm())
 
 
 def test_penalty_replaces_known_rows_by_the_identity():
     known = np.array([True, False, False, False])
-    new_A, new_b, new_known = _penalty(A, b, np.array([5.0, 0, 0, 0]), known)
+    new_A, new_b, new_known = _apply_penalty(A, b, np.array([5.0, 0, 0, 0]), known)
     assert new_A[0].toarray().tolist() == [[1.0, 0.0, 0.0, 0.0]]
     assert new_b[0] == 5.0 and new_b[1] == b[1]
     assert not new_known.any()
 
 
 def test_residual_norm_is_the_2_norm():
-    assert _residual_norm(np.array([3.0, 4.0]), None) == 5.0
+    assert _compute_residual_norm(np.array([3.0, 4.0]), None) == 5.0
 
 
 def test_residual_norm_raises_on_nan():
     with pytest.raises(FloatingPointError):
-        _residual_norm(np.array([np.nan]), None)
+        _compute_residual_norm(np.array([np.nan]), None)
 
 
 # ----------------------------------------------

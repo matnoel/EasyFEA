@@ -67,7 +67,7 @@ class Line(_Geom):
     @property
     def length(self) -> float:
         """distance between the two points of the line"""
-        return Line.distance(self.pt1, self.pt2)
+        return Line.get_distance(self.pt1, self.pt2)
 
     def get_coord_for_plot(
         self, N: int = 2
@@ -93,7 +93,7 @@ class Line(_Geom):
         return self.contains(coord, tol)
 
     @staticmethod
-    def distance(pt1: Point, pt2: Point) -> float:
+    def get_distance(pt1: Point, pt2: Point) -> float:
         """Computes the distance between two points."""
         length = np.sqrt(
             (pt1.x - pt2.x) ** 2 + (pt1.y - pt2.y) ** 2 + (pt1.z - pt2.z) ** 2
@@ -103,6 +103,6 @@ class Line(_Geom):
     @staticmethod
     def get_unit_vector(pt1: Point, pt2: Point) -> _types.FloatArray:
         """Creates the unit vector between two points."""
-        length = Line.distance(pt1, pt2)
+        length = Line.get_distance(pt1, pt2)
         v = np.array([pt2.x - pt1.x, pt2.y - pt1.y, pt2.z - pt1.z]) / length
         return v

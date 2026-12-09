@@ -14,7 +14,7 @@ from easyfea.io._utils import (
     _get_space_coord,
     _get_values,
     _init_obj,
-    _sampled_iterations,
+    _get_sampled_iterations,
 )
 from easyfea.utilities import mpi
 from tests._builders import grid_mesh
@@ -22,12 +22,12 @@ from tests.simulations import _ranks
 
 
 def test_sampled_iterations_spreads_evenly_with_both_ends():
-    assert np.array_equal(_sampled_iterations(10, 4), [0, 3, 6, 9])
+    assert np.array_equal(_get_sampled_iterations(10, 4), [0, 3, 6, 9])
 
 
 def test_sampled_iterations_keeps_every_iteration_when_few():
-    assert np.array_equal(_sampled_iterations(3, 10), [0, 1, 2])
-    assert np.array_equal(_sampled_iterations(1, 5), [0])
+    assert np.array_equal(_get_sampled_iterations(3, 10), [0, 1, 2])
+    assert np.array_equal(_get_sampled_iterations(1, 5), [0])
 
 
 def test_init_obj_of_a_mesh_and_of_a_group_elem_has_no_simulation():

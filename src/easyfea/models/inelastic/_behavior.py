@@ -45,16 +45,16 @@ def trace(sig: "Array") -> "Array":
     return sig[:3].sum()
 
 
-def deviator(sig: "Array") -> "Array":
+def compute_deviator(sig: "Array") -> "Array":
     """Deviatoric part of a (6,) Kelvin vector."""
     return sig - trace(sig) / 3 * ONE
 
 
-def von_mises_stress(sig: "Array") -> "Array":
+def compute_von_mises_stress(sig: "Array") -> "Array":
     """``sqrt(3/2 s:s)``, finite at ``sig = 0`` so that it stays differentiable."""
     import jax.numpy as jnp
 
-    s = deviator(sig)
+    s = compute_deviator(sig)
     return jnp.sqrt(1.5 * s @ s + 1e-300)
 
 
@@ -238,7 +238,7 @@ class _Behavior(_IModel, _IObserver):
     def __getstate__(self) -> dict:
         return {k: v for k, v in self.__dict__.items() if k not in _Behavior.__KERNELS}
 
-    def __kernel(
+    def __compute_kernel(
         self,
         name: str,
         point: Callable,
@@ -272,7 +272,7 @@ class _Behavior(_IModel, _IObserver):
     # One point, then every point
     # --------------------------------------------------------------------------
 
-    def __point(
+    def __compute_point(
         self,
         eps: "Array",
         z: dict[str, "Array"],
@@ -298,7 +298,9 @@ class _Behavior(_IModel, _IObserver):
                 return sig, (sig, new)
             eps6 = jnp.zeros(6).at[_kelvin_mandel.IDX[2]].set(e)
             if self.plane_stress:
-                eps6 = eps6.at[ZZ].set(self.__eps_zz(update_named, eps6, z["eps_zz"]))
+                eps6 = eps6.at[ZZ].set(
+                    self.__compute_eps_zz(update_named, eps6, z["eps_zz"])
+                )
             sig6, new = update_named(eps6)
             if self.plane_stress:
                 new["eps_zz"] = eps6[ZZ]
@@ -307,7 +309,7 @@ class _Behavior(_IModel, _IObserver):
         C_alg, (sig, z_new) = jax.jacfwd(stress, has_aux=True)(eps)
         return sig, C_alg, z_new
 
-    def __point_stress(
+    def __compute_point_stress(
         self,
         eps: "Array",
         z: dict[str, "Array"],
@@ -327,7 +329,7 @@ class _Behavior(_IModel, _IObserver):
             eps6 = eps6.at[ZZ].set(z["eps_zz"])
         return point.stress(eps6, state, **external)
 
-    def __eps_zz(
+    def __compute_eps_zz(
         self,
         update_named: Callable,
         eps6: "Array",
@@ -394,8 +396,8 @@ class _Behavior(_IModel, _IObserver):
         external = self.__broadcast_externals(external, ne, nq)
 
         # dt is shared
-        kernel = self.__kernel(
-            _Behavior.__KERNEL_UPDATE, self.__point, (0, 0, None, 0, 0)
+        kernel = self.__compute_kernel(
+            _Behavior.__KERNEL_UPDATE, self.__compute_point, (0, 0, None, 0, 0)
         )
         out = kernel(eps_e_q, z_e_q, dt, external, self.__broadcast_stiffness(ne, nq))
         # copied, since jax hands out read-only buffers
@@ -441,7 +443,9 @@ class _Behavior(_IModel, _IObserver):
         eps_e_q = kinematics.compute_epsilon()
         ne, nq = eps_e_q.shape[:2]
         external = self.__broadcast_externals(external, ne, nq)
-        kernel = self.__kernel(_Behavior.__KERNEL_STRESS, self.__point_stress)
+        kernel = self.__compute_kernel(
+            _Behavior.__KERNEL_STRESS, self.__compute_point_stress
+        )
         # copied, since jax hands out read-only buffers
         return FeArray.asfearray(
             np.array(

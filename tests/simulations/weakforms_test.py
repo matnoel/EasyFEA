@@ -194,7 +194,7 @@ def test_weak_forms_u_is_the_nodal_solution():
     simu, elastic = _dynamic_pair()
 
     assert simu.u.shape == (simu.mesh.num_nodes * 2,)
-    assert np.array_equal(simu.u, simu.result("u"))
+    assert np.array_equal(simu.u, simu.get_result("u"))
 
 
 def test_weak_forms_v_is_the_velocity():
@@ -216,8 +216,8 @@ def test_weak_forms_components_split_their_field(subtests):
         with subtests.test(field=field):
             values = getattr(simu, field).reshape(-1, 2)
 
-            assert np.array_equal(simu.result(f"{field}x"), values[:, 0])
-            assert np.array_equal(simu.result(f"{field}y"), values[:, 1])
+            assert np.array_equal(simu.get_result(f"{field}x"), values[:, 0])
+            assert np.array_equal(simu.get_result(f"{field}y"), values[:, 1])
 
 
 def test_weak_forms_nonlinear_solve_of_a_linear_form_is_the_linear_solve():

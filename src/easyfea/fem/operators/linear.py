@@ -9,7 +9,7 @@ import numpy as np
 
 from .._fearray import FeArray
 from .._utils import MatrixType
-from ._utils import einsum, restrict, scatter
+from ._utils import compute_einsum, restrict, scatter
 from ...utilities import _types
 
 if TYPE_CHECKING:
@@ -38,9 +38,9 @@ def v(
     # sourcePart is (ne, nq, npe·num_dofs_per_node, num_dofs_per_node): summing the trailing axis collapses the
     # block-diagonal shape functions, applying the scalar f to each dof.
     if np.ndim(f) == 0:  # uniform f: no (ne, nq) array to contract with
-        values_e = f * einsum("eqij->ei", vec_e_q)
+        values_e = f * compute_einsum("eqij->ei", vec_e_q)
     else:
-        values_e = einsum("eq,eqij->ei", f, vec_e_q)
+        values_e = compute_einsum("eq,eqij->ei", f, vec_e_q)
     return scatter(values_e, ne, elements)
 
 

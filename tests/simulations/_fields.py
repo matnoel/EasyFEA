@@ -85,7 +85,7 @@ def inject_affine(simu, problem_type, grad: np.ndarray = GRAD) -> None:
 
 
 def result_e(simu, result: str) -> np.ndarray:
-    return np.asarray(simu.result(result, at_nodes=False))
+    return np.asarray(simu.get_result(result, at_nodes=False))
 
 
 def assert_same_results(simu_2d, simu_3d, names, rtol: float = 1e-10) -> None:

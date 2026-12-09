@@ -205,9 +205,9 @@ if __name__ == "__main__":
     viz.pyvista.plot_boundary_conditions(simu).show()
 
     def get_thresh(p_e: np.ndarray, min=0.5, max=1.0):
-        grid = viz.pyvista._pv_mesh(mesh, p_e, at_nodes=False)
+        grid = viz.pyvista._create_pv_mesh(mesh, p_e, at_nodes=False)
         for result in simu.get_results_available():
-            grid[result] = simu.result(result).reshape(mesh.num_nodes, -1)
+            grid[result] = simu.get_result(result).reshape(mesh.num_nodes, -1)
         thresh = grid.threshold((min, max))
         return thresh
 

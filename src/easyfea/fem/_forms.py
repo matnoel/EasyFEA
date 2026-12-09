@@ -32,7 +32,7 @@ class _Form(ABC):
         # a decorated form: its function's name holds the form, so pickle the form by that name
         module, name = self._form.__module__, self._form.__qualname__
         if getattr(sys.modules.get(module), name, None) is self:
-            return _named, (module, name)
+            return _get_named, (module, name)
         return super().__reduce_ex__(protocol)
 
     @abstractmethod
@@ -55,7 +55,7 @@ class _Form(ABC):
         pass
 
 
-def _named(module: str, name: str) -> _Form:
+def _get_named(module: str, name: str) -> _Form:
     """The form named `name` in `module`."""
     return getattr(importlib.import_module(module), name)
 

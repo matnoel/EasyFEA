@@ -90,8 +90,8 @@ for u in np.linspace(u_max / num_step, u_max, num_step):
 # ----------------------------------------------
 # Results
 # ----------------------------------------------
-svm_e = simu.result("Svm", at_nodes=False)
-p_e = simu.result("p", at_nodes=False)
+svm_e = simu.get_result("Svm", at_nodes=False)
+p_e = simu.get_result("p", at_nodes=False)
 
 print(
     f"\npeak von Mises stress {svm_e.max():.1f} MPa, peak plastic strain {p_e.max():.4f}"

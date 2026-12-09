@@ -12,6 +12,6 @@ from ._laws import (
     CiarletGeymonat,
     SaintVenantKirchhoff,
     HolzapfelOgden,
-    hyperelastic_potential,
+    create_hyperelastic_potential,
     AutoDiff,
 )

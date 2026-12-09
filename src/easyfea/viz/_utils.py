@@ -250,7 +250,7 @@ def _get_arrow_tails(
     return tails
 
 
-def _movie_fps(filename: str, fps: int | None) -> int:
+def _get_movie_fps(filename: str, fps: int | None) -> int:
     """`fps`, or the default: 10 for a gif, 24 for a movie."""
     if fps is not None:
         return fps
@@ -270,7 +270,7 @@ def _check_kwargs(kwargs: dict[str, Any], aliases: dict[str, tuple[str, ...]]) -
                 raise ValueError(f"'{name}' is set through '{ours}' in EasyFEA.")
 
 
-def _union_bounds(
+def _merge_bounds(
     drawn: _types.FloatArray | None, coord: _types.FloatArray
 ) -> _types.FloatArray:
     """(2, 3) box holding `drawn` and the points `coord`."""
@@ -280,7 +280,7 @@ def _union_bounds(
     return box
 
 
-def _view_box(bounds: _types.Numbers) -> _types.FloatArray:
+def _get_view_box(bounds: _types.Numbers) -> _types.FloatArray:
     """`bounds` as (3, 2) limits; a 2D box (xmin, xmax, ymin, ymax) gets z in (0, 0)."""
     lims = np.asarray(bounds, dtype=float).ravel()
     if lims.size == 4:
@@ -290,7 +290,7 @@ def _view_box(bounds: _types.Numbers) -> _types.FloatArray:
     return lims.reshape(3, 2)
 
 
-def _quadrature_points_averaged(
+def _average_quadrature_points(
     mesh: Mesh, result: str | _types.AnyArray | dict | None
 ) -> str | _types.AnyArray | None:
     """An ``(ne, nq)`` array, or ``{_GroupElem: scalar | (num_elements_g,) | (num_elements_g, nq)}``, keyed by the mesh's groups or a field's, flattened in ``get_list_group_elem(dim)`` order, as ``(ne,)`` with the quadrature points averaged; any other ``result`` as is."""

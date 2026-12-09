@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Protocol
 
 import numpy as np
 
-from ._behavior import trace, von_mises_stress
+from ._behavior import trace, compute_von_mises_stress
 
 if TYPE_CHECKING:
     from jax import Array
@@ -34,7 +34,7 @@ class VonMises:
         assert self.sigma_y > 0, "sigma_y must be > 0"
 
     def __call__(self, sig: "Array", R: "Array") -> "Array":
-        return von_mises_stress(sig) - self.sigma_y - R
+        return compute_von_mises_stress(sig) - self.sigma_y - R
 
 
 @dataclass(frozen=True)
@@ -78,4 +78,4 @@ class DruckerPrager:
         assert self.sigma_y > 0, "sigma_y must be > 0"
 
     def __call__(self, sig: "Array", R: "Array") -> "Array":
-        return von_mises_stress(sig) + self.eta * trace(sig) - self.sigma_y - R
+        return compute_von_mises_stress(sig) + self.eta * trace(sig) - self.sigma_y - R

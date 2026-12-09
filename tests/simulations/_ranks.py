@@ -124,9 +124,9 @@ def _pinned() -> simulations.IncompressibleHyperelastic:
 def _exact(simu) -> None:
     """Every problem solved by a direct LU, so that a gap to the serial solve is not an iterative tolerance."""
     try:
-        simu._solver_set_petsc4py_options("preonly", "lu", "superlu_dist")
+        simu._set_solver_petsc4py_options("preonly", "lu", "superlu_dist")
     except ValueError:  # this PETSc build has no superlu_dist
-        simu._solver_set_petsc4py_options("preonly", "lu", "mumps")
+        simu._set_solver_petsc4py_options("preonly", "lu", "mumps")
 
 
 def _phasefield(folder: str = "") -> simulations.PhaseField:
@@ -253,8 +253,8 @@ def results_of(simu, case: str) -> dict[str, np.ndarray]:
     """The case's results at nodes, then on elements (`_e`); Svm for a case outside `CASES`."""
     results = {}
     for name in CASES[case].results if case in CASES else ["Svm"]:
-        results[name] = simu.result(name)
-        results[f"{name}_e"] = simu.result(name, at_nodes=False)
+        results[name] = simu.get_result(name)
+        results[f"{name}_e"] = simu.get_result(name, at_nodes=False)
     return results
 
 
@@ -295,7 +295,7 @@ def scalars_of(simu) -> np.ndarray:
     if isinstance(
         simu, (simulations.Hyperelastic, simulations.IncompressibleHyperelastic)
     ):
-        return np.array([*scalars, simu.result("strain_energy")])
+        return np.array([*scalars, simu.get_result("strain_energy")])
     mesh = simu.mesh
     nodes_clamped = mesh.get_nodes_where(lambda x, y, z: x == 0)
     scalars += _resultants(simu, nodes_clamped)
@@ -305,7 +305,7 @@ def scalars_of(simu) -> np.ndarray:
         nodes_pulled = mesh.get_nodes_where(lambda x, y, z: x == 2)
         scalars += _resultants(simu, nodes_pulled)
         scalars.append(simu.compute_energy("K", simu.displacement))
-        scalars.append(simu.result("strain_energy"))
+        scalars.append(simu.get_result("strain_energy"))
     return np.array(scalars, dtype=float)
 
 
@@ -395,7 +395,7 @@ def check_solve(case: str) -> None:
     assert mesh.coord.shape == (mesh.num_nodes, 3)
     fields = fields_of(simu)
     assert fields.shape[0] == mesh.num_nodes
-    assert simu.result(CASES[case].results[-1]).shape[0] == mesh.num_nodes
+    assert simu.get_result(CASES[case].results[-1]).shape[0] == mesh.num_nodes
     scalars = scalars_of(simu)
 
     serial = serial_run("solve", case)

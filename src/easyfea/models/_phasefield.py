@@ -502,7 +502,7 @@ class PhaseField(_IModel):
 
         tic = Tic()
 
-        Rp_e_q, Rm_e_q = self.__rp_rm(epsilon_e_q)
+        rp_e_q, rm_e_q = self.__compute_rp_rm(epsilon_e_q)
 
         dim = material.dim
 
@@ -516,14 +516,14 @@ class PhaseField(_IModel):
             mu = FeArray.broadcast_coef(mu, ne, nq)
             bulk = FeArray.broadcast_coef(bulk, ne, nq)
 
-        cP_e_q = bulk * (Rp_e_q * IxI) + 2 * mu * (np.eye(IxI.shape[0]) - 1 / dim * IxI)
-        cM_e_q = bulk * (Rm_e_q * IxI)
+        cP_e_q = bulk * (rp_e_q * IxI) + 2 * mu * (np.eye(IxI.shape[0]) - 1 / dim * IxI)
+        cM_e_q = bulk * (rm_e_q * IxI)
 
         tic.tac("Split", "cP_e_q and cM_e_q", False)
 
         return cP_e_q, cM_e_q
 
-    def __rp_rm(self, vector_e_q: FeArray.FeArrayALike):
+    def __compute_rp_rm(self, vector_e_q: FeArray.FeArrayALike):
         """Returns Rp_e_q, Rm_e_q"""
 
         dim = self.__material.dim
@@ -550,7 +550,7 @@ class PhaseField(_IModel):
         dim = material.dim
 
         epsilon_e_q = kinematics.compute_epsilon()
-        projP_e_q, projM_e_q = self.__spectral_decomposition(epsilon_e_q, verif)
+        projP_e_q, projM_e_q = self.__compute_spectral_decomposition(epsilon_e_q, verif)
 
         tic = Tic()
 
@@ -561,8 +561,8 @@ class PhaseField(_IModel):
                 "Implemented only for ElasIsot material"
             )
 
-            # Compute Rp and Rm
-            Rp_e_q, Rm_e_q = self.__rp_rm(epsilon_e_q)
+            # Compute rp and rm
+            rp_e_q, rm_e_q = self.__compute_rp_rm(epsilon_e_q)
 
             IxI = self.__build_ixi(dim)
 
@@ -575,8 +575,8 @@ class PhaseField(_IModel):
                 mu = FeArray.broadcast_coef(mu, ne, nq)
                 lamb = FeArray.broadcast_coef(lamb, ne, nq)
 
-            cP_e_q = lamb * (Rp_e_q * IxI) + 2 * mu * projP_e_q
-            cM_e_q = lamb * (Rm_e_q * IxI) + 2 * mu * projM_e_q
+            cP_e_q = lamb * (rp_e_q * IxI) + 2 * mu * projP_e_q
+            cM_e_q = lamb * (rm_e_q * IxI) + 2 * mu * projM_e_q
 
         else:
             ne, nq, num_strains = epsilon_e_q.shape
@@ -628,7 +628,7 @@ class PhaseField(_IModel):
         sigma_e_q = C_e_q @ epsilon_e_q
 
         # Compute projectors such that SigmaP = Pp : Sigma and SigmaM = Pm : Sigma
-        projP_e_q, projM_e_q = self.__spectral_decomposition(sigma_e_q, verif)
+        projP_e_q, projM_e_q = self.__compute_spectral_decomposition(sigma_e_q, verif)
 
         tic = Tic()
 
@@ -646,26 +646,26 @@ class PhaseField(_IModel):
 
             dim = self.dim
 
-            # Compute Rp and Rm
-            Rp_e_q, Rm_e_q = self.__rp_rm(sigma_e_q)
+            # Compute rp and rm
+            rp_e_q, rm_e_q = self.__compute_rp_rm(sigma_e_q)
 
             IxI = self.__build_ixi(dim)
 
             if dim == 2:
                 if material.plane_stress:
-                    sP_e_q = ((1 + v) / E * projP_e_q) - (v / E * Rp_e_q * IxI)
-                    sM_e_q = ((1 + v) / E * projM_e_q) - (v / E * Rm_e_q * IxI)
+                    sP_e_q = ((1 + v) / E * projP_e_q) - (v / E * rp_e_q * IxI)
+                    sM_e_q = ((1 + v) / E * projM_e_q) - (v / E * rm_e_q * IxI)
                 else:
                     sP_e_q = ((1 + v) / E * projP_e_q) - (
-                        v * (1 + v) / E * Rp_e_q * IxI
+                        v * (1 + v) / E * rp_e_q * IxI
                     )
                     sM_e_q = ((1 + v) / E * projM_e_q) - (
-                        v * (1 + v) / E * Rm_e_q * IxI
+                        v * (1 + v) / E * rm_e_q * IxI
                     )
 
             elif dim == 3:
-                sP_e_q = (1 / (2 * mu) * projP_e_q) - (v / E * Rp_e_q * IxI)
-                sM_e_q = (1 / (2 * mu) * projM_e_q) - (v / E * Rm_e_q * IxI)
+                sP_e_q = (1 / (2 * mu) * projP_e_q) - (v / E * rp_e_q * IxI)
+                sM_e_q = (1 / (2 * mu) * projM_e_q) - (v / E * rm_e_q * IxI)
             else:
                 raise TypeError("dim error")
 
@@ -753,7 +753,9 @@ class PhaseField(_IModel):
         epsilont_e_q = sqrtC @ epsilon_e_q
 
         # Compute projectors
-        projPt_e_q, projMt_e_q = self.__spectral_decomposition(epsilont_e_q, verif)
+        projPt_e_q, projMt_e_q = self.__compute_spectral_decomposition(
+            epsilont_e_q, verif
+        )
 
         tic = Tic()
 
@@ -792,7 +794,7 @@ class PhaseField(_IModel):
 
         return cP_e_q, cM_e_q
 
-    def _eigen_values_vectors_projectors(
+    def _compute_eigen_values_vectors_projectors(
         self, vector_e_q: FeArray.FeArrayALike, verif=False
     ) -> tuple[
         FeArray.FeArrayALike, list[FeArray.FeArrayALike], list[FeArray.FeArrayALike]
@@ -1085,7 +1087,7 @@ class PhaseField(_IModel):
 
         return eigs_e_q, list_m, list_M
 
-    def __spectral_decomposition(
+    def __compute_spectral_decomposition(
         self, vector_e_q: FeArray.FeArrayALike, verif=False
     ) -> tuple[FeArray.FeArrayALike, FeArray.FeArrayALike]:
         """Computes spectral projectors projP and projM such that:\n
@@ -1112,7 +1114,7 @@ class PhaseField(_IModel):
         dim = self.__material.dim
 
         # compute eigenvalues, eigenvectors and eigenprojectors
-        val_e_q, list_m, list_M = self._eigen_values_vectors_projectors(
+        val_e_q, list_m, list_M = self._compute_eigen_values_vectors_projectors(
             vector_e_q, verif
         )
 

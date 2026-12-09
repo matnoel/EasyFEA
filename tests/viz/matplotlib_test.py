@@ -72,11 +72,11 @@ def test_plot_colors_each_element_by_the_result_times_coef(bar_simu):
     ax = viz.matplotlib.plot(bar_simu, "Svm", at_nodes=False, coef=2.0)
 
     (pc,) = _drawn(ax, PolyCollection)
-    assert np.allclose(pc.get_array(), 2 * bar_simu.result("Svm", at_nodes=False))
+    assert np.allclose(pc.get_array(), 2 * bar_simu.get_result("Svm", at_nodes=False))
 
 
 def test_plot_contours_a_nodal_result_over_its_whole_range(bar_simu):
-    ux = bar_simu.result("ux")
+    ux = bar_simu.get_result("ux")
 
     ax = viz.matplotlib.plot(bar_simu, "ux", num_colors=11)
 
@@ -133,7 +133,7 @@ def test_plot_spreads_a_per_group_value_over_its_elements(bar_simu):
 
 def test_plot_colors_the_faces_of_a_3d_mesh_with_their_nodal_mean(bar_simu_3d):
     mesh = bar_simu_3d.mesh
-    ux = bar_simu_3d.result("ux")
+    ux = bar_simu_3d.get_result("ux")
 
     ax = viz.matplotlib.plot(bar_simu_3d, "ux", plot_mesh=True)
 
@@ -371,7 +371,7 @@ def test_plot_mesh_marks_the_nodes_of_a_1d_mesh():
 
 
 def test_plot_mesh_draws_the_deformed_mesh_in_red_over_the_undeformed(bar_simu):
-    ux = bar_simu.result("ux")
+    ux = bar_simu.get_result("ux")
 
     ax = viz.matplotlib.plot_mesh(bar_simu, deform_factor=10, plot_nodes=True)
 
@@ -463,7 +463,7 @@ def test_plot_nodes_show_id_writes_each_node_number(bar_simu):
 
 
 def test_plot_nodes_marks_the_displaced_nodes(bar_simu):
-    ux = bar_simu.result("ux")
+    ux = bar_simu.get_result("ux")
 
     ax = viz.matplotlib.plot_nodes(bar_simu, deform_factor=10)
 
@@ -990,13 +990,13 @@ def test_init_axes_refuses_a_fourth_dimension():
 
 
 # ----------------------------------------------
-# _axis_equal_3d
+# _set_axis_equal_3d
 # ----------------------------------------------
 def test_axis_equal_3d_centers_equal_ranges_on_the_points():
     ax = viz.matplotlib.init_axes(3)
     coord = np.array([[0, 0, 0], [2, 1, 4]], dtype=float)
 
-    viz.matplotlib._axis_equal_3d(ax, coord)
+    viz.matplotlib._set_axis_equal_3d(ax, coord)
 
     half = 0.55 * 4
     assert np.allclose(ax.get_xlim(), (1 - half, 1 + half))

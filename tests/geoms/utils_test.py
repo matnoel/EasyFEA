@@ -16,11 +16,11 @@ from easyfea.geoms import (
     rotate,
     mirror,
     Circle,
-    circle_triangle,
-    circle_coords,
-    points_intersect_circles,
-    angle_between,
-    jacobian_matrix,
+    compute_circle_triangle,
+    get_circle_coords,
+    find_circles_intersections,
+    compute_angle_between,
+    compute_jacobian_matrix,
     fillet,
 )
 
@@ -319,7 +319,7 @@ def test_circle_triangle_is_equidistant_from_the_three_points():
         [np.cos(angles), np.sin(angles), 0 * angles], axis=1
     )
 
-    assert np.allclose(circle_triangle(p1, p2, p3), center)
+    assert np.allclose(compute_circle_triangle(p1, p2, p3), center)
 
 
 @pytest.mark.parametrize(
@@ -336,23 +336,23 @@ def test_circle_triangle_is_equidistant_from_the_three_points():
 def test_circle_coords_is_the_center_seeing_the_points_counterclockwise(
     coord, R, n, expected
 ):
-    assert np.allclose(circle_coords(np.array(coord, dtype=float), R, n), expected)
+    assert np.allclose(get_circle_coords(np.array(coord, dtype=float), R, n), expected)
 
 
 def test_circle_coords_rejects_a_radius_below_half_the_chord():
     with pytest.raises(AssertionError):
-        circle_coords(np.array([(1.0, 0, 0), (0, 1, 0)]), 0.5, (0, 0, 1))
+        get_circle_coords(np.array([(1.0, 0, 0), (0, 1, 0)]), 0.5, (0, 0, 1))
 
 
 def test_circle_coords_rejects_a_normal_along_the_chord():
     with pytest.raises(AssertionError):
-        circle_coords(np.array([(0.0, 0, 0), (0, 0, 2)]), 2, (0, 0, 1))
+        get_circle_coords(np.array([(0.0, 0, 0), (0, 0, 2)]), 2, (0, 0, 1))
 
 
 def test_points_intersect_circles_crossing_circles_meet_twice():
     circle1 = Circle((0, 0), 2)
     circle2 = Circle((1, 0), 2)
-    points = points_intersect_circles(circle1, circle2)
+    points = find_circles_intersections(circle1, circle2)
 
     expected = [(0.5, -np.sqrt(3) / 2, 0), (0.5, np.sqrt(3) / 2, 0)]
     assert np.allclose(points, expected)
@@ -362,7 +362,7 @@ def test_points_intersect_circles_tangent_circles_meet_once():
     circle1 = Circle((0, 0), 2)
     circle2 = Circle((2, 0), 2)
 
-    assert np.allclose(points_intersect_circles(circle1, circle2), [(1, 0, 0)])
+    assert np.allclose(find_circles_intersections(circle1, circle2), [(1, 0, 0)])
 
 
 @pytest.mark.parametrize(
@@ -374,7 +374,7 @@ def test_points_intersect_circles_without_crossing_is_none(center2, diam2):
     circle1 = Circle((0, 0), 2)
     circle2 = Circle(center2, diam2)
 
-    assert points_intersect_circles(circle1, circle2) is None
+    assert find_circles_intersections(circle1, circle2) is None
 
 
 @pytest.mark.parametrize(
@@ -383,23 +383,25 @@ def test_points_intersect_circles_without_crossing_is_none(center2, diam2):
     ids=["perpendicular", "diagonal", "same direction", "opposite"],
 )
 def test_angle_between_two_vectors(b, expected):
-    assert angle_between((1, 0), b) == pytest.approx(expected)
+    assert compute_angle_between((1, 0), b) == pytest.approx(expected)
 
 
 def test_angle_between_rows_of_vectors():
     b = np.array([(0.0, 1, 0), (2, 0, 0), (-1, 0, 0)])
 
-    assert np.allclose(angle_between(np.array([1.0, 0, 0]), b), [np.pi / 2, 0, np.pi])
-    assert np.allclose(angle_between(b, b), 0)
+    assert np.allclose(
+        compute_angle_between(np.array([1.0, 0, 0]), b), [np.pi / 2, 0, np.pi]
+    )
+    assert np.allclose(compute_angle_between(b, b), 0)
 
 
 def test_jacobian_matrix_columns_are_the_orthonormal_frame():
     i = np.array([2.0, 0, 0])
     k = np.array([0.0, 0, 3])
 
-    assert np.allclose(jacobian_matrix(i, k), np.eye(3))
+    assert np.allclose(compute_jacobian_matrix(i, k), np.eye(3))
 
-    tilted = jacobian_matrix([1, 1, 0], [0, 0, 1])
+    tilted = compute_jacobian_matrix([1, 1, 0], [0, 0, 1])
     assert np.allclose(tilted.T @ tilted, np.eye(3))
     assert np.allclose(tilted[:, 0], np.array([1, 1, 0]) / np.sqrt(2))
 

@@ -480,7 +480,7 @@ def test_orthotropic_bounds_raise():
 
 
 def test_elastic_available_laws_lists_every_law():
-    assert _Elastic.available_laws() == [
+    assert _Elastic.list_available_laws() == [
         Isotropic,
         TransverselyIsotropic,
         Orthotropic,
@@ -520,7 +520,7 @@ def test_elastic__material_c_is_c_in_the_material_frame(subtests):
             material = _law(law, "out-of-plane")
             aligned = _law(law)
 
-            assert rel_error(material._material_c(), aligned.C) <= 1e-12
+            assert rel_error(material._get_material_c(), aligned.C) <= 1e-12
 
 
 def test_elastic_s_is_the_inverse_of_c(subtests):
@@ -555,7 +555,7 @@ def test_elastic__unit_axes_are_an_orthonormal_right_handed_frame():
     axis1, axis2 = _axes("(Ne,3)")
     e1, e2, e3 = TransverselyIsotropic(
         3, **TI, axis_l=3 * axis1, axis_t=axis2
-    )._unit_axes()
+    )._get_unit_axes()
 
     assert e1.shape == (NE, 1, 3)
     assert rel_error(np.asarray(e1)[:, 0], axis1) <= 1e-12
@@ -569,13 +569,13 @@ def test_elastic__walpole_rejects_moduli_that_do_not_sum_to_c():
 
     assert (
         rel_error(
-            np.tensordot(*material._walpole(list(ci), list(Ei)), axes=1),
+            np.tensordot(*material._compute_walpole(list(ci), list(Ei)), axes=1),
             material._get_stiffness_3d(),
         )
         <= 1e-12
     )
     with pytest.raises(AssertionError):
-        material._walpole(list(2 * ci), list(Ei))
+        material._compute_walpole(list(2 * ci), list(Ei))
 
 
 E_V = 210000.0, 0.3

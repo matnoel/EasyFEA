@@ -105,7 +105,7 @@ if __name__ == "__main__":
 
     u_an = load * L**3 / (192 * E * beam.Iz)
 
-    uy_1d = np.abs(simu_beam.result("uy").min())
+    uy_1d = np.abs(simu_beam.get_result("uy").min())
 
     print(f"err beam model : {np.abs(u_an - uy_1d) / u_an * 100:.2f} %")
 
@@ -120,7 +120,7 @@ if __name__ == "__main__":
     simu.add_line_load(nodes_load, [-load / hx], ["y"])
     sol = simu.solve()
 
-    uy_3d = np.abs(simu.result("uy").min())
+    uy_3d = np.abs(simu.get_result("uy").min())
 
     print(f"err 3d model : {np.abs(u_an - uy_3d) / u_an * 100:.2f} %")
 
@@ -128,7 +128,7 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    plotter = viz.pyvista._plotter(shape=(2, 1))
+    plotter = viz.pyvista._get_plotter(shape=(2, 1))
     viz.pyvista.plot(
         simu,
         "ux",

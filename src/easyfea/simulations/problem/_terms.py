@@ -64,7 +64,7 @@ class _Contribution:
         return (-self.coef if self.slot == "R" else self.coef) * self.array
 
 
-def _fn_name(fn: Callable) -> str:
+def _get_fn_name(fn: Callable) -> str:
     """`fn`'s name for an error message, its repr when it has none (a callable object)."""
     return getattr(fn, "__name__", repr(fn))
 
@@ -78,13 +78,13 @@ def _check_comparable(fn: Callable, name: str, value: Any) -> None:
         is_data = all(isinstance(item, _SCALARS) for item in items)
     if not is_data:
         raise TypeError(
-            f"{_fn_name(fn)}: argument {name!r} ({type(value).__name__}) cannot be "
+            f"{_get_fn_name(fn)}: argument {name!r} ({type(value).__name__}) cannot be "
             "constant=True: only arrays, scalars and tuples of scalars are compared. "
             "Pass the values the operator reads instead."
         )
 
 
-def _same(a: Any, b: Any) -> bool:
+def _is_same(a: Any, b: Any) -> bool:
     """Whether a ``constant=True`` argument is unchanged since the contribution was built: same type, same values, NaN equal to NaN."""
     if type(a) is not type(b):
         return False
@@ -93,7 +93,7 @@ def _same(a: Any, b: Any) -> bool:
             a, b, equal_nan=a.dtype.kind in "fc"
         )
     if isinstance(a, tuple):
-        return len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b))
+        return len(a) == len(b) and all(_is_same(x, y) for x, y in zip(a, b))
     return bool(a == b) or (a != a and b != b)
 
 
@@ -157,7 +157,7 @@ class Term:
 
         if tag is not None and "elements" not in inspect.signature(fn).parameters:
             raise ValueError(
-                f"{_fn_name(fn)} takes no `elements` argument, so tag={tag!r} would be "
+                f"{_get_fn_name(fn)} takes no `elements` argument, so tag={tag!r} would be "
                 "silently ignored on the elements it selects."
             )
 
@@ -179,7 +179,7 @@ class Term:
                 or getattr(fn, "__name__", "") == "<lambda>"
             ):
                 raise TypeError(
-                    f"{_fn_name(fn)} is a lambda, a nested function or a partial: a new object "
+                    f"{_get_fn_name(fn)} is a lambda, a nested function or a partial: a new object "
                     "at each get_terms, it would key a new cache entry every assembly, and what "
                     "it captures no argument carries. Pass that as arguments of a module-level "
                     "function, or drop constant=True."
@@ -188,7 +188,7 @@ class Term:
                 hash(fn)
             except TypeError:
                 raise TypeError(
-                    f"{_fn_name(fn)} is not hashable, so constant=True cannot key its cache "
+                    f"{_get_fn_name(fn)} is not hashable, so constant=True cannot key its cache "
                     "entry. Give its class a __hash__, or drop constant=True."
                 ) from None
             for n, v in kwargs.items():
@@ -255,7 +255,7 @@ class Term:
             if all(b is None for b in self.__problem_types)
             else f", problem_types={self.__problem_types}"
         )
-        return f"Term({''.join(self.__slots)!r}, {_fn_name(self.__fn)}{tag}{group}{blocks})"
+        return f"Term({''.join(self.__slots)!r}, {_get_fn_name(self.__fn)}{tag}{group}{blocks})"
 
     @property
     def slots(self) -> tuple[str, ...]:
@@ -285,7 +285,7 @@ class Term:
     # Reuse across the per-assembly rebuild of the list
     # ----------------------------------------------
 
-    def _cached(
+    def _get_cached(
         self,
         simu: "_Simu",
         group_elem: "_GroupElem",
@@ -296,7 +296,7 @@ class Term:
         key = (self.__declaration, group_elem, tuple(list_space_group_elem))
         cache = cached_computed_values(simu)
         saved, arrays = cache.get(key, (None, None))
-        if saved is None or not all(_same(saved[n], v) for n, v in kwargs.items()):
+        if saved is None or not all(_is_same(saved[n], v) for n, v in kwargs.items()):
             saved = copy.deepcopy(kwargs)
             arrays = self._evaluate(group_elem, list_space_group_elem)
             cache[key] = (saved, arrays)
@@ -383,7 +383,7 @@ def integrate_terms(
             simu, problem_types
         ):
             if term.constant:
-                arrays = term._cached(simu, group_elem, list_space_group_elem)
+                arrays = term._get_cached(simu, group_elem, list_space_group_elem)
             else:
                 arrays = term._evaluate(group_elem, list_space_group_elem)
             if not isinstance(arrays, tuple):
@@ -406,7 +406,7 @@ def integrate_terms(
     return out
 
 
-def _slot_blocks(
+def _get_slot_blocks(
     terms: dict["ProblemType", list[Term]],
 ) -> Iterator[tuple[Term, str, "ProblemType", "ProblemType"]]:
     """`(term, slot, rows, cols)` of each array the terms declare, a vector's `cols` its rows."""

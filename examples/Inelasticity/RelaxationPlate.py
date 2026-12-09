@@ -102,7 +102,9 @@ for step in range(num_step):
     simu.solve()
     simu.save_iter()
 
-    field = np.array([simu.result(c, at_nodes=False) for c in ("Sxx", "Syy", "Sxy")])
+    field = np.array(
+        [simu.get_result(c, at_nodes=False) for c in ("Sxx", "Syy", "Sxy")]
+    )
     if sig0 is None:
         sig0 = field.copy()
 
@@ -136,7 +138,7 @@ ax.grid(alpha=0.3)
 
 # one colour scale for both: autoscaled they would look identical, since only the
 # multiplying factor changes between them
-clim = (0.0, float(np.max(simu.result("Svm", iter=0))))
+clim = (0.0, float(np.max(simu.get_result("Svm", iter=0))))
 for it, t in ((0, time[0]), (-1, time[-1])):
     simu.set_iter(it)
     plotter = viz.pyvista.plot(

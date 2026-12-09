@@ -101,7 +101,7 @@ class Inelastic(_Simu):
     # Integration
     # --------------------------------------------------------------------------
 
-    def __internal_e_q(self, group_elem: _GroupElem) -> dict[str, FeArray]:
+    def __get_internals(self, group_elem: _GroupElem) -> dict[str, FeArray]:
         """The internal variables committed at the last converged solve, virgin before any."""
         internals = self._state.dict_internals
         if not internals:
@@ -116,10 +116,10 @@ class Inelastic(_Simu):
         )
         return internal
 
-    def __solved_externals(self) -> dict[str, _types.FloatArray]:
+    def __get_solved_externals(self) -> dict[str, _types.FloatArray]:
         return self._state.get_solved_externals(self._external_names)
 
-    def __external_e_q(
+    def __interpolate_externals(
         self, group_elem: _GroupElem, external: dict[str, _types.FloatArray]
     ) -> dict[str, FeArray.FeArrayALike]:
         """The nodal ``external``, interpolated at the quadrature points."""
@@ -137,9 +137,9 @@ class Inelastic(_Simu):
     ) -> tuple[FeArray, FeArray, dict[str, FeArray]]:
         return self.material.integrate(
             Kinematics(group_elem, u),
-            self.__internal_e_q(group_elem),
+            self.__get_internals(group_elem),
             self.__dt,
-            **self.__external_e_q(group_elem, self._state.dict_next_externals),
+            **self.__interpolate_externals(group_elem, self._state.dict_next_externals),
         )
 
     def _compute_epsilon(self) -> dict[_GroupElem, FeArray]:
@@ -147,7 +147,7 @@ class Inelastic(_Simu):
         u = self._get_node_values(values=self.displacement)
         return {
             group_elem: self.material.compute_epsilon_3d(
-                Kinematics(group_elem, u), self.__internal_e_q(group_elem)
+                Kinematics(group_elem, u), self.__get_internals(group_elem)
             )
             for group_elem in self._get_list_group_elem()
         }
@@ -163,13 +163,15 @@ class Inelastic(_Simu):
         return {
             group_elem: self.material.compute_sigma_3d(
                 Kinematics(group_elem, u, matrix_type),
-                self.__internal_e_q(group_elem),
-                **self.__external_e_q(group_elem, self.__solved_externals()),
+                self.__get_internals(group_elem),
+                **self.__interpolate_externals(
+                    group_elem, self.__get_solved_externals()
+                ),
             )
             for group_elem in self._get_list_group_elem()
         }
 
-    def _trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
+    def _compute_trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
         u = self._get_node_values(values=self.displacement)
         return {
             group_elem: self.__integrate(u, group_elem)[2]
@@ -203,7 +205,7 @@ class Inelastic(_Simu):
     # Results
     # --------------------------------------------------------------------------
 
-    def __scalar_states(self) -> list[str]:
+    def __get_scalar_states(self) -> list[str]:
         virgin = self.material.create_virgin_internals_at_quadrature_points(1, 1)
         return [name for name, v in virgin.items() if v.shape == (1, 1)]
 
@@ -214,36 +216,38 @@ class Inelastic(_Simu):
             *get_strain_names(self.material),
         ]
         # scalar internal variables are plottable
-        results.extend(self.__scalar_states())
+        results.extend(self.__get_scalar_states())
         results.extend(self.material.external_names)
         return results
 
-    def _result(self, result: str, at_nodes: bool = True) -> _types.FloatArray | float:
+    def _get_result(
+        self, result: str, at_nodes: bool = True
+    ) -> _types.FloatArray | float:
         if result in self.material.external_names:
-            values = self.__solved_externals()[result]
-            return self._results_from_nodes(values, at_nodes)
+            values = self.__get_solved_externals()[result]
+            return self._get_results_from_nodes(values, at_nodes)
 
-        elif result in self.__scalar_states():
+        elif result in self.__get_scalar_states():
             values_e = np.concatenate(
                 [
-                    np.mean(self.__internal_e_q(group_elem)[result], axis=1)
+                    np.mean(self.__get_internals(group_elem)[result], axis=1)
                     for group_elem in self._get_list_group_elem()
                 ]
             )
-            return self._results_from_elements(values_e, at_nodes)
+            return self._get_results_from_elements(values_e, at_nodes)
 
         elif result in get_stress_names(self.material):
             values_e = get_result_strain_or_stress_field(self._compute_sigma(), result)
-            return self._results_from_elements(values_e, at_nodes)
+            return self._get_results_from_elements(values_e, at_nodes)
 
         elif result in get_strain_names(self.material):
             values_e = get_result_strain_or_stress_field(
                 self._compute_epsilon(), result
             )
-            return self._results_from_elements(values_e, at_nodes)
+            return self._get_results_from_elements(values_e, at_nodes)
 
         else:
-            return super()._result(result, at_nodes)
+            return super()._get_result(result, at_nodes)
 
     def get_results_displacement_matrix(self) -> _types.FloatArray:
         nn = self.mesh.num_nodes

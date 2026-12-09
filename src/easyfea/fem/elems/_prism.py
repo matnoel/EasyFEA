@@ -91,7 +91,7 @@ class _PRISM6(_ReferenceElement):
             dtype=int,
         )
 
-    def _shape_functions(self) -> _types.FloatArray:
+    def _get_shape_functions(self) -> _types.FloatArray:
         N1 = lambda r, s, t: (t - 1) * (r + s - 1) / 2
         N2 = lambda r, s, t: -r * (t - 1) / 2
         N3 = lambda r, s, t: -s * (t - 1) / 2
@@ -103,7 +103,7 @@ class _PRISM6(_ReferenceElement):
 
         return N
 
-    def _shape_derivatives_1(self) -> _types.FloatArray:
+    def _get_shape_derivatives_1(self) -> _types.FloatArray:
         dN1 = [
             lambda r, s, t: t / 2 - 1 / 2,
             lambda r, s, t: t / 2 - 1 / 2,
@@ -123,14 +123,14 @@ class _PRISM6(_ReferenceElement):
 
         return dN
 
-    def _shape_derivatives_2(self) -> _types.FloatArray:
-        return super()._shape_derivatives_2()
+    def _get_shape_derivatives_2(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_2()
 
-    def _shape_derivatives_3(self) -> _types.FloatArray:
-        return super()._shape_derivatives_3()
+    def _get_shape_derivatives_3(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_3()
 
-    def _shape_derivatives_4(self) -> _types.FloatArray:
-        return super()._shape_derivatives_4()
+    def _get_shape_derivatives_4(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_4()
 
 
 class _PRISM15(_ReferenceElement):
@@ -213,7 +213,7 @@ class _PRISM15(_ReferenceElement):
             dtype=int,
         )
 
-    def _shape_functions(self) -> _types.FloatArray:
+    def _get_shape_functions(self) -> _types.FloatArray:
         N1 = lambda r, s, t: -(t - 1) * (r + s - 1) * (2 * r + 2 * s + t) / 2
         N2 = lambda r, s, t: -r * (t - 1) * (2 * r - t - 2) / 2
         N3 = lambda r, s, t: -s * (t - 1) * (2 * s - t - 2) / 2
@@ -241,7 +241,7 @@ class _PRISM15(_ReferenceElement):
 
         return N
 
-    def _shape_derivatives_1(self) -> _types.FloatArray:
+    def _get_shape_derivatives_1(self) -> _types.FloatArray:
         dN1 = [
             lambda r, s, t: -(t - 1) * (r + s - 1) - (t - 1) * (2 * r + 2 * s + t) / 2,
             lambda r, s, t: -(t - 1) * (r + s - 1) - (t - 1) * (2 * r + 2 * s + t) / 2,
@@ -333,7 +333,7 @@ class _PRISM15(_ReferenceElement):
 
         return dN
 
-    def _shape_derivatives_2(self) -> _types.FloatArray:
+    def _get_shape_derivatives_2(self) -> _types.FloatArray:
         ddN1 = [
             lambda r, s, t: 2 - 2 * t,
             lambda r, s, t: 2 - 2 * t,
@@ -369,11 +369,11 @@ class _PRISM15(_ReferenceElement):
 
         return ddN
 
-    def _shape_derivatives_3(self) -> _types.FloatArray:
-        return super()._shape_derivatives_3()
+    def _get_shape_derivatives_3(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_3()
 
-    def _shape_derivatives_4(self) -> _types.FloatArray:
-        return super()._shape_derivatives_4()
+    def _get_shape_derivatives_4(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_4()
 
 
 class _PRISM18(_ReferenceElement):
@@ -453,7 +453,7 @@ class _PRISM18(_ReferenceElement):
             ]
         )
 
-    def _shape_functions(self) -> _types.FloatArray:
+    def _get_shape_functions(self) -> _types.FloatArray:
         N1 = lambda r, s, t: t * (t - 1) * (r + s - 1) * (2 * r + 2 * s - 1) / 2
         N2 = lambda r, s, t: r * t * (2 * r - 1) * (t - 1) / 2
         N3 = lambda r, s, t: s * t * (2 * s - 1) * (t - 1) / 2
@@ -486,7 +486,7 @@ class _PRISM18(_ReferenceElement):
 
         return N
 
-    def _shape_derivatives_1(self) -> _types.FloatArray:
+    def _get_shape_derivatives_1(self) -> _types.FloatArray:
         dN1 = [
             lambda r, s, t: (
                 t * (t - 1) * (r + s - 1) + t * (t - 1) * (2 * r + 2 * s - 1) / 2
@@ -626,7 +626,7 @@ class _PRISM18(_ReferenceElement):
 
         return dN
 
-    def _shape_derivatives_2(self) -> _types.FloatArray:
+    def _get_shape_derivatives_2(self) -> _types.FloatArray:
         ddN1 = [
             lambda r, s, t: 2 * t * (t - 1),
             lambda r, s, t: 2 * t * (t - 1),
@@ -719,11 +719,11 @@ class _PRISM18(_ReferenceElement):
 
         return ddN
 
-    def _shape_derivatives_3(self) -> _types.FloatArray:
-        return super()._shape_derivatives_3()
+    def _get_shape_derivatives_3(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_3()
 
-    def _shape_derivatives_4(self) -> _types.FloatArray:
-        return super()._shape_derivatives_4()
+    def _get_shape_derivatives_4(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_4()
 
 
 class PRISM6(_GroupElem):

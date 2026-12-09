@@ -85,7 +85,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Results
     # ----------------------------------------------
-    ux_max = simu.result("ux").max()
+    ux_max = simu.get_result("ux").max()
     viz.matplotlib.plot_mesh(simu, deform_factor=2 / ux_max)
     viz.matplotlib.plot_boundary_conditions(simu)
 

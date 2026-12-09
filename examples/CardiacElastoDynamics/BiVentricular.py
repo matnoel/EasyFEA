@@ -242,7 +242,7 @@ if __name__ == "__main__":
         simulations.save_pickle(dict_particles, get_results_dir, "particles")
 
     if make_movie:
-        values = [simu.result("ux", iter=i) for i in range(simu.num_iterations)]
+        values = [simu.get_result("ux", iter=i) for i in range(simu.num_iterations)]
         clim = (np.min(values), np.max(values))
         viz.pyvista.create_movie_simu(
             simu,

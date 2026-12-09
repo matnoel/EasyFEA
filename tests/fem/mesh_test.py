@@ -951,7 +951,9 @@ def test_mesh__with_function_space_is_the_complete_partner_of_each_group(
                 assert connect.shape == partner.connect.shape
                 # where each point sits: the geometry's map at the partner's reference nodes
                 xi = partner.get_local_coords()
-                N = group_elem._eval_functions(group_elem._shape_functions(), xi)[:, 0]
+                N = group_elem._eval_functions(group_elem._get_shape_functions(), xi)[
+                    :, 0
+                ]
                 points.append(connect.ravel())
                 places.append((N @ mesh_pk.coord[group_elem.connect]).reshape(-1, 3))
             distance, nodes = cKDTree(raised.coord).query(np.vstack(places))
@@ -1421,9 +1423,9 @@ def test_mesh_under_mpi_pickled_loads_detached(tmp_path):
 def test_mesh_under_mpi_get_meshes_pieces_never_communicate():
     if mpi.RANK == 0:
         mesher = Mesher()
-        mesher._surfaces(Domain((0, 0), (1, 1), 0.2))
-        mesher._mesh_generate(2, ElemType.TRI3)
-        pieces = mesher._mesh_get_meshes(3)
+        mesher._create_surfaces(Domain((0, 0), (1, 1), 0.2))
+        mesher._generate_mesh(2, ElemType.TRI3)
+        pieces = mesher._get_meshes(3)
         for piece in pieces:
             assert piece.comm is None
             # partner groups and a reduced area, both collective on a shared mesh

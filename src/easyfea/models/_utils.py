@@ -89,7 +89,7 @@ def _format_parameter(value) -> str:
     return str(value)
 
 
-def heterogeneous_array(array) -> _types.FloatArray:
+def create_heterogeneous_array(array) -> _types.FloatArray:
     """(…, I, J) float array from an (I, J) nested list or object array of scalars and arrays broadcasting together."""
     rows = [[np.asarray(value, dtype=float) for value in row] for row in array]
     shape = np.broadcast_shapes(*(value.shape for row in rows for value in row))

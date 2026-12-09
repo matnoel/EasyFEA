@@ -51,7 +51,7 @@ def test_reference_element_counts_its_vertices():
 @pytest.mark.parametrize("elem_type", [ElemType.TRI6, ElemType.QUAD9, ElemType.TETRA10])
 def test_shape_functions_are_one_on_their_node_and_a_partition_of_unity(elem_type):
     ref = reference(elem_type)
-    N = ref._eval_functions(ref._shape_functions(), ref.get_local_coords())[:, 0]
+    N = ref._eval_functions(ref._get_shape_functions(), ref.get_local_coords())[:, 0]
     assert np.allclose(N, np.eye(ref.num_nodes_per_element), atol=1e-10)
     N_q = ref.get_shape_functions_ref(MatrixType.RIGI)
     assert np.allclose(N_q.sum(-1), 1)

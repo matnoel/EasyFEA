@@ -7,12 +7,17 @@
 
 import numpy as np
 
-from easyfea.fem.operators._utils import einsum, repeat, restrict, scatter
+from easyfea.fem.operators._utils import (
+    compute_einsum,
+    repeat,
+    restrict,
+    scatter,
+)
 
 
 def test_einsum_contracts_to_a_plain_array():
     a, b = np.arange(6.0).reshape(2, 3), np.arange(3.0)
-    out = einsum("ij,j->i", a, b)
+    out = compute_einsum("ij,j->i", a, b)
     assert type(out) is np.ndarray and np.allclose(out, a @ b)
 
 

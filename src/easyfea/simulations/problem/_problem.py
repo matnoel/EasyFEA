@@ -19,7 +19,7 @@ from ...utilities import mpi
 from ._assembly import Assembly
 from ._dof_layout import DofLayout
 from ._problem_type import ProblemType
-from ._terms import _MATRICES, Term, _slot_blocks, _Contribution
+from ._terms import _MATRICES, Term, _get_slot_blocks, _Contribution
 from ..time_schemes import Elliptic
 from .._state import ROLES
 
@@ -137,8 +137,8 @@ class Problem(_Problem):
     def __get_load(self, list_contribution: list[_Contribution]) -> _types.FloatArray:
         """External load, Neumann + the F of `list_contribution`."""
         simu = self.simu
-        dofs = self.dof_layout.concatenate_dofs(simu.bc_dofs_neumann)
-        dofs_values = self.dof_layout.concatenate(simu.bc_values_neumann)
+        dofs = self.dof_layout.concatenate_dofs(simu.get_bc_dofs_neumann)
+        dofs_values = self.dof_layout.concatenate(simu.get_bc_values_neumann)
 
         load = np.zeros(self.dof_layout.num_dofs, dtype=float)
         np.add.at(load, np.asarray(dofs, dtype=int), dofs_values)
@@ -247,11 +247,11 @@ class Problem(_Problem):
         known_dofs = np.flatnonzero(~self.get_unknown_mask())
         target = np.zeros(self.dof_layout.num_dofs) if x is None else x.copy()
         if simu.time_scheme.unknown != "a":
-            dofs = self.dof_layout.concatenate_dofs(simu.bc_dofs_dirichlet)
+            dofs = self.dof_layout.concatenate_dofs(simu.get_bc_dofs_dirichlet)
             dofs = np.asarray(dofs, dtype=int)
             target[dofs] = 0.0
             np.add.at(
-                target, dofs, self.dof_layout.concatenate(simu.bc_values_dirichlet)
+                target, dofs, self.dof_layout.concatenate(simu.get_bc_values_dirichlet)
             )
 
         list_lagrange_constraints = tuple(
@@ -269,7 +269,7 @@ class Problem(_Problem):
 
     def __get_free_mask(self) -> _types.BoolArray:
         """Whether each dof is free: not Dirichlet, not orphan."""
-        dofs = self.dof_layout.concatenate_dofs(self.simu.bc_dofs_dirichlet)
+        dofs = self.dof_layout.concatenate_dofs(self.simu.get_bc_dofs_dirichlet)
         free = np.ones(self.dof_layout.num_dofs, dtype=bool)
         free[np.asarray(dofs, dtype=int)] = False
         free[self.__get_orphan_dofs()] = False
@@ -296,7 +296,7 @@ class Problem(_Problem):
                 for problem_type in self.problem_types
             }
             matrix_rows: dict[Term, set[ProblemType]] = {}
-            for term, slot, rows, _ in _slot_blocks(terms):
+            for term, slot, rows, _ in _get_slot_blocks(terms):
                 if slot in _MATRICES:
                     matrix_rows.setdefault(term, set()).add(rows)
             for term, problem_types in matrix_rows.items():
@@ -322,7 +322,7 @@ class Problem(_Problem):
         if orphans.size > 0:
             conditions = [
                 self.dof_layout.concatenate_dofs(bc_dofs)
-                for bc_dofs in (simu.bc_dofs_neumann, simu.bc_dofs_dirichlet)
+                for bc_dofs in (simu.get_bc_dofs_neumann, simu.get_bc_dofs_dirichlet)
             ]
             orphans = np.intersect1d(orphans, simu.get_dofs(self.problem_types))
             touched = np.isin(orphans, np.concatenate(conditions)).sum()
@@ -360,7 +360,7 @@ class Problem(_Problem):
         }
         diagonal = {
             rows
-            for _, slot, rows, cols in _slot_blocks(terms)
+            for _, slot, rows, cols in _get_slot_blocks(terms)
             if slot in _MATRICES and rows == cols
         }
         A = self.__assemble_matrix()

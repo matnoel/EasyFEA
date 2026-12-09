@@ -108,7 +108,7 @@ def test_phase_field_uniform_history_drives_a_uniform_damage(subtests, make_mesh
             d = _reference.homogeneous_damage(psip, GC, L0, regularization)
             residual = Kd @ np.full(mesh.num_nodes, d) - Fd
 
-            history = simu.result("psip", at_nodes=False)
+            history = simu.get_result("psip", at_nodes=False)
             assert rel_error(history, psip) < 1e-12
             assert rel_error(residual, 0.0, scale=np.abs(Fd).max()) < 1e-12
 
@@ -122,7 +122,7 @@ def test_phase_field_uz_is_the_z_displacement(make_mesh_3d):
     mesh = make_mesh_3d(elem_type=ElemType.HEXA8, is_organised=True)
     simu = _simu(mesh, strain=1e-4)
 
-    uz = simu.result("uz")
+    uz = simu.get_result("uz")
 
     assert rel_error(uz, -v * 1e-4 * mesh.coord[:, 2]) < 1e-12
 
@@ -134,7 +134,7 @@ def test_phase_field_displacement_is_the_elastic_dof_vector(make_mesh_2d):
     ux = simu.displacement.reshape(mesh.num_nodes, 2)[:, 0]
 
     assert rel_error(ux, STRAIN * mesh.coord[:, 0]) < 1e-12
-    assert np.array_equal(simu.result("ux"), ux)
+    assert np.array_equal(simu.get_result("ux"), ux)
 
 
 def test_phase_field_damage_is_the_nodal_damage(make_mesh_2d):
@@ -142,7 +142,7 @@ def test_phase_field_damage_is_the_nodal_damage(make_mesh_2d):
 
     assert simu.damage.shape == (simu.mesh.num_nodes,)
     assert np.all(simu.damage == 0.3)
-    assert np.array_equal(simu.result("damage"), simu.damage)
+    assert np.array_equal(simu.get_result("damage"), simu.damage)
 
 
 def test_phase_field_save_iter_before_any_solve_saves_no_convergence(make_mesh_2d):
@@ -252,8 +252,8 @@ def test_phase_field_on_spaces_of_one_order_matches_the_bar(subtests, make_mesh_
             simu = _simu(mesh, d=d)
             area = measure(mesh)
 
-            Sxx = simu.result("Sxx", at_nodes=False)
-            damage = simu.result("damage")
+            Sxx = simu.get_result("Sxx", at_nodes=False)
+            damage = simu.get_result("damage")
 
             assert rel_error(Sxx, (1 - d) ** 2 * E * STRAIN) < 1e-9
             assert damage.shape == (mesh.num_nodes,)
@@ -287,7 +287,7 @@ def test_phase_field_q2_on_quad4_is_the_straight_quad9(make_mesh_2d):
     assert rel_error(Fd, Fd_iso[rows]) < 1e-12
     assert rel_error(simu._compute_psi_elas(), iso._compute_psi_elas()) < 1e-12
     assert rel_error(simu._compute_psi_crack(), iso._compute_psi_crack()) < 1e-12
-    Sxx, Sxx_iso = (s.result("Sxx", at_nodes=False) for s in (simu, iso))
+    Sxx, Sxx_iso = (s.get_result("Sxx", at_nodes=False) for s in (simu, iso))
     assert rel_error(Sxx, Sxx_iso) < 1e-12
 
 
@@ -411,7 +411,7 @@ def _two_groups() -> simulations.PhaseField:
 def test_phase_field_history_of_every_group_survives_unloading_and_set_iter():
     simu = _two_groups()
     _pulled_steps(simu, UNLOADED)
-    history = [simu.result("psip", at_nodes=False, iter=i) for i in range(4)]
+    history = [simu.get_result("psip", at_nodes=False, iter=i) for i in range(4)]
 
     assert len(simu.mesh.get_list_group_elem()) == 2
     assert np.all(history[0] > 0)
@@ -432,7 +432,7 @@ def test_phase_field_saving_every_step_or_once_gives_the_same_damage():
 def test_phase_field_result_psip_between_steps_leaves_the_next_step_alone():
     looked, unlooked = _two_groups(), _two_groups()
 
-    _pulled_steps(looked, UNLOADED, between=lambda simu: simu.result("psip"))
+    _pulled_steps(looked, UNLOADED, between=lambda simu: simu.get_result("psip"))
     _pulled_steps(unlooked, UNLOADED)
 
     assert np.array_equal(looked.damage, unlooked.damage)
@@ -514,7 +514,7 @@ def test_phase_field_offers_zz_only_where_the_split_defines_it(subtests):
             assert {"Sxx", "Syy", "Sxy", "Exx", "Eyy", "Exy"} <= set(available)
             assert np.isfinite(result_e(simu, "Sxx")).all()
             with pytest.raises(ValueError, match="is not a result"):
-                simu.result(missing[0])
+                simu.get_result(missing[0])
             element_fields = simu.get_results_node_fields_element_fields(True)[1]
             assert set(missing).isdisjoint(element_fields)
 

@@ -124,7 +124,7 @@ if __name__ == "__main__":
 
     viz.pyvista.create_movie_func(plot_iter, N, folder=folder, filename="contact.gif")
 
-    plotter = viz.pyvista._plotter()
+    plotter = viz.pyvista._get_plotter()
     result = "uy"
     plot_iter(plotter, -1)
     plotter.show()

@@ -240,7 +240,9 @@ class Hyperelastic(_Simu):
             "J",
         ]
 
-    def _result(self, result: str, at_nodes: bool = True) -> _types.FloatArray | float:
+    def _get_result(
+        self, result: str, at_nodes: bool = True
+    ) -> _types.FloatArray | float:
         if result in get_stress_names(self.material, "piola_kirchhoff"):
             field = self._compute_second_piola_kirchhoff()
             values_e = get_result_strain_or_stress_field(field, result)
@@ -258,8 +260,8 @@ class Hyperelastic(_Simu):
         elif result == "J":
             values_e = _concatenate(self._compute_jacobian())
         else:
-            return super()._result(result, at_nodes)
-        return self._results_from_elements(values_e, at_nodes)
+            return super()._get_result(result, at_nodes)
+        return self._get_results_from_elements(values_e, at_nodes)
 
     def _compute_strain_energy(self) -> dict[_GroupElem, _types.FloatArray]:
         """Strain energy of each element, per group: ``∫ W dΩ``."""

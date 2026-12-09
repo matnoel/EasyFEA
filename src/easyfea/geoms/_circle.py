@@ -12,11 +12,11 @@ from ._utils import (
     as_coords,
     as_point,
     normalize,
-    jacobian_matrix,
-    angle_between,
-    circle_triangle,
-    circle_coords,
-    polar_coords,
+    compute_jacobian_matrix,
+    compute_angle_between,
+    compute_circle_triangle,
+    get_circle_coords,
+    compute_polar_coords,
 )
 from ._geom import _Geom
 from ..utilities import _params, _types
@@ -95,7 +95,7 @@ class Circle(_Geom):
         else:
             i = rot_axis
 
-        mat = jacobian_matrix(i, n)
+        mat = compute_jacobian_matrix(i, n)
 
         coord = np.einsum("ij,nj->ni", mat, self.coord - center.coord) + center.coord
 
@@ -146,7 +146,7 @@ class Circle(_Geom):
     def contains(self, coord: _types.Coords, tol: float = 1e-12) -> _types.BoolArray:
         """Returns, for each of the given points, whether it lies on the circumference."""
         i = (self.pt1 - self.center).coord
-        r, _, out_of_plane = polar_coords(coord, self.center.coord, i, self.n)
+        r, _, out_of_plane = compute_polar_coords(coord, self.center.coord, i, self.n)
 
         return (np.abs(r - self.diam / 2) <= tol) & (out_of_plane <= tol)
 
@@ -156,7 +156,7 @@ class Circle(_Geom):
         The disk lies in the circle's own plane. Use `Mesh.get_nodes_cylinder` to select through a thickness.
         """
         i = (self.pt1 - self.center).coord
-        r, _, out_of_plane = polar_coords(coord, self.center.coord, i, self.n)
+        r, _, out_of_plane = compute_polar_coords(coord, self.center.coord, i, self.n)
 
         return (r <= self.diam / 2 + tol) & (out_of_plane <= tol)
 
@@ -178,7 +178,7 @@ class Circle(_Geom):
         # construct jacobian matrix
         i = (self.pt1 - self.center).coord
         n = self.n
-        mat = jacobian_matrix(i, n)
+        mat = compute_jacobian_matrix(i, n)
 
         # change base
         lines = np.einsum("ij,nj->ni", mat, lines) + p_c.coord
@@ -280,11 +280,11 @@ class CircleArc(_Geom):
             assert not pt1.check(center), "pt1 and center are on the same coordinates"
 
         elif P is not None:
-            center = Point(*circle_triangle(pt1, pt2, P))
+            center = Point(*compute_circle_triangle(pt1, pt2, P))
 
         elif R is not None:
             coord = np.array([pt1.coord, pt2.coord])
-            center = Point(*circle_coords(coord, R, n))
+            center = Point(*get_circle_coords(coord, R, n))
         else:
             raise Exception("must give P, center or R")
 
@@ -318,7 +318,7 @@ class CircleArc(_Geom):
         _params._check_is_in_intervalcc(coef, -1, 1)
         if P is not None:
             # P lies on the minor arc iff it is within half the span of its midpoint
-            half_span = angle_between(i1, i2) / 2
+            half_span = compute_angle_between(i1, i2) / 2
             to_p = as_coords(P) - center.coord
             coef = 1 if to_p @ mat[:, 0] >= r1 * (np.cos(half_span) - 1e-12) else -1
         pt3 = center.coord + mat @ [coef * r1, 0, 0]
@@ -373,7 +373,7 @@ class CircleArc(_Geom):
         """circular arc angle [rad]"""
         i = (self.pt1 - self.center).coord
         j = (self.pt2 - self.center).coord
-        return angle_between(i, j)
+        return compute_angle_between(i, j)
 
     @property
     def r(self):
@@ -388,7 +388,9 @@ class CircleArc(_Geom):
     def contains(self, coord: _types.Coords, tol: float = 1e-12) -> _types.BoolArray:
         """Returns, for each of the given points, whether it lies on the arc."""
         i = (self.pt1 - self.center).coord
-        r, theta, out_of_plane = polar_coords(coord, self.center.coord, i, self.n)
+        r, theta, out_of_plane = compute_polar_coords(
+            coord, self.center.coord, i, self.n
+        )
 
         span = np.abs(self.angle)  # the arc is drawn from pt1 over [0, span]
         angular = tol / self.r
@@ -418,7 +420,7 @@ class CircleArc(_Geom):
         i = (self.pt1 - self.center).coord
         n = self.n
 
-        mat = jacobian_matrix(i, n)
+        mat = compute_jacobian_matrix(i, n)
 
         # transform coordinates
         lines = np.einsum("ij,nj->ni", mat, lines) + p_c.coord

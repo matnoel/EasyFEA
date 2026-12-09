@@ -79,7 +79,7 @@ if __name__ == "__main__":
     viz.pyvista.plot_boundary_conditions(simu).show()
     viz.pyvista.plot(
         simu,
-        simu.result("J") - 1,
+        simu.get_result("J") - 1,
         1,
         plot_mesh=True,
         colorbar_title="J - 1",

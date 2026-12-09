@@ -149,7 +149,7 @@ class _FunctionSpace:
             if partner is group_elem:
                 continue
             xi = partner.get_local_coords()[partner.num_vertices :]
-            N = group_elem._eval_functions(group_elem._shape_functions(), xi)[:, 0]
+            N = group_elem._eval_functions(group_elem._get_shape_functions(), xi)[:, 0]
             ids = partner.connect[:, partner.num_vertices :]
             # a rank holding a node but not the mesh node it sits on (TRI3 beside a QUAD9 of another rank) takes it from its own element
             is_off = ~known[ids]
@@ -284,7 +284,7 @@ class _FunctionSpace:
             else:
                 # super-parametric: the space's functions at the geometry's local coordinates (npe, npe partner) times the element values (ne, npe partner, dpn); P1 on TETRA10 gives the edge means
                 xi = group_elem.get_local_coords()
-                N = partner._eval_functions(partner._shape_functions(), xi)[:, 0]
+                N = partner._eval_functions(partner._get_shape_functions(), xi)[:, 0]
                 rows = self.__get_rows(partner.connect)
                 node_values[group_elem.connect] = N @ values[rows]
         return node_values
@@ -427,7 +427,9 @@ class _FunctionSpace:
             # 3. for the partner nodes off the vertices: integer weights, the same for every element
             # partner columns off the vertices (nOff,) and the linear vertex functions there (nOff, num_vertices)
             off_vertex = np.arange(partner.num_vertices, partner.num_nodes_per_element)
-            N = linear._eval_functions(linear._shape_functions(), xi[off_vertex])[:, 0]
+            N = linear._eval_functions(linear._get_shape_functions(), xi[off_vertex])[
+                :, 0
+            ]
             weights = np.rint(N * scale).astype(np.int64)
             assert np.allclose(N * scale, weights), "Partner nodes not equispaced."
             # 4. one row per (element, node), its (vertex, weight) pairs packed one integer each and sorted, grouped by support size (2 edge, 3 TRI face, 4 QUAD face or TETRA cell, ...) since rows must have equal length; weights counted down, so that ids grow away from the lower vertex

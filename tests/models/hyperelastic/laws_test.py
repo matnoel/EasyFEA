@@ -19,7 +19,7 @@ from easyfea.models.hyperelastic import (
     AutoDiff,
     CiarletGeymonat,
     HolzapfelOgden,
-    hyperelastic_potential,
+    create_hyperelastic_potential,
     MooneyRivlin,
     NeoHookean,
     SaintVenantKirchhoff,
@@ -168,7 +168,7 @@ def test_hyperelastic_is_heterogeneous_follows_k(subtests):
 
 def test_hyperelastic_available_laws_lists_every_shipped_law():
     """Every concrete law except AutoDiff, which runs a potential the user supplies."""
-    assert _Hyperelastic.available_laws() == [
+    assert _Hyperelastic.list_available_laws() == [
         NeoHookean,
         MooneyRivlin,
         CiarletGeymonat,
@@ -334,7 +334,9 @@ def _assert_matches_autodiff(subtests, method: str):
     """`method` of every law, in every dimension, is the autodiff of its jax potential."""
     kinematics = {dim: _kinematics(dim) for dim in DIMS}
     for law, (W_point, Material, aux, in_axes) in LAWS.items():
-        reference = hyperelastic_potential(W_point, in_axes)[METHODS.index(method)]
+        reference = create_hyperelastic_potential(W_point, in_axes)[
+            METHODS.index(method)
+        ]
         for dim in DIMS:
             with subtests.test(law=law, dim=dim):
                 actual = getattr(Material(dim), method)(kinematics[dim])
@@ -494,7 +496,7 @@ def test_holzapfel_ogden_fibre_term_switches_off_in_compression(subtests):
 def test_hyperelastic_potential_is_the_w_dw_de_d2w_de_of_a_point_potential(
     kinematics: Kinematics, subtests
 ):
-    potential = hyperelastic_potential(_saint_venant_kirchhoff)
+    potential = create_hyperelastic_potential(_saint_venant_kirchhoff)
     material = LAWS["SaintVenantKirchhoff"][1](3)
     for reference, method in zip(potential, METHODS):
         with subtests.test(method=method):

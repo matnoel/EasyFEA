@@ -160,61 +160,61 @@ class _Parameter:
         return copy.copy(instance.__dict__[self.__name])
 
     def __set__(self, instance, value):
-        self._checker(value)
+        self._check_value(value)
         instance.__dict__[self.__name] = value
         if isinstance(instance, Updatable):
             instance.request_update()
 
-    def _checker(self, value):
+    def _check_value(self, value):
         raise NotImplementedError(f"Checker not implemented on {type(self)}")
 
 
 class BoolParameter(_Parameter):
-    def _checker(self, value):
+    def _check_value(self, value):
         _check_is_bool(value)
 
 
 class StringParameter(_Parameter):
-    def _checker(self, value):
+    def _check_value(self, value):
         _check_is_string(value)
 
 
 class ScalarParameter(_Parameter):
-    def _checker(self, value):
+    def _check_value(self, value):
         _check_is_scalar(value)
 
 
 class ScalarOrFieldParameter(_Parameter):
     """A scalar, or one value per element and integration point — an ``(ne, nq)`` array."""
 
-    def _checker(self, value):
+    def _check_value(self, value):
         _check_is_scalar_or_field(value)
 
 
 class PositiveParameter(_Parameter):
-    def _checker(self, value):
+    def _check_value(self, value):
         _check_is_positive(value)
 
 
 class PositiveScalarParameter(_Parameter):
-    def _checker(self, value):
+    def _check_value(self, value):
         _check_is_scalar(value)
         _check_is_positive(value)
 
 
 class StrictlyPositiveParameter(_Parameter):
-    def _checker(self, value):
+    def _check_value(self, value):
         _check_is_strictly_positive(value)
 
 
 class StrictlyPositiveScalarParameter(_Parameter):
-    def _checker(self, value):
+    def _check_value(self, value):
         _check_is_scalar(value)
         _check_is_strictly_positive(value)
 
 
 class NegativeParameter(_Parameter):
-    def _checker(self, value):
+    def _check_value(self, value):
         _check_is_negative(value)
 
 
@@ -222,7 +222,7 @@ class IntAboveParameter(_Parameter):
     def __init__(self, inf: int):
         self.__inf = inf
 
-    def _checker(self, value):
+    def _check_value(self, value):
         _check_is_int_above(value, self.__inf)
 
 
@@ -230,7 +230,7 @@ class ParameterInValues(_Parameter):
     def __init__(self, values):
         self.__values = values
 
-    def _checker(self, value):
+    def _check_value(self, value):
         _check_is_in_values(value, self.__values)
 
 
@@ -239,14 +239,14 @@ class IntervalooParameter(_Parameter):
         self.__inf = inf
         self.__sup = sup
 
-    def _checker(self, value):
+    def _check_value(self, value):
         _check_is_in_intervaloo(value, inf=self.__inf, sup=self.__sup)
 
 
 class IntervalooScalarParameter(IntervalooParameter):
-    def _checker(self, value):
+    def _check_value(self, value):
         _check_is_scalar(value)
-        super()._checker(value)
+        super()._check_value(value)
 
 
 class IntervalccParameter(_Parameter):
@@ -254,14 +254,14 @@ class IntervalccParameter(_Parameter):
         self.__inf = inf
         self.__sup = sup
 
-    def _checker(self, value):
+    def _check_value(self, value):
         _check_is_in_intervalcc(value, inf=self.__inf, sup=self.__sup)
 
 
 class IntervalccScalarParameter(IntervalccParameter):
-    def _checker(self, value):
+    def _check_value(self, value):
         _check_is_scalar(value)
-        super()._checker(value)
+        super()._check_value(value)
 
 
 class IntervalcoParameter(_Parameter):
@@ -269,14 +269,14 @@ class IntervalcoParameter(_Parameter):
         self.__inf = inf
         self.__sup = sup
 
-    def _checker(self, value):
+    def _check_value(self, value):
         _check_is_in_intervalco(value, inf=self.__inf, sup=self.__sup)
 
 
 class IntervalcoScalarParameter(IntervalcoParameter):
-    def _checker(self, value):
+    def _check_value(self, value):
         _check_is_scalar(value)
-        super()._checker(value)
+        super()._check_value(value)
 
 
 class IntervalocParameter(_Parameter):
@@ -284,18 +284,18 @@ class IntervalocParameter(_Parameter):
         self.__inf = inf
         self.__sup = sup
 
-    def _checker(self, value):
+    def _check_value(self, value):
         _check_is_in_intervaloc(value, inf=self.__inf, sup=self.__sup)
 
 
 class IntervalocScalarParameter(IntervalocParameter):
-    def _checker(self, value):
+    def _check_value(self, value):
         _check_is_scalar(value)
-        super()._checker(value)
+        super()._check_value(value)
 
 
 class VectorParameter(_Parameter):
-    def _checker(self, value):
+    def _check_value(self, value):
         _check_is_vector(value)
 
 
@@ -318,7 +318,7 @@ class InstanceParameter(_Parameter):
         self.__instance = instance
         return super().__set__(instance, value)
 
-    def _checker(self, value):
+    def _check_value(self, value):
         instance = self.__instance
         for function in self.__check_functions:
             if isinstance(function, partialmethod):

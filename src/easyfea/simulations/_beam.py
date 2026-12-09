@@ -223,7 +223,7 @@ class Beam(_Simu):
             dofs_values_u[:, u] = values_e.ravel()
             dofs_u[:, u] = space.get_assembly(group_elem, dpn)[elements].ravel()
 
-        self._bc_add_neumann(
+        self._add_bc_neumann(
             problem_type,
             connect.ravel(),
             dofs_values_u.ravel(),
@@ -356,13 +356,13 @@ class Beam(_Simu):
                     np.asarray([1, -1], dtype=float),
                     description,
                 )
-                self._bc_add_lagrange(new_lagrange_bc)
+                self._add_bc_lagrange(new_lagrange_bc)
         else:
             self.add_dirichlet(nodes, [0] * len(unknowns), unknowns)
 
         tic.tac("Boundary Conditions", "Connection", self._verbosity)
 
-        self._bc_add_display(nodes, unknowns, description, problem_type)
+        self._add_bc_display(nodes, unknowns, description, problem_type)
 
     @property
     def thickness(self) -> float:
@@ -401,7 +401,7 @@ class Beam(_Simu):
             )
         return terms
 
-    def __mass_e_q(self) -> FeArray:
+    def __compute_mass(self) -> FeArray:
         """rho · area · wJ at the mass rule's points of every element."""
         mesh = self.mesh
         wj_e_q = mesh.group_elem.get_weighted_jacobian(MatrixType.MASS)
@@ -420,14 +420,14 @@ class Beam(_Simu):
 
     @property
     def mass(self) -> float:
-        return float(self.__sum_owned(np.asarray(self.__mass_e_q()).sum(axis=1)))
+        return float(self.__sum_owned(np.asarray(self.__compute_mass()).sum(axis=1)))
 
     @property
     def center(self) -> _types.FloatArray:
         """Center of mass / barycenter / inertia center"""
         mesh = self.mesh
         coord_e_q = mesh.group_elem.get_quadrature_coordinates(MatrixType.MASS)
-        moments_e = np.asarray(self.__mass_e_q() * coord_e_q).sum(axis=1)
+        moments_e = np.asarray(self.__compute_mass() * coord_e_q).sum(axis=1)
         center = self.__sum_owned(moments_e) / self.mass
 
         if not isinstance(self.rho, np.ndarray) and not mesh.is_partitioned:
@@ -464,7 +464,9 @@ class Beam(_Simu):
 
         return options
 
-    def _result(self, result: str, at_nodes: bool = True) -> _types.FloatArray | float:
+    def _get_result(
+        self, result: str, at_nodes: bool = True
+    ) -> _types.FloatArray | float:
         dpn = self._structure.num_dofs_per_node
         space = self._get_function_space()
         dofs = space.num_nodes * dpn
@@ -486,36 +488,36 @@ class Beam(_Simu):
         elif result in ["fx", "fy", "fz", "cx", "cy", "cz"]:
             force = self.compute_reaction(np.arange(dofs))
             force_n = space.get_mesh_values(force, dpn)
-            index = self._index_result(result)
+            index = self._get_index_result(result)
             values = force_n[:, index]
 
         elif result in ["N", "Mx", "My", "Mz", "Ty", "Tz"]:
             forces_e = np.asarray(self._compute_internal_forces()).mean(1)
             values_e = forces_e[:, _FORCES[self._structure.dim].index(result)]
-            return self._results_from_elements(values_e, at_nodes)
+            return self._get_results_from_elements(values_e, at_nodes)
 
         elif result in ["Sxx", "Syy", "Szz", "Syz", "Sxz", "Sxy"]:
             sigma_e = np.asarray(self._compute_sigma()).mean(1)
             values_e = sigma_e[:, _STRESSES[dpn].index(result)]
-            return self._results_from_elements(values_e, at_nodes)
+            return self._get_results_from_elements(values_e, at_nodes)
 
         elif result == "stress":
             values_e = np.asarray(self._compute_sigma()).mean(1)
-            return self._results_from_elements(values_e, at_nodes)
+            return self._get_results_from_elements(values_e, at_nodes)
 
         elif result in _STRAINS[3]:
             epsilon_e = np.asarray(self._compute_epsilon()).mean(1)
             values_e = epsilon_e[:, _STRAINS[self._structure.dim].index(result)]
-            return self._results_from_elements(values_e, at_nodes)
+            return self._get_results_from_elements(values_e, at_nodes)
 
         elif result == "strain":
             values_e = np.asarray(self._compute_epsilon()).mean(1)
-            return self._results_from_elements(values_e, at_nodes)
+            return self._get_results_from_elements(values_e, at_nodes)
 
         else:
-            return super()._result(result, at_nodes)
+            return super()._get_result(result, at_nodes)
 
-        return self._results_from_nodes(values, at_nodes)
+        return self._get_results_from_nodes(values, at_nodes)
 
     def _compute_internal_forces(
         self, matrix_type: MatrixType = MatrixType.BEAM
@@ -534,7 +536,7 @@ class Beam(_Simu):
         kinematics = Kinematics(self.mesh.group_elem, self.displacement, matrix_type)
         return self._structure.compute_sigma(kinematics)
 
-    def _index_result(self, result: str) -> int:
+    def _get_index_result(self, result: str) -> int:
         # "Beam1D" : ["ux" "fx"]
         # "Beam2D : ["ux","uy","rz""fx", "fy", "cz"]
         # "Beam3D" : ["ux", "uy", "uz", "rx", "ry", "rz" "fx","fy","fz","cx","cy"]
@@ -584,17 +586,17 @@ class Beam(_Simu):
         # TODO to improve
 
         # Displacement display
-        dx = self.result("ux", at_nodes=True)
+        dx = self.get_result("ux", at_nodes=True)
         summary += f"\n\nUx max = {dx.max():.2e}"  # type: ignore [union-attr]
         summary += f"\nUx min = {dx.min():.2e}"  # type: ignore [union-attr]
 
         if self._structure.dim > 1:
-            dy = self.result("uy", at_nodes=True)
+            dy = self.get_result("uy", at_nodes=True)
             summary += f"\n\nUy max = {dy.max():.2e}"  # type: ignore [union-attr]
             summary += f"\nUy min = {dy.min():.2e}"  # type: ignore [union-attr]
 
         if self.dim == 3:
-            dz = self.result("uz", at_nodes=True)
+            dz = self.get_result("uz", at_nodes=True)
             summary += f"\n\nUz max = {dz.max():.2e}"  # type: ignore [union-attr]
             summary += f"\nUz min = {dz.min():.2e}"  # type: ignore [union-attr]
 

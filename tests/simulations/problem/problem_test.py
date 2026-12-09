@@ -79,7 +79,9 @@ def test_problem_unknown_mask_leaves_out_the_dirichlet_dofs():
 
     nodes = simu.mesh.get_nodes_where(lambda x, y, z: x == 0)
     assert mask.sum() == 2 * (simu.mesh.num_nodes - nodes.size)
-    assert not mask[problem.dof_layout.concatenate_dofs(simu.bc_dofs_dirichlet)].any()
+    assert not mask[
+        problem.dof_layout.concatenate_dofs(simu.get_bc_dofs_dirichlet)
+    ].any()
 
 
 def test_problem_constraints_pin_the_known_dofs_at_their_values():
@@ -195,7 +197,7 @@ def test_problem_nonlinear_constraints_follow_the_iterate_off_the_dirichlet_dofs
 
     known = constraints.known_dofs
     dirichlet = np.asarray(
-        problem.dof_layout.concatenate_dofs(simu.bc_dofs_dirichlet), dtype=int
+        problem.dof_layout.concatenate_dofs(simu.get_bc_dofs_dirichlet), dtype=int
     )
     values = dict(zip(known, constraints.known_values))
     assert np.array_equal(known, np.flatnonzero(~problem.get_unknown_mask()))
@@ -211,7 +213,7 @@ def test_problem_constraints_carry_the_lagrange_conditions_of_the_problem():
     assert problem.get_constraints().list_lagrange_constraints == ()
     nodes = simu.mesh.get_nodes_where(lambda x, y, z: (y == 1) & (x > 0))[:2]
     dofs = simu.get_nodes_dofs(nodes, ["x"])
-    simu._bc_add_lagrange(
+    simu._add_bc_lagrange(
         LagrangeCondition(
             simu.problem_type,
             nodes,

@@ -80,7 +80,7 @@ class BeamFormulation:
         matrix_type: MatrixType = MatrixType.BEAM,
     ) -> FeArray.FeArrayALike:
         """N on global dofs, in global components (ne, nq, dpn, dpn·npe): ``Rₙᵀ N R``, `frame_e` (ne, 3, 3)."""
-        N_e_q = _on_global_dofs(self.N(group_elem, dim, matrix_type), frame_e, dim)
+        N_e_q = _get_on_global_dofs(self.N(group_elem, dim, matrix_type), frame_e, dim)
         if dim == 1:
             return N_e_q
         Rn_e = get_rotation(frame_e, len(self.UNKNOWNS[dim]) // 3)
@@ -94,7 +94,7 @@ class BeamFormulation:
         matrix_type: MatrixType = MatrixType.BEAM,
     ) -> FeArray.FeArrayALike:
         """B on global dofs (ne, nq, dpn, dpn·npe): ``B R``, `frame_e` (ne, 3, 3)."""
-        return _on_global_dofs(self.B(group_elem, dim, matrix_type), frame_e, dim)
+        return _get_on_global_dofs(self.B(group_elem, dim, matrix_type), frame_e, dim)
 
     def compute_element_stiffness(
         self,
@@ -208,7 +208,7 @@ def _differentiate(
     return FeArray.asfearray(invJ_e_q * dvalues_e_q)
 
 
-def _on_global_dofs(
+def _get_on_global_dofs(
     local_e_q: FeArray.FeArrayALike, frame_e: _types.FloatArray, dim: int
 ) -> FeArray.FeArrayALike:
     """`local_e_q` (…, dpn·npe) on global dofs: ``· R``, R each element's frameᵀ on every node block; 1D beams have no rotation."""
@@ -240,7 +240,7 @@ def _integrate(
         X_e_q,
         frame_e,
     )
-    A_e_q = _on_global_dofs(local_e_q, frame_e, dim)
+    A_e_q = _get_on_global_dofs(local_e_q, frame_e, dim)
     values_e = (coef_e_q * wj_e_q * (A_e_q.T @ X_e_q @ A_e_q)).integrate()
     return scatter(values_e, ne, elements)
 
@@ -341,11 +341,11 @@ def __get_hermite_shape_functions(
     return H_e_q
 
 
-def __hermite_field(H_e_q: FeArray.FeArrayALike, sign: float) -> FeArray.FeArrayALike:
+def __get_hermite(H_e_q: FeArray, sign: float) -> FeArray:
     """`H_e_q` (ne, nq, 1, 2·npe) with its ψ columns times `sign`."""
     signs = np.ones(H_e_q.shape[-1])
     signs[1::2] = sign
-    return H_e_q[:, :, 0] * signs
+    return FeArray.asfearray(H_e_q[:, :, 0] * signs)
 
 
 def __get_euler_bernoulli_shape_functions(
@@ -362,8 +362,8 @@ def __get_euler_bernoulli_shape_functions(
         dH_e_q = __get_hermite_shape_functions(group_elem, 1, matrix_type)
         for v, theta, sign, _ in __HERMITE[dim]:
             cols = dofs[:, [v, theta]].ravel()
-            N_e_q[:, :, v, cols] = __hermite_field(H_e_q, sign)
-            N_e_q[:, :, theta, cols] = sign * __hermite_field(dH_e_q, sign)
+            N_e_q[:, :, v, cols] = __get_hermite(H_e_q, sign)
+            N_e_q[:, :, theta, cols] = sign * __get_hermite(dH_e_q, sign)
     return FeArray.asfearray(N_e_q)
 
 
@@ -381,7 +381,7 @@ def __get_euler_bernoulli_strain_matrix(
         H_e_q = __get_hermite_shape_functions(group_elem, 2, matrix_type)
         for v, theta, sign, row in __HERMITE[dim]:
             cols = dofs[:, [v, theta]].ravel()
-            B_e_q[:, :, row, cols] = __hermite_field(H_e_q, sign)
+            B_e_q[:, :, row, cols] = __get_hermite(H_e_q, sign)
     return FeArray.asfearray(B_e_q)
 
 

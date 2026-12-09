@@ -242,7 +242,7 @@ if __name__ == "__main__":
 
     fig.tight_layout()
 
-    plotter = viz.pyvista._plotter()
+    plotter = viz.pyvista._get_plotter()
     plot_iter(plotter, -1)
     plotter.show()
 

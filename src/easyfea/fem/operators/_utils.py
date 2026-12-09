@@ -10,7 +10,7 @@ import numpy as np
 from ...utilities import _types
 
 
-def einsum(*args) -> np.ndarray:
+def compute_einsum(*args) -> np.ndarray:
     """``np.einsum`` with path optimization, returned as a plain array."""
     return np.asarray(np.einsum(*args, optimize=True))
 

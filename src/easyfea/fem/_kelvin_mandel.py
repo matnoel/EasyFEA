@@ -38,23 +38,23 @@ BASIS = np.array(
 """The six Kelvin basis tensors, (6, 3, 3), ordered as ``ORDER``."""
 
 
-def weights(dim: int) -> _types.FloatArray:
+def get_weights(dim: int) -> _types.FloatArray:
     """Kelvin weights of the ``dim`` components, ``[1, 1, √2]`` or ``[1, 1, 1, √2, √2, √2]``."""
     return np.where(IDX[dim] < 3, 1.0, R2)
 
 
-def components(vector: _types.FloatArray) -> dict[str, _types.FloatArray]:
+def get_components(vector: _types.FloatArray) -> dict[str, _types.FloatArray]:
     """Tensor components of a (…, 3) or (…, 6) Kelvin vector, by name, √2 removed."""
     dim = {3: 2, 6: 3}.get(vector.shape[-1])
     if dim is None:
         raise ValueError("A Kelvin vector is (…, 3) or (…, 6).")
-    vector = np.asarray(vector) / weights(dim)
+    vector = np.asarray(vector) / get_weights(dim)
     return {ORDER[i]: vector[..., k] for k, i in enumerate(IDX[dim])}
 
 
 def from_voigt(C: _types.FloatArray) -> _types.FloatArray:
     """Voigt stiffness (…, 3, 3) or (…, 6, 6) → Kelvin–Mandel."""
-    w = weights(2 if C.shape[-1] == 3 else 3)
+    w = get_weights(2 if C.shape[-1] == 3 else 3)
     return C * np.outer(w, w)
 
 
@@ -74,7 +74,7 @@ def reduce_matrix(x: _types.AnyArray, dim: int) -> FeArray.FeArrayALike:
     return x[..., idx, :][..., idx]
 
 
-def _basis(dim: int) -> _types.FloatArray:
+def _get_basis(dim: int) -> _types.FloatArray:
     """(n, dim·dim) flattened Kelvin basis tensors of the ``dim`` components."""
     idx = IDX[dim]
     return BASIS[idx][:, :dim, :dim].reshape(idx.size, dim * dim)
@@ -83,13 +83,13 @@ def _basis(dim: int) -> _types.FloatArray:
 def vector_to_matrix(vector: _types.FloatArray) -> FeArray.FeArrayALike:
     """Kelvin (…, 3) or (…, 6) vector → symmetric (…, 2, 2) or (…, 3, 3) matrix."""
     dim = {3: 2, 6: 3}[vector.shape[-1]]
-    return (vector @ _basis(dim)).reshape(*vector.shape[:-1], dim, dim)
+    return (vector @ _get_basis(dim)).reshape(*vector.shape[:-1], dim, dim)
 
 
 def matrix_to_vector(matrix: _types.FloatArray) -> FeArray.FeArrayALike:
     """(…, 2, 2) or (…, 3, 3) matrix → Kelvin (…, 3) or (…, 6) vector of its symmetric part."""
     dim = matrix.shape[-1]
-    return matrix.reshape(*matrix.shape[:-2], dim * dim) @ _basis(dim).T
+    return matrix.reshape(*matrix.shape[:-2], dim * dim) @ _get_basis(dim).T
 
 
 def tensor_to_kelvin(
@@ -103,6 +103,6 @@ def tensor_to_kelvin(
     if order_a == 2:
         return matrix_to_vector(A)
     if order_a == 4:
-        basis = _basis(3)
+        basis = _get_basis(3)
         return basis @ A.reshape(*A.shape[:-4], 9, 9) @ basis.T
     raise ValueError("A must be an order 2 or 4 tensor.")

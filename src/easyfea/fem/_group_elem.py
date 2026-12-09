@@ -36,7 +36,7 @@ from ._utils import ElemType, MatrixType
 # # others
 from ..geoms import Point, Domain, Line, Circle
 from ..geoms._utils import as_point
-from ..geoms import jacobian_matrix
+from ..geoms import compute_jacobian_matrix
 
 from ..utilities import _types, _params
 from ..utilities import mpi
@@ -266,7 +266,7 @@ class _GroupElem:
 
     @property
     def is_partitioned(self) -> bool:
-        """Whether the ranks share this group's mesh; False when this rank holds it whole (serial, gathered, loaded, `_mesh_get_meshes` pieces)."""
+        """Whether the ranks share this group's mesh; False when this rank holds it whole (serial, gathered, loaded, `_get_meshes` pieces)."""
         return self.__is_partitioned
 
     @is_partitioned.setter
@@ -740,9 +740,9 @@ class _GroupElem:
 
     # N
 
-    def _shape_functions(self) -> _types.FloatArray:
+    def _get_shape_functions(self) -> _types.FloatArray:
         """Shape functions in (ξ, η, ζ) reference coordinates, ``(npe, 1)``."""
-        return self.__reference_element._shape_functions()
+        return self.__reference_element._get_shape_functions()
 
     def get_shape_functions_ref(self, matrix_type: MatrixType) -> _types.FloatArray:
         """Shape functions evaluated at quadrature points in (ξ, η, ζ).
@@ -799,9 +799,9 @@ class _GroupElem:
 
     # derivatives
 
-    def _shape_derivatives(self, order: int) -> _types.FloatArray:
+    def _get_shape_derivatives(self, order: int) -> _types.FloatArray:
         """Derivatives of ``order`` (1 to 4) of the shape functions in (ξ, η, ζ), ``(npe, dim)``."""
-        return self.__reference_element._shape_derivatives(order)
+        return self.__reference_element._get_shape_derivatives(order)
 
     def get_shape_derivatives_ref(
         self, matrix_type: MatrixType, order: int
@@ -1215,12 +1215,12 @@ class _GroupElem:
         if np.linalg.norm(rot_axis) <= 1e-12:
             # n == direction
             i = (circle.pt1 - circle.center).coord
-            J = jacobian_matrix(i, direction)
+            J = compute_jacobian_matrix(i, direction)
         else:
             # n != direction
             # (rot_axis, j, direction)
             R = circle.diam / 2
-            J = jacobian_matrix(rot_axis, direction)
+            J = compute_jacobian_matrix(rot_axis, direction)
             coord_n = np.einsum(
                 "ij,nj->ni", np.linalg.inv(J), circle.coord - circle.center.coord
             )

@@ -126,7 +126,7 @@ def test_get_dof_nodes_skips_the_nodes_without_a_dof(subtests):
     simu = simulations.Elastic(mesh_p1, models.elastic.Isotropic(2))
     nodes_left = mesh_p1.get_nodes_where(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes_left, [0, 0], ["x", "y"])
-    assert simu.bc_dofs_dirichlet(ELASTIC).size == 4
+    assert simu.get_bc_dofs_dirichlet(ELASTIC).size == 4
 
 
 # ----------------------------------------------

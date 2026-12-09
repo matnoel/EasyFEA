@@ -247,7 +247,7 @@ def normalize(array: _types.Coords) -> _types.FloatArray:
         raise Exception("The array is the wrong size")
 
 
-def polar_coords(
+def compute_polar_coords(
     coord: _types.Coords, center: _types.Coords, i: _types.Coords, n: _types.Coords
 ) -> tuple[_types.FloatArray, _types.FloatArray, _types.FloatArray]:
     """Returns each point's radius, angle from `i` and distance out of the (i, n x i) plane.
@@ -303,7 +303,7 @@ def translate(
     return new_coord
 
 
-def _rotation_matrix(vect: _types.AnyArray, theta: float) -> _types.FloatArray:
+def _get_rotation_matrix(vect: _types.AnyArray, theta: float) -> _types.FloatArray:
     """Gets the rotation matrix for turning along an axis with theta angle (rad).\n
     p(x,y) = mat • p(i,j)\n
     https://en.wikipedia.org/wiki/Rotation_matrix#Axis_and_angle"""
@@ -355,7 +355,7 @@ def rotate(
     theta *= np.pi / 180
 
     # rotation matrix
-    rot_mat = _rotation_matrix(direction, theta)
+    rot_mat = _get_rotation_matrix(direction, theta)
 
     old_coord = np.reshape(coord, (-1, 3))
 
@@ -399,7 +399,7 @@ def mirror(coord: _types.AnyArray, point=(0, 0, 0), n=(1, 0, 0)) -> _types.Float
 # circles
 
 
-def circle_triangle(p1, p2, p3) -> _types.FloatArray:
+def compute_circle_triangle(p1, p2, p3) -> _types.FloatArray:
     """Returns triangle's center for the circumcicular arc formed by 3 points.\n
     returns center
     """
@@ -426,7 +426,7 @@ def circle_triangle(p1, p2, p3) -> _types.FloatArray:
     return center
 
 
-def circle_coords(
+def get_circle_coords(
     coord: _types.AnyArray, R: float, n: _types.Coords
 ) -> _types.FloatArray:
     """Returns the center of the radius `R` circle through the two points, seeing them counterclockwise around `n` over the shorter arc."""
@@ -454,7 +454,7 @@ def circle_coords(
     return center
 
 
-def points_intersect_circles(circle1, circle2) -> _types.AnyArray:
+def find_circles_intersections(circle1, circle2) -> _types.AnyArray:
     """Computes the coordinates at the intersection of the two circles (i,3).\n
     This only works if they're on the same plane.
 
@@ -511,7 +511,7 @@ def points_intersect_circles(circle1, circle2) -> _types.AnyArray:
 # others
 
 
-def angle_between(a: _types.AnyArray, b: _types.AnyArray) -> float:
+def compute_angle_between(a: _types.AnyArray, b: _types.AnyArray) -> float:
     """Computes the angle between vectors a and b (rad).
     https://math.stackexchange.com/questions/878785/how-to-find-an-angle-in-range0-360-between-2-vectors
     """
@@ -533,7 +533,7 @@ def angle_between(a: _types.AnyArray, b: _types.AnyArray) -> float:
     return angle
 
 
-def jacobian_matrix(i: _types.Coords, k: _types.Coords) -> _types.FloatArray:
+def compute_jacobian_matrix(i: _types.Coords, k: _types.Coords) -> _types.FloatArray:
     """Computes the Jacobian matrix to transform local coordinates (i,j,k) to global (x,y,z) coordinates.\n
     p(x,y,z) = J • p(i,j,k) and p(i,j,k) = inv(J) • p(x,y,z)\n\n
 
@@ -595,7 +595,7 @@ def fillet(
 
     if r > 0:
         # angle from i to k
-        betha = angle_between(i, j) / 2
+        betha = compute_angle_between(i, j) / 2
 
         d = np.abs(r) / np.tan(
             betha
@@ -603,13 +603,13 @@ def fillet(
 
         d *= np.sign(betha)
 
-        A = jacobian_matrix(i, n) @ np.array([d, 0, 0]) + p0
-        B = jacobian_matrix(j, n) @ np.array([d, 0, 0]) + p0
-        C = jacobian_matrix(i, n) @ np.array([d, r, 0]) + p0
+        A = compute_jacobian_matrix(i, n) @ np.array([d, 0, 0]) + p0
+        B = compute_jacobian_matrix(j, n) @ np.array([d, 0, 0]) + p0
+        C = compute_jacobian_matrix(i, n) @ np.array([d, r, 0]) + p0
     else:
         d = np.abs(r)
-        A = jacobian_matrix(i, n) @ np.array([d, 0, 0]) + p0
-        B = jacobian_matrix(j, n) @ np.array([d, 0, 0]) + p0
+        A = compute_jacobian_matrix(i, n) @ np.array([d, 0, 0]) + p0
+        B = compute_jacobian_matrix(j, n) @ np.array([d, 0, 0]) + p0
         C = p0
 
     return A, B, C

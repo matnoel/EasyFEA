@@ -229,7 +229,7 @@ class DIC(_IObserver):
 
         connect_pixel = self.__connect_pixel
         coord_in_elem = self.__coord_pixel_in_elem
-        Ntild = group_elem._shape_functions()
+        Ntild = group_elem._get_shape_functions()
 
         # ----------------------------------------------
         # Build the shape function matrix for pixels (N)
@@ -410,7 +410,7 @@ class DIC(_IObserver):
 
         return u0
 
-    def __test_img(self, img: _types.FloatArray) -> None:
+    def __check_img_shape(self, img: _types.FloatArray) -> None:
         """Checks whether the image is in the right shape."""
 
         assert img.shape == self.shape, f"Wrong shape, must be {self.shape}"
@@ -459,7 +459,7 @@ class DIC(_IObserver):
             computed displacement field (num_dofs)
         """
 
-        self.__test_img(img)
+        self.__check_img_shape(img)
         img_ref = self.__get_img_ref(img_ref)
         diff = img - img_ref
         assert np.linalg.norm(diff) != 0, (
@@ -543,7 +543,7 @@ class DIC(_IObserver):
             the dic residual between images (as a Np x Np matrix)
         """
 
-        self.__test_img(img)
+        self.__check_img_shape(img)
 
         img_ref = self.__get_img_ref(img_ref)
 

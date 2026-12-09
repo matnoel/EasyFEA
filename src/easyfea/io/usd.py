@@ -12,9 +12,9 @@ import numpy as np
 
 from ..utilities._requires import create_requires_decorator
 from ..utilities import mpi
-from ._utils import _check_gathered, _init_obj, _sampled_iterations
+from ._utils import _check_gathered, _init_obj, _get_sampled_iterations
 from ._colors import _get_colors_for_values, _save_colorbar
-from .pyvista import surface_reconstruction
+from .pyvista import reconstruct_surface as _reconstruct_surface
 from .gltf import _get_list_nodes_values
 
 from ..utilities import paths, terminal
@@ -88,10 +88,10 @@ def save_simu(
     updated_mesh = simu.num_meshes > 1
     reconstruct_surface = len(mesh.get_list_group_elem(2)) == 0
     if not updated_mesh:
-        static_mesh = surface_reconstruction(mesh) if reconstruct_surface else mesh
+        static_mesh = _reconstruct_surface(mesh) if reconstruct_surface else mesh
 
     num_iterations = simu.num_iterations
-    iterations = _sampled_iterations(num_iterations, num_samples)
+    iterations = _get_sampled_iterations(num_iterations, num_samples)
 
     for result in results:
         # init list
@@ -105,7 +105,7 @@ def save_simu(
                 simu.set_iter(iter)
                 if updated_mesh:
                     list_mesh.append(
-                        surface_reconstruction(simu.mesh)
+                        _reconstruct_surface(simu.mesh)
                         if reconstruct_surface
                         else simu.mesh
                     )
@@ -113,7 +113,7 @@ def save_simu(
                     deform_factor * simu.get_results_displacement_matrix()
                 )
                 list_nodes_values_n.append(
-                    simu.result(result).reshape(simu.mesh.num_nodes, -1)
+                    simu.get_result(result).reshape(simu.mesh.num_nodes, -1)
                 )
 
         dpn = list_nodes_values_n[0].shape[1]

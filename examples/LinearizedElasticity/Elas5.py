@@ -117,7 +117,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Results
     # ----------------------------------------------
-    factor_def = r / 5 / simu.result("displacement_norm").max()
+    factor_def = r / 5 / simu.get_result("displacement_norm").max()
 
     viz.matplotlib.plot_mesh(simu, deform_factor=factor_def)
     viz.matplotlib.plot_boundary_conditions(simu)

@@ -15,7 +15,7 @@ import numpy as np
 from ..utilities import paths, terminal, _types
 from ..utilities._requires import create_requires_decorator
 from ..fem._mesh import Mesh
-from ._utils import _sampled_iterations
+from ._utils import _get_sampled_iterations
 from ._meshio import (
     requires_meshio,
     _easyfea_to_meshio,
@@ -221,14 +221,14 @@ def save_simu(
     }
 
     num_iterations = simu.num_iterations
-    iterations = _sampled_iterations(num_iterations, num_samples)
+    iterations = _get_sampled_iterations(num_iterations, num_samples)
 
     with simu._iter_visit():
         for i in iterations:
             simu.set_iter(i)
             for result in results:
                 dict_results[result].append(
-                    np.asarray(simu.result(result))
+                    np.asarray(simu.get_result(result))
                 )  # raw nodal field
 
     def add_view(name: str, list_values: list[_types.FloatArray]):

@@ -70,8 +70,8 @@ if __name__ == "__main__":
 
     # numerical twist from the tip-face nodes: a rigid rotation theta about x
     # gives uy = -theta*dz, uz = theta*dy, so theta = (dy*uz - dz*uy) / r^2
-    uy = simu.result("uy")[nodes_xl]
-    uz = simu.result("uz")[nodes_xl]
+    uy = simu.get_result("uy")[nodes_xl]
+    uz = simu.get_result("uz")[nodes_xl]
     dy = mesh.coord[nodes_xl, 1] - y_c
     dz = mesh.coord[nodes_xl, 2] - z_c
     r2 = dy**2 + dz**2
@@ -84,7 +84,7 @@ if __name__ == "__main__":
 
     viz.pyvista.plot_boundary_conditions(simu).show()
 
-    pltr = viz.pyvista._plotter(shape=(3, 1))
+    pltr = viz.pyvista._get_plotter(shape=(3, 1))
 
     viz.pyvista.plot(
         simu,

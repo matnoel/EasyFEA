@@ -18,7 +18,7 @@ from ..io._utils import (
     _init_obj,
     _get_values,
     _get_space_coord,
-    _sampled_iterations,
+    _get_sampled_iterations,
 )
 from ._utils import tab10_colors as tab10_colors  # public
 from ._utils import tab20_colors as tab20_colors  # public
@@ -29,10 +29,10 @@ from ._utils import (
     PlotOptions,
     _flatten_geoms,
     _check_kwargs,
-    _union_bounds,
-    _view_box,
-    _quadrature_points_averaged,
-    _movie_fps,
+    _merge_bounds,
+    _get_view_box,
+    _average_quadrature_points,
+    _get_movie_fps,
 )
 
 if TYPE_CHECKING:
@@ -332,7 +332,7 @@ def plot(
 
     simu, mesh, coord_def, in_dim = _init_obj(obj, deform_factor)  # type: ignore
     dim_elem = mesh.dim  # Dimension of displayed elements
-    result = _quadrature_points_averaged(mesh, result)
+    result = _average_quadrature_points(mesh, result)
     clim = (None, None) if clim is None else clim  # type: ignore [assignment]
     colorbar_title = "" if colorbar_title is None else colorbar_title
 
@@ -1500,13 +1500,15 @@ def plot_tags(
     if folder != "":
         save_fig(folder, "geom")
 
-    __annotation_event(collections, ax.figure, ax)
+    __handle_annotation_event(collections, ax.figure, ax)
 
     return ax
 
 
 @requires_matplotlib
-def __annotation_event(collections: list, fig: plt.Figure | Any, ax: Axes) -> None:
+def __handle_annotation_event(
+    collections: list, fig: plt.Figure | Any, ax: Axes
+) -> None:
     """Creates an event to display the element tag currently active under the mouse at the bottom of the figure."""
 
     def set_message(collection, event):
@@ -1579,7 +1581,7 @@ def plot_energy(
         ecart = np.abs(num_iterations - len(load))
         if ecart != 0:
             num_iterations -= ecart
-    iterations = _sampled_iterations(num_iterations, num_samples)
+    iterations = _get_sampled_iterations(num_iterations, num_samples)
 
     list_dict_energy: list[dict[str, float]] = []
     times = []
@@ -1873,7 +1875,7 @@ def create_movie_simu(
     _check_gathered(simu, "create_movie_simu")
 
     num_iterations = simu.num_iterations
-    iterations = _sampled_iterations(num_iterations, num_samples)
+    iterations = _get_sampled_iterations(num_iterations, num_samples)
 
     ax = init_axes(in_dim)
     fig = ax.figure
@@ -1948,7 +1950,7 @@ def create_movie_func(
     # Name of the video in the folder where the folder is communicated
     filename = paths.join(folder, filename, mkdir=True)
 
-    fps = _movie_fps(filename, fps)
+    fps = _get_movie_fps(filename, fps)
     writer = (
         animation.PillowWriter(fps)
         if filename.lower().endswith(".gif")
@@ -2076,7 +2078,7 @@ def init_axes(dim: int = 2, elev=105, azim=-90) -> Axes:
 
 
 @requires_matplotlib
-def _axis_equal_3d(ax: Axes3D, coord: _types.FloatArray) -> None:
+def _set_axis_equal_3d(ax: Axes3D, coord: _types.FloatArray) -> None:
     """Changes axis size for 3D display.\n
     Center the part and make the axes the right size.
 
@@ -2116,7 +2118,7 @@ def _fit_view(
     """Frames `ax` on everything drawn in it so far, `coord` included, or on the fixed `bounds`."""
     is3d = ax.name == "3d"
     if bounds is not None:
-        lims = _view_box(bounds)
+        lims = _get_view_box(bounds)
         ax.set_xlim(*lims[0])
         ax.set_ylim(*lims[1])
         if is3d:
@@ -2126,9 +2128,9 @@ def _fit_view(
             ax.set_aspect("equal", adjustable="box")
     elif is3d:
         # 3D axes do not autoscale on collections: keep the union on the axes
-        drawn = _union_bounds(getattr(ax, _DRAWN_BOUNDS, None), coord)
+        drawn = _merge_bounds(getattr(ax, _DRAWN_BOUNDS, None), coord)
         setattr(ax, _DRAWN_BOUNDS, drawn)
-        _axis_equal_3d(ax, drawn)  # type: ignore [arg-type]
+        _set_axis_equal_3d(ax, drawn)  # type: ignore [arg-type]
     else:
         ax.autoscale()
         ax.axis("equal")

@@ -163,7 +163,7 @@ def live_state(simu: simulations._Simu) -> dict[tuple, np.ndarray]:
 def every_result(simu: simulations._Simu) -> dict[tuple[str, bool], np.ndarray]:
     """Every available result, at nodes and elements."""
     return {
-        (result, node_values): np.asarray(simu.result(result, node_values))
+        (result, node_values): np.asarray(simu.get_result(result, node_values))
         for result in simu.get_results_available()
         for node_values in (True, False)
     }

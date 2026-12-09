@@ -110,13 +110,13 @@ if __name__ == "__main__":
     viz.matplotlib.plot(simu, "fx", deform_factor=5 / dep_max)
     viz.matplotlib.plot(simu, "fy", deform_factor=5 / dep_max)
 
-    Sxx_e = simu.result("Sxx", at_nodes=False)
-    N_e = simu.result("N", at_nodes=False)
+    Sxx_e = simu.get_result("Sxx", at_nodes=False)
+    N_e = simu.get_result("N", at_nodes=False)
     viz.matplotlib.plot(simu, Sxx_e, title="Sxx")
     viz.matplotlib.plot(simu, N_e, title="N")
 
-    ux, uy, rz = simu.result("ux"), simu.result("uy"), simu.result("urz")
-    fx, fy, cz = simu.result("fx"), simu.result("fy"), simu.result("cz")
+    ux, uy, rz = simu.get_result("ux"), simu.get_result("uy"), simu.get_result("urz")
+    fx, fy, cz = simu.get_result("fx"), simu.get_result("fy"), simu.get_result("cz")
 
     for i in range(5):
         print(f"\nNode {i} at {simu.mesh.coord[i]}")

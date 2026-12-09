@@ -49,7 +49,7 @@ def test_plot_colors_the_nodes_by_the_result_times_coef(bar_simu):
     plotter = viz.pyvista.plot(bar_simu, "ux", coef=2.0)
 
     (grid,) = _meshes(plotter)
-    assert np.allclose(grid.point_data["ux"], 2 * bar_simu.result("ux"))
+    assert np.allclose(grid.point_data["ux"], 2 * bar_simu.get_result("ux"))
     assert list(plotter.scalar_bars.keys()) == ["ux"]
 
 
@@ -57,7 +57,9 @@ def test_plot_colors_the_elements_by_the_result(bar_simu):
     plotter = viz.pyvista.plot(bar_simu, "Svm", at_nodes=False)
 
     (grid,) = _meshes(plotter)
-    assert np.allclose(grid.cell_data["Svm"], bar_simu.result("Svm", at_nodes=False))
+    assert np.allclose(
+        grid.cell_data["Svm"], bar_simu.get_result("Svm", at_nodes=False)
+    )
 
 
 def test_plot_averages_the_quadrature_points_of_an_element_array(bar_simu):
@@ -260,7 +262,7 @@ def test_plot_mesh_draws_one_cell_per_element(subtests, mesh_of):
 
 
 def test_plot_mesh_draws_the_deformed_mesh(bar_simu):
-    ux = bar_simu.result("ux")
+    ux = bar_simu.get_result("ux")
 
     plotter = viz.pyvista.plot_mesh(bar_simu, deform_factor=10)
 
@@ -583,19 +585,19 @@ def test_movie_func_writes_an_mp4(tmp_path):
 
 
 # ----------------------------------------------
-# _plotter
+# _get_plotter
 # ----------------------------------------------
 def test_plotter_honours_off_screen(monkeypatch):
     monkeypatch.setattr(pv, "OFF_SCREEN", False)
 
-    plotter = viz.pyvista._plotter(off_screen=True)
+    plotter = viz.pyvista._get_plotter(off_screen=True)
 
     assert plotter.off_screen
     plotter.close()
 
 
 def test_plotter_opens_the_given_subplots():
-    plotter = viz.pyvista._plotter(shape=(1, 2), add_axes=False, link_views=False)
+    plotter = viz.pyvista._get_plotter(shape=(1, 2), add_axes=False, link_views=False)
 
     assert len(plotter.renderers) == 2
     plotter.close()
@@ -643,41 +645,41 @@ def test_set_camera_position_bounds_frame_the_camera(bar_simu):
 
 
 # ----------------------------------------------
-# _pv_mesh
+# _create_pv_mesh
 # ----------------------------------------------
 def test_pv_mesh_holds_the_result_on_nodes_or_elements(bar_simu):
-    nodal = viz.pyvista._pv_mesh(bar_simu, "ux")
-    per_element = viz.pyvista._pv_mesh(bar_simu, "Svm", at_nodes=False)
+    nodal = viz.pyvista._create_pv_mesh(bar_simu, "ux")
+    per_element = viz.pyvista._create_pv_mesh(bar_simu, "Svm", at_nodes=False)
 
-    assert np.allclose(nodal.point_data["ux"], bar_simu.result("ux"))
+    assert np.allclose(nodal.point_data["ux"], bar_simu.get_result("ux"))
     assert np.allclose(
-        per_element.cell_data["Svm"], bar_simu.result("Svm", at_nodes=False)
+        per_element.cell_data["Svm"], bar_simu.get_result("Svm", at_nodes=False)
     )
 
 
 def test_pv_mesh_names_an_array_result_array(bar_simu):
     values = np.arange(bar_simu.mesh.num_nodes, dtype=float)
 
-    grid = viz.pyvista._pv_mesh(bar_simu.mesh, values)
+    grid = viz.pyvista._create_pv_mesh(bar_simu.mesh, values)
 
     assert grid.active_scalars_name == "array"
     assert np.allclose(grid["array"], values)
 
 
 def test_pv_mesh_clip_axis_keeps_the_half_behind_the_center(bar_simu):
-    grid = viz.pyvista._pv_mesh(bar_simu.mesh, clip_axis="x")
+    grid = viz.pyvista._create_pv_mesh(bar_simu.mesh, clip_axis="x")
 
     assert np.isclose(grid.bounds[1], L / 2)
 
 
 # ----------------------------------------------
-# _pv_edges
+# _create_pv_edges
 # ----------------------------------------------
 def test_pv_edges_outlines_each_element_through_its_mid_side_nodes():
     domain = Domain((0, 0), (2, 1), 1)
     mesh = domain.create_mesh_2d([], ElemType.QUAD9, is_organised=True)
 
-    edges = viz.pyvista._pv_edges(mesh, mesh.coord)
+    edges = viz.pyvista._create_pv_edges(mesh, mesh.coord)
 
     # closed loops: [count, nodes..., first node]
     loops = edges.lines.reshape(mesh.num_elements, -1)
@@ -697,17 +699,17 @@ def test_pv_edges_keeps_the_boundary_faces_of_a_volume(subtests):
         ("PRISM6+TETRA4, padded differently", _tetra_on_prism(), 5 + 4 - 2),
     ):
         with subtests.test(name):
-            assert viz.pyvista._pv_edges(mesh, mesh.coord).n_lines == num_faces
+            assert viz.pyvista._create_pv_edges(mesh, mesh.coord).n_lines == num_faces
 
 
 def test_pv_edges_of_a_line_mesh_is_none(mesh_of):
     mesh = mesh_of(ElemType.SEG2)
 
-    assert viz.pyvista._pv_edges(mesh, mesh.coord) is None
+    assert viz.pyvista._create_pv_edges(mesh, mesh.coord) is None
 
 
 # ----------------------------------------------
-# _pv_geom
+# _create_pv_geom
 # ----------------------------------------------
 def test_pv_geom_turns_each_geom_into_pyvista_data(subtests):
     line = Line((0, 0), (1, 0))
@@ -728,7 +730,7 @@ def test_pv_geom_turns_each_geom_into_pyvista_data(subtests):
     ]
     for geom, num_data in cases:
         with subtests.test(geom=type(geom).__name__):
-            data = viz.pyvista._pv_geom(geom)
+            data = viz.pyvista._create_pv_geom(geom)
 
             data = data if isinstance(data, list) else [data]
             assert len(data) == num_data
@@ -736,4 +738,4 @@ def test_pv_geom_turns_each_geom_into_pyvista_data(subtests):
 
 
 def test_pv_geom_returns_none_for_an_unknown_object():
-    assert viz.pyvista._pv_geom("circle") is None
+    assert viz.pyvista._create_pv_geom("circle") is None

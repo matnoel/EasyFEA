@@ -21,12 +21,12 @@ from easyfea.models.inelastic import (
     ZERO_SCALAR,
     ZERO_TENSOR,
     _Behavior,
-    deviator,
+    compute_deviator,
     MaterialPoint,
     newton,
     Plasticity,
     trace,
-    von_mises_stress,
+    compute_von_mises_stress,
 )
 from easyfea.models.inelastic.isotropic_hardening import Linear as LinearIsotropic
 from easyfea.models.inelastic.yield_surfaces import VonMises
@@ -122,15 +122,15 @@ def test_trace_on_uniaxial_stress():
 
 
 def test_deviator_on_uniaxial_stress():
-    assert np.allclose(deviator(UNIAXIAL), [200.0, -100, -100, 0, 0, 0])
+    assert np.allclose(compute_deviator(UNIAXIAL), [200.0, -100, -100, 0, 0, 0])
 
 
 def test_von_mises_stress_on_uniaxial_stress():
-    assert np.isclose(float(von_mises_stress(UNIAXIAL)), 300.0)
+    assert np.isclose(float(compute_von_mises_stress(UNIAXIAL)), 300.0)
 
 
 def test_von_mises_stress_is_differentiable_at_zero():
-    assert np.all(np.isfinite(jax.grad(von_mises_stress)(jnp.zeros(6))))
+    assert np.all(np.isfinite(jax.grad(compute_von_mises_stress)(jnp.zeros(6))))
 
 
 class Pair(NamedTuple):
@@ -435,7 +435,7 @@ class LinearHardening(_Behavior):
 
     def update(self, eps, z, dt):
         def f(sig, p):
-            return von_mises_stress(sig) - self.sigma_y - self.H * p
+            return compute_von_mises_stress(sig) - self.sigma_y - self.H * p
 
         def residual(new):
             sig = self.stress(eps, new)

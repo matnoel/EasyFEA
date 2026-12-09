@@ -32,19 +32,19 @@ class _POINT(_ReferenceElement):
     def get_local_coords(self):
         return np.array([0]).reshape(1, 1)
 
-    def _shape_functions(self) -> _types.FloatArray:
+    def _get_shape_functions(self) -> _types.FloatArray:
         return None  # type: ignore [return-value]
 
-    def _shape_derivatives_1(self) -> _types.FloatArray:
+    def _get_shape_derivatives_1(self) -> _types.FloatArray:
         return None  # type: ignore [return-value]
 
-    def _shape_derivatives_2(self) -> _types.FloatArray:
+    def _get_shape_derivatives_2(self) -> _types.FloatArray:
         return None  # type: ignore [return-value]
 
-    def _shape_derivatives_3(self) -> _types.FloatArray:
+    def _get_shape_derivatives_3(self) -> _types.FloatArray:
         return None  # type: ignore [return-value]
 
-    def _shape_derivatives_4(self) -> _types.FloatArray:
+    def _get_shape_derivatives_4(self) -> _types.FloatArray:
         return None  # type: ignore [return-value]
 
 

@@ -41,7 +41,7 @@ if TYPE_CHECKING:
 # others
 if TYPE_CHECKING:
     from ..geoms import Line, Domain, Circle
-from ..geoms import Point, rotate, mirror, normalize, angle_between
+from ..geoms import Point, rotate, mirror, normalize, compute_angle_between
 
 
 class AmbiguousGroupError(Exception):
@@ -462,16 +462,16 @@ class Mesh(Observable):
         comm = self.comm
         if comm is None:
             return self
-        parts = mpi.gather(self._owned_part(), comm)
-        return None if parts is None else Mesh._assembled(parts, self.__verbosity)
+        parts = mpi.gather(self._get_owned_part(), comm)
+        return None if parts is None else Mesh._get_assembled(parts, self.__verbosity)
 
-    def _owned_part(self) -> "_MeshPart":
-        """The elements this rank owns and the nodes it holds, in global ids, from which `_assembled` builds the whole mesh."""
+    def _get_owned_part(self) -> "_MeshPart":
+        """The elements this rank owns and the nodes it holds, in global ids, from which `_get_assembled` builds the whole mesh."""
         global_nodes = self.global_nodes
         groups = {}
         for elem_type, group_elem in self.__dict_group_elem.items():
             owned = np.zeros(group_elem.num_elements, dtype=bool)
-            owned[mpi._owned(group_elem._element_owners, group_elem.rank)] = True
+            owned[mpi._get_owned(group_elem._element_owners, group_elem.rank)] = True
             global_elements = group_elem._global_elements
             element_tags = group_elem._dict_elements_tags
             tags = {}
@@ -494,8 +494,8 @@ class Mesh(Observable):
         )
 
     @staticmethod
-    def _assembled(parts: list["_MeshPart"], verbosity: bool = False) -> "Mesh":
-        """The whole mesh, numbered by global id, from the owned parts of every rank (`__owned_part`), those of a live run or of its saved partitions."""
+    def _get_assembled(parts: list["_MeshPart"], verbosity: bool = False) -> "Mesh":
+        """The whole mesh, numbered by global id, from the owned parts of every rank (`_get_owned_part`), those of a live run or of its saved partitions."""
         nn = 1 + max(int(part.nodes.max(initial=-1)) for part in parts)
         coordinates = mpi._place_rows([(part.nodes, part.coord) for part in parts], nn)
         dict_group_elem = {}
@@ -1128,7 +1128,7 @@ class Mesh(Observable):
 
             # get the evaluated shape functions as a (m, npe) array
             evaluated_shape_functions = partner._eval_functions(
-                partner._shape_functions(), coord_in_elem_n[mask]
+                partner._get_shape_functions(), coord_in_elem_n[mask]
             )[:, 0]
 
             interpolated_values_n[mask_idx] = np.einsum(
@@ -1286,7 +1286,7 @@ class Mesh(Observable):
                 p1_e = coordinates[connect[:, next]]
                 p2_e = coordinates[connect[:, prev]]
 
-                angle_e = angle_between(p1_e - p0_e, p2_e - p0_e)
+                angle_e = compute_angle_between(p1_e - p0_e, p2_e - p0_e)
 
                 angle_e_s[:, c] = np.abs(angle_e)
 
@@ -1592,9 +1592,9 @@ def assemble_projector(
         elements: _types.IntArray,
         xi_n: _types.FloatArray,
     ):
-        phi_n_Nnpe = group_elem._eval_functions(group_elem._shape_functions(), xi_n)[
-            :, 0
-        ]
+        phi_n_Nnpe = group_elem._eval_functions(
+            group_elem._get_shape_functions(), xi_n
+        )[:, 0]
         lines.append(np.repeat(nodes, group_elem.num_nodes_per_element))
         columns.append(group_elem.connect[elements].ravel())
         values.append(phi_n_Nnpe.ravel())

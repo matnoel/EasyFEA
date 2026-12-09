@@ -5,7 +5,7 @@
 
 import numpy as np
 
-from easyfea.models import heterogeneous_array, Thermal
+from easyfea.models import create_heterogeneous_array, Thermal
 from easyfea.models.elastic import Isotropic
 
 
@@ -61,12 +61,14 @@ def test_i_model_need_update_clears_what_was_cached():
 
 
 def test_heterogeneous_array_of_scalars_is_the_matrix():
-    assert np.array_equal(heterogeneous_array([[1, 2], [3, 4]]), [[1.0, 2], [3, 4]])
+    assert np.array_equal(
+        create_heterogeneous_array([[1, 2], [3, 4]]), [[1.0, 2], [3, 4]]
+    )
 
 
 def test_heterogeneous_array_broadcasts_fields_to_leading_axes():
     field = np.arange(4.0)
-    array = heterogeneous_array([[1.0, field], [field, 0.0]])
+    array = create_heterogeneous_array([[1.0, field], [field, 0.0]])
 
     assert array.shape == (4, 2, 2)
     assert np.array_equal(array[:, 0, 1], field) and np.array_equal(

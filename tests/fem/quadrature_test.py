@@ -80,7 +80,7 @@ def test_quadrature_nq_counts_the_points():
 def test_quadrature__triangle_integrates_its_order_exactly(subtests):
     for nq, order in [(1, 1), (3, 2), (6, 3), (7, 4), (12, 5)]:
         with subtests.test(Nq=nq):
-            ksis, etas, weights = Quadrature._triangle(nq)
+            ksis, etas, weights = Quadrature._get_triangle_quadrature(nq)
 
             _assert_exact(
                 [ksis, etas],
@@ -92,13 +92,13 @@ def test_quadrature__triangle_integrates_its_order_exactly(subtests):
 
 
 def test_quadrature__triangle_rejects_an_unknown_nq():
-    _assert_raises_unknown_n_q(Quadrature._triangle)
+    _assert_raises_unknown_n_q(Quadrature._get_triangle_quadrature)
 
 
 def test_quadrature__quadrangle_integrates_its_order_exactly(subtests):
     for nq, order in [(4, 3), (9, 5)]:
         with subtests.test(Nq=nq):
-            ksis, etas, weights = Quadrature._quadrangle(nq)
+            ksis, etas, weights = Quadrature._get_quadrangle_quadrature(nq)
 
             def exact(a, b):
                 return _segment(a) * _segment(b)
@@ -113,13 +113,13 @@ def test_quadrature__quadrangle_integrates_its_order_exactly(subtests):
 
 
 def test_quadrature__quadrangle_rejects_an_unknown_nq():
-    _assert_raises_unknown_n_q(Quadrature._quadrangle)
+    _assert_raises_unknown_n_q(Quadrature._get_quadrangle_quadrature)
 
 
 def test_quadrature__tetrahedron_integrates_its_order_exactly(subtests):
     for nq, order in [(1, 1), (4, 2), (5, 3), (15, 5)]:
         with subtests.test(Nq=nq):
-            x, y, z, weights = Quadrature._tetrahedron(nq)
+            x, y, z, weights = Quadrature._get_tetrahedron_quadrature(nq)
 
             _assert_exact(
                 [x, y, z],
@@ -131,13 +131,13 @@ def test_quadrature__tetrahedron_integrates_its_order_exactly(subtests):
 
 
 def test_quadrature__tetrahedron_rejects_an_unknown_nq():
-    _assert_raises_unknown_n_q(Quadrature._tetrahedron)
+    _assert_raises_unknown_n_q(Quadrature._get_tetrahedron_quadrature)
 
 
 def test_quadrature__hexahedron_integrates_its_order_exactly(subtests):
     for nq, order in [(8, 3), (27, 5)]:
         with subtests.test(Nq=nq):
-            x, y, z, weights = Quadrature._hexahedron(nq)
+            x, y, z, weights = Quadrature._get_hexahedron_quadrature(nq)
 
             def exact(a, b, c):
                 return _segment(a) * _segment(b) * _segment(c)
@@ -152,14 +152,14 @@ def test_quadrature__hexahedron_integrates_its_order_exactly(subtests):
 
 
 def test_quadrature__hexahedron_rejects_an_unknown_nq():
-    _assert_raises_unknown_n_q(Quadrature._hexahedron)
+    _assert_raises_unknown_n_q(Quadrature._get_hexahedron_quadrature)
 
 
 def test_quadrature__prism_integrates_its_order_exactly(subtests):
     """Triangle in (x, y) times segment in z."""
     for nq, order in [(6, 2), (8, 3), (21, 5)]:
         with subtests.test(Nq=nq):
-            x, y, z, weights = Quadrature._prism(nq)
+            x, y, z, weights = Quadrature._get_prism_quadrature(nq)
 
             def exact(a, b, c):
                 return _simplex(a, b) * _segment(c)
@@ -174,7 +174,7 @@ def test_quadrature__prism_integrates_its_order_exactly(subtests):
 
 
 def test_quadrature__prism_rejects_an_unknown_nq():
-    _assert_raises_unknown_n_q(Quadrature._prism)
+    _assert_raises_unknown_n_q(Quadrature._get_prism_quadrature)
 
 
 def test_quadrature_create_reduces_beam_shear_to_one_point_less(subtests):

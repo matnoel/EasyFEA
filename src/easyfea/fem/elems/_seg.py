@@ -41,7 +41,7 @@ class _SEG2(_ReferenceElement):
         local_coords = np.array([list_x]).T
         return local_coords
 
-    def _shape_functions(self) -> _types.FloatArray:
+    def _get_shape_functions(self) -> _types.FloatArray:
         N1 = lambda r: -(r - 1) / 2
         N2 = lambda r: (r + 1) / 2
 
@@ -49,7 +49,7 @@ class _SEG2(_ReferenceElement):
 
         return N
 
-    def _shape_derivatives_1(self) -> _types.FloatArray:
+    def _get_shape_derivatives_1(self) -> _types.FloatArray:
         dN1 = [lambda r: -1 / 2]
         dN2 = [lambda r: 1 / 2]
 
@@ -57,14 +57,14 @@ class _SEG2(_ReferenceElement):
 
         return dN
 
-    def _shape_derivatives_2(self) -> _types.FloatArray:
-        return super()._shape_derivatives_2()
+    def _get_shape_derivatives_2(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_2()
 
-    def _shape_derivatives_3(self) -> _types.FloatArray:
-        return super()._shape_derivatives_3()
+    def _get_shape_derivatives_3(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_3()
 
-    def _shape_derivatives_4(self) -> _types.FloatArray:
-        return super()._shape_derivatives_4()
+    def _get_shape_derivatives_4(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_4()
 
 
 class _SEG3(_ReferenceElement):
@@ -95,7 +95,7 @@ class _SEG3(_ReferenceElement):
         local_coords = np.array([list_x]).T
         return local_coords
 
-    def _shape_functions(self) -> _types.FloatArray:
+    def _get_shape_functions(self) -> _types.FloatArray:
         N1 = lambda r: r * (r - 1) / 2
         N2 = lambda r: r * (r + 1) / 2
         N3 = lambda r: -(r - 1) * (r + 1)
@@ -104,7 +104,7 @@ class _SEG3(_ReferenceElement):
 
         return N
 
-    def _shape_derivatives_1(self) -> _types.FloatArray:
+    def _get_shape_derivatives_1(self) -> _types.FloatArray:
         dN1 = [lambda r: r - 1 / 2]
         dN2 = [lambda r: r + 1 / 2]
         dN3 = [lambda r: -2 * r]
@@ -113,7 +113,7 @@ class _SEG3(_ReferenceElement):
 
         return dN
 
-    def _shape_derivatives_2(self) -> _types.FloatArray:
+    def _get_shape_derivatives_2(self) -> _types.FloatArray:
         ddN1 = [lambda r: 1]
         ddN2 = [lambda r: 1]
         ddN3 = [lambda r: -2]
@@ -122,11 +122,11 @@ class _SEG3(_ReferenceElement):
 
         return ddN
 
-    def _shape_derivatives_3(self) -> _types.FloatArray:
-        return super()._shape_derivatives_3()
+    def _get_shape_derivatives_3(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_3()
 
-    def _shape_derivatives_4(self) -> _types.FloatArray:
-        return super()._shape_derivatives_4()
+    def _get_shape_derivatives_4(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_4()
 
 
 class _SEG4(_ReferenceElement):
@@ -159,7 +159,7 @@ class _SEG4(_ReferenceElement):
         local_coords = np.array([list_x]).T
         return local_coords
 
-    def _shape_functions(self) -> _types.FloatArray:
+    def _get_shape_functions(self) -> _types.FloatArray:
         N1 = lambda r: -9 * r**3 / 16 + 9 * r**2 / 16 + r / 16 - 1 / 16
         N2 = lambda r: 9 * r**3 / 16 + 9 * r**2 / 16 - r / 16 - 1 / 16
         N3 = lambda r: 27 * r**3 / 16 - 9 * r**2 / 16 - 27 * r / 16 + 9 / 16
@@ -169,7 +169,7 @@ class _SEG4(_ReferenceElement):
 
         return N
 
-    def _shape_derivatives_1(self) -> _types.FloatArray:
+    def _get_shape_derivatives_1(self) -> _types.FloatArray:
         dN1 = [lambda r: -27 * r**2 / 16 + 9 * r / 8 + 1 / 16]
         dN2 = [lambda r: 27 * r**2 / 16 + 9 * r / 8 - 1 / 16]
         dN3 = [lambda r: 81 * r**2 / 16 - 9 * r / 8 - 27 / 16]
@@ -179,7 +179,7 @@ class _SEG4(_ReferenceElement):
 
         return dN
 
-    def _shape_derivatives_2(self) -> _types.FloatArray:
+    def _get_shape_derivatives_2(self) -> _types.FloatArray:
         ddN1 = [lambda r: 9 / 8 - 27 * r / 8]
         ddN2 = [lambda r: 27 * r / 8 + 9 / 8]
         ddN3 = [lambda r: 81 * r / 8 - 9 / 8]
@@ -189,7 +189,7 @@ class _SEG4(_ReferenceElement):
 
         return ddN
 
-    def _shape_derivatives_3(self) -> _types.FloatArray:
+    def _get_shape_derivatives_3(self) -> _types.FloatArray:
         dddN1 = [lambda r: -27 / 8]
         dddN2 = [lambda r: 27 / 8]
         dddN3 = [lambda r: 81 / 8]
@@ -199,8 +199,8 @@ class _SEG4(_ReferenceElement):
 
         return dddN
 
-    def _shape_derivatives_4(self) -> _types.FloatArray:
-        return super()._shape_derivatives_4()
+    def _get_shape_derivatives_4(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_4()
 
 
 class _SEG5(_ReferenceElement):
@@ -231,7 +231,7 @@ class _SEG5(_ReferenceElement):
         local_coords = np.array([list_x]).T
         return local_coords
 
-    def _shape_functions(self) -> _types.FloatArray:
+    def _get_shape_functions(self) -> _types.FloatArray:
         N1 = lambda r: 2 * r**4 / 3 - 2 * r**3 / 3 - r**2 / 6 + r / 6
         N2 = lambda r: 2 * r**4 / 3 + 2 * r**3 / 3 - r**2 / 6 - r / 6
         N3 = lambda r: -8 * r**4 / 3 + 4 * r**3 / 3 + 8 * r**2 / 3 - 4 * r / 3
@@ -242,7 +242,7 @@ class _SEG5(_ReferenceElement):
 
         return N
 
-    def _shape_derivatives_1(self) -> _types.FloatArray:
+    def _get_shape_derivatives_1(self) -> _types.FloatArray:
         dN1 = [lambda r: 8 * r**3 / 3 - 2 * r**2 - r / 3 + 1 / 6]
         dN2 = [lambda r: 8 * r**3 / 3 + 2 * r**2 - r / 3 - 1 / 6]
         dN3 = [lambda r: -32 * r**3 / 3 + 4 * r**2 + 16 * r / 3 - 4 / 3]
@@ -253,7 +253,7 @@ class _SEG5(_ReferenceElement):
 
         return dN
 
-    def _shape_derivatives_2(self) -> _types.FloatArray:
+    def _get_shape_derivatives_2(self) -> _types.FloatArray:
         ddN1 = [lambda r: 8 * r**2 - 4 * r - 1 / 3]
         ddN2 = [lambda r: 8 * r**2 + 4 * r - 1 / 3]
         ddN3 = [lambda r: -32 * r**2 + 8 * r + 16 / 3]
@@ -264,7 +264,7 @@ class _SEG5(_ReferenceElement):
 
         return ddN
 
-    def _shape_derivatives_3(self) -> _types.FloatArray:
+    def _get_shape_derivatives_3(self) -> _types.FloatArray:
         dddN1 = [lambda r: 16 * r - 4]
         dddN2 = [lambda r: 16 * r + 4]
         dddN3 = [lambda r: 8 - 64 * r]
@@ -275,7 +275,7 @@ class _SEG5(_ReferenceElement):
 
         return dddN
 
-    def _shape_derivatives_4(self) -> _types.FloatArray:
+    def _get_shape_derivatives_4(self) -> _types.FloatArray:
         ddddN1 = [lambda r: 16]
         ddddN2 = [lambda r: 16]
         ddddN3 = [lambda r: -64]

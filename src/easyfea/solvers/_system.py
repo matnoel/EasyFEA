@@ -66,7 +66,7 @@ class System:
             return
         owned = np.zeros(known.size, dtype=bool)
         size = known.size if self.__owners is None else self.__owners.size
-        owned[:size][mpi._owned(self.__owners, self.__rank)] = True
+        owned[:size][mpi._get_owned(self.__owners, self.__rank)] = True
         # the multipliers on the last rank
         owned[size:] = comm is None or self.__rank == comm.Get_size() - 1
         self.__known = known
@@ -119,7 +119,7 @@ class System:
                 )
                 for lagrange_constraint in list_lagrange_constraints
             ]
-            A, b = _lagrange(A, b, shifted, comm)
+            A, b = _apply_lagrange(A, b, shifted, comm)
         known_dofs = constraints.known_dofs
         known = np.zeros(b.size, dtype=bool)
         known[known_dofs] = True
@@ -128,7 +128,7 @@ class System:
         # the known values of the ghosts from their owner
         self._scatter_forward(dx, comm)
         if constraints.resolution == ResolType.R3:
-            A, b, known = _penalty(A, b, dx, known)
+            A, b, known = _apply_penalty(A, b, dx, known)
         self.set_known(known, comm)
 
         backend.check_saddle_point(
@@ -138,7 +138,7 @@ class System:
         # no known dof moved: no lift
         residual = b - A @ dx if dx.any() else b.copy()
         # the multipliers past the dofs
-        rhs_norm = _residual_norm(residual[self.rows[self.rows < size]], comm)
+        rhs_norm = _compute_residual_norm(residual[self.rows[self.rows < size]], comm)
 
         dx += backend.solve(A, residual, self, comm)
         self._scatter_forward(dx, comm)
@@ -151,7 +151,7 @@ class System:
         return mpi.reduce_sum(int(np.count_nonzero(diagonal == 0)), comm) > 0
 
 
-def _lagrange(
+def _apply_lagrange(
     A: sparse.csr_matrix,
     b: _types.FloatArray,
     list_lagrange_constraints: list[LagrangeConstraint],
@@ -186,7 +186,7 @@ def _lagrange(
     return augmented, b
 
 
-def _penalty(
+def _apply_penalty(
     A: sparse.csr_matrix,
     b: _types.FloatArray,
     x: _types.FloatArray,
@@ -199,7 +199,7 @@ def _penalty(
     return A, b, np.zeros_like(known)
 
 
-def _residual_norm(residual: _types.FloatArray, comm) -> float:
+def _compute_residual_norm(residual: _types.FloatArray, comm) -> float:
     """2-norm of the ranks' rows of `residual`; raises on NaN/Inf. Collective on `comm`."""
     rhs_norm = float(np.sqrt(mpi.reduce_sum(np.linalg.norm(residual) ** 2, comm)))
     if not np.isfinite(rhs_norm):

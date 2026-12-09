@@ -89,7 +89,7 @@ if __name__ == "__main__":
     x = np.linspace(0, L, 100)
     ux_x = lambda x: (F * x / (E * A)) + (rho * g * x / 2 / E * (2 * L - x))
 
-    ux = simu.result("ux")
+    ux = simu.get_result("ux")
     x_n = mesh.coord[:, 0]
     err_ux = np.abs(ux_x(x_n) - ux).max() / np.abs(ux_x(L))
     terminal.print_color(f"\nerr ux: {err_ux * 100:.2e}%")
@@ -107,7 +107,7 @@ if __name__ == "__main__":
     N_x = lambda x: F + q * (L - x)
 
     x_e = x_n[mesh.connect].mean(1)  # element centroid x-coords
-    N = simu.result("N", at_nodes=False)
+    N = simu.get_result("N", at_nodes=False)
     err_n = np.abs(N_x(x_e) - N).max() / np.abs(N_x(x_e)).max()
     terminal.print_color(f"\nerr N: {err_n * 100:.2e}%")
 

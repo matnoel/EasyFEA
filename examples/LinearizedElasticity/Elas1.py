@@ -73,15 +73,15 @@ if __name__ == "__main__":
     sol = simu.solve()
     simu.save_iter()
 
-    uy_num = -simu.result("uy").min()
-    W_num = simu.result("strain_energy")
+    uy_num = -simu.get_result("uy").min()
+    W_num = simu.get_result("strain_energy")
 
     # ----------------------------------------------
     # Results
     # ----------------------------------------------
     print(simu)
 
-    terminal.section("Result")
+    terminal.print_section("Result")
 
     print(f"err W : {np.abs(W_an - W_num) / W_an * 100:.2f} %")
 

@@ -238,10 +238,10 @@ class MySimulation(_Simu):
     def get_results_available(self) -> list[str]:
         return [*super().get_results_available(), "my_result"]
 
-    def _result(self, result: str, at_nodes=True):
+    def _get_result(self, result: str, at_nodes=True):
         if result == "my_result":
             ...
-        return super()._result(result, at_nodes)
+        return super()._get_result(result, at_nodes)
 
     # --- optional: no summary, no energy, zero displacement by default ---
 
@@ -281,7 +281,7 @@ A simulation whose state is more than its dof fields declares it, and `_Simu` sa
 restores and commits it:
 
 ```python
-def _trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
+def _compute_trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
     # PhaseField: the history field H, the running max of psi+ with the committed H
     internals = {}
     for group_elem in self._get_function_space().get_list_group_elem():
@@ -308,9 +308,9 @@ committed ones, by kind, beside the dof fields and the scalars
 
 Key the internal variables by the groups of the default problem's space, on which
 `set_iter` restores them. {py:class}`~easyfea.simulations.PhaseField` is the full
-example: beside the `_trial_internals` above, its staggered `Solve` records its loop
-with `_iter_record(...)`, stored by the next `save_iter` and restored by `set_iter`, and
-calls `_commit_internal_and_external_states()` once converged.
+example: beside the `_compute_trial_internals` above, its staggered `Solve` records its
+loop with `_iter_record(...)`, stored by the next `save_iter` and restored by
+`set_iter`, and calls `_commit_internal_and_external_states()` once converged.
 
 The scalars of a saved iteration (the record, `index_mesh`) are written with it and kept
 in memory too: `get_results_iter_summary` reads them with `_get_results_scalars(i)`,

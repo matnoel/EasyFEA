@@ -283,7 +283,7 @@ def do_segments():
     # ----------------------------------------------
 
     name = "SEG2"
-    terminal.section(name)
+    terminal.print_section(name)
 
     list_x = [-1, 1]
     plot_nodes(name, list_x)
@@ -302,7 +302,7 @@ def do_segments():
     # ----------------------------------------------
 
     name = "SEG3"
-    terminal.section(name)
+    terminal.print_section(name)
 
     list_x = [-1, 1, 0]
     plot_nodes(name, list_x)
@@ -321,7 +321,7 @@ def do_segments():
     # ----------------------------------------------
 
     name = "SEG4"
-    terminal.section(name)
+    terminal.print_section(name)
 
     list_x = [-1, 1, -1 / 3, 1 / 3]
     plot_nodes(name, list_x)
@@ -340,7 +340,7 @@ def do_segments():
     # ----------------------------------------------
 
     name = "SEG5"
-    terminal.section(name)
+    terminal.print_section(name)
 
     list_x = [-1, 1, -1 / 2, 0, 1 / 2]
     plot_nodes(name, list_x)
@@ -372,7 +372,7 @@ def do_triangles():
     # ----------------------------------------------
 
     name = "TRI3"
-    terminal.section(name)
+    terminal.print_section(name)
 
     list_x = [0, 1, 0]
     list_y = [0, 0, 1]
@@ -398,7 +398,7 @@ def do_triangles():
     # ----------------------------------------------
 
     name = "TRI6"
-    terminal.section(name)
+    terminal.print_section(name)
 
     list_x = [0, 1, 0, 0.5, 0.5, 0]
     list_y = [0, 0, 1, 0, 0.5, 0.5]
@@ -424,7 +424,7 @@ def do_triangles():
     # ----------------------------------------------
 
     name = "TRI10"
-    terminal.section(name)
+    terminal.print_section(name)
 
     # fmt: off
     list_x = [
@@ -464,7 +464,7 @@ def do_triangles():
     # ----------------------------------------------
 
     name = "TRI15"
-    terminal.section(name)
+    terminal.print_section(name)
 
     # fmt: off
     list_x = [
@@ -527,7 +527,7 @@ def do_quadrangles():
     # ----------------------------------------------
 
     name = "QUAD4"
-    terminal.section(name)
+    terminal.print_section(name)
 
     list_x = [-1, 1, 1, -1]
     list_y = [-1, -1, 1, 1]
@@ -553,7 +553,7 @@ def do_quadrangles():
     # ----------------------------------------------
 
     name = "QUAD8"
-    terminal.section(name)
+    terminal.print_section(name)
 
     list_x = [-1, 1, 1, -1, 0, 1, 0, -1]
     list_y = [-1, -1, 1, 1, -1, 0, 1, 0]
@@ -579,7 +579,7 @@ def do_quadrangles():
     # ----------------------------------------------
 
     name = "QUAD9"
-    terminal.section(name)
+    terminal.print_section(name)
 
     list_x = [-1, 1, 1, -1, 0, 1, 0, -1, 0]
     list_y = [-1, -1, 1, 1, -1, 0, 1, 0, 0]
@@ -620,7 +620,7 @@ def do_tetrahedron():
     # ----------------------------------------------
 
     name = "TETRA4"
-    terminal.section(name)
+    terminal.print_section(name)
 
     list_x = [0, 1, 0, 0]
     list_y = [0, 0, 1, 0]
@@ -655,7 +655,7 @@ def do_tetrahedron():
     # ----------------------------------------------
 
     name = "TETRA10"
-    terminal.section(name)
+    terminal.print_section(name)
 
     list_x = [0, 1, 0, 0, 0.5, 0.5, 0, 0, 0, 0.5]
     list_y = [0, 0, 1, 0, 0, 0.5, 0.5, 0, 0.5, 0]
@@ -691,7 +691,7 @@ def do_hexahedron():
     # ----------------------------------------------
 
     name = "HEXA8"
-    terminal.section(name)
+    terminal.print_section(name)
 
     list_x = [-1, 1, 1, -1, -1, 1, 1, -1]
     list_y = [-1, -1, 1, 1, -1, -1, 1, 1]
@@ -720,7 +720,7 @@ def do_hexahedron():
     # ----------------------------------------------
 
     name = "HEXA20"
-    terminal.section(name)
+    terminal.print_section(name)
 
     # fmt: off
     list_x = [-1,1,1,-1,
@@ -786,7 +786,7 @@ def do_hexahedron():
     # ----------------------------------------------
 
     name = "HEXA27"
-    terminal.section(name)
+    terminal.print_section(name)
 
     # fmt: off
     list_x = [
@@ -884,7 +884,7 @@ def do_prism():
     # ----------------------------------------------
 
     name = "PRISM6"
-    terminal.section(name)
+    terminal.print_section(name)
 
     list_x = [0, 1, 0, 0, 1, 0]
     list_y = [0, 0, 1, 0, 0, 1]
@@ -919,7 +919,7 @@ def do_prism():
     # ----------------------------------------------
 
     name = "PRISM15"
-    terminal.section(name)
+    terminal.print_section(name)
 
     list_x = [0, 1, 0, 0, 1, 0, 0.5, 0, 0, 0.5, 1, 0, 0.5, 0, 0.5]
     list_y = [0, 0, 1, 0, 0, 1, 0, 0.5, 0, 0.5, 0, 1, 0, 0.5, 0.5]
@@ -970,7 +970,7 @@ def do_prism():
     # ----------------------------------------------
 
     name = "PRISM18"
-    terminal.section(name)
+    terminal.print_section(name)
 
     list_x = [0, 1, 0, 0, 1, 0, 0.5, 0, 0, 0.5, 1, 0, 0.5, 0, 0.5, 0.5, 0, 0.5]
     list_y = [0, 0, 1, 0, 0, 1, 0, 0.5, 0, 0.5, 0, 1, 0, 0.5, 0.5, 0, 0.5, 0.5]

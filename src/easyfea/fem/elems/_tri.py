@@ -47,7 +47,7 @@ class _TRI3(_ReferenceElement):
         local_coords = np.array([list_x, list_y]).T
         return local_coords
 
-    def _shape_functions(self) -> _types.FloatArray:
+    def _get_shape_functions(self) -> _types.FloatArray:
         N1 = lambda r, s: -r - s + 1
         N2 = lambda r, s: r
         N3 = lambda r, s: s
@@ -56,7 +56,7 @@ class _TRI3(_ReferenceElement):
 
         return N
 
-    def _shape_derivatives_1(self) -> _types.FloatArray:
+    def _get_shape_derivatives_1(self) -> _types.FloatArray:
         dN1 = [lambda r, s: -1, lambda r, s: -1]
         dN2 = [lambda r, s: 1, lambda r, s: 0]
         dN3 = [lambda r, s: 0, lambda r, s: 1]
@@ -65,14 +65,14 @@ class _TRI3(_ReferenceElement):
 
         return dN
 
-    def _shape_derivatives_2(self) -> _types.FloatArray:
-        return super()._shape_derivatives_2()
+    def _get_shape_derivatives_2(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_2()
 
-    def _shape_derivatives_3(self) -> _types.FloatArray:
-        return super()._shape_derivatives_3()
+    def _get_shape_derivatives_3(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_3()
 
-    def _shape_derivatives_4(self) -> _types.FloatArray:
-        return super()._shape_derivatives_4()
+    def _get_shape_derivatives_4(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_4()
 
 
 class _TRI6(_ReferenceElement):
@@ -114,7 +114,7 @@ class _TRI6(_ReferenceElement):
         local_coords = np.array([list_x, list_y]).T
         return local_coords
 
-    def _shape_functions(self) -> _types.FloatArray:
+    def _get_shape_functions(self) -> _types.FloatArray:
         N1 = lambda r, s: (r + s - 1) * (2 * r + 2 * s - 1)
         N2 = lambda r, s: r * (2 * r - 1)
         N3 = lambda r, s: s * (2 * s - 1)
@@ -126,7 +126,7 @@ class _TRI6(_ReferenceElement):
 
         return N
 
-    def _shape_derivatives_1(self) -> _types.FloatArray:
+    def _get_shape_derivatives_1(self) -> _types.FloatArray:
         dN1 = [lambda r, s: 4 * r + 4 * s - 3, lambda r, s: 4 * r + 4 * s - 3]
         dN2 = [lambda r, s: 4 * r - 1, lambda r, s: 0]
         dN3 = [lambda r, s: 0, lambda r, s: 4 * s - 1]
@@ -138,7 +138,7 @@ class _TRI6(_ReferenceElement):
 
         return dN
 
-    def _shape_derivatives_2(self) -> _types.FloatArray:
+    def _get_shape_derivatives_2(self) -> _types.FloatArray:
         ddN1 = [lambda r, s: 4, lambda r, s: 4]
         ddN2 = [lambda r, s: 4, lambda r, s: 0]
         ddN3 = [lambda r, s: 0, lambda r, s: 4]
@@ -150,11 +150,11 @@ class _TRI6(_ReferenceElement):
 
         return ddNtild
 
-    def _shape_derivatives_3(self) -> _types.FloatArray:
-        return super()._shape_derivatives_3()
+    def _get_shape_derivatives_3(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_3()
 
-    def _shape_derivatives_4(self) -> _types.FloatArray:
-        return super()._shape_derivatives_4()
+    def _get_shape_derivatives_4(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_4()
 
 
 class _TRI10(_ReferenceElement):
@@ -217,7 +217,7 @@ class _TRI10(_ReferenceElement):
         local_coords = np.array([list_x, list_y]).T
         return local_coords
 
-    def _shape_functions(self) -> _types.FloatArray:
+    def _get_shape_functions(self) -> _types.FloatArray:
         N1 = lambda r, s: (
             -9 * r**3 / 2
             - 27 * r**2 * s / 2
@@ -262,7 +262,7 @@ class _TRI10(_ReferenceElement):
 
         return N
 
-    def _shape_derivatives_1(self) -> _types.FloatArray:
+    def _get_shape_derivatives_1(self) -> _types.FloatArray:
         dN1 = [
             lambda r, s: (
                 -27 * r**2 / 2 - 27 * r * s + 18 * r - 27 * s**2 / 2 + 18 * s - 11 / 2
@@ -310,7 +310,7 @@ class _TRI10(_ReferenceElement):
 
         return dN
 
-    def _shape_derivatives_2(self) -> _types.FloatArray:
+    def _get_shape_derivatives_2(self) -> _types.FloatArray:
         ddN1 = [lambda r, s: -27 * r - 27 * s + 18, lambda r, s: -27 * r - 27 * s + 18]
         ddN2 = [lambda r, s: 27 * r - 9, lambda r, s: 0]
         ddN3 = [lambda r, s: 0, lambda r, s: 27 * s - 9]
@@ -326,7 +326,7 @@ class _TRI10(_ReferenceElement):
 
         return ddN
 
-    def _shape_derivatives_3(self) -> _types.FloatArray:
+    def _get_shape_derivatives_3(self) -> _types.FloatArray:
         dddN1 = [lambda r, s: -27, lambda r, s: -27]
         dddN2 = [lambda r, s: 27, lambda r, s: 0]
         dddN3 = [lambda r, s: 0, lambda r, s: 27]
@@ -351,8 +351,8 @@ class _TRI10(_ReferenceElement):
 
         return dddN
 
-    def _shape_derivatives_4(self) -> _types.FloatArray:
-        return super()._shape_derivatives_4()
+    def _get_shape_derivatives_4(self) -> _types.FloatArray:
+        return super()._get_shape_derivatives_4()
 
 
 class _TRI15(_ReferenceElement):
@@ -422,7 +422,7 @@ class _TRI15(_ReferenceElement):
         local_coords = np.array([list_x, list_y]).T
         return local_coords
 
-    def _shape_functions(self) -> _types.FloatArray:
+    def _get_shape_functions(self) -> _types.FloatArray:
         N1 = lambda r, s: (
             (r + s - 1)
             * (2 * r + 2 * s - 1)
@@ -462,7 +462,7 @@ class _TRI15(_ReferenceElement):
 
         return N
 
-    def _shape_derivatives_1(self) -> _types.FloatArray:
+    def _get_shape_derivatives_1(self) -> _types.FloatArray:
         dN1 = [
             lambda r, s: (
                 128 * r**3 / 3
@@ -647,7 +647,7 @@ class _TRI15(_ReferenceElement):
 
         return dN
 
-    def _shape_derivatives_2(self) -> _types.FloatArray:
+    def _get_shape_derivatives_2(self) -> _types.FloatArray:
         ddN1 = [
             lambda r, s: (
                 128 * r**2 + 256 * r * s - 160 * r + 128 * s**2 - 160 * s + 140 / 3
@@ -719,7 +719,7 @@ class _TRI15(_ReferenceElement):
 
         return ddN
 
-    def _shape_derivatives_3(self) -> _types.FloatArray:
+    def _get_shape_derivatives_3(self) -> _types.FloatArray:
         dddN1 = [
             lambda r, s: 256 * r + 256 * s - 160,
             lambda r, s: 256 * r + 256 * s - 160,
@@ -752,7 +752,7 @@ class _TRI15(_ReferenceElement):
 
         return dddN
 
-    def _shape_derivatives_4(self) -> _types.FloatArray:
+    def _get_shape_derivatives_4(self) -> _types.FloatArray:
         ddddN1 = [lambda r, s: 256, lambda r, s: 256]
         ddddN2 = [lambda r, s: 256, lambda r, s: 0]
         ddddN3 = [lambda r, s: 0, lambda r, s: 256]

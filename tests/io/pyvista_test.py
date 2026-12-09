@@ -26,7 +26,7 @@ def test_surface_reconstruction_rebuilds_the_boundary_faces(mesh_of, subtests):
         with subtests.test(elem_type=str(elem_type)):
             mesh = mesh_of(elem_type)
 
-            new_mesh = io.pyvista.surface_reconstruction(mesh)
+            new_mesh = io.pyvista.reconstruct_surface(mesh)
 
             check_mesh(mesh, new_mesh)
             for group_elem1, group_elem2 in zip(
@@ -39,14 +39,14 @@ def test_surface_reconstruction_rebuilds_the_boundary_faces(mesh_of, subtests):
 def test_surface_reconstruction_returns_a_2d_mesh_unchanged(make_mesh_2d):
     mesh = make_mesh_2d()
 
-    assert io.pyvista.surface_reconstruction(mesh) is mesh
+    assert io.pyvista.reconstruct_surface(mesh) is mesh
 
 
 def test_surface_reconstruction_rebuilds_the_skin_of_a_volume_only_mesh(make_mesh_3d):
     """Faces shared by two elements are inside, so they must not come back."""
     mesh = make_mesh_3d(elem_type=ElemType.TETRA4)
 
-    new_mesh = io.pyvista.surface_reconstruction(main_group_only(mesh))
+    new_mesh = io.pyvista.reconstruct_surface(main_group_only(mesh))
 
     assert rel_error(boundary_area(new_mesh), boundary_area(mesh)) < 1e-12
 

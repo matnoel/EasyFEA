@@ -54,14 +54,16 @@ def _concatenate(per_group: dict) -> _types.FloatArray:
     return np.concatenate([np.asarray(values) for values in per_group.values()])
 
 
-def __result_e_q(field_e_q: FeArray.FeArrayALike, result: str) -> _types.FloatArray:
+def __get_result_at_quadrature_points(
+    field_e_q: FeArray.FeArrayALike, result: str
+) -> _types.FloatArray:
     """(ne, nq, …) ``result`` of a (ne, nq, 6) Kelvin–Mandel strain or stress field: a component, ``vm``, or the whole field."""
     assert (
         isinstance(field_e_q, FeArray)
         and field_e_q._ndim == 1
         and field_e_q.shape[-1] == 6
     ), "must be a (ne, nq, 6) FeArray"
-    values = _kelvin_mandel.components(np.asarray(field_e_q))
+    values = _kelvin_mandel.get_components(np.asarray(field_e_q))
     if result in values:
         return values[result]
     if result == "vm":
@@ -98,7 +100,7 @@ class _HasZz(Protocol):
     def has_epsilon3d(self) -> bool: ...
 
 
-def __names(prefix: str, dim: int, tensor: str, has_zz: bool) -> list[str]:
+def __get_names(prefix: str, dim: int, tensor: str, has_zz: bool) -> list[str]:
     components = [_kelvin_mandel.ORDER[i] for i in _kelvin_mandel.IDX[dim]]
     if dim == 2:
         if not has_zz:
@@ -109,12 +111,12 @@ def __names(prefix: str, dim: int, tensor: str, has_zz: bool) -> list[str]:
 
 def get_stress_names(model: _HasZz, tensor: str = "stress") -> list[str]:
     """Stress results of ``model``: the components ``Sxx``…, ``Svm`` and the whole 6-component ``tensor``; in 2D without ``has_sigma3d``, only ``Sxx``, ``Syy``, ``Sxy``."""
-    return __names("S", model.dim, tensor, model.has_sigma3d)
+    return __get_names("S", model.dim, tensor, model.has_sigma3d)
 
 
 def get_strain_names(model: _HasZz, tensor: str = "strain") -> list[str]:
     """Strain results of ``model``, as `stress_names`; ``Evm`` is the von Mises formula on ε, √(3/2 e:e), not the equivalent strain √(2/3 e:e)."""
-    return __names("E", model.dim, tensor, model.has_epsilon3d)
+    return __get_names("E", model.dim, tensor, model.has_epsilon3d)
 
 
 def get_result_strain_or_stress_field(
@@ -124,5 +126,8 @@ def get_result_strain_or_stress_field(
     """Per-element ``result`` of a strain/stress ``{group_elem: FeArray}`` field, groups concatenated in order, quadrature points averaged; ``result`` a name of `stress_names`/`strain_names`."""
     key = result if result in _TENSORS else result[1:]
     return np.concatenate(
-        [__result_e_q(field_e_q, key).mean(1) for field_e_q in field.values()]
+        [
+            __get_result_at_quadrature_points(field_e_q, key).mean(1)
+            for field_e_q in field.values()
+        ]
     )

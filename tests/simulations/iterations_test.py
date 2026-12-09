@@ -135,7 +135,7 @@ def test_iterations_ranks_is_none_when_saved_whole():
     entries = []
     append(entries)
 
-    assert _iterations.ranks(entries, 0) is None
+    assert _iterations.get_ranks(entries, 0) is None
 
 
 def test_iterations_memory_lists_only_the_states_in_memory_over_ranks():
@@ -145,7 +145,7 @@ def test_iterations_memory_lists_only_the_states_in_memory_over_ranks():
         _iterations.Entry("f", "results0.pickle", 2, {}),
     ]
 
-    assert _iterations.memory(entries) == [1]
+    assert _iterations.get_memory_indices(entries) == [1]
 
 
 def test_iterations_get_memory_returns_the_kept_state_and_refuses_a_file():
@@ -217,7 +217,7 @@ def test_iterations_over_the_ranks_keep_each_rank_state_in_its_folder_and_scalar
     entry = _entries(simu)[-1]
 
     assert entry.ranks == mpi.SIZE
-    assert _iterations.ranks(_entries(simu), -1) == mpi.SIZE
+    assert _iterations.get_ranks(_entries(simu), -1) == mpi.SIZE
     assert (entry.scalars is not None) == (mpi.RANK == 0)
     assert os.path.exists(
         os.path.join(folder, f"Rank{mpi.RANK}", "Results", entry.file)
@@ -265,7 +265,9 @@ def test_iterations_over_the_ranks_rank_paths_and_states_are_every_rank_own(fold
     entries = _entries(simu)
     file = entries[-1].file
 
-    found = _iterations.rank_paths(entries, -1, folder, os.path.join("Results", file))
+    found = _iterations.get_rank_paths(
+        entries, -1, folder, os.path.join("Results", file)
+    )
     states = _iterations.get_rank_states(entries, -1, folder)
 
     assert found == [
@@ -286,7 +288,7 @@ def test_iterations_over_the_ranks_rank_paths_fall_back_to_the_moved_folder(fold
     entries = _entries(simu)
     entries[-1] = entries[-1]._replace(folder=os.path.join(folder, "gone"))
 
-    found = _iterations.rank_paths(
+    found = _iterations.get_rank_paths(
         entries, -1, folder, os.path.join("Results", entries[-1].file)
     )
 
@@ -301,7 +303,7 @@ def test_iterations_over_the_ranks_memory_states_are_not_rank_states():
     simu = _ranks.RUNS["plastic"]("")
     entries = _entries(simu)
 
-    assert _iterations.memory(entries) == list(range(len(entries)))
+    assert _iterations.get_memory_indices(entries) == list(range(len(entries)))
     with pytest.raises(ValueError, match="gather the simulation"):
         _iterations.get_rank_states(entries, -1, "")
 
@@ -314,4 +316,4 @@ def test_iterations_collectively_raise_on_every_rank_when_one_failed():
         return mpi.RANK
 
     with pytest.raises(ValueError, match="Rank 1: ValueError: boom"):
-        _iterations._collectively(mpi.COMM, fail_on_rank_1)
+        _iterations._run_on_all_ranks(mpi.COMM, fail_on_rank_1)

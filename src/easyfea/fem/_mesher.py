@@ -69,7 +69,7 @@ class MeshError(Exception):
 _F = TypeVar("_F", bound=Callable[..., Mesh])
 
 
-def _raises_mesh_error(func: _F) -> _F:
+def _raise_mesh_error(func: _F) -> _F:
     """Decorator turning a failure of a meshing method into a MeshError, see `Mesher._raise_mesh_error`."""
 
     @wraps(func)
@@ -145,7 +145,7 @@ class Mesher:
         self._init_gmsh()
 
         if verbosity:
-            terminal.section("Init GMSH interface")
+            terminal.print_section("Init GMSH interface")
 
     def __check_type(self, dim: int, elem_type: ElemType) -> None:
         """Checks that the element type is available."""
@@ -196,7 +196,7 @@ class Mesher:
             factory.synchronize()
 
     @singledispatchmethod
-    def _loop_from_geom(self, geom: _Geom) -> tuple[int, list[int], list[int]]:
+    def _create_loop_from_geom(self, geom: _Geom) -> tuple[int, list[int], list[int]]:
         """Creates a loop based on the geometric object.\n
         returns loop, lines, points"""
         raise TypeError(
@@ -206,20 +206,20 @@ class Mesher:
 
     # the implementations are registered against an explicit type rather than through
     # their annotation, so that each one keeps a name an editor can navigate to
-    @_loop_from_geom.register(Domain)
-    def __loop_from_domain(self, domain: Domain):
+    @_create_loop_from_geom.register(Domain)
+    def __create_loop_from_domain(self, domain: Domain):
         return self._create_domain(domain)[:3]
 
-    @_loop_from_geom.register(Circle)
-    def __loop_from_circle(self, circle: Circle):
+    @_create_loop_from_geom.register(Circle)
+    def __create_loop_from_circle(self, circle: Circle):
         return self._create_circle(circle)[:3]
 
-    @_loop_from_geom.register(Points)
-    def __loop_from_points(self, points: Points):
+    @_create_loop_from_geom.register(Points)
+    def __create_loop_from_points(self, points: Points):
         return self._create_contour(points.get_contour())[:3]
 
-    @_loop_from_geom.register(Contour)
-    def __loop_from_contour(self, contour: Contour):
+    @_create_loop_from_geom.register(Contour)
+    def __create_loop_from_contour(self, contour: Contour):
         return self._create_contour(contour)[:3]
 
     @singledispatchmethod
@@ -233,7 +233,7 @@ class Mesher:
         )
 
     @_create_lines.register(Line)
-    def __lines_from_line(self, line: Line, p1, p2):
+    def __create_lines_from_line(self, line: Line, p1, p2):
         if isinstance(p1, Point):
             p1 = self._factory.addPoint(*p1.coord)
         if isinstance(p2, Point):
@@ -242,7 +242,7 @@ class Mesher:
         return [line]
 
     @_create_lines.register(CircleArc)
-    def __lines_from_circle_arc(self, circle_arc: CircleArc, p1, p2):
+    def __create_lines_from_circle_arc(self, circle_arc: CircleArc, p1, p2):
         factory = self._factory
 
         if isinstance(p1, Point):
@@ -263,7 +263,7 @@ class Mesher:
         return [factory.addCircleArc(p1, p_c, p3), factory.addCircleArc(p3, p_c, p2)]
 
     @_create_lines.register(Points)
-    def __lines_from_points(self, points: Points, p1, p2):
+    def __create_lines_from_points(self, points: Points, p1, p2):
         factory = self._factory
 
         if isinstance(p1, Point):
@@ -391,7 +391,7 @@ class Mesher:
 
         return loop, lines, points
 
-    def _surface_from_loops(self, loops: list[int]) -> int:
+    def _create_surface_from_loops(self, loops: list[int]) -> int:
         """Creates a gmsh surface with a gmsh loop (must be a plane surface).\n
         returns surface
         """
@@ -400,7 +400,7 @@ class Mesher:
 
         return surface
 
-    def _surfaces(
+    def _create_surfaces(
         self,
         contour: GeomCompatible,
         inclusions: list[GeomCompatible] | None = None,
@@ -431,7 +431,7 @@ class Mesher:
         factory = self._factory
 
         # Create a contour surface
-        loop_contour, lines, points = self._loop_from_geom(contour)  # type: ignore
+        loop_contour, lines, points = self._create_loop_from_geom(contour)  # type: ignore
 
         # Create all hollow and filled loops associated with inclusions
         hollow_loops, filled_loops = self.__get_hollow_and_filled_loops(inclusions)
@@ -440,7 +440,7 @@ class Mesher:
         loops.extend(hollow_loops)  # Hollow loops
         loops.extend(filled_loops)  # Filled loops
 
-        surfaces = [self._surface_from_loops(loops)]  # first surface
+        surfaces = [self._create_surface_from_loops(loops)]  # first surface
         [
             surfaces.append(factory.addPlaneSurface([loop]))  # type: ignore [func-returns-value]
             for loop in filled_loops
@@ -448,7 +448,7 @@ class Mesher:
 
         return surfaces, lines, points
 
-    def _surfaces_organize(
+    def _organize_surfaces(
         self,
         surfaces: list[int],
         elem_type: ElemType,
@@ -492,7 +492,7 @@ class Mesher:
                 # see https://onelab.info/pipermail/gmsh/2010/005359.html
                 gmsh.model.mesh.setRecombine(2, surf)
 
-    def _additional_surfaces(
+    def _add_additional_surfaces(
         self,
         dim: int,
         surfaces: list[GeomCompatible],
@@ -531,7 +531,7 @@ class Mesher:
 
         for surface in list_surface:
             old_entities = factory.getEntities(dim)  # type: ignore
-            new_surfaces, _, _ = self._surfaces(surface, [])
+            new_surfaces, _, _ = self._create_surfaces(surface, [])
             new_entities = [(2, surf) for surf in new_surfaces]
 
             if not surface.is_filled:
@@ -539,7 +539,7 @@ class Mesher:
             else:
                 factory.fragment(old_entities, new_entities, False, True)
 
-    def _organise_surfaces(
+    def _organize_all_surfaces(
         self,
         elem_type: ElemType,
         is_organised: bool,
@@ -560,7 +560,7 @@ class Mesher:
         for _, surf in factory.getEntities(2):  # type: ignore
             lines = [abs(tag) for _, tag in gmsh.model.getBoundary([(2, surf)])]
             dict_surf_lines[surf] = lines
-            ordered = self._cyclic_boundary_order(lines)
+            ordered = self._get_cyclic_boundary_order(lines)
             if ordered is not None:
                 list_ordered.append(ordered)
 
@@ -573,7 +573,7 @@ class Mesher:
                 for line in lines
             }
 
-            dict_curve_geom = self._geoms_from_curves()
+            dict_curve_geom = self._get_geoms_from_curves()
 
             group_count: dict[int, int] = {}
             for line in groups:
@@ -610,7 +610,7 @@ class Mesher:
             if set_recombine:
                 gmsh.model.mesh.setRecombine(2, surf)
 
-    def _geoms_from_curves(self) -> dict[int, _Geom]:
+    def _get_geoms_from_curves(self) -> dict[int, _Geom]:
         """Maps every gmsh curve back to the geom object it came from.
 
         Tags cannot carry it: `occ.fragment` renumbers curves it was never handed. Each curve is instead probed at its parametric midpoint and given to the first geom containing it, which holds whatever the booleans did to the tags.
@@ -623,12 +623,12 @@ class Mesher:
             reference
             for geom in dict.fromkeys(self._geoms)
             if isinstance(geom, _Geom)
-            for reference in self.__references(geom, geom, False)
+            for reference in self.__get_references(geom, geom, False)
         ]
         if len(curves) == 0 or len(references) == 0:
             return {}
 
-        probes = np.asarray([self.__curve_midpoint(tag) for tag in curves])
+        probes = np.asarray([self.__get_curve_midpoint(tag) for tag in curves])
         bbox = np.asarray(gmsh.model.getBoundingBox(-1, -1))
         # only absorbs the round-trip through gmsh; a geom that cannot answer exactly
         # widens it itself, see `_Geom.contains`
@@ -642,12 +642,12 @@ class Mesher:
         return dict_geom
 
     @staticmethod
-    def __curve_midpoint(tag: int) -> _types.FloatArray:
+    def __get_curve_midpoint(tag: int) -> _types.FloatArray:
         """Returns a point lying on the curve."""
         t_min, t_max = gmsh.model.getParametrizationBounds(1, tag)
         return np.asarray(gmsh.model.getValue(1, tag, [(t_min[0] + t_max[0]) / 2]))
 
-    def __references(
+    def __get_references(
         self, geom: _Geom, owner: _Geom, is_edge: bool
     ) -> list[tuple[_Geom, _Geom]]:
         """Breaks `geom` into its elementary edges, each paired with the geom its curves are attributed to.
@@ -665,14 +665,14 @@ class Mesher:
             return [
                 reference
                 for edge in geom.geoms
-                for reference in self.__references(
+                for reference in self.__get_references(
                     edge, edge if edge.mesh_size > 0 else owner, True
                 )
             ]
 
         return [(geom, owner)]
 
-    def _cyclic_boundary_order(self, line_tags: list[int]) -> list[int] | None:
+    def _get_cyclic_boundary_order(self, line_tags: list[int]) -> list[int] | None:
         """Returns line_tags in cyclic order around the boundary, or None when they do not form a single closed loop (e.g. several holes)."""
         if len(line_tags) <= 2:
             return list(line_tags)
@@ -700,7 +700,7 @@ class Mesher:
 
         return ordered
 
-    def _additional_lines(self, dim: int, lines: list[Line | CircleArc]) -> None:
+    def _add_additional_lines(self, dim: int, lines: list[Line | CircleArc]) -> None:
         """Adds lines to existing dim entities. WARNING: lines must be within the domain.
 
         Parameters
@@ -722,7 +722,7 @@ class Mesher:
             geom_line = self._create_lines(line, line.pt1, line.pt2)[0]
             factory.fragment(old_entities, [(1, geom_line)], False, True)
 
-    def _additional_points(
+    def _add_additional_points(
         self, dim: int, points: list[Point], mesh_size: float = 0.0
     ) -> None:
         """Adds points to existing dim entities. WARNING points must be within the domain.
@@ -759,7 +759,7 @@ class Mesher:
                 old_entities, [(0, point) for point in list_point], False, True
             )
 
-    def _spline_from_points(self, points: "Points") -> tuple[int, list[int]]:
+    def _create_spline_from_points(self, points: "Points") -> tuple[int, list[int]]:
         """Creates a gmsh spline from points.\n
         returns spline, points"""
 
@@ -929,7 +929,7 @@ class Mesher:
 
         return revol_entities
 
-    def _linking_surfaces(
+    def _create_linking_surfaces(
         self,
         lines1: list[int],
         points1: list[int],
@@ -1054,10 +1054,12 @@ class Mesher:
         ) in [3, 4]
 
         # construct loops, lines and points for contour1 and contour2
-        loop1, lines1, points1 = self._loop_from_geom(contour1)
-        loop2, lines2, points2 = self._loop_from_geom(contour2)
+        loop1, lines1, points1 = self._create_loop_from_geom(contour1)
+        loop2, lines2, points2 = self._create_loop_from_geom(contour2)
 
-        surf1 = factory.addSurfaceFilling(loop1)  # here we dont use self._surfaces()
+        surf1 = factory.addSurfaceFilling(
+            loop1
+        )  # here we dont use self._create_surfaces()
         surf2 = factory.addSurfaceFilling(loop2)
 
         # organize the mesh generation
@@ -1068,14 +1070,14 @@ class Mesher:
                 ]
                 assert len(num_elems) == len(lines1)
         # Here, the following function will synchronize the created entities
-        self._surfaces_organize([surf1, surf2], elem_type, can_be_organised, num_elems)
+        self._organize_surfaces([surf1, surf2], elem_type, can_be_organised, num_elems)
 
         # create link between every points belonging to points1 and points2
         linking_lines: list[int] = [
             factory.addLine(pi, pj) for pi, pj in zip(points1, points2)
         ]
 
-        linking_surfaces = self._linking_surfaces(
+        linking_surfaces = self._create_linking_surfaces(
             lines1, points1, lines2, points2, linking_lines, elem_type, n_layers
         )
 
@@ -1167,7 +1169,7 @@ class Mesher:
                     continue
                 gmsh.model.addPhysicalGroup(dim, [tag], name=name)
 
-        return self._mesh_get_mesh(coef)
+        return self._get_mesh(coef)
 
     def create_mesh_from_part(
         self,
@@ -1243,7 +1245,7 @@ class Mesher:
         if mesh_size > 0:
             self.set_mesh_size(mesh_size)
 
-        self._mesh_refine(refine_geoms, mesh_size)
+        self._refine_mesh(refine_geoms, mesh_size)
 
         self._set_physical_groups(
             set_points=False, set_lines=True, set_surfaces=True, set_volumes=False
@@ -1254,9 +1256,9 @@ class Mesher:
 
         tic.tac("Mesh", "File import", self.__verbosity)
 
-        self._mesh_generate(dim, elem_type, path=path)
+        self._generate_mesh(dim, elem_type, path=path)
 
-        return self._mesh_get_mesh()
+        return self._get_mesh()
 
     @singledispatchmethod
     def __create_crack(
@@ -1273,7 +1275,7 @@ class Mesher:
         )
 
     @__create_crack.register(Line)
-    def __crack_from_line(self, crack: Line):
+    def __create_crack_from_line(self, crack: Line):
         # 1D CRACK
         factory = self._factory
 
@@ -1303,7 +1305,7 @@ class Mesher:
         return None, lines, points, None, cracks_1d, open_lines, open_points
 
     @__create_crack.register(Points)
-    def __crack_from_points(self, crack: Points):
+    def __create_crack_from_points(self, crack: Points):
         # 1D CRACK
         # create lines and points
         loop, lines, points, open_lns, open_pts = self._create_contour(
@@ -1326,7 +1328,7 @@ class Mesher:
         return None, lines, points, None, cracks_1d, open_lines, open_points
 
     @__create_crack.register(CircleArc)
-    def __crack_from_circle_arc(self, crack: CircleArc):
+    def __create_crack_from_circle_arc(self, crack: CircleArc):
         # 1D CRACK
         factory = self._factory
 
@@ -1361,14 +1363,14 @@ class Mesher:
         return None, lines, points, None, cracks_1d, open_lines, open_points
 
     @__create_crack.register(Contour)
-    def __crack_from_contour(self, crack: Contour):
+    def __create_crack_from_contour(self, crack: Contour):
         # 2D CRACK
         # get lines and points
         loop, lines, points, open_lns, open_pts = self._create_contour(crack)
 
         # create surfaces
         try:
-            surf = self._surface_from_loops([loop])
+            surf = self._create_surface_from_loops([loop])
         except Exception:
             surf = self._factory.addSurfaceFilling(loop)
         surfaces = [surf]
@@ -1384,7 +1386,7 @@ class Mesher:
 
         return surfaces, lines, points, cracks_2d, None, open_lines, open_points
 
-    def _cracks_set_physical_groups(
+    def _set_cracks_physical_groups(
         self, cracks: list[CrackCompatible], entities: list[tuple]
     ) -> tuple[int | None, int | None, int | None, int | None]:
         """Creates physical groups for cracks embeded in existing gmsh entities.\n
@@ -1472,7 +1474,7 @@ class Mesher:
 
         return crack_lines, crack_surfaces, open_points, open_lines
 
-    @_raises_mesh_error
+    @_raise_mesh_error
     def create_mesh_1d(
         self,
         lines: ContourCompatible | Contour | list,
@@ -1527,7 +1529,7 @@ class Mesher:
             self._create_lines(geom, p1, p2)
 
         mesh_sizes = [geom.mesh_size for geom in geoms if geom.mesh_size > 0]
-        self._additional_points(1, additional_points, min(mesh_sizes, default=0.0))
+        self._add_additional_points(1, additional_points, min(mesh_sizes, default=0.0))
 
         # lines must be tagged like the surfaces and volumes of the other mesh
         # methods: untagged elements are dropped by the exporters (Ensight)
@@ -1535,9 +1537,9 @@ class Mesher:
 
         tic.tac("Mesh", "Geometry", self.__verbosity)
 
-        self._mesh_generate(1, elem_type, path=path)
+        self._generate_mesh(1, elem_type, path=path)
 
-        return self._mesh_get_mesh()
+        return self._get_mesh()
 
     def create_mesh_beams(
         self,
@@ -1598,7 +1600,7 @@ class Mesher:
         hollow_loops = []
         filled_loops = []
         for objet_geom in inclusions:
-            loop = self._loop_from_geom(objet_geom)[0]  # type: ignore
+            loop = self._create_loop_from_geom(objet_geom)[0]  # type: ignore
 
             if not objet_geom.is_filled:
                 hollow_loops.append(loop)
@@ -1607,7 +1609,7 @@ class Mesher:
 
         return hollow_loops, filled_loops
 
-    @_raises_mesh_error
+    @_raise_mesh_error
     def create_mesh_2d(
         self,
         contour: GeomCompatible,
@@ -1672,34 +1674,34 @@ class Mesher:
 
         factory = self._factory
 
-        self._surfaces(contour, inclusions)
-        self._additional_surfaces(2, additional_surfaces)
-        self._additional_lines(2, additional_lines)
-        self._additional_points(2, additional_points, contour.mesh_size)
+        self._create_surfaces(contour, inclusions)
+        self._add_additional_surfaces(2, additional_surfaces)
+        self._add_additional_lines(2, additional_lines)
+        self._add_additional_points(2, additional_points, contour.mesh_size)
 
         # Recover 2D entities
         entities_2d = factory.getEntities(2)  # type: ignore
 
         # Crack creation
-        crack_lines, __, open_points, __ = self._cracks_set_physical_groups(
+        crack_lines, __, open_points, __ = self._set_cracks_physical_groups(
             cracks, entities_2d
         )
 
-        self._organise_surfaces(elem_type, is_organised, contour.mesh_size)
+        self._organize_all_surfaces(elem_type, is_organised, contour.mesh_size)
 
-        self._mesh_refine(refine_geoms, contour.mesh_size)
+        self._refine_mesh(refine_geoms, contour.mesh_size)
 
         self._set_physical_groups()
 
         tic.tac("Mesh", "Geometry", self.__verbosity)
 
-        self._mesh_generate(
+        self._generate_mesh(
             2, elem_type, crack_lines=crack_lines, open_points=open_points, path=path
         )
 
-        return self._mesh_get_mesh()
+        return self._get_mesh()
 
-    @_raises_mesh_error
+    @_raise_mesh_error
     def create_mesh_extrusion(
         self,
         contour: GeomCompatible,
@@ -1772,12 +1774,12 @@ class Mesher:
 
         factory = self._factory
 
-        self._surfaces(contour, inclusions)
-        self._additional_surfaces(2, additional_surfaces)
-        self._additional_lines(2, additional_lines)
-        self._additional_points(2, additional_points, contour.mesh_size)
+        self._create_surfaces(contour, inclusions)
+        self._add_additional_surfaces(2, additional_surfaces)
+        self._add_additional_lines(2, additional_lines)
+        self._add_additional_points(2, additional_points, contour.mesh_size)
 
-        self._organise_surfaces(elem_type, is_organised, contour.mesh_size)
+        self._organize_all_surfaces(elem_type, is_organised, contour.mesh_size)
 
         # get created surfaces
         surfaces = [entity[1] for entity in factory.getEntities(2)]  # type: ignore
@@ -1791,16 +1793,16 @@ class Mesher:
 
         # create cracks
         crack_lines, crack_surfaces, open_points, open_lines = (
-            self._cracks_set_physical_groups(cracks, entities_3d)
+            self._set_cracks_physical_groups(cracks, entities_3d)
         )
 
-        self._mesh_refine(refine_geoms, contour.mesh_size, extrude=extrude)
+        self._refine_mesh(refine_geoms, contour.mesh_size, extrude=extrude)
 
         self._set_physical_groups()
 
         tic.tac("Mesh", "Geometry", self.__verbosity)
 
-        self._mesh_generate(
+        self._generate_mesh(
             3,
             elem_type,
             path=path,
@@ -1810,9 +1812,9 @@ class Mesher:
             open_lines=open_lines,
         )
 
-        return self._mesh_get_mesh()
+        return self._get_mesh()
 
-    @_raises_mesh_error
+    @_raise_mesh_error
     def create_mesh_revolution(
         self,
         contour: GeomCompatible,
@@ -1891,12 +1893,12 @@ class Mesher:
 
         factory = self._factory
 
-        self._surfaces(contour, inclusions)
-        self._additional_surfaces(2, additional_surfaces)
-        self._additional_lines(2, additional_lines)
-        self._additional_points(2, additional_points, contour.mesh_size)
+        self._create_surfaces(contour, inclusions)
+        self._add_additional_surfaces(2, additional_surfaces)
+        self._add_additional_lines(2, additional_lines)
+        self._add_additional_points(2, additional_points, contour.mesh_size)
 
-        self._organise_surfaces(elem_type, is_organised, contour.mesh_size)
+        self._organize_all_surfaces(elem_type, is_organised, contour.mesh_size)
 
         # get created surfaces
         surfaces = [entity[1] for entity in factory.getEntities(2)]  # type: ignore
@@ -1915,16 +1917,16 @@ class Mesher:
 
         # create crack
         crack_lines, crack_surfaces, open_points, open_lines = (
-            self._cracks_set_physical_groups(cracks, entities_3d)  # type: ignore
+            self._set_cracks_physical_groups(cracks, entities_3d)  # type: ignore
         )
 
-        self._mesh_refine(refine_geoms, contour.mesh_size)
+        self._refine_mesh(refine_geoms, contour.mesh_size)
 
         self._set_physical_groups()
 
         tic.tac("Mesh", "Geometry", self.__verbosity)
 
-        self._mesh_generate(
+        self._generate_mesh(
             3,
             elem_type,
             path=path,
@@ -1934,7 +1936,7 @@ class Mesher:
             open_lines=open_lines,
         )
 
-        return self._mesh_get_mesh()
+        return self._get_mesh()
 
     def create_pos_file(
         self,
@@ -1988,7 +1990,7 @@ class Mesher:
         self._synchronize()  # mandatory
         gmsh.model.mesh.setSize(self._factory.getEntities(0), mesh_size)  # type: ignore
 
-    def _mesh_refine(
+    def _refine_mesh(
         self,
         refine_geoms: list[RefineCompatible],
         mesh_size: float,
@@ -2154,7 +2156,7 @@ class Mesher:
             f"gmsh could not mesh the geometry ({names}): {message}", self._geoms
         ) from error
 
-    def _mesh_generate(
+    def _generate_mesh(
         self,
         dim: int,
         elem_type: ElemType,
@@ -2529,10 +2531,10 @@ class Mesher:
 
         return list_dict_group_elem
 
-    def _mesh_get_mesh(self, coef: float = 1.0) -> Mesh:
+    def _get_mesh(self, coef: float = 1.0) -> Mesh:
         """Creates the mesh object from the created gmsh mesh.
 
-        Under mpi the mesh is split into mpi.SIZE partitions on rank 0 and scattered, so the returned Mesh is this rank's view. Use `_mesh_get_meshes` to build a split of any size in a single process.
+        Under mpi the mesh is split into mpi.SIZE partitions on rank 0 and scattered, so the returned Mesh is this rank's view. Use `_get_meshes` to build a split of any size in a single process.
         """
 
         use_mpi = mpi.CAN_USE_MPI and mpi.SIZE > 1
@@ -2558,10 +2560,10 @@ class Mesher:
 
         return mesh
 
-    def _mesh_get_meshes(self, num_processes: int, coef: float = 1.0) -> list[Mesh]:
+    def _get_meshes(self, num_processes: int, coef: float = 1.0) -> list[Mesh]:
         """Creates the `num_processes` partitioned meshes from the created gmsh mesh, without scattering them.
 
-        Same inputs as `_mesh_get_mesh`, but the partition count is decoupled from mpi.SIZE and every piece is returned, so a split can be built and inspected in a single process (no mpirun, mpi4py not required).
+        Same inputs as `_get_mesh`, but the partition count is decoupled from mpi.SIZE and every piece is returned, so a split can be built and inspected in a single process (no mpirun, mpi4py not required).
 
         Parameters
         ----------

@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from .._simu import _Simu
 
 
-def _field_size(simu: "_Simu", problem_type: ProblemType) -> int:
+def _get_field_size(simu: "_Simu", problem_type: ProblemType) -> int:
     """Number of dofs of one problem type."""
     return simu._get_function_space(
         problem_type
@@ -82,7 +82,7 @@ class DofLayout:
         """Whether this rank owns each dof."""
         owners, rank = self.get_owners()
         is_owned = np.zeros(self.num_dofs, dtype=bool)
-        is_owned[mpi._owned(owners, rank)] = True
+        is_owned[mpi._get_owned(owners, rank)] = True
         return is_owned
 
     def get_global_ids(self) -> _types.IntArray:

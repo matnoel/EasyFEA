@@ -14,7 +14,7 @@ full source.
 The internals described here live in `src/easyfea/simulations/_simu.py`,
 `src/easyfea/simulations/problem/` (terms, assembly, dof layout, `Problem`),
 `src/easyfea/solvers/`, and `src/easyfea/fem/operators/`. The
-single-underscore methods (e.g. `_solver_assemble_system`) are advanced API;
+single-underscore methods (e.g. `_assemble_solver_system`) are advanced API;
 the double-underscore ones are private and should never be called directly.
 ```
 
@@ -140,9 +140,9 @@ ______________________________________________________________________
 
 ## Non-linear convergence
 
-{py:meth}`~easyfea.simulations._Simu._solver_solve_problem_type` solves a linear problem
-with one {py:meth}`~easyfea.solvers.System.solve` of $\Arm \, \mathrm{x} = \brm$, its
-known dofs at the Dirichlet values. A nonlinear one goes through its strategy, set by
+{py:meth}`~easyfea.simulations._Simu._solve_problem_type` solves a linear problem with
+one {py:meth}`~easyfea.solvers.System.solve` of $\Arm \, \mathrm{x} = \brm$, its known
+dofs at the Dirichlet values. A nonlinear one goes through its strategy, set by
 `set_solver_nonlinear_strategy`, e.g. {py:class}`~easyfea.solvers.Newton`, given the
 problem (`problem.assemble_system(x)`, `problem.get_constraints(x)`); it iterates from
 the last converged solution, or from `simu.solve(x0=...)`, repeating three moves —

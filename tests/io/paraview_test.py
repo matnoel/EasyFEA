@@ -37,9 +37,9 @@ def test_save_simu_round_trips_node_and_element_fields_every_iteration(
     assert len(steps) == len(LOADS)
     for i, vtu in enumerate(steps):
         bar_simu.set_iter(i)
-        np.testing.assert_allclose(vtu.point_data["ux"], bar_simu.result("ux"))
+        np.testing.assert_allclose(vtu.point_data["ux"], bar_simu.get_result("ux"))
         np.testing.assert_allclose(
-            vtu.cell_data["Exx"], bar_simu.result("Exx", at_nodes=False)
+            vtu.cell_data["Exx"], bar_simu.get_result("Exx", at_nodes=False)
         )
 
 
@@ -65,7 +65,7 @@ def test_save_simu_writes_a_2d_tensor_with_its_6_components_in_vtk_order(
 
     assert strain.shape == (bar_simu.mesh.num_elements, 6)
     for i, name in enumerate(("Exx", "Eyy", "Ezz", "Exy", "Eyz", "Exz")):
-        expected = 0.0 if name in ("Eyz", "Exz") else bar_simu.result(name, False)
+        expected = 0.0 if name in ("Eyz", "Exz") else bar_simu.get_result(name, False)
         np.testing.assert_allclose(strain[:, i], expected, atol=1e-15)
     assert np.abs(strain[:, 2]).min() > 0
 
@@ -82,7 +82,7 @@ def test_save_simu_samples_at_most_n_iterations_first_and_last_included(
     assert len(steps) == 2
     for vtu, i in zip(steps, [0, len(LOADS) - 1]):
         bar_simu.set_iter(i)
-        np.testing.assert_allclose(vtu.point_data["ux"], bar_simu.result("ux"))
+        np.testing.assert_allclose(vtu.point_data["ux"], bar_simu.get_result("ux"))
 
 
 def test_save_simu_timesteps_are_the_iteration_indices(
@@ -140,7 +140,7 @@ def test_save_simu_exports_the_pressure_on_the_cells_of_a_compact_space(tmp_path
 
     vtu = read_steps(pvd_file)[0]
     assert vtu.point_data["pressure"].shape == (simu.mesh.num_nodes,)
-    np.testing.assert_allclose(vtu.point_data["pressure"], simu.result("pressure"))
+    np.testing.assert_allclose(vtu.point_data["pressure"], simu.get_result("pressure"))
     assert np.isfinite(vtu.cell_data["piola_kirchhoff"]).all()
 
 

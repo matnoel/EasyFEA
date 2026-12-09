@@ -11,7 +11,7 @@ from .._fearray import FeArray, tensor_prod
 from .._utils import MatrixType
 from ...utilities import _types
 
-from ._utils import einsum, repeat, restrict, scatter
+from ._utils import compute_einsum, repeat, restrict, scatter
 
 if TYPE_CHECKING:
     from .._group_elem import _GroupElem
@@ -39,7 +39,7 @@ def grad_u_grad_v(
     ne, nq = dN_e_q.shape[:2]
     coef = FeArray.broadcast_coef(coef, ne, nq)
     coef, mat_e_q, dN_e_q = restrict(elements, coef, mat_e_q, dN_e_q)
-    values_e = einsum("eqij,eqjk->eik", coef * mat_e_q, dN_e_q)
+    values_e = compute_einsum("eqij,eqjk->eik", coef * mat_e_q, dN_e_q)
     return scatter(repeat(values_e, num_dofs_per_node), ne, elements)
 
 
@@ -66,7 +66,7 @@ def uv(
     coef = FeArray.broadcast_coef(coef, ne, nq)
     coef, wj_e_q = restrict(elements, coef, wj_e_q)
     # N is the same on every element: one (ne, nq) @ (nq, Nnpe²) product
-    values_e = einsum("eq,qki,qkj->eij", coef * wj_e_q, N_q, N_q)
+    values_e = compute_einsum("eq,qki,qkj->eij", coef * wj_e_q, N_q, N_q)
     return scatter(repeat(values_e, num_dofs_per_node), ne, elements)
 
 
@@ -89,7 +89,7 @@ def linearized_elasticity(
     ne, nq, num_strains = B_e_q.shape[:3]
     C = FeArray.broadcast(C, ne, nq, tensor_shape=(num_strains, num_strains))
     C, wj_e_q, B_e_q = restrict(elements, C, wj_e_q, B_e_q)
-    values_e = einsum("eqji,eqjk->eik", B_e_q, wj_e_q * (C @ B_e_q))
+    values_e = compute_einsum("eqji,eqjk->eik", B_e_q, wj_e_q * (C @ B_e_q))
     return scatter(values_e, ne, elements)
 
 
@@ -127,7 +127,7 @@ def mass_along_normal(
 
     coef = FeArray.broadcast_coef(coef, ne, nq)
     coef, wj_e_q, nn_e_q = restrict(elements, coef, wj_e_q, nn_e_q)
-    values_e = einsum("eq,qji,eqjk,qkl->eil", coef * wj_e_q, N_q, nn_e_q, N_q)
+    values_e = compute_einsum("eq,qji,eqjk,qkl->eil", coef * wj_e_q, N_q, nn_e_q, N_q)
     return scatter(values_e, ne, elements)
 
 
@@ -151,4 +151,4 @@ def grad_u_a_grad_v(
     A = FeArray.broadcast(A, ne, nq, tensor_shape=(dim, dim))
     coef = FeArray.broadcast_coef(coef, ne, nq)
     # return (coef * diffuse_part_e_q @ A @ dN_e_q).integrate()
-    return einsum("eqij,eqjk->eik", coef * diffuse_part_e_q, A @ dN_e_q)
+    return compute_einsum("eqij,eqjk->eik", coef * diffuse_part_e_q, A @ dN_e_q)

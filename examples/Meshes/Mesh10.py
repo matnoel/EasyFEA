@@ -304,9 +304,9 @@ if __name__ == "__main__":
             # partsC = factory.copy(parts)
             # factory.rotate(partsC, 0,0,0,0,0,1, angle_rev*(i+1))
 
-    mesher._mesh_generate(3, elem_type, path=paths.join(folder, "blade.msh"))
+    mesher._generate_mesh(3, elem_type, path=paths.join(folder, "blade.msh"))
 
-    mesh = mesher._mesh_get_mesh()
+    mesh = mesher._get_mesh()
 
     nodes_circle = mesh.get_nodes_where(
         lambda x, y, z: np.sqrt(x**2 + z**2) <= R + 1e-2

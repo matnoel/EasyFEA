@@ -49,7 +49,7 @@ if __name__ == "__main__":
 
     factory = mesher._factory
 
-    surfaces = mesher._surfaces(circle_ext, [circle_int])[0]
+    surfaces = mesher._create_surfaces(circle_ext, [circle_int])[0]
     mesher._extrude(surfaces, [0, 0, R], elem_type)
     vol1 = factory.getEntities(3)
 
@@ -74,7 +74,7 @@ if __name__ == "__main__":
         p3 = Point(R, 0, e * 4)
         p4 = Point(R - e / 2, 0, e * 4, r=e / 4)
         contour = Points([p1, p2, p3, p4])
-        surf = mesher._surfaces(contour, [])[0][0]
+        surf = mesher._create_surfaces(contour, [])[0][0]
 
         rev1 = factory.revolve([(2, surf)], 0, 0, 0, 0, 0, R, np.pi)
         rev2 = factory.revolve([(2, surf)], 0, 0, 0, 0, 0, R, -np.pi)
@@ -89,9 +89,9 @@ if __name__ == "__main__":
         set_points=False, set_lines=True, set_surfaces=True, set_volumes=False
     )
 
-    mesher._mesh_generate(dim, elem_type)
+    mesher._generate_mesh(dim, elem_type)
 
-    mesh = mesher._mesh_get_mesh()
+    mesh = mesher._get_mesh()
 
     # ----------------------------------------------
     # Plot
@@ -102,7 +102,7 @@ if __name__ == "__main__":
     if dim == 3:
         print(f"volume = {mesh.volume:.3f}")
 
-    plotter = viz.pyvista._plotter(shape=(1, 2))
+    plotter = viz.pyvista._get_plotter(shape=(1, 2))
 
     viz.pyvista.plot_mesh(mesh, plotter=plotter)
 

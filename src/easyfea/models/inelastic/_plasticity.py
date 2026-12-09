@@ -58,19 +58,19 @@ class _Plastic(_Behavior):
         """``z`` carries ``eps_p``."""
         return self.C @ (eps - z.eps_p)
 
-    def _flows(self, f_trial: "Array") -> "Array":
+    def _compute_flows(self, f_trial: "Array") -> "Array":
         """A point on the surface flows, so that it gets the loading tangent whatever the roundoff in f."""
         return f_trial > -self._return_tol * self.surface.sigma_y
 
-    def _surface_stress(self, eps: "Array", z: Any) -> "Array":
+    def _compute_surface_stress(self, eps: "Array", z: Any) -> "Array":
         """The stress the surface reads."""
         return self.stress(eps, z)
 
     @abstractmethod
-    def _residual(self, eps: "Array", z: Any, dz: Any, dt: float) -> Any:
+    def _compute_residual(self, eps: "Array", z: Any, dz: Any, dt: float) -> Any:
         """What the return drives to zero, for the increment ``dz`` of the internal state."""
 
-    def _first_guess(
+    def _get_first_guess(
         self,
         eps: "Array",
         f_trial: "Array",
@@ -92,12 +92,12 @@ class _Plastic(_Behavior):
         **external,
     ) -> tuple["Array", Any]:
         f, R = self.surface, self.hardening
-        f_trial = f(self._surface_stress(eps, z), R(z.p))
-        flows = self._flows(f_trial)
+        f_trial = f(self._compute_surface_stress(eps, z), R(z.p))
+        flows = self._compute_flows(f_trial)
         # the unknown is the increment of the internal state; where nothing flows it stays zero
         dz = newton(
-            lambda dz: self._residual(eps, z, dz, dt),
-            self._first_guess(eps, f_trial, z, dt, flows),
+            lambda dz: self._compute_residual(eps, z, dz, dt),
+            self._get_first_guess(eps, f_trial, z, dt, flows),
             flows,
             tol=self._return_tol,
             max_iter=self._return_max_iter,
@@ -115,11 +115,11 @@ class Plasticity(_Plastic):
         p: "Array" = ZERO_SCALAR
         """accumulated plastic strain"""
 
-    def _overstress(self, f: "Array", dp: "Array", dt: float) -> "Array":
+    def _compute_overstress(self, f: "Array", dp: "Array", dt: float) -> "Array":
         """What the return drives to zero."""
         return f
 
-    def _residual(
+    def _compute_residual(
         self,
         eps: "Array",
         z: "Plasticity.Internals",
@@ -135,7 +135,7 @@ class Plasticity(_Plastic):
         N = jax.grad(f)(sig, R_new)
         return Plasticity.Internals(
             eps_p=dz.eps_p - dz.p * N,
-            p=self._overstress(f(sig, R_new), dz.p, dt) / f.sigma_y,
+            p=self._compute_overstress(f(sig, R_new), dz.p, dt) / f.sigma_y,
         )
 
 
@@ -190,14 +190,14 @@ class Norton(Plasticity):
         rate = jnp.maximum(dp, 1e-300) / dt
         return self.sigma_0 * (rate / self.A) ** (1 / self.n)
 
-    def _flows(self, f_trial: "Array") -> "Array":
+    def _compute_flows(self, f_trial: "Array") -> "Array":
         """Strict, unlike :class:`Plasticity`: Creep has an infinite slope at dp = 0."""
         return f_trial > 0
 
-    def _overstress(self, f: "Array", dp: "Array", dt: float) -> "Array":
+    def _compute_overstress(self, f: "Array", dp: "Array", dt: float) -> "Array":
         return f - self.creep(dp, dt)
 
-    def _first_guess(
+    def _get_first_guess(
         self,
         eps: "Array",
         f_trial: "Array",
@@ -257,7 +257,7 @@ class Chaboche(_Plastic):
     def create_virgin_internals(self) -> "Chaboche.Internals":
         return Chaboche.Internals(alpha=np.zeros((self.C_X.size, 6)))  # type: ignore[arg-type]
 
-    def _surface_stress(
+    def _compute_surface_stress(
         self,
         eps: "Array",
         z: "Chaboche.Internals",
@@ -265,7 +265,7 @@ class Chaboche(_Plastic):
         """:math:`\\Sig - X`."""
         return self.stress(eps, z) - 2 / 3 * self.C_X @ z.alpha
 
-    def _residual(
+    def _compute_residual(
         self,
         eps: "Array",
         z: "Chaboche.Internals",
@@ -276,7 +276,7 @@ class Chaboche(_Plastic):
 
         f, R = self.surface, self.hardening
         new = _add(z, dz)
-        xi = self._surface_stress(eps, new)
+        xi = self._compute_surface_stress(eps, new)
         R_new = R(new.p)
         N = jax.grad(f)(xi, R_new)
         return Chaboche.Internals(

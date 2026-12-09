@@ -89,7 +89,7 @@ if __name__ == "__main__":
     # Neo-Hookean
     # -------------------------------------
 
-    terminal.section("Neo-Hookean")
+    terminal.print_section("Neo-Hookean")
 
     K = sympy.symbols("K")
 
@@ -101,7 +101,7 @@ if __name__ == "__main__":
     # Mooney-Rivlin
     # -------------------------------------
 
-    terminal.section("Mooney-Rivlin")
+    terminal.print_section("Mooney-Rivlin")
 
     K1, K2 = sympy.symbols("K1, K2")
 
@@ -113,7 +113,7 @@ if __name__ == "__main__":
     # Ciarlet-Geymonat
     # -------------------------------------
 
-    terminal.section("Ciarlet-Geymonat")
+    terminal.print_section("Ciarlet-Geymonat")
 
     W = K1 * (J1 - 3) + K2 * (J2 - 3) + K * (J - 1 - sympy.log(J))
 
@@ -123,7 +123,7 @@ if __name__ == "__main__":
     # Saint-Venant-Kirchhoff
     # -------------------------------------
 
-    terminal.section("Saint-Venant-Kirchhoff")
+    terminal.print_section("Saint-Venant-Kirchhoff")
 
     lmbda, mu = sympy.symbols("lmbda, mu")
 
@@ -143,7 +143,7 @@ if __name__ == "__main__":
     # Holzapfel-Ogden
     # -------------------------------------
 
-    terminal.section("Holzapfel-Ogden")
+    terminal.print_section("Holzapfel-Ogden")
 
     C0, C1, C2, C3, C4, C5, C6, C7 = sympy.symbols("C0:8")
 

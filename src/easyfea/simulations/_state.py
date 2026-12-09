@@ -55,7 +55,7 @@ class _SimuState:
         self, role: Role, problem_types: ProblemType | tuple[ProblemType, ...]
     ) -> _types.FloatArray:
         """A copy of the `role` values of `problem_types`, end to end."""
-        return self.__composed(self.dict_dofs_values[role], problem_types)
+        return self.__concatenate_stores(self.dict_dofs_values[role], problem_types)
 
     def get_solved_load(
         self, problem_types: ProblemType | tuple[ProblemType, ...]
@@ -66,7 +66,7 @@ class _SimuState:
             problem_type not in self.dict_solved_loads for problem_type in problem_types
         ):
             return None
-        return self.__composed(self.dict_solved_loads, problem_types)
+        return self.__concatenate_stores(self.dict_solved_loads, problem_types)
 
     def with_solved_dofs_values(
         self,
@@ -104,7 +104,9 @@ class _SimuState:
         external_names: tuple[str, ...],
     ) -> "_SimuState":
         """With `dict_internals` and the external variables set as those of the last converged solve."""
-        externals = _SimuState.__checked(self.dict_next_externals, external_names)
+        externals = _SimuState.__check_externals(
+            self.dict_next_externals, external_names
+        )
         return replace(
             self, dict_internals=dict_internals, dict_solved_externals=externals
         )
@@ -121,7 +123,7 @@ class _SimuState:
         self, external_names: tuple[str, ...]
     ) -> dict[str, _types.FloatArray]:
         """External variables of the last converged solve, those set for the next before any; all of `external_names`, or raises."""
-        return _SimuState.__checked(
+        return _SimuState.__check_externals(
             self.dict_solved_externals or self.dict_next_externals, external_names
         )
 
@@ -220,8 +222,8 @@ class _SimuState:
                 kind = f"{role} of {problem_type}"
                 _SimuState.__check_rows(label, kind, values.size, space.num_nodes * dpn)
                 rows = values.reshape(space.num_nodes, dpn)
-                parts.append(_SimuState.__owned_nodes(space, whole, rows))
-            return _SimuState.__placed(parts, whole.num_nodes).ravel()
+                parts.append(_SimuState.__get_owned_rows(space, whole, rows))
+            return _SimuState.__fill_rows(parts, whole.num_nodes).ravel()
 
         def nodal(name: str, attribute: str) -> _types.FloatArray:
             whole = whole_mesh._get_function_space()
@@ -232,23 +234,25 @@ class _SimuState:
                     label, f"external variable {name}", len(values), mesh.num_nodes
                 )
                 parts.append(
-                    _SimuState.__owned_nodes(mesh._get_function_space(), whole, values)
+                    _SimuState.__get_owned_rows(
+                        mesh._get_function_space(), whole, values
+                    )
                 )
-            return _SimuState.__placed(parts, whole.num_nodes)
+            return _SimuState.__fill_rows(parts, whole.num_nodes)
 
         def internal(elem_type: ElemType, name: str) -> FeArray:
             parts = []
             for label, (state, mesh) in zip(labels, list_rank_state_and_mesh):
                 if elem_type not in state.dict_internals:
                     continue
-                group = _SimuState.__group(mesh, elem_type)
+                group = _SimuState.__get_group_elem(mesh, elem_type)
                 values = state.dict_internals[elem_type][name]
                 kind = f"internal variable {elem_type.value}/{name}"
                 _SimuState.__check_rows(label, kind, len(values), group.num_elements)
-                owned = mpi._owned(group._element_owners, group.rank)
+                owned = mpi._get_owned(group._element_owners, group.rank)
                 parts.append((group._global_elements[owned], values[owned]))
-            return _SimuState.__placed(
-                parts, _SimuState.__group(whole_mesh, elem_type).num_elements
+            return _SimuState.__fill_rows(
+                parts, _SimuState.__get_group_elem(whole_mesh, elem_type).num_elements
             )
 
         elem_types = dict.fromkeys(
@@ -289,7 +293,7 @@ class _SimuState:
         )
 
     @staticmethod
-    def __composed(
+    def __concatenate_stores(
         store: dict[ProblemType, _types.FloatArray],
         problem_types: ProblemType | tuple[ProblemType, ...],
     ) -> _types.FloatArray:
@@ -298,16 +302,16 @@ class _SimuState:
         )
 
     @staticmethod
-    def __owned_nodes(
+    def __get_owned_rows(
         space: _FunctionSpace, whole: _FunctionSpace, rows: np.ndarray
     ) -> tuple[_types.IntArray, np.ndarray]:
         """The rows of `rows`, one per node of `space`, that its rank owns, and their rows in `whole`, the same space on the whole mesh, numbered by global id."""
-        nodes = space._dof_nodes[mpi._owned(space._dof_owners, space.rank)]
+        nodes = space._dof_nodes[mpi._get_owned(space._dof_owners, space.rank)]
         ids = whole.get_dofs(space.global_nodes[nodes], 1)
         return ids, rows[space.get_dofs(nodes, 1)]
 
     @staticmethod
-    def __group(mesh: Mesh, elem_type: ElemType) -> _GroupElem:
+    def __get_group_elem(mesh: Mesh, elem_type: ElemType) -> _GroupElem:
         """The main-dimension group of `elem_type` of `mesh` or of one of its spaces."""
         return next(
             group
@@ -317,7 +321,7 @@ class _SimuState:
         )
 
     @staticmethod
-    def __placed(parts: list[tuple[_types.IntArray, np.ndarray]], size: int) -> Any:
+    def __fill_rows(parts: list[tuple[_types.IntArray, np.ndarray]], size: int) -> Any:
         """`size` rows holding each part's values at its rows, ``[(ids, values), ...]``, of the type of the values: `np.zeros_like` unwraps a FeArray whose (ne, nq) changes."""
         first = parts[0][1]
         placed = np.zeros((size, *first.shape[1:]), first.dtype).view(type(first))
@@ -333,7 +337,7 @@ class _SimuState:
             )
 
     @staticmethod
-    def __checked(
+    def __check_externals(
         externals: dict[str, _types.FloatArray], names: tuple[str, ...]
     ) -> dict[str, _types.FloatArray]:
         missing = set(names) - set(externals)

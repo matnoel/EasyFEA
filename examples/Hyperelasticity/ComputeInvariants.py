@@ -95,7 +95,7 @@ def __my_diff(func, list_func: list, order: int | None = None):
 
 
 def compute(func, name: str, usepprint=True):
-    terminal.section(name)
+    terminal.print_section(name)
 
     myprint = sympy.pprint if usepprint else print
 

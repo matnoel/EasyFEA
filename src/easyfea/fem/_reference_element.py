@@ -252,7 +252,7 @@ class _ReferenceElement(ABC):
         functions = np.reshape(functions, (self.num_nodes_per_element, -1))
         return functions
 
-    def __tabulate(
+    def __eval_at_quadrature(
         self, functions: _types.FloatArray, matrix_type: MatrixType
     ) -> _types.FloatArray:
         """functions at the quadrature points of matrix_type (nq, dim, npe), None on a point."""
@@ -263,7 +263,7 @@ class _ReferenceElement(ABC):
         )
 
     @abstractmethod
-    def _shape_functions(self) -> _types.FloatArray:
+    def _get_shape_functions(self) -> _types.FloatArray:
         """Shape functions in (ξ, η, ζ) reference coordinates.
 
         ```
@@ -276,11 +276,11 @@ class _ReferenceElement(ABC):
 
     @cache_computed_values
     def get_shape_functions_ref(self, matrix_type: MatrixType) -> _types.FloatArray:
-        """`_shape_functions` at the quadrature points (nq, 1, npe), read-only."""
-        return self.__tabulate(self._shape_functions(), matrix_type)
+        """`_get_shape_functions` at the quadrature points (nq, 1, npe), read-only."""
+        return self.__eval_at_quadrature(self._get_shape_functions(), matrix_type)
 
     @abstractmethod
-    def _shape_derivatives_1(self) -> _types.FloatArray:
+    def _get_shape_derivatives_1(self) -> _types.FloatArray:
         """First derivatives of the shape functions in (ξ, η, ζ).
 
         ```
@@ -293,27 +293,27 @@ class _ReferenceElement(ABC):
         return self._init_functions(1)
 
     @abstractmethod
-    def _shape_derivatives_2(self) -> _types.FloatArray:
+    def _get_shape_derivatives_2(self) -> _types.FloatArray:
         """Second derivatives of the shape functions in (ξ, η, ζ): ``N,ξξ  N,ηη  N,ζζ``, ``(npe, dim)``."""
         return self._init_functions(2)
 
     @abstractmethod
-    def _shape_derivatives_3(self) -> _types.FloatArray:
+    def _get_shape_derivatives_3(self) -> _types.FloatArray:
         """Third derivatives of the shape functions in (ξ, η, ζ): ``N,ξξξ  N,ηηη  N,ζζζ``, ``(npe, dim)``."""
         return self._init_functions(3)
 
     @abstractmethod
-    def _shape_derivatives_4(self) -> _types.FloatArray:
+    def _get_shape_derivatives_4(self) -> _types.FloatArray:
         """Fourth derivatives of the shape functions in (ξ, η, ζ): ``N,ξξξξ  N,ηηηη  N,ζζζζ``, ``(npe, dim)``."""
         return self._init_functions(4)
 
-    def _shape_derivatives(self, order: int) -> _types.FloatArray:
-        """Derivatives of the shape functions of ``order`` (1 to 4) in (ξ, η, ζ), pure ones only: row ``n`` is ``[ Nₙ,ξ…ξ  Nₙ,η…η  Nₙ,ζ…ζ ]``, ``(npe, dim)``. Each element writes them out in ``_shape_derivatives_1`` to ``_shape_derivatives_4``."""
+    def _get_shape_derivatives(self, order: int) -> _types.FloatArray:
+        """Derivatives of the shape functions of ``order`` (1 to 4) in (ξ, η, ζ), pure ones only: row ``n`` is ``[ Nₙ,ξ…ξ  Nₙ,η…η  Nₙ,ζ…ζ ]``, ``(npe, dim)``. Each element writes them out in ``_get_shape_derivatives_1`` to ``_get_shape_derivatives_4``."""
         derivatives = {
-            1: self._shape_derivatives_1,
-            2: self._shape_derivatives_2,
-            3: self._shape_derivatives_3,
-            4: self._shape_derivatives_4,
+            1: self._get_shape_derivatives_1,
+            2: self._get_shape_derivatives_2,
+            3: self._get_shape_derivatives_3,
+            4: self._get_shape_derivatives_4,
         }
         if order not in derivatives:
             raise ValueError(f"order must be 1, 2, 3 or 4, not {order!r}.")
@@ -322,13 +322,15 @@ class _ReferenceElement(ABC):
     def get_shape_derivatives_ref(
         self, matrix_type: MatrixType, order: int
     ) -> _types.FloatArray:
-        """`_shape_derivatives(order)` at the quadrature points (nq, dim, npe), read-only; ``order`` from 1 to 4."""
+        """`_get_shape_derivatives(order)` at the quadrature points (nq, dim, npe), read-only; ``order`` from 1 to 4."""
         if order not in (1, 2, 3, 4):
             raise ValueError(f"order must be 1, 2, 3 or 4, not {order!r}.")
-        return self.__tabulated_derivatives(matrix_type, order)
+        return self.__get_tabulated_derivatives(matrix_type, order)
 
     @cache_computed_values
-    def __tabulated_derivatives(
+    def __get_tabulated_derivatives(
         self, matrix_type: MatrixType, order: int
     ) -> _types.FloatArray:
-        return self.__tabulate(self._shape_derivatives(order), matrix_type)
+        return self.__eval_at_quadrature(
+            self._get_shape_derivatives(order), matrix_type
+        )

@@ -103,7 +103,7 @@ if __name__ == "__main__":
     else:
         uy_x = uy_x_eb
 
-    uy = simu.result("uy")
+    uy = simu.get_result("uy")
     x_n = mesh.coord[:, 0]
     err_uy = np.abs(uy_x(x_n) - uy).max() / np.abs(uy_x(L))
     terminal.print_color(f"\nerr uy: {err_uy * 100:.2e}%")
@@ -120,7 +120,7 @@ if __name__ == "__main__":
 
     rz_x = lambda x: F / E / Iz * (L * x - x**2 / 2)
 
-    rz = simu.result("urz")
+    rz = simu.get_result("urz")
     err_rz = np.abs(rz_x(x_n) - rz).max() / np.abs(rz_x(L))
     terminal.print_color(f"\nerr rz: {err_rz * 100:.2e}%")
 
@@ -137,7 +137,7 @@ if __name__ == "__main__":
     Mz_x = lambda x: F * (L - x)
 
     x_e = x_n[mesh.connect].mean(1)  # element centroid x-coords
-    Mz = simu.result("Mz", at_nodes=False)
+    Mz = simu.get_result("Mz", at_nodes=False)
     err_mz = np.abs(Mz_x(x_e) - Mz).max() / np.abs(Mz_x(x_e)).max()
     terminal.print_color(f"\nerr Mz: {err_mz * 100:.2e}%")
 
@@ -151,7 +151,7 @@ if __name__ == "__main__":
     # Ty
     # ------------------------
 
-    Ty = simu.result("Ty", at_nodes=False)
+    Ty = simu.get_result("Ty", at_nodes=False)
     err_ty = np.abs(F - Ty).max() / np.abs(F)
     terminal.print_color(f"\nerr Ty: {err_ty * 100:.2e}%")
 

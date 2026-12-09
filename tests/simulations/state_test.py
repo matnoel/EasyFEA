@@ -158,10 +158,10 @@ def _pieces(num_processes: int) -> list[Mesh]:
     """A triangle meshed with QUAD4 and TRI3, split in `num_processes` pieces, each one rank's mesh."""
     contour = Points([(0, 0), (2, 0), (0.3, 1)], 0.3)
     mesher = Mesher()
-    surfaces, _, _ = mesher._surfaces(contour)
-    mesher._surfaces_organize(surfaces, ElemType.QUAD4)
-    mesher._mesh_generate(2, ElemType.QUAD4)
-    return mesher._mesh_get_meshes(num_processes)
+    surfaces, _, _ = mesher._create_surfaces(contour)
+    mesher._organize_surfaces(surfaces, ElemType.QUAD4)
+    mesher._generate_mesh(2, ElemType.QUAD4)
+    return mesher._get_meshes(num_processes)
 
 
 def _rank_state(mesh: Mesh) -> _SimuState:
@@ -187,7 +187,7 @@ def _rank_state(mesh: Mesh) -> _SimuState:
 
 def test_assembled_places_the_owned_rows_of_every_rank_at_their_global_ids():
     pieces = _pieces(3)
-    whole = Mesh._assembled([piece._owned_part() for piece in pieces])
+    whole = Mesh._get_assembled([piece._get_owned_part() for piece in pieces])
     assert len(whole.get_list_group_elem()) == 2
 
     state = _SimuState.with_assembled([(_rank_state(p), p) for p in pieces], whole)
@@ -216,7 +216,7 @@ def test_assembled_of_a_whole_mesh_is_its_state():
 
 def test_assembled_refuses_a_state_of_another_partition():
     pieces = _pieces(2)
-    whole = Mesh._assembled([piece._owned_part() for piece in pieces])
+    whole = Mesh._get_assembled([piece._get_owned_part() for piece in pieces])
     states = [_rank_state(p) for p in pieces]
 
     with pytest.raises(ValueError, match="rank 1 .* another partition"):

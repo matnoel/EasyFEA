@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 requires_pyvista = create_requires_decorator("matplotlib", "pyvista")
 
 
-def surface_reconstruction(mesh: Mesh) -> Mesh:
+def reconstruct_surface(mesh: Mesh) -> Mesh:
     """Reconstructs the missing surfaces in a mesh."""
 
     assert isinstance(mesh, Mesh), "mesh must be a EasyFEA mesh!"

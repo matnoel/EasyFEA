@@ -96,7 +96,7 @@ class Backend(ABC):
     ) -> _types.FloatArray:
         """x of `A x = b` on the rows it solves, 0 elsewhere. Collective on `comm`."""
 
-    def _factors_saddle(self) -> bool:
+    def _is_factoring_saddle(self) -> bool:
         """Whether it factors a saddle point."""
         return False
 
@@ -106,7 +106,7 @@ class Backend(ABC):
 
     def check_saddle_point(self, is_saddle: Callable[[], bool]) -> None:
         """Rejects a backend that cannot factor a saddle point when `is_saddle()`: a direct one only, PETSc's LU through an external package (Mumps or SuperLU_dist under MPI)."""
-        if self._factors_saddle() or not is_saddle():
+        if self._is_factoring_saddle() or not is_saddle():
             return
         accepted = (
             "petsc with preonly, lu and mumps or superlu_dist"
@@ -117,7 +117,7 @@ class Backend(ABC):
             f"A saddle point (a zero diagonal block or Lagrange multipliers) only a direct solver factors: use {accepted}, not {self._describe()}."
         )
 
-    def _x0(self, size: int) -> _types.FloatArray:
+    def _get_x0(self, size: int) -> _types.FloatArray:
         x0 = np.zeros(size)
         x0[: self.x0.size] = self.x0
         return x0
@@ -129,7 +129,7 @@ class _Serial(Backend):
     def solve(self, A, b, system, comm):
         rows = np.flatnonzero(~system.known)
         x = np.zeros(b.size)
-        x[rows] = self._solve_axb(A[rows][:, rows], b[rows], self._x0(b.size)[rows])
+        x[rows] = self._solve_axb(A[rows][:, rows], b[rows], self._get_x0(b.size)[rows])
         return x
 
     @abstractmethod
@@ -148,7 +148,7 @@ class _Direct(_Serial):
             return sla.spsolve(A, b)
         raise NotImplementedError(f"{self.type} is not implemented.")
 
-    def _factors_saddle(self):
+    def _is_factoring_saddle(self):
         return mpi.SIZE == 1
 
 
@@ -205,7 +205,7 @@ class _PETSc(Backend):
         x[system.rows] = system._petsc.solve(
             A,
             b,
-            self._x0(b.size),
+            self._get_x0(b.size),
             system.ids,
             system.row_ids,
             self.options,
@@ -213,7 +213,7 @@ class _PETSc(Backend):
         )
         return x
 
-    def _factors_saddle(self):
+    def _is_factoring_saddle(self):
         ksp_type, pc_type, factor = self.options
         external = (
             factor in ("mumps", "superlu_dist") if mpi.SIZE > 1 else factor != "petsc"
@@ -269,8 +269,8 @@ class _PETScSolver:
         petsc = _get_petsc()
         assert petsc is not None, "petsc4py is not available"
         layout = (options, ids, row_ids, A.indptr, A.indices)
-        relayout = self.__ksp is None or not _same(layout, self.__layout)
-        refill = relayout or not _same((A.data,), (self.__data,))
+        relayout = self.__ksp is None or not _is_same(layout, self.__layout)
+        refill = relayout or not _is_same((A.data,), (self.__data,))
         relayout, refill = mpi.reduce_sum(np.array([relayout, refill], dtype=int), comm)
         if relayout:
             # two factorisations never held at once
@@ -361,7 +361,7 @@ class _PETScSolver:
         matrix.destroy()
 
 
-def _same(a: tuple, b: tuple) -> bool:
+def _is_same(a: tuple, b: tuple) -> bool:
     """Whether two tuples of arrays and values are equal item by item; the same array object is equal."""
     return len(a) == len(b) and all(
         u is v or (np.array_equal(u, v) if isinstance(u, np.ndarray) else u == v)

@@ -16,7 +16,7 @@ from ..utilities import mpi
 from ..utilities import _types
 from ..fem._kelvin_mandel import VTK_ORDER
 from ._vtk import DICT_EASYFEA_TO_VTK_INDEXES, DICT_ELEMTYPE_TO_VTK
-from ._utils import _init_obj, _sampled_iterations
+from ._utils import _init_obj, _get_sampled_iterations
 
 if TYPE_CHECKING:
     from ..simulations._simu import _Simu
@@ -80,7 +80,7 @@ def save_simu(
 
     num_iterations = simu.num_iterations
     num_samples = np.min([num_iterations, num_samples])
-    iterations = _sampled_iterations(num_iterations, num_samples)
+    iterations = _get_sampled_iterations(num_iterations, num_samples)
 
     folder = paths.join(folder, "Paraview")
 
@@ -113,7 +113,7 @@ def save_simu(
             # get node_results
             node_results: dict[str, _types.AnyArray] = {}
             for node_field in saved_node_fields:
-                array = simu.result(node_field, True)
+                array = simu.get_result(node_field, True)
                 node_field = node_field.removesuffix("_matrix")
                 node_results[node_field] = array
 
@@ -121,7 +121,7 @@ def save_simu(
             ne = simu.mesh.num_elements
             element_results: dict[str, _types.AnyArray] = {}
             for element_field in saved_element_fields:
-                array = simu.result(element_field, False)
+                array = simu.get_result(element_field, False)
                 if array.size / ne == 6:
                     array = array.reshape(ne, -1)[:, VTK_ORDER]
                 element_results[element_field] = array
@@ -286,7 +286,7 @@ def __make_vtu(
         # Ghost data (MPI only): vtkGhostType marks cells/points shared with neighbours; value 1 means duplicate cells or points.
         if mpi.SIZE > 1:
             gc = np.ones(group_elem.num_elements, dtype=np.uint8)
-            gc[mpi._owned(group_elem._element_owners, group_elem.rank)] = 0
+            gc[mpi._get_owned(group_elem._element_owners, group_elem.rank)] = 0
             list_ghost_cells.append(gc)
 
     # connect as a vector (e.g (n1^1, n2^1, n3^1, ..., n1^e, n2^e, n3^e))
@@ -301,7 +301,7 @@ def __make_vtu(
         ghost_points = np.ones(nn, dtype=np.uint8)
         space = mesh._get_function_space()
         is_owned = np.zeros(mesh.num_nodes, dtype=bool)
-        is_owned[mpi._owned(space._dof_owners, space.rank)] = True
+        is_owned[mpi._get_owned(space._dof_owners, space.rank)] = True
         ghost_points[is_owned[nodes]] = 0
 
     global_point_ids = mesh.global_nodes[nodes].astype(np.uint64)

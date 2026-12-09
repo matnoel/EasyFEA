@@ -70,9 +70,9 @@ def construct_struct(
 
     mesher._set_physical_groups()
 
-    mesher._mesh_generate(3, ElemType.TETRA10)
+    mesher._generate_mesh(3, ElemType.TETRA10)
 
-    mesh = mesher._mesh_get_mesh()
+    mesh = mesher._get_mesh()
 
     return mesh
 

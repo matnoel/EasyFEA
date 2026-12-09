@@ -64,7 +64,7 @@ def compute_ukl(
                     [values[d]],
                     [1, -1],
                 )
-                simu._bc_add_lagrange(condition)
+                simu._add_bc_lagrange(condition)
 
         # remove rigid body motion
         nodes = mesh.nodes
@@ -80,7 +80,7 @@ def compute_ukl(
                 [0],
                 [vect],
             )
-            simu._bc_add_lagrange(condition)
+            simu._add_bc_lagrange(condition)
 
     ukl = simu.solve()
 

@@ -30,13 +30,13 @@ SKIPPED_MODULES = (
 VERBS = frozenset(
     """
     add align allgather annotate describe differentiate eval fillet iter lift notify number solve synchronize vmap allreduce append apply as assemble assign average begin bcast
-    broadcast build cache calculate call check clear close collect compose compute concatenate
+    broadcast build cache calculate call check clear close collect commit compose compute concatenate
     contains convert copy count create declare define delete derive detect determine dispatch
     drop dump enable encloses ensure estimate evaluate exscan exists expand export extract
     extrude fill filter find finish fit flatten forget fork format free from gather generate
     get group handle has import init initialize insert integrate interpolate invert is iterate
     join keep link list load locate lock log make map mark merge mirror move newton normalise
-    normalize open optimize order own pack parse place plot predict prepare print project push
+    normalize open optimize order organize own pack parse place plot predict prepare print project push
     raise read reconstruct record reduce refine register release remove rename repeat request
     reset resolve restore restrict resume return revolve rotate run sample save scale scatter
     select set shift show sort split start stop sum sync take to toggle train translate

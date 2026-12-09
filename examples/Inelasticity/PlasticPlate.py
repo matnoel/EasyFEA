@@ -73,7 +73,7 @@ for u in np.linspace(u_max / num_step, u_max, num_step):
     simu.solve()
     simu.save_iter()
 
-p_field = simu.result("p", at_nodes=False)
+p_field = simu.get_result("p", at_nodes=False)
 print(f"yielded elements: {np.count_nonzero(p_field > 0)} / {mesh.num_elements}")
 print(f"max accumulated plastic strain: {p_field.max():.4f}")
 

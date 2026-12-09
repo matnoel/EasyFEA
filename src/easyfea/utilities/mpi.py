@@ -166,7 +166,7 @@ def barrier(comm) -> None:
     comm.barrier()
 
 
-# _owned and ghost rows
+# _get_owned and ghost rows
 # --------------------
 # A partitioned array holds its rank's rows, ghosts included: the leading axis indexes rows, each with a global id and an owner rank (-1 for none). Every owned/ghost question goes through these four functions.
 
@@ -186,7 +186,7 @@ class Exchange(NamedTuple):
     """the neighbour graph communicator"""
 
 
-def _owned(owners: np.ndarray | None, rank: int) -> np.ndarray | slice:
+def _get_owned(owners: np.ndarray | None, rank: int) -> np.ndarray | slice:
     """Rows `rank` owns: a mask over `owners`, `slice(None)` when there are none (never partitioned)."""
     if owners is None:
         return slice(None)
@@ -195,7 +195,7 @@ def _owned(owners: np.ndarray | None, rank: int) -> np.ndarray | slice:
 
 def sum_owned(values, owners: np.ndarray | None, rank: int, comm):
     """Sum over the leading axis of the rows `rank` owns, reduced over `comm`: each row counted once over the ranks. Collective on `comm`."""
-    return reduce_sum(np.asarray(values)[_owned(owners, rank)].sum(axis=0), comm)
+    return reduce_sum(np.asarray(values)[_get_owned(owners, rank)].sum(axis=0), comm)
 
 
 def _build_exchange(

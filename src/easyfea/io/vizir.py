@@ -16,7 +16,7 @@ from ..utilities import mpi
 from ..fem._group_elem import GroupElemFactory
 from ..fem._utils import ElemType
 from . import medit
-from ._utils import _check_gathered, _sampled_iterations
+from ._utils import _check_gathered, _get_sampled_iterations
 
 from ..geoms._utils import (
     _get_bary_centric_coordinates_in_triangle,
@@ -547,13 +547,13 @@ def save_simu(
         assert type in SOLUTION_TYPES
 
     with simu._iter_visit():
-        for i in _sampled_iterations(num_iterations, num_samples):
+        for i in _get_sampled_iterations(num_iterations, num_samples):
             # Update simulation iteration
             simu.set_iter(i)
 
             for result, type in zip(results, types):
                 # get dofs_values
-                dofs_values = simu.result(result, at_nodes=True).ravel()
+                dofs_values = simu.get_result(result, at_nodes=True).ravel()
                 dpn = dofs_values.size // simu.mesh.num_nodes
                 assembly_e = simu.mesh.get_assembly(dpn)
 

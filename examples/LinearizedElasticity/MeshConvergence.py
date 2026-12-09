@@ -140,7 +140,7 @@ if __name__ == "__main__":
             time = tic.tac("Resolutions", "Total time", False)
 
             # Get the computed deformation energy
-            wdef = simu.result("strain_energy")
+            wdef = simu.get_result("strain_energy")
 
             # Store the results for the current mesh size
             times_div.append(time)

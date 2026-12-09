@@ -129,7 +129,7 @@ for p in steps:
     simu.add_pressure_load(bore, p)
     simu.solve()
     simu.save_iter()
-    u_bore.append(float(np.mean(simu.result("ux")[node_a])))
+    u_bore.append(float(np.mean(simu.get_result("ux")[node_a])))
 u_bore = np.array(u_bore)
 
 # ----------------------------------------------
@@ -140,8 +140,8 @@ simu.set_iter(i_pressure)
 # sample along y = 0, where the radial direction is x, so sig_r = Sxx and sig_t = Syy
 order = np.argsort(mesh.coord[nodes_y0, 0])
 r = mesh.coord[nodes_y0, 0][order]
-sig_r = simu.result("Sxx")[nodes_y0][order]
-sig_t = simu.result("Syy")[nodes_y0][order]
+sig_r = simu.get_result("Sxx")[nodes_y0][order]
+sig_t = simu.get_result("Syy")[nodes_y0][order]
 
 exact_r, exact_t = exact(r)
 err = max(np.max(np.abs(sig_r - exact_r)), np.max(np.abs(sig_t - exact_t)))
@@ -152,7 +152,7 @@ print(
 # the error above is a discretisation error, so no fixed bound on it says anything about the
 # physics. What does: Hill puts the front at c, and a mesh of element size h cannot place it
 # any closer than that.
-p_r = simu.result("p")[nodes_y0][order]
+p_r = simu.get_result("p")[nodes_y0][order]
 front = r[p_r > 0].max()
 print(
     f"plastic front at r = {front:.1f} mm, Hill says {c:.1f}, element size {mesh_size:.1f}"

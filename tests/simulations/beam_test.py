@@ -174,12 +174,12 @@ def test_beam_euler_bernoulli_matches_its_closed_form(subtests):
                     x_n, x_e = _x_nodes_and_centers(simu.mesh)
                     exact = case.fields
 
-                    assert rel_error(simu.result("uy"), exact.uy(x_n)) < TOL
-                    assert rel_error(simu.result("urz"), exact.rz(x_n)) < TOL
-                    Ty = simu.result("Ty", at_nodes=False)
+                    assert rel_error(simu.get_result("uy"), exact.uy(x_n)) < TOL
+                    assert rel_error(simu.get_result("urz"), exact.rz(x_n)) < TOL
+                    Ty = simu.get_result("Ty", at_nodes=False)
                     assert rel_error(Ty, exact.Ty(x_e)) < TOL
                     if case.load_point is not None:
-                        Mz = simu.result("Mz", at_nodes=False)
+                        Mz = simu.get_result("Mz", at_nodes=False)
                         assert rel_error(Mz, exact.Mz(x_e)) < TOL
 
 
@@ -216,12 +216,12 @@ def test_beam_timoshenko_adds_the_shear_deflection(subtests):
                     )
                     x_n, x_e = _x_nodes_and_centers(simu.mesh)
 
-                    assert rel_error(simu.result("uy"), exact.uy(x_n)) < tol
-                    assert rel_error(simu.result("urz"), exact.rz(x_n)) < tol
-                    Ty = simu.result("Ty", at_nodes=False)
+                    assert rel_error(simu.get_result("uy"), exact.uy(x_n)) < tol
+                    assert rel_error(simu.get_result("urz"), exact.rz(x_n)) < tol
+                    Ty = simu.get_result("Ty", at_nodes=False)
                     assert rel_error(Ty, exact.Ty(x_e)) < tol
                     if case.load_point is not None:
-                        Mz = simu.result("Mz", at_nodes=False)
+                        Mz = simu.get_result("Mz", at_nodes=False)
                         assert rel_error(Mz, exact.Mz(x_e)) < TOL
 
 
@@ -236,9 +236,9 @@ def test_beam_timoshenko_shear_strain_is_the_shear_force_over_kga(subtests):
                 simu.add_line_load(nodes_loaded, [Q], ["y"])
                 simu.solve()
 
-                strain_e = simu.result("strain", at_nodes=False)
+                strain_e = simu.get_result("strain", at_nodes=False)
                 gy = {2: 2, 3: 4}[beam_dim]
-                expected = simu.result("Ty", at_nodes=False) / KGA
+                expected = simu.get_result("Ty", at_nodes=False) / KGA
                 assert rel_error(strain_e[:, gy], expected) < TOL
 
 
@@ -253,9 +253,9 @@ def test_beam_gy_gz_are_the_shear_forces_over_kga(subtests):
             simu.solve()
 
             for strain, force in (("gy", "Ty"), ("gz", "Tz")):
-                gamma = simu.result(strain, at_nodes=False)
+                gamma = simu.get_result(strain, at_nodes=False)
                 if formulation == Timoshenko:
-                    expected = simu.result(force, at_nodes=False) / KGA
+                    expected = simu.get_result(force, at_nodes=False) / KGA
                     assert rel_error(gamma, expected) < TOL
                 else:
                     assert np.abs(gamma).max() == 0
@@ -279,11 +279,11 @@ def test_beam_strain_has_every_generalized_strain_whatever_the_formulations(
                 simu.add_connection_fixed(nodes_joint)
                 _load_the_joint(simu, nodes_joint)
 
-                strain_e = simu.result("strain", at_nodes=False)
+                strain_e = simu.get_result("strain", at_nodes=False)
 
                 assert strain_e.shape == (simu.mesh.num_elements, len(strains))
                 for s, strain in enumerate(strains):
-                    values = simu.result(strain, at_nodes=False)
+                    values = simu.get_result(strain, at_nodes=False)
                     assert np.array_equal(strain_e[:, s], values)
 
 
@@ -310,10 +310,10 @@ def test_beam_slender_timoshenko_cantilever_on_a_tri6_section():
 
     x_n, x_e = _x_nodes_and_centers(mesh)
     exact = _reference.timoshenko(_reference.cantilever_tip(L_EB, F, EI), kGA)
-    assert rel_error(simu.result("uy"), exact.uy(x_n)) < 1e-9
-    assert rel_error(simu.result("urz"), exact.rz(x_n)) < 1e-9
-    assert rel_error(simu.result("Mz", at_nodes=False), exact.Mz(x_e)) < TOL
-    assert rel_error(simu.result("Ty", at_nodes=False), exact.Ty(x_e)) < TOL
+    assert rel_error(simu.get_result("uy"), exact.uy(x_n)) < 1e-9
+    assert rel_error(simu.get_result("urz"), exact.rz(x_n)) < 1e-9
+    assert rel_error(simu.get_result("Mz", at_nodes=False), exact.Mz(x_e)) < TOL
+    assert rel_error(simu.get_result("Ty", at_nodes=False), exact.Ty(x_e)) < TOL
 
 
 def test_beam_axial_bar_under_tip_force_and_own_weight(subtests):
@@ -346,8 +346,8 @@ def test_beam_axial_bar_under_tip_force_and_own_weight(subtests):
 
                 x_n, x_e = _x_nodes_and_centers(mesh)
                 assert rel_error(simu.mass, length * b * h * rho) < 1e-12
-                assert rel_error(simu.result("ux"), exact.ux(x_n)) < TOL
-                N = simu.result("N", at_nodes=False)
+                assert rel_error(simu.get_result("ux"), exact.ux(x_n)) < TOL
+                N = simu.get_result("N", at_nodes=False)
                 assert rel_error(N, exact.N(x_e)) < TOL
 
 
@@ -378,10 +378,10 @@ def test_beam__compute_epsilon_is_the_internal_force_over_the_stiffness(subtests
         with subtests.test(beam_dim=beam_dim, strain=strain):
             simu = solved[beam_dim]
 
-            expected = simu.result(force, at_nodes=False) / stiffness
+            expected = simu.get_result(force, at_nodes=False) / stiffness
 
             assert np.abs(expected).max() > 0
-            assert rel_error(simu.result(strain, at_nodes=False), expected) < TOL
+            assert rel_error(simu.get_result(strain, at_nodes=False), expected) < TOL
 
 
 def _weld_an_l_frame(elem_type: ElemType, formulation) -> None:
@@ -421,8 +421,8 @@ def _weld_an_l_frame(elem_type: ElemType, formulation) -> None:
     uy = force * length**3 / (2 * EI_frame)
     # SEG2's linear deflection converges in O(h²); SEG3+ are exact
     tol = 1e-3 if elem_type == "SEG2" else 1e-8
-    assert rel_error(simu.result("ux")[nodes_tip], ux + shear) < tol
-    assert rel_error(np.abs(simu.result("uy")[nodes_tip]), uy) < tol
+    assert rel_error(simu.get_result("ux")[nodes_tip], ux + shear) < tol
+    assert rel_error(np.abs(simu.get_result("uy")[nodes_tip]), uy) < tol
 
 
 def test_beam_add_connection_fixed_welds_an_l_frame(subtests):
@@ -533,7 +533,7 @@ def test_beam_add_line_load_sums_to_the_load_times_the_length(subtests):
             simu.add_line_load(simu.mesh.nodes, [Q], [unknown])
 
             index = simu.get_unknowns().index(unknown)
-            total = simu.bc_vector_neumann()[
+            total = simu.get_bc_vector_neumann()[
                 index :: simu.get_num_dofs_per_node()
             ].sum()
             assert rel_error(total, Q * L_EB) < 1e-12
@@ -561,7 +561,7 @@ def test_beam_add_line_load_on_an_inclined_beam_sums_to_the_load_times_the_lengt
 
                 simu.add_line_load(nodes_line, [load], ["y"])
 
-                force_n = simu.bc_vector_neumann().reshape(
+                force_n = simu.get_bc_vector_neumann().reshape(
                     -1, simu.get_num_dofs_per_node()
                 )
                 assert rel_error(force_n[:, 1].sum(), Q * L_EB) < 1e-12
@@ -583,11 +583,11 @@ def test_beam_nodal_forces_are_the_load_and_the_reaction():
     nodes_clamped = simu.mesh.get_nodes_point((0, 0))
     nodes_tip = simu.mesh.get_nodes_point((L_EB, 0))
 
-    fy = simu.result("fy")
+    fy = simu.get_result("fy")
 
     assert rel_error(fy[nodes_tip], F) < 1e-9
     assert rel_error(fy[nodes_clamped], -F) < 1e-9
-    assert rel_error(simu.result("cz")[nodes_clamped], -F * L_EB) < 1e-9
+    assert rel_error(simu.get_result("cz")[nodes_clamped], -F * L_EB) < 1e-9
 
 
 def test_beam_iteration_summary_reports_the_extremes(subtests):
@@ -623,7 +623,7 @@ def test_beam_displacement_holds_every_dof_of_every_node(subtests):
             displacement = simu.displacement.reshape(simu.mesh.num_nodes, -1)
 
             assert displacement.shape[1] == simu.get_num_dofs_per_node()
-            assert np.array_equal(displacement[:, 0], simu.result("ux"))
+            assert np.array_equal(displacement[:, 0], simu.get_result("ux"))
 
 
 A_JOINT = L_EB / 2
@@ -676,8 +676,10 @@ def test_beam_add_connection_hinged_lets_the_joint_rotate(subtests):
             simu.add_connection_hinged(nodes_joint, free)
             _load_the_joint(simu, nodes_joint)
 
-            assert rel_error(simu.result("uy")[nodes_joint], half.uy(A_JOINT)) < 1e-9
-            rz = simu.result("urz")[nodes_joint]
+            assert (
+                rel_error(simu.get_result("uy")[nodes_joint], half.uy(A_JOINT)) < 1e-9
+            )
+            rz = simu.get_result("urz")[nodes_joint]
             assert rel_error(rz, half.rz(A_JOINT) * np.array([1, -1])) < 1e-9
 
 
@@ -688,7 +690,7 @@ def test_beam_add_connection_hinged_in_3d_shares_the_rotations_not_freed():
     _load_the_joint(simu, nodes_joint)
 
     welded = _reference.fixed_fixed(2 * A_JOINT, A_JOINT, F, EI)
-    assert rel_error(simu.result("uy")[nodes_joint], welded.uy(A_JOINT)) < 1e-9
+    assert rel_error(simu.get_result("uy")[nodes_joint], welded.uy(A_JOINT)) < 1e-9
 
 
 def test_beam_add_connection_hinged_in_1d_adds_nothing():
@@ -706,8 +708,8 @@ def test_beam_add_connection_fixed_welds_two_collinear_beams():
     _load_the_joint(simu, nodes_joint)
 
     welded = _reference.fixed_fixed(2 * A_JOINT, A_JOINT, F, EI)
-    assert rel_error(simu.result("uy")[nodes_joint], welded.uy(A_JOINT)) < 1e-9
-    assert rel_error(simu.result("urz")[nodes_joint], 0.0, scale=1e-3) < 1e-9
+    assert rel_error(simu.get_result("uy")[nodes_joint], welded.uy(A_JOINT)) < 1e-9
+    assert rel_error(simu.get_result("urz")[nodes_joint], 0.0, scale=1e-3) < 1e-9
 
 
 def test_beam_add_connection_ties_only_the_given_unknowns():
@@ -720,7 +722,7 @@ def test_beam_add_connection_ties_only_the_given_unknowns():
     assert len(simu.bc_lagrange) == 2
     assert simu.bc_display[-1].description == "tied"
     half = _reference.cantilever_tip(A_JOINT, F / 2, EI)
-    assert rel_error(simu.result("uy")[nodes_joint], half.uy(A_JOINT)) < 1e-9
+    assert rel_error(simu.get_result("uy")[nodes_joint], half.uy(A_JOINT)) < 1e-9
 
 
 def test_beam_add_connection_on_one_node_holds_it():
@@ -731,7 +733,7 @@ def test_beam_add_connection_on_one_node_holds_it():
 
     assert simu.bc_lagrange == []
     assert np.array_equal(
-        simu.bc_dofs_dirichlet(), simu.get_nodes_dofs(nodes_tip, ["y"])
+        simu.get_bc_dofs_dirichlet(), simu.get_nodes_dofs(nodes_tip, ["y"])
     )
 
 
@@ -747,11 +749,11 @@ def test_beam__index_result_gives_the_column_of_a_result(subtests):
         with subtests.test(beam_dim=beam_dim):
             simu = _beam(ElemType.SEG2, beam_dim, L_EB)
 
-            columns = {result: simu._index_result(result) for result in indices}
+            columns = {result: simu._get_index_result(result) for result in indices}
 
             assert columns == indices
             with pytest.raises(ValueError):
-                simu._index_result("Ty")
+                simu._get_index_result("Ty")
 
 
 def _tip_loaded_cantilever() -> tuple[simulations.Beam, np.ndarray]:

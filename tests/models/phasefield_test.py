@@ -209,7 +209,9 @@ def test_phase_field__eigen_values_vectors_projectors_rebuild_the_tensor(subtest
                 L0,
             )
             eps = affine.kinematics.compute_epsilon()
-            eigs, list_m, _ = pfm._eigen_values_vectors_projectors(eps, verif=True)
+            eigs, list_m, _ = pfm._compute_eigen_values_vectors_projectors(
+                eps, verif=True
+            )
             identity = np.array([1.0] * dim + [0.0] * (eps.shape[-1] - dim))
 
             rebuilt = sum(eigs[..., i, None] * m for i, m in enumerate(list_m))

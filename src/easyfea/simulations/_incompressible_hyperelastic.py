@@ -192,7 +192,7 @@ class IncompressibleHyperelastic(_Simu):
             Term("KR", self.__stress, u=u_t),
             Term(
                 "KRKKR",
-                self.__mixed_incompressibility,
+                self.__compute_mixed_incompressibility,
                 u=u_t,
                 p=p_t,
                 problem_types=(
@@ -205,7 +205,7 @@ class IncompressibleHyperelastic(_Simu):
             ),
         ]
 
-    def __kinematics(
+    def __compute_kinematics(
         self, group_elem: _GroupElem, u: _types.FloatArray, matrix_type: MatrixType
     ) -> Kinematics:
         """Kinematics of u's group `group_elem` at node values `u`, at the explicit rule p is sampled at too."""
@@ -222,7 +222,7 @@ class IncompressibleHyperelastic(_Simu):
             self.material, kinematics
         )
 
-    def __mixed_incompressibility(
+    def __compute_mixed_incompressibility(
         self,
         group_elem: _GroupElem,
         p_group: _GroupElem,
@@ -231,7 +231,7 @@ class IncompressibleHyperelastic(_Simu):
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """``∫ p (1 − J) dΩ`` at `u`, `p`: both equations' tangents and residuals."""
         return operators.nonlinear.mixed_incompressibility(
-            self.__kinematics(group_elem, u, self.matrix_type), p_group, p
+            self.__compute_kinematics(group_elem, u, self.matrix_type), p_group, p
         )
 
     # --------------------------------------------------------------------------
@@ -248,7 +248,9 @@ class IncompressibleHyperelastic(_Simu):
             "J",
         ]
 
-    def _result(self, result: str, at_nodes: bool = True) -> _types.FloatArray | float:
+    def _get_result(
+        self, result: str, at_nodes: bool = True
+    ) -> _types.FloatArray | float:
         if result in get_stress_names(self.material, "piola_kirchhoff"):
             field = self._compute_second_piola_kirchhoff()
             values_e = get_result_strain_or_stress_field(field, result)
@@ -266,8 +268,8 @@ class IncompressibleHyperelastic(_Simu):
         elif result == "J":
             values_e = _concatenate(self._compute_jacobian())
         else:
-            return super()._result(result, at_nodes)
-        return self._results_from_elements(values_e, at_nodes)
+            return super()._get_result(result, at_nodes)
+        return self._get_results_from_elements(values_e, at_nodes)
 
     def _compute_strain_energy(self) -> dict[_GroupElem, _types.FloatArray]:
         """Strain energy of each element, per group: ``∫ W dΩ``."""
@@ -278,7 +280,7 @@ class IncompressibleHyperelastic(_Simu):
             * (
                 group_elem.get_weighted_jacobian(matrix_type)
                 * self.material.compute_strain_energy(
-                    self.__kinematics(group_elem, u, matrix_type)
+                    self.__compute_kinematics(group_elem, u, matrix_type)
                 )
             ).integrate()  # type: ignore [attr-defined]
             for group_elem in self._get_list_group_elem(self.U)
@@ -291,7 +293,7 @@ class IncompressibleHyperelastic(_Simu):
         matrix_type = matrix_type or self.matrix_type
         u = self._get_node_values(self.U)
         return {
-            group_elem: self.__kinematics(group_elem, u, matrix_type)
+            group_elem: self.__compute_kinematics(group_elem, u, matrix_type)
             .compute_jacobian()
             .mean(1)
             for group_elem in self._get_list_group_elem(self.U)
@@ -305,7 +307,7 @@ class IncompressibleHyperelastic(_Simu):
         u = self._get_node_values(self.U)
         return {
             group_elem: self.material.compute_epsilon_3d(
-                self.__kinematics(group_elem, u, matrix_type)
+                self.__compute_kinematics(group_elem, u, matrix_type)
             )
             for group_elem in self._get_list_group_elem(self.U)
         }
@@ -319,7 +321,7 @@ class IncompressibleHyperelastic(_Simu):
         p = self._get_node_values(self.P)
         return {
             group_elem: self.material.compute_sigma_3d(
-                kinematics := self.__kinematics(group_elem, u, matrix_type),
+                kinematics := self.__compute_kinematics(group_elem, u, matrix_type),
                 p_group.interpolate_at_quadrature_points(p, kinematics.matrix_type),
             )
             for group_elem, p_group in zip(

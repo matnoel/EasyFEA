@@ -16,17 +16,17 @@ def _evaluate(operand):
     return operand() if getattr(operand, "_is_fe_field", False) else operand
 
 
-def _base(operand):
+def _get_base(operand):
     """Drops the FeArray view, so numpy's own machinery handles the operand."""
     if isinstance(operand, FeArray):
         return operand.view(np.ndarray)
     elif isinstance(operand, (list, tuple)):
-        return type(operand)(_base(item) for item in operand)
+        return type(operand)(_get_base(item) for item in operand)
     else:
         return operand
 
 
-def _keeps_fe_axes(axis, ndim: int) -> bool:
+def _is_keeping_fe_axes(axis, ndim: int) -> bool:
     """True when a reduction consumes tensor axes only, so the (ne, nq) axes survive."""
     if axis is None:
         return False
@@ -55,7 +55,7 @@ _REDUCERS = frozenset(
 )
 
 
-def _fe_shape(operands) -> tuple:
+def _get_fe_shape(operands) -> tuple:
     """The (ne, nq) an operation runs at: the broadcast of its FeArray operands'."""
     shapes = set()
     stack = list(operands)
@@ -120,12 +120,12 @@ class FeArray(np.ndarray):
 
     def __getitem__(self, key):
         res = super().__getitem__(key)
-        if isinstance(res, FeArray) and FeArray.__consumes_fe_axis(key, self.ndim):
+        if isinstance(res, FeArray) and FeArray.__is_consuming_fe_axis(key, self.ndim):
             return res.view(np.ndarray)
         return res
 
     @staticmethod
-    def __consumes_fe_axis(key, ndim: int) -> bool:
+    def __is_consuming_fe_axis(key, ndim: int) -> bool:
         """True when ``key`` takes axis 0 or 1 with an integer, merges them with a mask, or inserts an axis before them."""
         key = key if isinstance(key, tuple) else (key,)
         widths = [
@@ -254,11 +254,11 @@ class FeArray(np.ndarray):
         # back here -- and put the type back afterwards
         out = kwargs.pop("out", None) if kwargs else None
         if kwargs:
-            kwargs = {key: _base(value) for key, value in kwargs.items()}
+            kwargs = {key: _get_base(value) for key, value in kwargs.items()}
         if out is not None:
-            kwargs["out"] = _base(out)
+            kwargs["out"] = _get_base(out)
 
-        args = [_base(array) for array in inputs]
+        args = [_get_base(array) for array in inputs]
         res = (
             ufunc(*args, **kwargs)
             if elementwise
@@ -270,7 +270,7 @@ class FeArray(np.ndarray):
         elif elementwise and type(res) is np.ndarray:
             # broadcasting against a FeArray always keeps the (ne, nq) axes
             return res.view(FeArray)
-        fe_shape = _fe_shape(inputs)
+        fe_shape = _get_fe_shape(inputs)
         if isinstance(res, tuple):
             return tuple(FeArray.__wrap(array, fe_shape) for array in res)
         return FeArray.__wrap(res, fe_shape)
@@ -279,15 +279,15 @@ class FeArray(np.ndarray):
         # numpy's own implementations broadcast the plain way and must keep doing so: einsum
         # with optimize= reaches for np.multiply internally, which would otherwise come back
         # through __array_ufunc__ and be aligned a second time
-        fe_shape = _fe_shape(args) or _fe_shape(kwargs.values())
+        fe_shape = _get_fe_shape(args) or _get_fe_shape(kwargs.values())
         # numpy calls a dispatched reduction on the stripped array, so the method wrapper never
         # sees it and the axis has to be read here instead
         if func in _REDUCERS:
             axis = kwargs.get("axis", args[1] if len(args) > 1 else None)
-            if not _keeps_fe_axes(axis, np.ndim(args[0])):
+            if not _is_keeping_fe_axes(axis, np.ndim(args[0])):
                 fe_shape = ()
-        args = tuple(_base(arg) for arg in args)
-        kwargs = {key: _base(value) for key, value in kwargs.items()}
+        args = tuple(_get_base(arg) for arg in args)
+        kwargs = {key: _get_base(value) for key, value in kwargs.items()}
         res = super().__array_function__(func, types, args, kwargs)
         return FeArray.__wrap(res, fe_shape)
 
@@ -344,7 +344,7 @@ class FeArray(np.ndarray):
 
     @staticmethod
     @lru_cache(maxsize=16)
-    def _dot_subscript(ndim1: int, ndim2: int) -> str:
+    def _get_dot_subscript(ndim1: int, ndim2: int) -> str:
         """Build and cache the einsum subscript for dot(ndim1, ndim2)."""
         _idx = {0: "", 1: "i", 2: "ij", 4: "ijkl"}
         idx1 = _idx[ndim1]
@@ -354,7 +354,7 @@ class FeArray(np.ndarray):
 
     @staticmethod
     @lru_cache(maxsize=16)
-    def _ddot_subscript(ndim1: int, ndim2: int) -> str:
+    def _get_ddot_subscript(ndim1: int, ndim2: int) -> str:
         """Build and cache the einsum subscript for ddot(ndim1, ndim2)."""
         _idx = {0: "", 1: "i", 2: "ij", 4: "ijkl"}
         idx1 = _idx[ndim1]
@@ -382,7 +382,7 @@ class FeArray(np.ndarray):
                 "`other` must be at least a finite element vector (ne, nq, i)."
             )
 
-        result = np.einsum(self._dot_subscript(ndim1, ndim2), self, other)
+        result = np.einsum(self._get_dot_subscript(ndim1, ndim2), self, other)
 
         return FeArray.asfearray(result)
 
@@ -406,7 +406,7 @@ class FeArray(np.ndarray):
                 "`other` must be at least a finite element matrix (ne, nq, i, j)."
             )
 
-        result = np.einsum(self._ddot_subscript(ndim1, ndim2), self, other)
+        result = np.einsum(self._get_ddot_subscript(ndim1, ndim2), self, other)
 
         return result.view(FeArray)
 
@@ -419,7 +419,7 @@ class FeArray(np.ndarray):
         def _reducer(self, *args, **kwargs):
             res = _parent(self, *args, **kwargs)
             axis = kwargs.get("axis", args[0] if args else None)
-            if _keeps_fe_axes(axis, self.ndim) and getattr(res, "ndim", 0) >= 2:
+            if _is_keeping_fe_axes(axis, self.ndim) and getattr(res, "ndim", 0) >= 2:
                 return res.view(FeArray)
             return np.asarray(res)
 
@@ -565,7 +565,7 @@ class FeArray(np.ndarray):
         )
 
     @staticmethod
-    def __shape(shape: tuple) -> tuple:
+    def __normalize_shape(shape: tuple) -> tuple:
         """Accepts both ``zeros(ne, nq, 6)`` and ``zeros((ne, nq, 6))``."""
         if len(shape) == 1 and isinstance(shape[0], (tuple, list)):
             return tuple(shape[0])
@@ -573,11 +573,13 @@ class FeArray(np.ndarray):
 
     @staticmethod
     def zeros(*shape, dtype=None) -> "FeArray":
-        return FeArray.asfearray(np.zeros(FeArray.__shape(shape), dtype=dtype))
+        return FeArray.asfearray(
+            np.zeros(FeArray.__normalize_shape(shape), dtype=dtype)
+        )
 
     @staticmethod
     def ones(*shape, dtype=None) -> "FeArray":
-        return FeArray.asfearray(np.ones(FeArray.__shape(shape), dtype=dtype))
+        return FeArray.asfearray(np.ones(FeArray.__normalize_shape(shape), dtype=dtype))
 
 
 def __check_mat(mat: FeArray.FeArrayALike) -> None:

@@ -18,7 +18,7 @@ from ..io._utils import (
     _init_obj,
     _get_values,
     _get_space_coord,
-    _sampled_iterations,
+    _get_sampled_iterations,
 )
 from ..io.pyvista import _get_pyvista_cell, easyfea_to_pyvista
 from ._utils import (
@@ -29,9 +29,9 @@ from ._utils import (
     PlotOptions,
     _flatten_geoms,
     _check_kwargs,
-    _quadrature_points_averaged,
-    _view_box,
-    _movie_fps,
+    _average_quadrature_points,
+    _get_view_box,
+    _get_movie_fps,
 )
 from .. import geoms
 
@@ -201,10 +201,10 @@ def plot(
         result = result if result in pv_mesh.array_names else None
 
     else:
-        pv_mesh = _pv_mesh(obj, result, deform_factor, at_nodes)
+        pv_mesh = _create_pv_mesh(obj, result, deform_factor, at_nodes)
         in_dim = _init_obj(obj)[-1]
         if plot_mesh:
-            edges = _pv_edges(_init_obj(obj)[1], pv_mesh.points)
+            edges = _create_pv_edges(_init_obj(obj)[1], pv_mesh.points)
 
     if pv_mesh is None:
         # something do not work during the grid creation≠
@@ -219,7 +219,7 @@ def plot(
     colorbar_title = name if colorbar_title is None else colorbar_title
 
     if plotter is None:
-        plotter = _plotter()
+        plotter = _get_plotter()
 
     if vertical_colorbar:
         pos = "position_x"
@@ -558,7 +558,7 @@ def plot_elements(
     dim_elem = mesh.dim if dim_elem is None else dim_elem
 
     if plotter is None:
-        plotter = _plotter()
+        plotter = _get_plotter()
 
     for group_elem in mesh.get_list_group_elem(dim_elem):
         # get the elements associated with the nodes
@@ -574,7 +574,7 @@ def plot_elements(
         connect = group_elem.connect[elements]
         new_group_elem = GroupElemFactory.create(group_elem.elem_type, connect, coord)
 
-        pv_group = _pv_mesh(new_group_elem)  # type: ignore [arg-type]
+        pv_group = _create_pv_mesh(new_group_elem)  # type: ignore [arg-type]
 
         plot(
             pv_group,
@@ -661,7 +661,7 @@ def plot_arrows(
     assert vectors.ndim == 2 and vectors.shape[0] == nodes.size
 
     if plotter is None:
-        plotter = _plotter()
+        plotter = _get_plotter()
 
     magnitude = mesh._get_realistic_vector_magnitude(magnitude_coef)
     plotter.add_arrows(
@@ -942,7 +942,7 @@ def plot_tags(
         return None  # type: ignore [return-value]
 
     if plotter is None:
-        plotter = _plotter()
+        plotter = _get_plotter()
 
     plot(
         obj,
@@ -1063,7 +1063,7 @@ def plot_geoms(
     geoms = _flatten_geoms(geoms)  # type: ignore [assignment]
 
     if plotter is None:
-        plotter = _plotter()
+        plotter = _get_plotter()
 
     if color is None:
         colors = iter(tab10_colors * np.ceil(len(geoms) / 10).astype(int))
@@ -1071,7 +1071,7 @@ def plot_geoms(
         colors = iter([color] * len(geoms))
 
     for geom, geom_color in zip(geoms, colors):
-        data_set = _pv_geom(geom)
+        data_set = _create_pv_geom(geom)
 
         if data_set is None:
             continue
@@ -1156,7 +1156,7 @@ def create_movie_simu(
     _check_gathered(simu, "create_movie_simu")
 
     num_iterations = simu.num_iterations
-    iterations = _sampled_iterations(num_iterations, num_samples)
+    iterations = _get_sampled_iterations(num_iterations, num_samples)
 
     def do_anim(plotter, i):
         simu.set_iter(iterations[i])
@@ -1201,14 +1201,14 @@ def create_movie_func(
         frames per second, by default 10 for a gif, 24 for a movie
     """
 
-    plotter = _plotter(True)
+    plotter = _get_plotter(True)
 
     filename = paths.join(folder, filename, mkdir=True)
 
     if ".gif" in filename:
-        plotter.open_gif(filename, fps=_movie_fps(filename, fps))
+        plotter.open_gif(filename, fps=_get_movie_fps(filename, fps))
     else:
-        plotter.open_movie(filename, framerate=_movie_fps(filename, fps))
+        plotter.open_movie(filename, framerate=_get_movie_fps(filename, fps))
 
     tic = Tic()
     print()
@@ -1248,7 +1248,7 @@ _FROZEN_VIEW = "_easyfea_frozen_view"
 
 
 @requires_pyvista
-def _plotter(off_screen=False, add_axes=True, shape=(1, 1), link_views=True):
+def _get_plotter(off_screen=False, add_axes=True, shape=(1, 1), link_views=True):
     plotter = pv.Plotter(off_screen=off_screen or pv.OFF_SCREEN, shape=shape)
     setattr(plotter, _UPDATE_CAMERA, True)
     if add_axes:
@@ -1281,7 +1281,7 @@ def _annotate(
     if bounds is not None:
         if in_dim == 2:
             plotter.enable_parallel_projection()  # type: ignore [call-arg]
-        plotter.reset_camera(bounds=_view_box(bounds).ravel())  # type: ignore [call-arg]
+        plotter.reset_camera(bounds=_get_view_box(bounds).ravel())  # type: ignore [call-arg]
     else:
         plotter.reset_camera()  # type: ignore [call-arg]
 
@@ -1335,7 +1335,7 @@ def _set_camera_position(
 
 
 @requires_pyvista
-def _pv_mesh(
+def _create_pv_mesh(
     obj: _Simu | Mesh | _GroupElem,
     result: str | _types.AnyArray | dict | None = None,
     deform_factor=0.0,
@@ -1346,7 +1346,7 @@ def _pv_mesh(
     """Creates the pyvista mesh from obj (_Simu, Mesh and _GroupElem objects)"""
 
     simu, mesh, coord, __ = _init_obj(obj, deform_factor)
-    result = _quadrature_points_averaged(mesh, result)
+    result = _average_quadrature_points(mesh, result)
 
     unstructured_grid = easyfea_to_pyvista(mesh, coord, use_all_elements=False)
 
@@ -1369,7 +1369,7 @@ def _pv_mesh(
     return unstructured_grid
 
 
-def _pv_edges(mesh: Mesh, points: _types.FloatArray) -> pv.PolyData | None:
+def _create_pv_edges(mesh: Mesh, points: _types.FloatArray) -> pv.PolyData | None:
     """Element outlines through their mid-side nodes: every element in 2D, the boundary faces in 3D; None for a line mesh."""
 
     if mesh.dim < 2:
@@ -1416,19 +1416,19 @@ def _pv_edges(mesh: Mesh, points: _types.FloatArray) -> pv.PolyData | None:
 
 
 @singledispatch
-def _pv_geom(geom) -> pv.DataSet | list[pv.DataSet]:
+def _create_pv_geom(geom) -> pv.DataSet | list[pv.DataSet]:
     terminal.print_error(
         "geom must be in [Point, Line, Domain, Circle, CircleArc, Contour, Points]"
     )
     return None  # type: ignore [return-value]
 
 
-@_pv_geom.register
+@_create_pv_geom.register
 def _(line: geoms.Line):
     return pv.Line(line.pt1.coord, line.pt2.coord)  # type: ignore [arg-type]
 
 
-@_pv_geom.register
+@_create_pv_geom.register
 def _(circle_arc: geoms.CircleArc):
     return pv.CircularArc(
         pointa=circle_arc.pt1.coord,  # type: ignore [arg-type]
@@ -1438,12 +1438,12 @@ def _(circle_arc: geoms.CircleArc):
     )
 
 
-@_pv_geom.register
+@_create_pv_geom.register
 def _(geom: geoms.Point):
     return pv.PolyData(geom.coord)
 
 
-@_pv_geom.register
+@_create_pv_geom.register
 def _(geom: geoms.Domain):
     x_min, x_max = geom.pt1.x, geom.pt2.x
     y_min, y_max = geom.pt1.y, geom.pt2.y
@@ -1451,7 +1451,7 @@ def _(geom: geoms.Domain):
     return pv.Box((x_min, x_max, y_min, y_max, z_min, z_max)).outline()
 
 
-@_pv_geom.register
+@_create_pv_geom.register
 def _(geom: geoms.Circle):
     arc1 = pv.CircularArc(
         pointa=geom.pt1.coord,  # type: ignore [arg-type]
@@ -1467,12 +1467,12 @@ def _(geom: geoms.Circle):
     return [arc1, arc2]
 
 
-@_pv_geom.register
+@_create_pv_geom.register
 def _(geom: geoms.Points):
     geoms = geom.get_contour().geoms[:-1]
     data_sets: list[pv.DataSet] = []
     for geom in geoms:
-        new_data = _pv_geom(geom)
+        new_data = _create_pv_geom(geom)
         if isinstance(new_data, Iterable):
             data_sets.extend(new_data)
         else:
@@ -1480,12 +1480,12 @@ def _(geom: geoms.Points):
     return data_sets
 
 
-@_pv_geom.register
+@_create_pv_geom.register
 def _(geom: geoms.Contour):
     geoms = geom.geoms
     data_sets: list[pv.DataSet] = []
     for geom in geoms:
-        new_data = _pv_geom(geom)
+        new_data = _create_pv_geom(geom)
         if isinstance(new_data, Iterable):
             data_sets.extend(new_data)
         else:

@@ -12,13 +12,13 @@ from easyfea.utilities import mpi
 def owned_elements(group_elem) -> np.ndarray:
     """Rows of the elements this rank owns."""
     return np.arange(group_elem.num_elements)[
-        mpi._owned(group_elem._element_owners, group_elem.rank)
+        mpi._get_owned(group_elem._element_owners, group_elem.rank)
     ]
 
 
 def owned_nodes(space) -> np.ndarray:
     """Node ids of the DOF rows this rank owns."""
-    return space._dof_nodes[mpi._owned(space._dof_owners, space.rank)]
+    return space._dof_nodes[mpi._get_owned(space._dof_owners, space.rank)]
 
 
 def held_nodes(space) -> np.ndarray:

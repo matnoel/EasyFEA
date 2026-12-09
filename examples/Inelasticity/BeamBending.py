@@ -103,7 +103,7 @@ for ratio in ratios:
     simu.solve()
     simu.save_iter()
 
-    sig_xx = simu.result("Sxx")[nodes_mid][order]
+    sig_xx = simu.get_result("Sxx")[nodes_mid][order]
     # Simpson, since sig_xx * y is quadratic in y while the section is elastic
     moments.append(abs(simpson(sig_xx * y_mid, x=y_mid) * w))
     profiles[ratio] = sig_xx

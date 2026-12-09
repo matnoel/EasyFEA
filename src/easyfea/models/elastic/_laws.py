@@ -14,7 +14,7 @@ import numpy as np
 
 # others
 from ...geoms import as_coords
-from .._utils import _IModel, _format_parameter, heterogeneous_array
+from .._utils import _IModel, _format_parameter, create_heterogeneous_array
 from ...fem import _kelvin_mandel
 from .. import _pmat
 from ...utilities import _params, _types
@@ -57,19 +57,19 @@ class _Elastic(_IModel, ABC):
             return "3D"
 
     @abstractmethod
-    def _material_c(self) -> _types.FloatArray:
+    def _get_material_c(self) -> _types.FloatArray:
         """Kelvin–Mandel C in the material frame, (…, 6, 6); Anisotropic may give a 2D-only (…, 3, 3)."""
 
     # Model
     @staticmethod
-    def available_laws():
+    def list_available_laws():
         laws = [Isotropic, TransverselyIsotropic, Orthotropic, Anisotropic]
         return laws
 
     @cached_property
     def __c_s(self) -> tuple:
         """(C3, S3, C, S), C3 None for a 2D-only C, S3 None under plane strain."""
-        material_c = np.asarray(self._material_c(), dtype=float)
+        material_c = np.asarray(self._get_material_c(), dtype=float)
         C3: _types.FloatArray | None = None
         S3: _types.FloatArray | None = None
         if material_c.shape[-2:] == (3, 3):
@@ -80,7 +80,7 @@ class _Elastic(_IModel, ABC):
             C = material_c
             S = np.linalg.inv(C)
         else:
-            P = _pmat.get_pmat(*self._axes())
+            P = _pmat.get_pmat(*self._get_axes())
             C3 = _pmat.apply_pmat(P, material_c)
             if self.dim == 3:
                 C = C3
@@ -188,23 +188,23 @@ class _Elastic(_IModel, ABC):
         sqrtC, sqrtS = self.__sqrt_c_s
         return sqrtC.copy(), sqrtS.copy()
 
-    def _axes(self) -> tuple[_types.FloatArray, _types.FloatArray]:
+    def _get_axes(self) -> tuple[_types.FloatArray, _types.FloatArray]:
         """The 2 first axes of the material frame, (…, 3) each."""
         return np.array([1.0, 0, 0]), np.array([0, 1.0, 0])
 
-    def _unit_axes(self) -> list[FeArray.FeArrayALike]:
+    def _get_unit_axes(self) -> list[FeArray.FeArrayALike]:
         """The 3 unit frame axes: (3,) each, or (ne, nq, 3) FeArrays, (ne, 3) held at one point."""
-        axis_1, axis_2 = _pmat.normalise_axes(*self._axes())
+        axis_1, axis_2 = _pmat.normalise_axes(*self._get_axes())
         axes = [axis_1, axis_2, np.cross(axis_1, axis_2)]
         if axes[0].ndim == 1:
             return axes
         return [FeArray.asfearray(a if a.ndim == 3 else a[:, np.newaxis]) for a in axes]
 
-    def _walpole(
+    def _compute_walpole(
         self, ci: list, Ei: list
     ) -> tuple[_types.FloatArray, _types.FloatArray]:
         """(k, …) moduli and (k, …, 6, 6) tensors at the frame's points; asserts ``Σ cᵢ Eᵢ`` is the 3D C when the moduli are uniform."""
-        lead = np.shape(self._axes()[0])[:-1]
+        lead = np.shape(self._get_axes()[0])[:-1]
         ci_ = np.stack(np.broadcast_arrays(*ci))
         Ei_ = np.stack([np.asarray(E).reshape(*lead, 6, 6) for E in Ei])
         if ci_.ndim == 1:
@@ -284,10 +284,10 @@ class Isotropic(_Elastic):
 
         return bulk
 
-    def _material_c(self) -> _types.FloatArray:
+    def _get_material_c(self) -> _types.FloatArray:
         lmbda = self.get_lambda(3)
         mu = self.get_mu()
-        return heterogeneous_array(
+        return create_heterogeneous_array(
             [
                 [lmbda + 2 * mu, lmbda, lmbda, 0, 0, 0],
                 [lmbda, lmbda + 2 * mu, lmbda, 0, 0, 0],
@@ -310,7 +310,7 @@ class Isotropic(_Elastic):
         E1 = 1 / 3 * tensor_prod(Ivect, Ivect)
         E2 = Isym - E1
 
-        return self._walpole([c1, c2], [3 * E1, 2 * E2])
+        return self._compute_walpole([c1, c2], [3 * E1, 2 * E2])
 
 
 # ----------------------------------------------
@@ -418,17 +418,17 @@ class TransverselyIsotropic(_Elastic):
     axis_t: _types.FloatArray = _params.VectorParameter()
     """Transverse axis, (…, 3)."""
 
-    def _axes(self) -> tuple[_types.FloatArray, _types.FloatArray]:
+    def _get_axes(self) -> tuple[_types.FloatArray, _types.FloatArray]:
         return self.axis_l, self.axis_t
 
-    def _material_c(self) -> _types.FloatArray:
+    def _get_material_c(self) -> _types.FloatArray:
         # axes (l, t, r) = (1, 2, 3)
         El = self.El
         vl = self.vl
         Gl = self.Gl
         Gt = self.Gt
         kt = self.kt
-        return heterogeneous_array(
+        return create_heterogeneous_array(
             [
                 [El + 4 * vl**2 * kt, 2 * kt * vl, 2 * kt * vl, 0, 0, 0],
                 [2 * kt * vl, kt + Gt, kt - Gt, 0, 0, 0],
@@ -454,7 +454,7 @@ class TransverselyIsotropic(_Elastic):
         c4 = 2 * Gt
         c5 = 2 * Gl
 
-        n = self._unit_axes()[0]
+        n = self._get_unit_axes()[0]
         p = tensor_prod(n, n)
         q = np.eye(3) - p
 
@@ -468,7 +468,7 @@ class TransverselyIsotropic(_Elastic):
         )
         E5 = np.eye(6) - E1 - E2 - E4
 
-        return self._walpole([c1, c2, c3, c4, c5], [E1, E2, E3, E4, E5])
+        return self._compute_walpole([c1, c2, c3, c4, c5], [E1, E2, E3, E4, E5])
 
 
 # ----------------------------------------------
@@ -582,10 +582,10 @@ class Orthotropic(_Elastic):
     axis_2: _types.FloatArray = _params.VectorParameter()
     """Axis 2, (…, 3)."""
 
-    def _axes(self) -> tuple[_types.FloatArray, _types.FloatArray]:
+    def _get_axes(self) -> tuple[_types.FloatArray, _types.FloatArray]:
         return self.axis_1, self.axis_2
 
-    def _material_c(self) -> _types.FloatArray:
+    def _get_material_c(self) -> _types.FloatArray:
         E1, E2, E3, v23, v13, v12 = (
             self.E1,
             self.E2,
@@ -619,7 +619,7 @@ class Orthotropic(_Elastic):
         c12 = -E1 * E2 * (E2 * v12 + E3 * v13 * v23) / d
 
         # axes (1, 2, 3)
-        return heterogeneous_array(
+        return create_heterogeneous_array(
             [
                 [c11, c12, c13, 0, 0, 0],
                 [c12, c22, c23, 0, 0, 0],
@@ -635,7 +635,7 @@ class Orthotropic(_Elastic):
     ) -> tuple[_types.FloatArray, _types.FloatArray]:
         # see section 3.6: https://doi.org/10.1007/s10659-012-9396-z
 
-        a, b, c = self._unit_axes()
+        a, b, c = self._get_unit_axes()
 
         def tensor_prods(v1, v2, v3, v4):
             return tensor_prod(tensor_prod(v1, v2), tensor_prod(v3, v4))
@@ -663,11 +663,11 @@ class Orthotropic(_Elastic):
             tensor_prods(a, a, b, b) + tensor_prods(b, b, a, a)
         )
 
-        C = self._material_c()
+        C = self._get_material_c()
         ij = [(0, 0), (1, 1), (2, 2), (3, 3), (4, 4), (5, 5), (1, 2), (0, 2), (0, 1)]
         ci = [C[..., i, j] for i, j in ij]
         Ei = [E11, E22, E33, E44, E55, E66, E23, E13, E12]
-        return self._walpole(ci, Ei)
+        return self._compute_walpole(ci, Ei)
 
 
 # ----------------------------------------------
@@ -719,7 +719,7 @@ class Anisotropic(_Elastic):
         self.__C = _kelvin_mandel.from_voigt(C) if use_voigt_notation else C.copy()
         self.request_update()
 
-    def _material_c(self) -> _types.FloatArray:
+    def _get_material_c(self) -> _types.FloatArray:
         return self.__C
 
     def compute_walpole_decomposition(
