@@ -6,118 +6,51 @@ This document describes the changes made to the project.
 
 ### PEP 8 naming (issue #80)
 
-- **Breaking:** every name follows PEP 8, with no deprecation alias and no shim:
-  `PascalCase` classes, `snake_case` everything else. Methods are verbs (`get_`,
-  `compute_`, `assemble_`, `add_`...), properties are nouns, booleans start with `is_`
-  or `has_`.
-  - Methods and properties: `Simulations.Elastic.Solve()` is `solve()`, `Calc_Energy` is
-    `compute_energy`, `Bc_Neuman` is `bc_neumann` (typo fixed), `isNonLinear` is
-    `is_nonlinear`.
-  - Keywords: `planeStress` is `plane_stress`, `nodeValues` is `at_nodes`, `tolConv` is
-    `tol_conv`, `useBinary` is `use_binary`, `N` of `save_simu` is `num_samples`. A
-    plotting option under its old name raises `ValueError`.
-  - Counts are `num_*`: `Ne`, `Nn`, `nPg`, `nPe`, `Ndof`, `Niter` are `num_elements`,
-    `num_nodes`, `num_quadrature_points`, `num_nodes_per_element`, `num_dofs`,
-    `num_iterations`. A local is `ne`, `nn`, `nq`, `dpn`, `npe`.
-  - The Gauss-point suffix `_pg` is `_q` (`B_e_pg` is `B_e_q`, `from_pg` is `from_q`).
-  - Getters are named in words: `Get_B_e_pg` is `get_strain_matrix`, `Get_jacobian_e_pg`
-    is `get_jacobian`, the derivatives are `get_shape_derivatives(matrix_type, order)`.
-    `get_jacobian` is the determinant, `_get_jacobian_matrix` the matrix.
-  - Math symbols keep their notation (`C`, `S`, `Iy`, `Iz`, `Gc`, `Sxx`, `dN`...).
-- **Breaking:** modules and packages are lower case, in a `src` layout:
-  `from easyfea import fem, simulations, io, viz`, `viz.matplotlib.plot(...)`,
-  `io.gmsh.save_mesh(...)`. `Folder` is `paths`, `Terminal` is `terminal`, `_mpi` is the
-  public `utilities.mpi` (the only module that imports `mpi4py`, checked by
-  import-linter). Reinstall with `pip install -e .` after pulling.
-- **Breaking:** enum members are upper case: `MatrixType.RIGI`, `SolverType.PETSC`,
-  `PhaseField.SplitType.BOURDIN`. A lookup by the old string no longer works, and `str`
-  of a member is upper case.
-- **Breaking:** result strings are lower case: `"stress"`, `"strain"`,
-  `"strain_energy"`, `"psip"`, `"thermal_rate"`. Symbols keep their notation (`"Svm"`,
-  `"ux"`). There is no case-insensitive fallback.
-- **Breaking:** simulation record keys are snake_case (`index_mesh`,
-  `dict_dofs_values`), so a pickle or results folder saved before this change no longer
-  loads. v8 saves stay readable with EasyFEA 8.
-- **Breaking:** every public function starts with a verb. `Mesh.get_nodes_conditions` is
-  `get_nodes_where`; `need_update()` is `request_update()`; `Mesher.mesh_1d`, `mesh_2d`,
-  `mesh_beams` are `create_mesh_1d`, `create_mesh_2d`, `create_mesh_beams`,
-  `mesh_extrude` is `create_mesh_extrusion`, `mesh_revolve` is `create_mesh_revolution`,
-  `mesh_import_mesh` is `create_mesh_from_file`, `mesh_import_part` is
-  `create_mesh_from_part` (likewise on `Geom`), `mesh_optim` is `optimize_mesh`;
-  `symmetry` is `mirror`; `results_*` are `get_results_*` and `set_results_*`;
-  `solver_set_*` are `set_solver_*`; `movie_simu` and `movie_func` are
-  `create_movie_simu` and `create_movie_func`; `Field.evaluate_e` and `evaluate_n` are
-  `evaluate_at_elements` and `evaluate_at_nodes`; `locates_sol_e` is `locate_sol`;
-  `Term.scaled(coef)` is `with_scale`; `PhaseField.folder` is `get_folder`;
-  `walpole_decomposition` is `compute_walpole_decomposition`; `Tic.n_tic` and
-  `Tic.resume` are `get_n_tic` and `get_summary`; `results_dir` and `rank_dir` are
-  `get_results_dir` and `get_rank_dir`; `integrate_e` is `integrate_over_elements`;
-  `interpolate_e_q` is `interpolate_at_quadrature_points`; `Behavior.virgin_internals`
-  is `create_virgin_internals`; `FeArray.from_q` and `from_e` are
-  `from_quadrature_values` and `from_element_values`; `measure_e`, `length_e`, `area_e`
-  and `volume_e` are `element_measures`, `element_lengths`, `element_areas` and
-  `element_volumes`.
-- **Breaking:** classes spell "hyperelastic" and "inelastic" as one word, like the
-  modules: `HyperElastic` is `Hyperelastic`, `IncompressibleHyperElastic` is
-  `IncompressibleHyperelastic`, `InElastic` is `Inelastic`, `hyper_elastic_potential` is
-  `hyperelastic_potential`.
-- **Breaking:** `Mesh` selectors are verbs: `nodes_line` is `get_nodes_line` (likewise
-  `nodes_point`, `nodes_circle`, `nodes_cylinder`, `nodes_domain`, `nodes_conditions`,
-  `nodes_tags`, `elements_nodes`, `elements_tags`); `add_surf_load` is
-  `add_surface_load`; `bc_init` is `reset_bc`; `bc_dofs_nodes` is `get_nodes_dofs`;
-  `bc_dofs_known_unknown` is `get_known_and_unknown_dofs`; `assembly()` is `assemble()`;
-  `ElemType.get_1d()`, `get_2d()`, `get_3d()` are `ElemType.get_list_elem_type(dim)`.
-- **Breaking:** `Gauss` is `Quadrature`, `get_gauss` is `get_quadrature`,
-  `Gauss.gauss_factory` is `Quadrature.create`, and the boundary-condition evaluation
-  option `"gauss"` is `"quadrature"`: the rule is not always a Gauss rule.
-- **Breaking:** `get_reference_shape_derivatives` and `get_shape_derivatives` take an
-  `order` in place of one getter per order. `_Simu.Get_u_v_a` and `Results_Reshape_*`
-  are private. `Niter` is `num_iterations`, the number of saved iterations.
-- **Breaking:** `FeArray.broadcast` always returns a FeArray, a scalar included; a
-  scalar coefficient that may stay a float is `FeArray.broadcast_coef(value, ne, nq)`.
-- Ruff `N` (pep8-naming) is on; `import-linter` forbids `mpi4py` outside
-  `utilities.mpi`.
+- **Breaking:** every name follows PEP 8, with no deprecation alias: `PascalCase`
+  classes, `snake_case` everything else, `UPPER_CASE` enum members
+  (`SolverType.PETSC`), lower-case result strings (`"stress"`, `"strain_energy"`; symbols
+  such as `"Svm"` and `"ux"` keep their notation). Methods are verbs (`Solve()` is
+  `solve()`, `Calc_Energy` is `compute_energy`), booleans start with `is_` or `has_`,
+  counts are `num_*` (`Ne` is `num_elements`), the Gauss-point suffix `_pg` is `_q`, and
+  keywords follow (`planeStress` is `plane_stress`, `nodeValues` is `at_nodes`). An old
+  string or keyword raises.
+- **Breaking:** modules are lower case in a `src` layout (`from easyfea import fem,
+  simulations, io, viz`); `Folder` is `paths`, `Terminal` is `terminal`, `_mpi` is the
+  public `utilities.mpi`, the only module that imports `mpi4py`.
+- **Breaking:** renamed beyond case: `Gauss` is `Quadrature` (`"gauss"` is
+  `"quadrature"`), `HyperElastic` is `Hyperelastic`, `Bc_Neuman` is `bc_neumann`,
+  `Mesher.mesh_2d` is `create_mesh_2d`, `Mesh.nodes_line` is `get_nodes_line`,
+  `assembly()` is `assemble()`, `Get_B_e_pg` is `get_strain_matrix`. Shape-derivative
+  getters take an `order` argument. Math symbols (`C`, `Iy`, `Gc`, `dN`...) are kept.
+- **Breaking:** `FeArray.broadcast` always returns a FeArray; use
+  `FeArray.broadcast_coef(value, ne, nq)` for a scalar that may stay a float.
+- **Breaking:** simulation pickles and results folders saved before 9.0.0 no longer
+  load; read them with EasyFEA 8.
+- Ruff `N` and an `import-linter` contract (`mpi4py` only in `utilities.mpi`) are on.
 
 ### Simulation state (issue #79)
 
-- **Breaking:** a simulation's state is one `SimuState` per simulation, local to each
-  rank. Its internal variables are keyed by `ElemType`.
-- **Breaking:** `_Set_solutions` is renamed `_Set_dofsValues`.
-- **Breaking:** simulation pickles, results folders and mesh pickles saved before 9.0.0
-  no longer load.
-- A saved iteration is the rank's local state; the partition lives in the mesh, written
-  to `Meshes/` when it becomes current.
+- **Breaking:** a simulation's state is one `SimuState` per rank, its internal variables
+  keyed by `ElemType`; `_Set_solutions` is `_Set_dofsValues`. A saved iteration is the
+  rank's local state, the partition lives in the mesh (`Meshes/`).
 
 ### Beam formulations (issue #78)
 
-- **Breaking:** the beam element is chosen per beam, as a `BeamFormulation` value:
+- **Breaking:** the formulation is chosen per beam and can be mixed in one structure:
   `Models.Beam.Isotropic(..., formulation=Models.Beam.Formulations.Timoshenko)`
-  (`EulerBernoulli` by default). `Simulations.Beam(useTimoshenko=)` and
-  `EulerBernoulli.__name__` are removed.
-- A formulation is two functions, the local `N` and `B`, wrapped in
-  `BeamFormulation(N, B)`; the family rotates them to global dofs, integrates `K` and
-  `M` and computes the internal forces.
-- Every formulation's `B` has all the generalized strain rows (2D: `ux'`, `rz'`, `gy`;
-  3D: `ux'`, `rx'`, `ry'`, `rz'`, `gy`, `gz`), 0 on a strain the element lacks. The
-  `"Strain"` result gives them all, `gy` and `gz` included.
-- The shear correction factors `ky` and `kz` are public on the beam: Cowper's value at ν
-  = 0 by default, settable.
-- Euler-Bernoulli `Ty` and `Tz` are recovered from equilibrium, `-dM/dx`.
-- Beams are serial-only: under `mpirun` run with `EASYFEA_MPI=off`.
-- **Breaking:** `Simulations.Beam` keeps the plain `SEGn` mesh: the
-  `EULER_BERNOULLI2..5` and `TIMOSHENKO2..5` element groups are removed, so a beam
-  simulation saved before 9.0.0 no longer loads.
-- **Breaking:** `_Beam.Get_D()` takes no argument and returns every generalized strain's
-  stiffness, shear included; a formulation reads its rows.
-- **Breaking:** `Models.Beam.BeamStructure` is removed: pass the beam or the list of
-  beams to `Simulations.Beam`. `simu.structure` becomes `simu.list_beam`; internal
-  forces and stresses are read with `simu.Result`.
-- **Breaking:** `Bilinear.BeamBending`, `BeamShear`, `BeamStiffness` and `BeamMass` are
-  removed: use the formulation's `Compute_K_e` and `Compute_M_e`.
+  (`EulerBernoulli` by default). `useTimoshenko=` is removed.
+- **Breaking:** `BeamStructure` is removed: pass the beam or a list of beams to
+  `Simulations.Beam`; `simu.structure` is `simu.list_beam`. `_Beam.Get_D()` takes no
+  argument, `Bilinear.Beam*` is replaced by the formulation's `Compute_K_e` and
+  `Compute_M_e`, and the `EULER_BERNOULLI*` and `TIMOSHENKO*` element groups are gone.
+- A formulation is two local functions, `N` and `B`, wrapped in `BeamFormulation(N, B)`.
+  The `"Strain"` result has every generalized strain, `gy` and `gz` included; the shear
+  factors `ky` and `kz` are public; Euler-Bernoulli `Ty` and `Tz` come from equilibrium.
+- Beams are serial-only: run with `EASYFEA_MPI=off` under `mpirun`.
 - Fix: a beam inclined at an angle other than a multiple of 90° in 2D, or skew in 3D,
-  was rotated by its frame transposed. Its results change.
-- Fix: the Timoshenko `"Strain"` result's γ is the assumed strain the stiffness uses, so
-  it equals `Ty / kGA`; it was off on `SEG3` under a distributed load.
+  was rotated by its frame transposed; its results change.
+- Fix: the Timoshenko `"Strain"` γ equals `Ty / kGA`; it was off on `SEG3` under a
+  distributed load.
 
 ## 8.1.0 (December 1, 2026):
 
