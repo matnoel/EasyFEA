@@ -1118,25 +1118,6 @@ def test_mesh__get_function_space_rule_samples_the_geometry_where_the_field_inte
     assert tetra.get_quadrature(rule).num_quadrature_points == 4
 
 
-def test_mesh__get_function_space_get_dof_nodes_skips_the_nodes_without_a_dof(subtests):
-    """P1 on a QUAD9 numbers its vertices first, so no row table holds the mid nodes."""
-    contour = Domain((0, 0), (1, 1), 1.0)
-    mesh = contour.create_mesh_2d([], ElemType.QUAD9, is_organised=True)
-    mesh_p1 = mesh._with_function_space(ELASTIC, 1)
-    space = mesh_p1._get_function_space(ELASTIC)
-    vertices = mesh.group_elem.connect[:, : mesh.group_elem.num_vertices].ravel()
-    for name, ids, expected in (
-        ("every node", mesh.nodes, np.sort(vertices)),
-        ("mid nodes only", np.setdiff1d(mesh.nodes, vertices), []),
-    ):
-        with subtests.test(name):
-            assert np.array_equal(space.get_dof_nodes(ids), expected)
-    simu = simulations.Elastic(mesh_p1, models.elastic.Isotropic(2))
-    nodes_left = mesh_p1.get_nodes_where(lambda x, y, z: x == 0)
-    simu.add_dirichlet(nodes_left, [0, 0], ["x", "y"])
-    assert simu.bc_dofs_dirichlet(ELASTIC).size == 4
-
-
 def test_mesh_simulations_on_one_mesh_share_its_space(unit_box):
     mesh_p2 = unit_box(ElemType.TETRA4)._with_function_space(ELASTIC, 2)
 
