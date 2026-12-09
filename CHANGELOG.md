@@ -25,8 +25,8 @@ This document describes the changes made to the project.
   getters take an `order` argument. Math symbols (`C`, `Iy`, `Gc`, `dN`...) are kept.
 - **Breaking:** `FeArray.broadcast` always returns a FeArray; use
   `FeArray.broadcast_coef(value, ne, nq)` for a scalar that may stay a float.
-- **Breaking:** simulation pickles and results folders saved before 9.0.0 no longer
-  load; read them with EasyFEA 8.
+- **Breaking:** simulation pickles, results folders and mesh pickles saved before 9.0.0
+  no longer load; read them with EasyFEA 8.
 - Ruff `N` and an `import-linter` contract (`mpi4py` only in `utilities.mpi`) are on.
 
 ### Simulation state (issue #79)
@@ -44,7 +44,8 @@ This document describes the changes made to the project.
   `Simulations.Beam`; `simu.structure` is `simu.list_beam`. `_Beam.Get_D()` takes no
   argument, `Bilinear.Beam*` is replaced by the formulation's `Compute_K_e` and
   `Compute_M_e`, and the `EULER_BERNOULLI*` and `TIMOSHENKO*` element groups are gone.
-- A formulation is two local functions, `N` and `B`, wrapped in `BeamFormulation(N, B)`.
+- A formulation is two local functions, `N` and `B`, wrapped in `BeamFormulation(N, B)`;
+  the Hermite shape functions are generated.
   The `"Strain"` result has every generalized strain, `gy` and `gz` included; the shear
   factors `ky` and `kz` are public; Euler-Bernoulli `Ty` and `Tz` come from equilibrium.
 - Beams are serial-only: run with `EASYFEA_MPI=off` under `mpirun`.
@@ -52,6 +53,10 @@ This document describes the changes made to the project.
   was rotated by its frame transposed; its results change.
 - Fix: the Timoshenko `"Strain"` γ equals `Ty / kGA`; it was off on `SEG3` under a
   distributed load.
+
+### Fixes
+
+- A serial run (no `mpirun`) with PETSc no longer hangs on some OpenMPI setups.
 
 ## 8.1.0 (December 1, 2026):
 
