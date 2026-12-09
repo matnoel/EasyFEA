@@ -85,7 +85,7 @@ ______________________________________________________________________
 The meshio-based formats (`io.gmsh`, `io.medit`) require the `io` optional dependency:
 
 ~~~bash
-pip install EasyFEA[io]
+pip install easyfea[io]
 ~~~
 ```
 

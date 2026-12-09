@@ -523,7 +523,7 @@ items before upgrading.
   `A = 1/eta`) and `ViscoElastic` (**breaking**). `Chaboche`'s back-stresses are one
   `alpha` of shape `(N, 6)`, not `alpha0`, `alpha1`, ...; `Simulations.InElastic` no
   longer reports a free energy.
-- Inelastic behaviors need jax: `pip install EasyFEA[jax]`. The README lists the
+- Inelastic behaviors need jax: `pip install easyfea[jax]`. The README lists the
   optional dependencies by extra (`viz`, `io`, `jax`).
 - Boundary surfaces of 3D meshes built with the OCC factory are oriented outward, so
   their normals may flip sign.

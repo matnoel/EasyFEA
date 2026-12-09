@@ -125,7 +125,7 @@ EasyFEA can be easily installed from [PyPI](https://pypi.org/project/EasyFEA/) u
 pip, compatible with Python versions 3.10 through 3.14:
 
 ```
-pip install EasyFEA
+pip install easyfea
 ```
 
 You can also install EasyFEA with the [source code](https://github.com/matnoel/EasyFEA)
@@ -149,7 +149,7 @@ EasyFEA includes optional dependencies, grouped as pip extras, to plot results, 
 write files, or derive material laws automatically:
 
 ```
-pip install EasyFEA[viz,io,jax]
+pip install easyfea[viz,io,jax]
 ```
 
 - `viz`:

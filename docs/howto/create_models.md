@@ -158,7 +158,7 @@ ______________________________________________________________________
 
 An inelastic model is a {py:class}`~easyfea.models.inelastic._Behavior`, driven by
 {py:class}`~easyfea.simulations.Inelastic`, and relies on [JAX](https://docs.jax.dev),
-an optional dependency: `pip install EasyFEA[jax]`. It takes an elastic model, whose
+an optional dependency: `pip install easyfea[jax]`. It takes an elastic model, whose
 `dim`, `plane_stress` and `thickness` it keeps:
 
 ```python

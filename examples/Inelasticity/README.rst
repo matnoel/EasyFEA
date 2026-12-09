@@ -12,7 +12,7 @@ tangent and handles 2D.
 
 .. note::
     Inelastic behaviors rely on `JAX <https://docs.jax.dev>`_, an optional dependency:
-    ``pip install EasyFEA[jax]``. It is imported only once a behavior runs.
+    ``pip install easyfea[jax]``. It is imported only once a behavior runs.
 
 The shipped ones:
 
