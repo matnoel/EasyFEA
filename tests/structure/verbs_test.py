@@ -16,7 +16,7 @@ import pytest
 
 pytestmark = pytest.mark.structure
 
-SRC = Path(__file__).parents[1] / "src" / "easyfea"
+SRC = Path(__file__).parents[2] / "src" / "easyfea"
 
 # not read: the weak-form operators are named after the math they write (uv, grad_u_grad_v, linearized_elasticity, ...)
 SKIPPED_MODULES = (

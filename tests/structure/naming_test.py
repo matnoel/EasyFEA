@@ -11,9 +11,12 @@ from pathlib import Path
 
 import pytest
 
-PYPROJECT = Path(__file__).parents[1] / "pyproject.toml"
+PYPROJECT = Path(__file__).parents[2] / "pyproject.toml"
 
-pytestmark = pytest.mark.skipif(shutil.which("ruff") is None, reason="needs ruff")
+pytestmark = [
+    pytest.mark.structure,
+    pytest.mark.skipif(shutil.which("ruff") is None, reason="needs ruff"),
+]
 
 
 def _flagged(tmp_path: Path, code: str) -> set[str]:
