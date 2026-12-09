@@ -417,13 +417,10 @@ class PhaseField(_Simu):
             return psip_e_q
         return np.maximum(psip_e_q, H_e_q)  # type: ignore [return-value]
 
-    def __displacement_groups(self) -> list[_GroupElem]:
-        return self._get_function_space(self.U).get_list_group_elem()
-
     def __displacement_group_facing(self, group_elem: _GroupElem) -> _GroupElem:
         """The displacement's group facing `group_elem` of the damage's space: u and d share one order, their groups pair up in order."""
-        groups_d = self._get_function_space(self.D).get_list_group_elem()
-        for group_d, group_u in zip(groups_d, self.__displacement_groups()):
+        groups_d = self._get_list_group_elem(self.D)
+        for group_d, group_u in zip(groups_d, self._get_list_group_elem(self.U)):
             if group_d is group_elem:
                 return group_u
         raise ValueError(
@@ -436,7 +433,7 @@ class PhaseField(_Simu):
             return {}
         return {
             group_elem: {"H": self.__compute_driving_energy(group_elem)}
-            for group_elem in self.__displacement_groups()
+            for group_elem in self._get_list_group_elem(self.U)
         }
 
     def __damage(self, group_elem: _GroupElem) -> tuple[np.ndarray, np.ndarray]:
@@ -527,7 +524,7 @@ class PhaseField(_Simu):
             values_e = np.concatenate(
                 [
                     np.asarray(self.__compute_driving_energy(group_elem)).mean(1)
-                    for group_elem in self.__displacement_groups()
+                    for group_elem in self._get_list_group_elem(self.U)
                 ]
             )
             return self._results_from_elements(values_e, at_nodes)
@@ -594,7 +591,7 @@ class PhaseField(_Simu):
 
         return psi_ext
 
-    def _compute_epsilon(self) -> dict[_GroupElem, FeArray.FeArrayALike]:
+    def _compute_epsilon(self) -> dict[_GroupElem, FeArray]:
         """Strain (ne, nq, 6) per group, εzz 0 where undefined."""
         model = self.phase_field_model
         u = self._get_node_values(self.U)
@@ -605,7 +602,7 @@ class PhaseField(_Simu):
             for group_elem in self._get_list_group_elem(self.U)
         }
 
-    def _compute_sigma(self) -> dict[_GroupElem, FeArray.FeArrayALike]:
+    def _compute_sigma(self) -> dict[_GroupElem, FeArray]:
         """Damaged stress ``g(d)·σ⁺ + σ⁻`` (ne, nq, 6) per group, σzz 0 where undefined."""
         model = self.phase_field_model
         u = self._get_node_values(self.U)
