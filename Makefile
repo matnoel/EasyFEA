@@ -1,6 +1,6 @@
 MD = $(shell git ls-files '*.md')
 
-.PHONY: format lint test-mpi
+.PHONY: format lint structure test-mpi
 
 format:
 	ruff check --fix .
@@ -12,6 +12,9 @@ lint:
 	ruff check .
 	lint-imports
 	mdformat --check $(MD)
+
+structure:
+	pytest -m structure -n0 -p no:cacheprovider
 
 MPI_TESTS = $(shell grep -rlF "mark.mpi" tests --include="*_test.py" | sort)
 
