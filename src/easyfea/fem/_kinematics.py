@@ -90,9 +90,11 @@ class Kinematics:
         self,
         value: float | _types.FloatArray,
         tensor_shape: tuple[int, ...] = (),
-    ) -> FeArray.FeArrayALike:
+    ) -> FeArray:
         """Model parameter at the integration points, ``(ne, nq, *tensor_shape)``: a 0-d scalar stays a float, else its lead is ``()``, ``(ne,)`` or ``(ne, nq)``."""
         ne, nq, _ = self._get_dims()
+        if not tensor_shape:
+            return FeArray.broadcast_coef(value, ne, nq)  # type: ignore [return-value]
         return FeArray.broadcast(value, ne, nq, tensor_shape=tensor_shape)
 
     @cache_computed_values

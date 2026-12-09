@@ -196,7 +196,7 @@ class _Behavior(_IModel, _IObserver):
         """The declared external variables, in order."""
         return self.Externals._fields
 
-    def __broadcast_stiffness(self, ne: int, nq: int) -> FeArray.FeArrayALike:
+    def __broadcast_stiffness(self, ne: int, nq: int) -> FeArray:
         return FeArray.broadcast(self.C, ne, nq, tensor_shape=(6, 6))
 
     def _update(
@@ -362,9 +362,7 @@ class _Behavior(_IModel, _IObserver):
         assert not unknown, f"{type(self).__name__} reads no {sorted(unknown)}"
         # vmap maps every one over (ne, nq), a scalar included
         return {
-            name: np.broadcast_to(
-                FeArray.broadcast(v, ne, nq, tensor_shape=()), (ne, nq)
-            )
+            name: np.broadcast_to(FeArray.broadcast_coef(v, ne, nq), (ne, nq))
             for name, v in external.items()
         }
 

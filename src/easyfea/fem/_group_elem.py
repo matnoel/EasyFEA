@@ -551,7 +551,7 @@ class _GroupElem:
             coord_e_q[:, :, 0], coord_e_q[:, :, 1], coord_e_q[:, :, 2]
         )
 
-        eval_e_q = FeArray.broadcast(eval_e_q, *wj_e_q.shape, tensor_shape=())
+        eval_e_q = FeArray.broadcast_coef(eval_e_q, *wj_e_q.shape)
 
         values_e = (wj_e_q * eval_e_q).integrate()  # type: ignore [attr-defined]
 
@@ -706,7 +706,7 @@ class _GroupElem:
     def _get_moments(self, rho: float | _types.FloatArray = 1.0) -> _types.FloatArray:
         """Per element (ne, 4): the integral of rho, then of rho times x, y and z."""
         wj_e_q = self.get_weighted_jacobian(MatrixType.MASS)
-        m_e_q = FeArray.broadcast(rho, *wj_e_q.shape, tensor_shape=()) * wj_e_q
+        m_e_q = FeArray.broadcast_coef(rho, *wj_e_q.shape) * wj_e_q
         coord_e_q = self.get_quadrature_coordinates(MatrixType.MASS)
         return np.column_stack([m_e_q.sum(axis=1), (m_e_q * coord_e_q).sum(axis=1)])
 

@@ -37,7 +37,7 @@ def grad_u_grad_v(
     mat_e_q = group_elem.get_diffusion_part(matrix_type)
     dN_e_q = group_elem.get_shape_derivatives(matrix_type, 1)
     ne, nq = dN_e_q.shape[:2]
-    coef = FeArray.broadcast(coef, ne, nq, tensor_shape=())
+    coef = FeArray.broadcast_coef(coef, ne, nq)
     coef, mat_e_q, dN_e_q = restrict(elements, coef, mat_e_q, dN_e_q)
     values_e = einsum("eqij,eqjk->eik", coef * mat_e_q, dN_e_q)
     return scatter(repeat(values_e, num_dofs_per_node), ne, elements)
@@ -63,7 +63,7 @@ def uv(
     wj_e_q = group_elem.get_weighted_jacobian(matrix_type)
     N_q = group_elem.get_shape_functions_ref(matrix_type)
     ne, nq = wj_e_q.shape[:2]
-    coef = FeArray.broadcast(coef, ne, nq, tensor_shape=())
+    coef = FeArray.broadcast_coef(coef, ne, nq)
     coef, wj_e_q = restrict(elements, coef, wj_e_q)
     # N is the same on every element: one (ne, nq) @ (nq, Nnpe²) product
     values_e = einsum("eq,qki,qkj->eij", coef * wj_e_q, N_q, N_q)
@@ -125,7 +125,7 @@ def mass_along_normal(
     n_e_q = group_elem.get_normals(matrix_type)  # (ne, nq, dim) unit normal
     nn_e_q = tensor_prod(n_e_q, n_e_q)  # (ne, nq, dim, dim)
 
-    coef = FeArray.broadcast(coef, ne, nq, tensor_shape=())
+    coef = FeArray.broadcast_coef(coef, ne, nq)
     coef, wj_e_q, nn_e_q = restrict(elements, coef, wj_e_q, nn_e_q)
     values_e = einsum("eq,qji,eqjk,qkl->eil", coef * wj_e_q, N_q, nn_e_q, N_q)
     return scatter(values_e, ne, elements)
@@ -149,6 +149,6 @@ def grad_u_a_grad_v(
     dN_e_q = group_elem.get_shape_derivatives(matrix_type, 1)
     ne, nq, dim = dN_e_q.shape[:3]
     A = FeArray.broadcast(A, ne, nq, tensor_shape=(dim, dim))
-    coef = FeArray.broadcast(coef, ne, nq, tensor_shape=())
+    coef = FeArray.broadcast_coef(coef, ne, nq)
     # return (coef * diffuse_part_e_q @ A @ dN_e_q).integrate()
     return einsum("eqij,eqjk->eik", coef * diffuse_part_e_q, A @ dN_e_q)

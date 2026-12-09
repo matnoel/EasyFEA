@@ -144,7 +144,7 @@ class BeamFormulation:
         frame_e: _types.FloatArray,
         u_e_q: FeArray.FeArrayALike,
         matrix_type: MatrixType = MatrixType.BEAM,
-    ) -> FeArray.FeArrayALike:
+    ) -> FeArray:
         """Internal forces ``D · B · u`` (ne, nq, dpn), rows ``STRAINS``; `u_e_q` (ne, nq, dpn·npe, 1) in global components.
 
         Where B's shear rows are identically zero (Euler-Bernoulli), ``Ty = -dMz/dx`` and ``Tz = -dMy/dx``: the moment at the rule's points is fitted with a Legendre polynomial of degree nq-1, then differentiated; raises ``ValueError`` if nq < 2.
@@ -231,7 +231,7 @@ def _integrate(
     wj_e_q = group_elem.get_weighted_jacobian(MatrixType.BEAM)
     ne, nq, num_rows = local_e_q.shape[:3]
     X_e_q = FeArray.broadcast(X_e, ne, nq, tensor_shape=(num_rows, num_rows))
-    coef_e_q = FeArray.broadcast(coef, ne, nq, tensor_shape=())
+    coef_e_q = FeArray.broadcast_coef(coef, ne, nq)
     coef_e_q, wj_e_q, local_e_q, X_e_q, frame_e = restrict(
         elements,
         coef_e_q,

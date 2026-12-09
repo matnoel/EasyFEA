@@ -516,10 +516,10 @@ class FeArray(np.ndarray):
         num_quadrature_points: int,
         *,
         tensor_shape: tuple[int, ...],
-    ) -> "FeArray.FeArrayALike":
+    ) -> "FeArray":
         """``value`` as ``(num_elements, num_quadrature_points, *tensor_shape)``: its tail must be ``tensor_shape`` and its lead ``()``, ``(num_elements,)`` or ``(num_elements, num_quadrature_points)``, else raise; nothing is guessed from shape.
 
-        A 0-d scalar comes back as a float, a constant as a read-only view (consume, never mutate in place).
+        A constant comes back as a read-only view (consume, never mutate in place); see :meth:`broadcast_coef` for a scalar field that may stay a float.
         """
         tensor_shape = tuple(tensor_shape)
         if isinstance(value, FeArray):
@@ -531,8 +531,6 @@ class FeArray(np.ndarray):
             return value
         arr = np.asarray(value)
         nt = len(tensor_shape)
-        if arr.ndim == 0 and nt == 0:
-            return float(arr)  # type: ignore [return-value]
         lead, tail = arr.shape[: arr.ndim - nt], arr.shape[arr.ndim - nt :]
         if arr.ndim < nt or tail != tensor_shape:
             raise ValueError(
@@ -553,6 +551,17 @@ class FeArray(np.ndarray):
         raise ValueError(
             f"a value of shape {arr.shape} has leading axes {lead}: expected (), "
             f"(ne,) = ({num_elements},) or (ne, nq) = ({num_elements}, {num_quadrature_points})."
+        )
+
+    @staticmethod
+    def broadcast_coef(
+        value, num_elements: int, num_quadrature_points: int
+    ) -> "FeArray | float":
+        """A scalar coefficient field: a 0-d ``value`` stays a float, uniform over the elements and Gauss points, else :meth:`broadcast` with ``tensor_shape=()``."""
+        if np.ndim(value) == 0:
+            return float(value)
+        return FeArray.broadcast(
+            value, num_elements, num_quadrature_points, tensor_shape=()
         )
 
     @staticmethod

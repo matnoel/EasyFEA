@@ -405,7 +405,7 @@ class Beam(_Simu):
         """rho · area · wJ at the mass rule's points of every element."""
         mesh = self.mesh
         wj_e_q = mesh.group_elem.get_weighted_jacobian(MatrixType.MASS)
-        rho_e_q = FeArray.broadcast(self.rho, *wj_e_q.shape, tensor_shape=())
+        rho_e_q = FeArray.broadcast_coef(self.rho, *wj_e_q.shape)
         area_e_q = FeArray.zeros(*wj_e_q.shape[:2])
         for beam in self._structure.list_beam:
             area_e_q[mesh.elements_tags(beam.name)] = beam.area

@@ -33,7 +33,7 @@ def v(
     """
     vec_e_q = group_elem.get_source_part(matrix_type, num_dofs_per_node)
     ne, nq = vec_e_q.shape[:2]
-    f = FeArray.broadcast(f, ne, nq, tensor_shape=())
+    f = FeArray.broadcast_coef(f, ne, nq)
     f, vec_e_q = restrict(elements, f, vec_e_q)
     # sourcePart is (ne, nq, npe·num_dofs_per_node, num_dofs_per_node): summing the trailing axis collapses the
     # block-diagonal shape functions, applying the scalar f to each dof.

@@ -15,16 +15,16 @@ def einsum(*args) -> np.ndarray:
     return np.asarray(np.einsum(*args, optimize=True))
 
 
-def restrict(elements: _types.IntArray | None, *arrays: np.ndarray):
+def restrict(elements: _types.IntArray | None, *arrays: np.ndarray | float):
     """Restricts per-element arrays to `elements`, or returns them untouched when it is None.
 
     Every array argument of an operator carries **full-group** shape — row ``i`` is element ``i`` of this group — so an index array is only ever meaningful against the group being integrated. That is what makes ``elements`` safe when several groups share a dimension (PRISM18 + HEXA27): the indices are resolved against the one group being integrated, never hoisted across groups.
     """
     if elements is None:
         return arrays if len(arrays) > 1 else arrays[0]
-    # a scalar coefficient is uniform across elements — `FeArray.broadcast` leaves it a float — so it has no element axis to restrict
+    # a scalar coefficient is uniform across elements — `FeArray.broadcast_coef` leaves it a float — so it has no element axis to restrict
     restricted = tuple(
-        array if np.ndim(array) == 0 else array[elements] for array in arrays
+        array if isinstance(array, float) else array[elements] for array in arrays
     )
     return restricted if len(restricted) > 1 else restricted[0]
 

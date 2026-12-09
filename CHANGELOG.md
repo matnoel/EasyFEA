@@ -41,6 +41,8 @@ This document describes the changes made to the project.
 - **Breaking:** `get_shape_derivatives_ref` and `get_shape_derivatives` take an `order`
   in place of one getter per order. `_Simu.Get_u_v_a` and `Results_Reshape_*` are
   private. `Niter` is `num_iterations`, the number of saved iterations.
+- **Breaking:** `FeArray.broadcast` always returns a FeArray, a scalar included; a
+  scalar coefficient that may stay a float is `FeArray.broadcast_coef(value, ne, nq)`.
 - Ruff `N` (pep8-naming) is on; `import-linter` forbids `mpi4py` outside
   `utilities.mpi`.
 

@@ -333,7 +333,7 @@ class _Mapping:
 
     def __broadcast_q(
         self, array_e: FeArray.FeArrayALike, matrix_type: MatrixType
-    ) -> FeArray.FeArrayALike:
+    ) -> FeArray:
         """A per-element (ne, 1, ...) array viewed on the Gauss points of `matrix_type`."""
         return FeArray.broadcast(
             np.asarray(array_e)[:, 0],
@@ -343,7 +343,7 @@ class _Mapping:
         )
 
     @cache_computed_values
-    def get_jacobian_matrix(self, matrix_type: MatrixType) -> FeArray.FeArrayALike:
+    def get_jacobian_matrix(self, matrix_type: MatrixType) -> FeArray:
         """Jacobian matrix, one row per reference axis: ``J[k, d] = ∂x_d/∂ξ_k``, in the element frame for a line or face in space."""
         if self.__group_elem.dim == 0:
             return None  # type: ignore [return-value]
@@ -358,7 +358,7 @@ class _Mapping:
     @cache_computed_values
     def get_jacobian(
         self, matrix_type: MatrixType, absolute_values: bool = True
-    ) -> FeArray.FeArrayALike:
+    ) -> FeArray:
         """Jacobian: actual over reference length, area or volume; √det(T Tᵀ) of the tangents T = ∂x/∂ξ for a line or face in space, so a curved one keeps its curvature."""
         group_elem = self.__group_elem
         if group_elem.dim == 0:
@@ -380,9 +380,7 @@ class _Mapping:
         return FeArray.asfearray(jacobian_e_q)
 
     @cache_computed_values
-    def get_inverse_jacobian_matrix(
-        self, matrix_type: MatrixType
-    ) -> FeArray.FeArrayALike:
+    def get_inverse_jacobian_matrix(self, matrix_type: MatrixType) -> FeArray:
         """Inverse Jacobian matrix: ``dN_e_q = invJ_e_q @ dN_q``."""
         if self.__group_elem.dim == 0:
             return None  # type: ignore [return-value]
@@ -393,9 +391,7 @@ class _Mapping:
         return inv(self.get_jacobian_matrix(matrix_type))
 
     @cache_computed_values
-    def get_shape_derivatives(
-        self, matrix_type: MatrixType, order: int
-    ) -> FeArray.FeArrayALike:
+    def get_shape_derivatives(self, matrix_type: MatrixType, order: int) -> FeArray:
         """Derivatives of ``order`` (1 or 2) of the shape functions in physical coordinates, ``(ne, nq, dim, npe)``: order 1 through the inverse Jacobian matrix (a linear simplex's is constant), order 2 by the chain rule on the full reference Hessian."""
         group_elem = self.__group_elem
 

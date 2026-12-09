@@ -239,7 +239,7 @@ class PhaseField(_IModel):
     def get_reaction(self, psip_e_q: _types.FloatArray) -> FeArray.FeArrayALike:
         """Returns reaction therm"""
 
-        Gc = FeArray.broadcast(self.Gc, *psip_e_q.shape[:2], tensor_shape=())
+        Gc = FeArray.broadcast_coef(self.Gc, *psip_e_q.shape[:2])
         l0 = self.l0
 
         # J/m3
@@ -255,7 +255,7 @@ class PhaseField(_IModel):
     def get_source(self, psip_e_q: _types.FloatArray) -> FeArray.FeArrayALike:
         """Returns source therm"""
 
-        Gc = FeArray.broadcast(self.Gc, *psip_e_q.shape[:2], tensor_shape=())
+        Gc = FeArray.broadcast_coef(self.Gc, *psip_e_q.shape[:2])
         l0 = self.l0
 
         # J/m3
@@ -396,7 +396,7 @@ class PhaseField(_IModel):
             sigma_zz = degrade(material.compute_sigma_3d(kinematics)[..., INDEX["zz"]])
         else:
             assert isinstance(material, Isotropic)
-            lamb = FeArray.broadcast(material.get_lambda(), ne, nq, tensor_shape=())
+            lamb = FeArray.broadcast_coef(material.get_lambda(), ne, nq)
             if self.split == self.SplitType.MIEHE:
                 epsilon_e_q = kinematics.compute_epsilon()
                 sigma_zz = lamb * degrade(epsilon_e_q[..., 0] + epsilon_e_q[..., 1])
@@ -510,8 +510,8 @@ class PhaseField(_IModel):
 
         if material.is_heterogeneous:
             ne, nq = epsilon_e_q.shape[:2]
-            mu = FeArray.broadcast(mu, ne, nq, tensor_shape=())
-            bulk = FeArray.broadcast(bulk, ne, nq, tensor_shape=())
+            mu = FeArray.broadcast_coef(mu, ne, nq)
+            bulk = FeArray.broadcast_coef(bulk, ne, nq)
 
         cP_e_q = bulk * (Rp_e_q * IxI) + 2 * mu * (np.eye(IxI.shape[0]) - 1 / dim * IxI)
         cM_e_q = bulk * (Rm_e_q * IxI)
@@ -569,8 +569,8 @@ class PhaseField(_IModel):
 
             if material.is_heterogeneous:
                 ne, nq = epsilon_e_q.shape[:2]
-                mu = FeArray.broadcast(mu, ne, nq, tensor_shape=())
-                lamb = FeArray.broadcast(lamb, ne, nq, tensor_shape=())
+                mu = FeArray.broadcast_coef(mu, ne, nq)
+                lamb = FeArray.broadcast_coef(lamb, ne, nq)
 
             cP_e_q = lamb * (Rp_e_q * IxI) + 2 * mu * projP_e_q
             cM_e_q = lamb * (Rm_e_q * IxI) + 2 * mu * projM_e_q
@@ -637,9 +637,9 @@ class PhaseField(_IModel):
             mu = material.get_mu()
 
             if material.is_heterogeneous:
-                E = FeArray.broadcast(E, ne, nq, tensor_shape=())
-                v = FeArray.broadcast(v, ne, nq, tensor_shape=())
-                mu = FeArray.broadcast(mu, ne, nq, tensor_shape=())
+                E = FeArray.broadcast_coef(E, ne, nq)
+                v = FeArray.broadcast_coef(v, ne, nq)
+                mu = FeArray.broadcast_coef(mu, ne, nq)
 
             dim = self.dim
 
