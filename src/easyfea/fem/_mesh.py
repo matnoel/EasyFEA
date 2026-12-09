@@ -162,13 +162,13 @@ class Mesh(Observable):
     @property
     def group_elem(self) -> "_GroupElem":
         """main group element"""
-        groups = self.get_list_group_elem(self.dim)
-        if len(groups) > 1:
+        list_group_elem = self.get_list_group_elem(self.dim)
+        if len(list_group_elem) > 1:
             raise AmbiguousGroupError(
                 f"Mesh has several groups of dimension {self.dim}; "
                 "iterate mesh.get_list_group_elem(dim) instead."
             )
-        return groups[0]
+        return list_group_elem[0]
 
     @property
     def elem_type(self) -> ElemType:
@@ -502,21 +502,25 @@ class Mesh(Observable):
         # a rank's partition may miss a group or a tag (e.g. a boundary it does not touch)
         elem_types = dict.fromkeys(e for part in parts for e in part.groups)
         for elem_type in elem_types:
-            groups = [
+            list_group_part = [
                 part.groups[elem_type] for part in parts if elem_type in part.groups
             ]
-            first = groups[0]
-            rows = [(group.elements, group.connect) for group in groups]
-            ne = 1 + max(int(group.elements.max(initial=-1)) for group in groups)
+            first = list_group_part[0]
+            rows = [(group.elements, group.connect) for group in list_group_part]
+            ne = 1 + max(
+                int(group.elements.max(initial=-1)) for group in list_group_part
+            )
             connect = mpi._place_rows(rows, ne)
             group_elem = first.group_class(first.gmsh_id, connect, coordinates)
-            for tag in dict.fromkeys(t for group in groups for t in group.tags):
+            for tag in dict.fromkeys(
+                t for group in list_group_part for t in group.tags
+            ):
                 nodes, elements = (
                     np.unique(
                         np.concatenate(
                             [
                                 group.tags[tag][i]
-                                for group in groups
+                                for group in list_group_part
                                 if tag in group.tags
                             ]
                         )
@@ -624,17 +628,17 @@ class Mesh(Observable):
 
     @is_partitioned.setter
     def is_partitioned(self, value: bool) -> None:
-        groups = list(self.__dict_group_elem.values())
+        list_group_elem = list(self.__dict_group_elem.values())
         for space in self.__dict_function_space.values():
-            groups += [
+            list_group_elem += [
                 group_elem
                 for dim in range(4)
                 for group_elem in space.get_list_group_elem(dim)
             ]
         assert not value or all(
-            group_elem._global_nodes is not None for group_elem in groups
+            group_elem._global_nodes is not None for group_elem in list_group_elem
         ), "Only a rank's partition is shared by the ranks."
-        for group_elem in groups:
+        for group_elem in list_group_elem:
             group_elem.is_partitioned = value
 
     @property
@@ -1099,9 +1103,11 @@ class Mesh(Observable):
         remaining = np.ones(nn, dtype=bool)
 
         # Several element groups can share the main dimension (e.g. QUAD4 + TRI3); a query coordinate is interpolated with the first group whose element contains it.
-        groups = self.get_list_group_elem(self.dim)
-        partners = groups if space is None else space.get_list_group_elem(self.dim)
-        for group_elem, partner in zip(groups, partners):
+        list_group_elem = self.get_list_group_elem(self.dim)
+        partners = (
+            list_group_elem if space is None else space.get_list_group_elem(self.dim)
+        )
+        for group_elem, partner in zip(list_group_elem, partners):
             # element and ξ of each coordinate by the geometry mapping (nn,), (nn, dim)
             elements_n, coord_in_elem_n = group_elem._get_containing_elements(
                 coordinates_n

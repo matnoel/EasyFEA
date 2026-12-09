@@ -276,11 +276,11 @@ def _get_values_per_group(
     A lower-dimension element takes the mean of the main-dimension elements holding all its nodes: a boundary face, the value of its single element.
     """
 
-    group_elems = mesh.get_list_group_elem()
-    splits = np.cumsum([group_elem.num_elements for group_elem in group_elems])[:-1]
+    list_group_elem = mesh.get_list_group_elem()
+    splits = np.cumsum([group_elem.num_elements for group_elem in list_group_elem])[:-1]
 
     if dim == mesh.dim:
-        return dict(zip(group_elems, np.split(values_e, splits)))
+        return dict(zip(list_group_elem, np.split(values_e, splits)))
 
     connect_n_e = mesh.get_connectivity_matrix()
 

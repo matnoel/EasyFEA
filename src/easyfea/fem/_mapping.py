@@ -221,7 +221,7 @@ class _Mapping:
         return L, np.linalg.pinv(L)
 
     @cache_computed_values
-    def elements_are_affine(self) -> _types.BoolArray:
+    def __elements_are_affine(self) -> _types.BoolArray:
         """Whether each element's map is affine (ne,): always on a linear simplex, else (I - L L⁺) xᵢ = 0."""
         group_elem = self.__group_elem
         dim, npe = group_elem.dim, group_elem.num_nodes_per_element
@@ -241,7 +241,7 @@ class _Mapping:
         group_elem = self.__group_elem
         dim = group_elem.dim
         coord_e = self.__get_coord_e()[..., : group_elem.in_dim]  # (ne, npe, in_dim)
-        affine_e = self.elements_are_affine()
+        affine_e = self.__elements_are_affine()
 
         Jb_e = self.__get_lengths()[1] @ coord_e  # (ne, dim+1, in_dim)
         J_e, b_e = Jb_e[:, :dim], Jb_e[:, dim]  # (ne, dim, in_dim), (ne, in_dim)
@@ -260,7 +260,7 @@ class _Mapping:
         dN_q = self.__group_elem.get_shape_derivatives_ref(
             matrix_type, 1
         )  # (nq, dim, npe)
-        affine_e = self.elements_are_affine()
+        affine_e = self.__elements_are_affine()
         if affine_e.all():
             dx_e = dN_q[0] @ coord_e  # (ne, dim, ncols)
             return np.broadcast_to(
@@ -466,7 +466,7 @@ class _Mapping:
 
         x_n = coordinates_n[:, :in_dim]  # (nn, in_dim)
         invJ_e, b_e = self.__get_affine_inverse()
-        affine_n = self.elements_are_affine()[elements_n]
+        affine_n = self.__elements_are_affine()[elements_n]
         iterative_n = ~affine_n
 
         # affine: ξ = (x - b) J⁻¹

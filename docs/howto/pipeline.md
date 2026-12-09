@@ -144,8 +144,8 @@ ______________________________________________________________________
 with one {py:meth}`~easyfea.solvers.System.solve` of $\Arm \, \mathrm{x} = \brm$, its
 known dofs at the Dirichlet values. A nonlinear one goes through its strategy, set by
 `solver_set_nonlinear_strategy`, e.g. {py:class}`~easyfea.solvers.Newton`, given the
-problem (`problem.assemble_system(x)`, `problem.constraints(x)`); it iterates from the
-last converged solution, or from `simu.solve(x0=...)`, repeating three moves —
+problem (`problem.assemble_system(x)`, `problem.get_constraints(x)`); it iterates from
+the last converged solution, or from `simu.solve(x0=...)`, repeating three moves —
 reassemble at the current iterate, solve for the correction, add it:
 
 ```python
@@ -155,7 +155,7 @@ for _ in range(max_iter):
         A,
         b,
         x,
-        problem.constraints(x),
+        problem.get_constraints(x),
         backend,
         comm,
     )

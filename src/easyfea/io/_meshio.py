@@ -183,10 +183,10 @@ def _easyfea_to_meshio(
 
     list_elements: list[_types.IntArray] = []
 
-    group_elems = list(mesh.dict_group_elem.values())
+    list_group_elem = list(mesh.dict_group_elem.values())
 
     # loop over the group elem in the mesh
-    for group_elem in group_elems:
+    for group_elem in list_group_elem:
         elem_type = group_elem.elem_type
 
         # get meshio type
@@ -217,7 +217,7 @@ def _easyfea_to_meshio(
 
     cell_data = {cell_type: list_elements}
 
-    point_sets = _get_point_sets(group_elems)
+    point_sets = _get_point_sets(list_group_elem)
 
     # import in meshio
     try:
@@ -238,7 +238,7 @@ def _easyfea_to_meshio(
     return meshio_mesh
 
 
-def _get_point_sets(group_elems: list[_GroupElem]) -> dict[str, _types.IntArray]:
+def _get_point_sets(list_group_elem: list[_GroupElem]) -> dict[str, _types.IntArray]:
     """Converts EasyFEA tags to meshio named point sets.
 
     A tag is a set of nodes: set_tag derives the elements from them, Mesh.set_tag hands the same
@@ -246,7 +246,7 @@ def _get_point_sets(group_elems: list[_GroupElem]) -> dict[str, _types.IntArray]
     would promise element sets that nothing in EasyFEA stores, so only the nodes are written.
     """
 
-    nodes_tags = [group_elem._dict_nodes_tags for group_elem in group_elems]
+    nodes_tags = [group_elem._dict_nodes_tags for group_elem in list_group_elem]
 
     tags = _sort_tags({tag for dict_tags in nodes_tags for tag in dict_tags})
 
@@ -365,12 +365,12 @@ def _set_point_sets(mesh: Mesh, meshio_mesh: meshio.Mesh) -> None:
 
     for tag, nodes in meshio_mesh.point_sets.items():
         dim = dict_dims.get(tag)
-        group_elems = (
+        list_group_elem = (
             mesh.get_list_group_elem(dim)
             if dim is not None
             else mesh.dict_group_elem.values()
         )
-        for group_elem in group_elems:
+        for group_elem in list_group_elem:
             group_elem.set_tag(np.asarray(nodes, dtype=int), tag)
 
 

@@ -133,12 +133,12 @@ class WeakForms(_Simu):
         weak_forms = self.weak_forms
 
         group_elem = weak_forms.field.group_elem
-        mesh_groups = [
+        list_mesh_group_elem = [
             mesh_group
             for mesh_group, space_group in self.__get_partners().items()
             if group_elem is mesh_group or group_elem is space_group
         ]
-        if not mesh_groups:
+        if not list_mesh_group_elem:
             raise ValueError(
                 "The field is not on a group of the simulation's mesh: create it from this mesh, after _with_function_space."
             )
@@ -151,7 +151,7 @@ class WeakForms(_Simu):
         }
 
         return [
-            Term(slot, self.__integrate, group_elem=mesh_groups[0], form=form)
+            Term(slot, self.__integrate, group_elem=list_mesh_group_elem[0], form=form)
             for slot, form in forms.items()
             if form is not None
         ]

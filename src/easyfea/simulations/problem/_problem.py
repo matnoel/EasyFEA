@@ -221,7 +221,7 @@ class Problem(_Problem):
             A,
             b,
             np.zeros(self.dof_layout.num_dofs),
-            self.constraints(),
+            self.get_constraints(),
             backend,
             self.simu.mesh.comm,
         )
@@ -241,7 +241,7 @@ class Problem(_Problem):
     # Solve
     # ----------------------------------------------
 
-    def constraints(self, x: _types.FloatArray | None = None) -> Constraints:
+    def get_constraints(self, x: _types.FloatArray | None = None) -> Constraints:
         """The known dofs at the Dirichlet values, orphan and pinned ones at x (default 0), every one at x when the scheme solves for a; the Lagrange constraints."""
         simu = self.simu
         known_dofs = np.flatnonzero(~self.get_unknown_mask())

@@ -289,16 +289,16 @@ class Term:
         self,
         simu: "_Simu",
         group_elem: "_GroupElem",
-        space_groups: list["_GroupElem"],
+        list_space_group_elem: list["_GroupElem"],
     ) -> Any:
         """Unscaled arrays of a ``constant=True`` term on one group, kept in `simu`'s cached computed values (so a mesh change drops them) and reused by any term declared the same, its Scaled copies included, while its argument values are unchanged; `space_groups` tell apart the problem types a None block resolves to."""
         kwargs = self.__kwargs
-        key = (self.__declaration, group_elem, tuple(space_groups))
+        key = (self.__declaration, group_elem, tuple(list_space_group_elem))
         cache = cached_computed_values(simu)
         saved, arrays = cache.get(key, (None, None))
         if saved is None or not all(_same(saved[n], v) for n, v in kwargs.items()):
             saved = copy.deepcopy(kwargs)
-            arrays = self._evaluate(group_elem, space_groups)
+            arrays = self._evaluate(group_elem, list_space_group_elem)
             cache[key] = (saved, arrays)
         return arrays
 
@@ -325,8 +325,8 @@ class Term:
             for problem_type in problem_types
         ]
         return [
-            (group_elem, *space_groups)
-            for group_elem, *space_groups in zip(list_group_elem, *lists)
+            (group_elem, *list_space_group_elem)
+            for group_elem, *list_space_group_elem in zip(list_group_elem, *lists)
             if (self.__group_elem is None or group_elem is self.__group_elem)
             and (self.__tag is None or self.__tag in group_elem.element_tags)
         ]
@@ -343,13 +343,13 @@ class Term:
     def _evaluate(
         self,
         group_elem: "_GroupElem",
-        space_groups: list["_GroupElem"],
+        list_space_group_elem: list["_GroupElem"],
     ) -> Any:
         """Calls the operator on `space_groups`, the group of each problem type on `group_elem`'s elements, with its kwargs and, when tagged, ``elements``."""
         kwargs = self.__kwargs
         if self.__tag is not None:
             kwargs = {**kwargs, "elements": group_elem.get_elements_tag(self.__tag)}
-        return self.__fn(*space_groups, **kwargs)
+        return self.__fn(*list_space_group_elem, **kwargs)
 
 
 def integrate_terms(
@@ -379,13 +379,13 @@ def integrate_terms(
         has_residual = "R" in term.slots
 
         # operators see each problem type's own group: P2 u on TETRA4 integrates on TETRA10
-        for group_elem, *space_groups in term._get_problem_types_groups(
+        for group_elem, *list_space_group_elem in term._get_problem_types_groups(
             simu, problem_types
         ):
             if term.constant:
-                arrays = term._cached(simu, group_elem, space_groups)
+                arrays = term._cached(simu, group_elem, list_space_group_elem)
             else:
-                arrays = term._evaluate(group_elem, space_groups)
+                arrays = term._evaluate(group_elem, list_space_group_elem)
             if not isinstance(arrays, tuple):
                 arrays = (arrays,)
             if len(arrays) != len(term.slots):

@@ -432,10 +432,10 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
     def __sizes(self, mesh: Mesh) -> _iterations.Sizes:
         """The rows a saved state holds on `mesh`."""
-        groups = mesh.get_list_group_elem(mesh.dim)
-        space_groups = mesh._get_function_space(self.problem_type).get_list_group_elem(
-            mesh.dim
-        )
+        list_group_elem = mesh.get_list_group_elem(mesh.dim)
+        list_space_group_elem = mesh._get_function_space(
+            self.problem_type
+        ).get_list_group_elem(mesh.dim)
         return _iterations.Sizes(
             {
                 problem_type: mesh._get_function_space(problem_type).num_nodes
@@ -444,7 +444,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             },
             {
                 group_elem.elem_type: group_elem.num_elements
-                for group_elem in (*groups, *space_groups)
+                for group_elem in (*list_group_elem, *list_space_group_elem)
             },
             mesh._get_function_space().num_nodes,
         )
@@ -2940,9 +2940,11 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """One value per element of `whole_mesh`, its main groups end to end, from every rank's on its mesh: the rows each rank owns placed at their global ids."""
         parts: dict[ElemType, list[tuple[_types.IntArray, np.ndarray]]] = {}
         for value, mesh in zip(values, rank_meshes):
-            groups = mesh.get_list_group_elem()
-            splits = np.cumsum([group_elem.num_elements for group_elem in groups])[:-1]
-            for group_elem, part in zip(groups, np.split(value, splits)):
+            list_group_elem = mesh.get_list_group_elem()
+            splits = np.cumsum(
+                [group_elem.num_elements for group_elem in list_group_elem]
+            )[:-1]
+            for group_elem, part in zip(list_group_elem, np.split(value, splits)):
                 owned = mpi._owned(group_elem._element_owners, group_elem.rank)
                 rows = (group_elem._global_elements[owned], part[owned])
                 parts.setdefault(group_elem.elem_type, []).append(rows)

@@ -65,7 +65,7 @@ class Newton:
                 A,
                 b,
                 x,
-                problem.constraints(x),
+                problem.get_constraints(x),
                 backend,
                 comm,
             )

@@ -2465,7 +2465,7 @@ class Mesher:
             if is_partitioned:
                 # each partition's elements in local ids, over its own coordinates
                 element_owner, held_elements = held[gmsh_id]
-                group_elems = []
+                list_group_elem = []
                 for rank, idx_r in enumerate(held_elements):
                     nodes = rank_nodes[rank]
                     group_elem = GroupElemFactory._create(
@@ -2480,13 +2480,15 @@ class Mesher:
                         rank_owners[rank],
                         rank,
                     )
-                    group_elems.append(group_elem)
+                    list_group_elem.append(group_elem)
             else:
                 # Note that each group of elements contains all coordinates.
-                group_elems = [GroupElemFactory._create(gmsh_id, connect, coordinates)]
+                list_group_elem = [
+                    GroupElemFactory._create(gmsh_id, connect, coordinates)
+                ]
 
             # Here we'll retrieve the nodes and elements belonging to a group
-            physical_groups = gmsh.model.getPhysicalGroups(group_elems[0].dim)
+            physical_groups = gmsh.model.getPhysicalGroups(list_group_elem[0].dim)
 
             for group in physical_groups:
                 dim_g, tag = group
@@ -2499,7 +2501,7 @@ class Mesher:
                 # nodes associated with the group
                 nodes_group = changes[node_tags]  # Apply change
                 # add tag, on a partition its nodes in local ids
-                for group_elem in group_elems:
+                for group_elem in list_group_elem:
                     if is_partitioned:
                         nodes = rank_nodes[group_elem.rank]
                         local = nodes_group[np.isin(nodes_group, nodes)]
@@ -2507,7 +2509,9 @@ class Mesher:
                     else:
                         group_elem.set_tag(nodes_group, name)
 
-            for dict_group_elem, group_elem in zip(list_dict_group_elem, group_elems):
+            for dict_group_elem, group_elem in zip(
+                list_dict_group_elem, list_group_elem
+            ):
                 dict_group_elem[group_elem.elem_type] = group_elem
 
             elem_type = GroupElemFactory.get_elem_infos(gmsh_id)[0]

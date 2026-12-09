@@ -91,7 +91,7 @@ def _get_bc_vectors(
 
 
 def _get_outward_face_normals(
-    faces: _GroupElem, main_groups: list[_GroupElem], coord: _types.FloatArray
+    faces: _GroupElem, list_main_group_elem: list[_GroupElem], coord: _types.FloatArray
 ) -> _types.FloatArray:
     """Normals (ne, 3) of ``faces``, whose sign is ambiguous, turned away from the element holding each, ``coord`` indexed by node id; zero on a face two elements hold."""
     normal_e = faces.get_normals(MatrixType.MASS).mean(1)
@@ -100,7 +100,7 @@ def _get_outward_face_normals(
 
     sign_e = np.zeros(ne)
     num_holders_e = np.zeros(ne, dtype=int)
-    for group in main_groups:
+    for group in list_main_group_elem:
         # number of the face's vertices each element holds (ne, group.num_elements)
         rows = np.repeat(np.arange(ne), num_vertices)
         columns = faces.connect[:, :num_vertices].ravel()
@@ -136,16 +136,19 @@ def _get_tag_name_positions(
     mesh: Mesh, group_elem: _GroupElem, coord: _types.FloatArray
 ) -> dict[str, _types.FloatArray]:
     """Where each tag's name goes, on its elements: furthest from the lower dimension's nodes for a surface, nearest the mean for a line."""
-    lower_groups = (
+    list_lower_group_elem = (
         mesh.get_list_group_elem(group_elem.dim - 1) if group_elem.dim > 1 else []
     )
     tree = None
-    if len(lower_groups) > 0:
+    if len(list_lower_group_elem) > 0:
         tree = cKDTree(
             coord[
                 np.unique(
                     np.hstack(
-                        [group_elem.connect.ravel() for group_elem in lower_groups]
+                        [
+                            group_elem.connect.ravel()
+                            for group_elem in list_lower_group_elem
+                        ]
                     )
                 )
             ]

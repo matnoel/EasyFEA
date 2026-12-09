@@ -419,8 +419,10 @@ class PhaseField(_Simu):
 
     def __displacement_group_facing(self, group_elem: _GroupElem) -> _GroupElem:
         """The displacement's group facing `group_elem` of the damage's space: u and d share one order, their groups pair up in order."""
-        groups_d = self._get_list_group_elem(self.D)
-        for group_d, group_u in zip(groups_d, self._get_list_group_elem(self.U)):
+        list_group_elem_d = self._get_list_group_elem(self.D)
+        for group_d, group_u in zip(
+            list_group_elem_d, self._get_list_group_elem(self.U)
+        ):
             if group_d is group_elem:
                 return group_u
         raise ValueError(
