@@ -304,7 +304,7 @@ class FeArray(np.ndarray):
         else:
             return FeArray.asfearray(self)
 
-    def __matmul__(self, other) -> FeArrayALike:
+    def __matmul__(self, other) -> "FeArray":
         ndim1 = self._ndim
 
         if isinstance(other, FeArray):
@@ -362,7 +362,7 @@ class FeArray(np.ndarray):
         end = (idx1 + idx2).replace(idx1[-1], "").replace(idx1[-2], "")
         return f"...{idx1},...{idx2}->...{end}"
 
-    def dot(self, other) -> FeArrayALike:  # type: ignore [override]
+    def dot(self, other) -> "FeArray":  # type: ignore [override]
         ndim1 = self._ndim
         if ndim1 == 0:
             raise ValueError("Must be at least a finite element vector (ne, nq, i).")
@@ -386,7 +386,7 @@ class FeArray(np.ndarray):
 
         return FeArray.asfearray(result)
 
-    def ddot(self, other) -> FeArrayALike:
+    def ddot(self, other) -> "FeArray":
         ndim1 = self._ndim
         if ndim1 < 2:
             raise ValueError("Must be at least a finite element matrix (ne, nq, i, j).")

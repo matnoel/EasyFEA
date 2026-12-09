@@ -53,7 +53,12 @@ class InElastic(_Simu):
         super().__init__(mesh, model, folder, verbosity)
 
         self.solver_set_nonlinear_strategy(
-            Newton(abs_tol=abs_tol, rel_tol=rel_tol, inc_tol=inc_tol, max_iter=max_iter)
+            Newton(
+                abs_tol=abs_tol,
+                rel_tol=rel_tol,
+                inc_tol=inc_tol,
+                max_iter=max_iter,
+            )
         )
 
         self.__dt = 0.0
@@ -96,9 +101,6 @@ class InElastic(_Simu):
     # Integration
     # --------------------------------------------------------------------------
 
-    def __node_values(self, u: _types.FloatArray) -> _types.FloatArray:
-        return self._get_node_values(values=u)
-
     def __internal_e_q(self, group_elem: _GroupElem) -> dict[str, FeArray]:
         """The internal variables committed at the last converged solve, virgin before any."""
         internals = self._state.dict_internals
@@ -138,9 +140,9 @@ class InElastic(_Simu):
             **self.__external_e_q(group_elem, self._state.dict_next_externals),
         )
 
-    def _compute_epsilon(self) -> dict[_GroupElem, FeArray.FeArrayALike]:
+    def _compute_epsilon(self) -> dict[_GroupElem, FeArray]:
         """Total strain (ne, nq, 6) per group, under the committed internal state."""
-        u = self.__node_values(self.displacement)
+        u = self._get_node_values(values=self.displacement)
         return {
             group_elem: self.material.compute_epsilon_3d(
                 Kinematics(group_elem, u), self.__internal_e_q(group_elem)
@@ -150,12 +152,12 @@ class InElastic(_Simu):
 
     def _compute_sigma(
         self, matrix_type: MatrixType = MatrixType.RIGI
-    ) -> dict[_GroupElem, FeArray.FeArrayALike]:
+    ) -> dict[_GroupElem, FeArray]:
         """Stress (ne, nq, 6) per group, under the committed internal state."""
         assert matrix_type == MatrixType.RIGI, (
             "the internal state lives at the rigi points"
         )
-        u = self.__node_values(self.displacement)
+        u = self._get_node_values(values=self.displacement)
         return {
             group_elem: self.material.compute_sigma_3d(
                 Kinematics(group_elem, u, matrix_type),
@@ -166,7 +168,7 @@ class InElastic(_Simu):
         }
 
     def _trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
-        u = self.__node_values(self.displacement)
+        u = self._get_node_values(values=self.displacement)
         return {
             group_elem: self.__integrate(u, group_elem)[2]
             for group_elem in self._get_list_group_elem()

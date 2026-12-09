@@ -374,7 +374,7 @@ class PhaseField(_IModel):
 
     def compute_sigma_3d(
         self, kinematics: "Kinematics", d: _types.FloatArray
-    ) -> FeArray.FeArrayALike:
+    ) -> FeArray:
         """Damaged stress (ne, nq, 6) in Kelvin-Mandel form, in-plane ``compute_sigma``; ``ValueError`` unless ``has_sigma3d``."""
         if not self.has_sigma3d:
             raise ValueError(f"The {self.split} split has no σzz under plane strain.")
@@ -411,7 +411,7 @@ class PhaseField(_IModel):
         sigma6_e_q[..., INDEX["zz"]] = sigma_zz
         return sigma6_e_q
 
-    def compute_epsilon_3d(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
+    def compute_epsilon_3d(self, kinematics: "Kinematics") -> FeArray:
         """Strain (ne, nq, 6) in Kelvin-Mandel form; plane stress εzz elastic, independent of damage; ``ValueError`` unless ``has_epsilon3d``."""
         if not self.has_epsilon3d:
             raise ValueError(f"The {self.split} split has no εzz under plane stress.")

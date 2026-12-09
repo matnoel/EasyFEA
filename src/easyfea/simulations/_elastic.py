@@ -200,7 +200,7 @@ class Elastic(_Simu):
         tic.tac("PostProcessing", "Calc Psi Elas", False)
         return strain_energy
 
-    def _compute_epsilon(self) -> dict[_GroupElem, FeArray.FeArrayALike]:
+    def _compute_epsilon(self) -> dict[_GroupElem, FeArray]:
         """Strain (ne, nq, 6) per group."""
         u = self._get_node_values()
         return {
@@ -208,7 +208,7 @@ class Elastic(_Simu):
             for group_elem in self._get_list_group_elem()
         }
 
-    def _compute_sigma(self) -> dict[_GroupElem, FeArray.FeArrayALike]:
+    def _compute_sigma(self) -> dict[_GroupElem, FeArray]:
         """Stress (ne, nq, 6) per group, σzz 0 where undefined."""
         material = self.material
         u = self._get_node_values()

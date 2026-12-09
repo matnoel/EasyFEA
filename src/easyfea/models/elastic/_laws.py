@@ -124,7 +124,7 @@ class _Elastic(_IModel, ABC):
         C_e_q = FeArray.broadcast(
             self.C, ne, nq, tensor_shape=(num_strains, num_strains)
         )
-        return C_e_q @ epsilon_e_q
+        return FeArray.asfearray(C_e_q @ epsilon_e_q)
 
     @property
     def has_sigma3d(self) -> bool:
@@ -136,7 +136,7 @@ class _Elastic(_IModel, ABC):
         """εzz is defined: always."""
         return True
 
-    def compute_sigma_3d(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
+    def compute_sigma_3d(self, kinematics: "Kinematics") -> FeArray:
         """Stress (ne, nq, 6) in Kelvin-Mandel form; plane strain ``C3 : ε6``; ``ValueError`` unless ``has_sigma3d``."""
         if self.dim == 3 or self.plane_stress:
             return _kelvin_mandel.expand_vector(
@@ -145,9 +145,9 @@ class _Elastic(_IModel, ABC):
         epsilon_e_q = kinematics.compute_epsilon_3d()
         ne, nq, _ = epsilon_e_q.shape
         C_e_q = FeArray.broadcast(self._get_stiffness_3d(), ne, nq, tensor_shape=(6, 6))
-        return C_e_q @ epsilon_e_q
+        return FeArray.asfearray(C_e_q @ epsilon_e_q)
 
-    def compute_epsilon_3d(self, kinematics: "Kinematics") -> FeArray.FeArrayALike:
+    def compute_epsilon_3d(self, kinematics: "Kinematics") -> FeArray:
         """Strain (ne, nq, 6) in Kelvin-Mandel form; plane stress ``S3 : σ6``, so εzz (and γyz, γxz if monoclinic) ≠ 0."""
         if self.dim == 3 or not self.plane_stress:
             return kinematics.compute_epsilon_3d()
@@ -155,7 +155,7 @@ class _Elastic(_IModel, ABC):
         ne, nq, _ = sigma_e_q.shape
         _, S3, _, _ = self.__c_s
         S_e_q = FeArray.broadcast(S3, ne, nq, tensor_shape=(6, 6))
-        return S_e_q @ sigma_e_q
+        return FeArray.asfearray(S_e_q @ sigma_e_q)
 
     def compute_psi(self, kinematics: "Kinematics") -> FeArray:
         """Elastic energy density ``ψ = 1/2 σ : ε``, shape (ne, nq)."""

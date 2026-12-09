@@ -129,9 +129,11 @@ class _HyperElastic(_IModel, ABC):
             S_e_q = S_e_q - pressure * dJdE_e_q
         return S_e_q
 
-    def compute_epsilon_3d(self, kinematics: Kinematics) -> FeArray.FeArrayALike:
+    def compute_epsilon_3d(self, kinematics: Kinematics) -> FeArray:
         """Green-Lagrange strain (ne, nq, 6) in Kelvin-Mandel form, Ezz = 0 below 3D."""
-        return tensor_to_kelvin(kinematics.compute_green_lagrange(), 2)
+        return FeArray.asfearray(
+            tensor_to_kelvin(kinematics.compute_green_lagrange(), 2)
+        )
 
     # Model
     @staticmethod

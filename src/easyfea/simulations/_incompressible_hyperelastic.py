@@ -299,7 +299,7 @@ class IncompressibleHyperElastic(_Simu):
 
     def _compute_green_lagrange(
         self, matrix_type: MatrixType | None = None
-    ) -> dict[_GroupElem, FeArray.FeArrayALike]:
+    ) -> dict[_GroupElem, FeArray]:
         """Green-Lagrange strain (ne, nq, 6) per group."""
         matrix_type = matrix_type or self.matrix_type
         u = self._get_node_values(self.U)
@@ -312,7 +312,7 @@ class IncompressibleHyperElastic(_Simu):
 
     def _compute_second_piola_kirchhoff(
         self, matrix_type: MatrixType | None = None
-    ) -> dict[_GroupElem, FeArray.FeArrayALike]:
+    ) -> dict[_GroupElem, FeArray]:
         """Second Piola-Kirchhoff stress ``∂W/∂e − p J C⁻¹`` (ne, nq, 6) per group."""
         matrix_type = matrix_type or self.matrix_type
         u = self._get_node_values(self.U)
