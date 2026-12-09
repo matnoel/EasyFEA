@@ -21,6 +21,8 @@ SRC = Path(__file__).parents[1] / "src" / "easyfea"
 # not read: the weak-form operators are named after the math they write (uv, grad_u_grad_v, linearized_elasticity, ...)
 SKIPPED_PACKAGES = ("fem/operators/",)
 
+# The test reads the first word only. These are nouns as well as verbs, so a name that starts with one passes whichever the author meant: read them twice in a review.
+#   average, filter, format, group, list, order, record, sum
 VERBS = frozenset(
     """
     add align allgather annotate describe differentiate eval fillet iter lift notify number solve synchronize vmap allreduce append apply as assemble assign average begin bcast
