@@ -6,8 +6,7 @@ results/
 build/
 dist/
 _build/
-.*_cache/
-_cache/
+*cache*/
 uv.lock
 
 # extensions to ignore
@@ -19,5 +18,4 @@ uv.lock
 *.pos
 *.bak
 *.json
-*__pycache__
 .coverage*
