@@ -120,21 +120,30 @@ or perform DIC:
 
 ## 🔤 Naming conventions
 
-**EasyFEA** uses Object-Oriented Programming
-([OOP](https://en.wikipedia.org/wiki/Object-oriented_programming)) with the following
-naming conventions:
+**EasyFEA** follows [PEP 8](https://peps.python.org/pep-0008/) (checked by `ruff`'s `N`
+rules):
 
-- `PascalCasing` for classes
-- `camelCasing` for properties
-- `Snake_Casing` or `Snake_casing` for functions/methods
+- `PascalCase` for classes (`Mesh`, `Elastic`) and `snake_case` for everything else:
+  modules and packages (`easyfea.fem`, `viz.pyvista`), functions, methods, properties,
+  arguments and variables.
+- Methods are verbs (`compute_`, `assemble_`, `add_`, `save_`, `plot_`). A quantity that
+  takes arguments is `get_` followed by words, never a symbol:
+  `get_strain_matrix(matrix_type)`, not `get_b`.
+- Counts are `num_*` (`num_elements`, `num_nodes`, `num_nodes_per_element`, `num_dofs`);
+  a local keeps the short form (`ne`, `nn`, `nq`, `npe`, `dpn`).
+- Booleans start with `is_` or `has_`. A container is prefixed `list_`, `dict_` or
+  `tuple_` (`dict_dof_fields`).
+- Constants and enum members are upper case (`ElemType.TRI3`, `MatrixType.RIGI`,
+  `SolverType.SCIPY`).
+- Mathematical symbols keep their case (`C`, `S`, `J`, `K_e`, `Iy`, `Gc`).
+- A suffix gives the layout of an array: `_e` per element, `_q` per quadrature point,
+  `_e_q` per element and quadrature point (`B_e_q`), `_n` per node (`values_n`). A time
+  level follows it: `_tn`, `_tnp1`.
 
 In this library, objects can contain both **public** and **private** properties or
-functions.
-
-**Private** parameters or functions are designated by a double underscore, such as
-`__privateParam`. In addition, parameters or functions beginning with an underscore,
-such as `_My_Function` are accessible to advanced users, but should be used with
-caution.
+functions. **Private** names start with a double underscore, such as `__private_param`.
+Names that start with a single underscore, such as `_my_function`, are accessible to
+advanced users, but should be used with caution.
 
 ## ✍️ Citing EasyFEA
 
