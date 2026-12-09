@@ -208,14 +208,16 @@ class Field:
     ) -> np.ndarray:
         """Evaluates the given function for the provided field over the elements.
 
+        ``function`` is evaluated at the quadrature points of every element, giving an ``(ne, nq, ...)`` FeArray; by default those values are averaged over the quadrature points of each element.
+
         Parameters
         ----------
         function : Callable[[Field], FeArray]
-            A function that takes a `Field` as input and returns a `FeArray`.
+            A function that takes a `Field` as input and returns a `FeArray` of shape ``(ne, nq, ...)``.
         dofs_values : np.ndarray
             Array of shape (nn * field.num_dofs_per_node,) containing the degrees of freedom values.
         return_mean_values : bool, optional
-            If True, returns the mean of the values at each element. Default is True.
+            If True, returns the mean over the quadrature points of each element, of shape ``(ne, ...)``. If False, returns the values at every quadrature point, of shape ``(ne, nq, ...)``. Default is True.
         """
 
         # set dofs_values
@@ -235,6 +237,8 @@ class Field:
         self, function: Callable[["Field"], FeArray], dofs_values: np.ndarray
     ) -> np.ndarray:
         """Evaluates the given function for the provided field over the nodes.
+
+        The function is evaluated per element as in :meth:`evaluate_at_elements` (mean over the quadrature points), then those element values are transferred to the nodes with :meth:`Mesh.get_node_values`.
 
         Parameters
         ----------
