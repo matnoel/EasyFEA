@@ -6,8 +6,8 @@ results/
 build/
 dist/
 _build/
-.mypy_cache/
-.pytest_cache/
+.*_cache/
+_cache/
 uv.lock
 
 # extensions to ignore
