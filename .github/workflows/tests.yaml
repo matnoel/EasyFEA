@@ -8,10 +8,11 @@ on:
     branches:
       - main
 
+# ubuntu-24.04, not ubuntu-latest: the 26.04 image has no Ubuntu archive in apt (no libglu1-mesa)
 jobs:
   import-core:
     name: Import with core dependencies only
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout code
@@ -34,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-24.04, macos-latest, windows-latest]
         environment: [py310, py311, py312, py313, py314]
 
     name: Test
@@ -59,16 +60,16 @@ jobs:
           environments: ${{ matrix.environment }}
 
       - name: Run tests
-        if: ${{ !(matrix.os == 'ubuntu-latest' && matrix.environment == 'py313') }}
+        if: ${{ !(matrix.os == 'ubuntu-24.04' && matrix.environment == 'py313') }}
         run: pixi run -e ${{ matrix.environment }} pytest
 
       - name: Run tests with coverage
-        if: ${{ matrix.os == 'ubuntu-latest' && matrix.environment == 'py313' }}
+        if: ${{ matrix.os == 'ubuntu-24.04' && matrix.environment == 'py313' }}
         run: pixi run -e ${{ matrix.environment }} pytest --cov --cov-report=term-missing:skip-covered
 
   run-tests-mpi:
     name: Test MPI
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout code

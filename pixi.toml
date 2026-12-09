@@ -38,7 +38,7 @@ lint = "ruff format --check . && ruff check . && lint-imports && mdformat --chec
 test-structure = "pytest -m structure -n0 -p no:cacheprovider"
 
 [target.unix.tasks] # MPI and PETSc: Linux and macOS only
-test-mpi = "mpirun -n 3 pytest -m mpi -n0 -p no:cacheprovider $(grep -rlF 'mark.mpi' tests --include='*_test.py' | sort)"
+test-mpi = "mpirun -n 3 --oversubscribe pytest -m mpi -n0 -p no:cacheprovider $(grep -rlF 'mark.mpi' tests --include='*_test.py' | sort)"
 
 # One feature per supported Python: CI runs each (`pixi run -e py310 pytest`)
 [feature.py310.dependencies]
