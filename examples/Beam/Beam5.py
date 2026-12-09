@@ -79,13 +79,13 @@ if __name__ == "__main__":
     # ----------------------------------------------
     simu = simulations.Beam(mesh, list_beam)
 
-    nodes_rigi = mesh.nodes_point(p5)
-    nodes_rigi = np.append(nodes_rigi, mesh.nodes_point(p4))
-    nodes_a = mesh.nodes_point(p1)
+    nodes_rigi = mesh.get_nodes_point(p5)
+    nodes_rigi = np.append(nodes_rigi, mesh.get_nodes_point(p4))
+    nodes_a = mesh.get_nodes_point(p1)
 
     # link beams at specified points
     for point in [p1, p2, p3]:
-        nodes = mesh.nodes_point(point)
+        nodes = mesh.get_nodes_point(point)
         first_nodes = nodes[0]
         others = nodes[1:]
         [simu.add_connection_hinged([first_nodes, n]) for n in others]

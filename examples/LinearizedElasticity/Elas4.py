@@ -66,19 +66,19 @@ if __name__ == "__main__":
     simu = simulations.Elastic(mesh, material)
 
     if is_symmetric:
-        nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-        nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
-        nodes_x_max = mesh.nodes_conditions(lambda x, y, z: x == L)
+        nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+        nodes_y0 = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
+        nodes_x_max = mesh.get_nodes_conditions(lambda x, y, z: x == L)
         simu.add_dirichlet(nodes_x0, [0], ["x"])
         simu.add_dirichlet(nodes_y0, [0], ["y"])
-        simu.add_surf_load(nodes_x_max, [800 / 20], ["x"])
+        simu.add_surface_load(nodes_x_max, [800 / 20], ["x"])
     else:
-        nodes_x_max = mesh.nodes_conditions(lambda x, y, z: x == L)
-        nodes_x_min = mesh.nodes_conditions(lambda x, y, z: x == -L)
-        nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
+        nodes_x_max = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+        nodes_x_min = mesh.get_nodes_conditions(lambda x, y, z: x == -L)
+        nodes_y0 = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
         simu.add_dirichlet(nodes_y0, [0], ["y"])
-        simu.add_surf_load(nodes_x_max, [800 / 20], ["x"])
-        simu.add_surf_load(nodes_x_min, [-800 / 20], ["x"])
+        simu.add_surface_load(nodes_x_max, [800 / 20], ["x"])
+        simu.add_surface_load(nodes_x_min, [-800 / 20], ["x"])
 
     simu.solve()
 

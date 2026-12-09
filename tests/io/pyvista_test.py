@@ -22,7 +22,7 @@ def boundary_area(mesh: Mesh) -> float:
 
 
 def test_surface_reconstruction_rebuilds_the_boundary_faces(mesh_of, subtests):
-    for elem_type in ElemType.get_3d():
+    for elem_type in ElemType.get_list_elem_type(3):
         with subtests.test(elem_type=str(elem_type)):
             mesh = mesh_of(elem_type)
 
@@ -52,7 +52,11 @@ def test_surface_reconstruction_rebuilds_the_skin_of_a_volume_only_mesh(make_mes
 
 
 def test_get_pyvista_cell_gives_one_cell_per_element(mesh_of, subtests):
-    for elem_type in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
+    for elem_type in (
+        ElemType.get_list_elem_type(1)
+        + ElemType.get_list_elem_type(2)
+        + ElemType.get_list_elem_type(3)
+    ):
         with subtests.test(elem_type=str(elem_type)):
             group_elem = mesh_of(elem_type).group_elem
 
@@ -74,7 +78,11 @@ def test_get_pyvista_cell_gives_one_cell_per_element(mesh_of, subtests):
 
 
 def test_easyfea_to_pyvista_round_trips_through_pyvista_to_easyfea(mesh_of, subtests):
-    for elem_type in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
+    for elem_type in (
+        ElemType.get_list_elem_type(1)
+        + ElemType.get_list_elem_type(2)
+        + ElemType.get_list_elem_type(3)
+    ):
         with subtests.test(elem_type=str(elem_type)):
             mesh = mesh_of(elem_type)
 

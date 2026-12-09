@@ -99,13 +99,13 @@ if __name__ == "__main__":
 
     mesh = construct_struct(L, e, t, 0, False, False)
 
-    nodes_pilars = mesh.nodes_tags(["V0", "V1", "V2", "V3"])
-    elems_pilars = mesh.elements_tags(["V0", "V1", "V2", "V3"])
+    nodes_pilars = mesh.get_nodes_tags(["V0", "V1", "V2", "V3"])
+    elems_pilars = mesh.get_elements_tags(["V0", "V1", "V2", "V3"])
 
-    nodes_plate = mesh.nodes_tags(["V4"])
-    nodes_cuve = mesh.nodes_tags(["V5"])
-    nodes_z0 = mesh.nodes_conditions(lambda x, y, z: z == 0)
-    nodes_sup_z0 = mesh.nodes_conditions(lambda x, y, z: z > 0)
+    nodes_plate = mesh.get_nodes_tags(["V4"])
+    nodes_cuve = mesh.get_nodes_tags(["V5"])
+    nodes_z0 = mesh.get_nodes_conditions(lambda x, y, z: z == 0)
+    nodes_sup_z0 = mesh.get_nodes_conditions(lambda x, y, z: z > 0)
 
     plotter = viz.pyvista.plot_elements(
         mesh, nodes_pilars, color="red", alpha=0.5, label="Pilars"
@@ -146,14 +146,14 @@ if __name__ == "__main__":
     simu.rho = 7860  # kg/m3
 
     simu.add_dirichlet(nodes_z0, [0] * 3, simu.get_unknowns())
-    known, unknown = simu.bc_dofs_known_unknown(simu.problem_type)
+    known, unknown = simu.get_known_and_unknown_dofs(simu.problem_type)
 
     plotter = viz.pyvista.plot_boundary_conditions(simu)
     viz.pyvista._set_camera_position(plotter, 3, "yz", roll=-90)
     plotter.zoom_camera(0.8)
     plotter.show()
 
-    K, C, M, F = simu.assembly()
+    K, C, M, F = simu.assemble()
 
     if is_fixed:
         K_t = K[unknown, :].tocsc()[:, unknown].tocsr()

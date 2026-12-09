@@ -121,7 +121,7 @@ def test_data__clear_all_restarts_offsets_and_indices():
 
 
 def test_save_mesh_writes_a_valid_glb_with_the_mesh_nodes(mesh_of, tmp_path, subtests):
-    for elem_type in ElemType.get_2d() + ElemType.get_3d():
+    for elem_type in ElemType.get_list_elem_type(2) + ElemType.get_list_elem_type(3):
         mesh = mesh_of(elem_type)
         for plot_mesh in (False, True):
             with subtests.test(elem_type=str(elem_type), plotMesh=plot_mesh):

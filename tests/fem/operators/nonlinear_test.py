@@ -241,7 +241,9 @@ def faces():
     """Surface group of a unit cube, its displacement, and its z = 1 face elements."""
     mesh = element_mesh(3, ElemType.TETRA4, layers=2)
     group_elem = mesh.get_list_group_elem(2)[0]
-    top = group_elem.get_elements_nodes(mesh.nodes_conditions(lambda x, y, z: z == 1))
+    top = group_elem.get_elements_nodes(
+        mesh.get_nodes_conditions(lambda x, y, z: z == 1)
+    )
     u = np.random.default_rng(4).standard_normal(mesh.num_nodes * 3) * 0.02
     return group_elem, u, top
 

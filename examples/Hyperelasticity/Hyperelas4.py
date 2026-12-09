@@ -45,8 +45,8 @@ if __name__ == "__main__":
     mesh = contour.mesh_extrude(
         [], [0, 0, h], [h / mesh_size], ElemType.HEXA8, is_organised=True
     )
-    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodes_xl = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_xl = mesh.get_nodes_conditions(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Simulation
@@ -54,7 +54,7 @@ if __name__ == "__main__":
 
     mat = models.hyperelastic.SaintVenantKirchhoff(3, lmbda, mu)
 
-    simu = simulations.HyperElastic(mesh, mat)
+    simu = simulations.Hyperelastic(mesh, mat)
 
     simu.add_dirichlet(nodes_x0, [0, 0, 0], simu.get_unknowns())
     simu.add_dirichlet(nodes_xl, [-h], ["y"])
@@ -66,7 +66,7 @@ if __name__ == "__main__":
     # dynamic
     T = 7
     dt = T / 7
-    simu.bc_init()
+    simu.reset_bc()
     simu.solver_set_hyperbolic_algorithm(dt)
     simu.add_dirichlet(nodes_x0, [0, 0, 0], simu.get_unknowns())
 

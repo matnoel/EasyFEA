@@ -14,7 +14,7 @@ from .._kinematics import Kinematics
 
 if TYPE_CHECKING:
     from .._group_elem import _GroupElem
-    from ...models.hyperelastic._laws import _HyperElastic
+    from ...models.hyperelastic._laws import _Hyperelastic
 
 
 # ----------------------------------------------------------------------------
@@ -111,7 +111,7 @@ def __second_piola_block(
 
 
 def second_piola_kirchhoff_stress_tensor(
-    material: "_HyperElastic",
+    material: "_Hyperelastic",
     kinematics: "Kinematics",
 ) -> tuple[np.ndarray, np.ndarray]:
     """Tangent and residual for a hyperelastic constitutive law.
@@ -162,7 +162,7 @@ def second_piola_kirchhoff_stress_tensor(
 
 
 def active_stress_tensor(
-    material: "_HyperElastic",
+    material: "_Hyperelastic",
     kinematics: "Kinematics",
 ) -> tuple[np.ndarray, np.ndarray]:
     r"""Active-stress contributions ``(Kgeo_e, R_e)`` for the fiber stress :math:`\Sigma_{act} = \tau \, \hat{T} \otimes \hat{T}`.
@@ -260,7 +260,7 @@ def mixed_incompressibility(
 
 
 def kelvin_voigt_damping(
-    material: "_HyperElastic",
+    material: "_Hyperelastic",
     kinematics: "Kinematics",
     velocity: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

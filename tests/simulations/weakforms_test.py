@@ -29,7 +29,7 @@ def _poisson(mesh: Mesh, linear_form: LinearForm) -> simulations.WeakForms:
     )
     simu = simulations.WeakForms(mesh, weak_forms)
     simu.solver = SolverType.SCIPY
-    nodes_edges = mesh.nodes_tags(["L0", "L1", "L2", "L3"])
+    nodes_edges = mesh.get_nodes_tags(["L0", "L1", "L2", "L3"])
     simu.add_dirichlet(nodes_edges, [0], ["u"])
     simu.solve()
     return simu
@@ -46,7 +46,7 @@ def test_weak_forms_poisson1_is_thermal_under_a_unit_source(unit_square):
 
     thermal = simulations.Thermal(mesh, models.Thermal(k=1.0))
     thermal.solver = SolverType.SCIPY
-    nodes_edges = mesh.nodes_tags(["L0", "L1", "L2", "L3"])
+    nodes_edges = mesh.get_nodes_tags(["L0", "L1", "L2", "L3"])
     thermal.add_dirichlet(nodes_edges, [0], ["t"])
     thermal.add_volume_load(mesh.nodes, [1.0], ["t"])
     thermal.solve()
@@ -60,7 +60,7 @@ def test_weak_forms_on_one_group_of_two_leaves_the_other_group_known():
     weak_forms = models.WeakForms(field, compute_k=laplacian_form())
     simu = simulations.WeakForms(mesh, weak_forms)
     simu.solver = SolverType.SCIPY
-    nodes_left = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_left = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes_left, [1], ["u"])
 
     simu.solve()
@@ -130,10 +130,10 @@ def _cantilever_mesh(elem_type: ElemType) -> Mesh:
 
 def _bend(simu: simulations._Simu, mesh: Mesh) -> None:
     simu.solver = SolverType.SCIPY
-    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodes_xl = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_xl = mesh.get_nodes_conditions(lambda x, y, z: x == L)
     simu.add_dirichlet(nodes_x0, [0, 0], simu.get_unknowns())
-    simu.add_surf_load(nodes_xl, [-800 / H], ["y"])
+    simu.add_surface_load(nodes_xl, [-800 / H], ["y"])
 
 
 def test_weak_forms_linear_elasticity1_is_elastic():
@@ -158,11 +158,11 @@ def _dynamic_pair() -> tuple[simulations.WeakForms, simulations.Elastic]:
     elastic = simulations.Elastic(mesh, material)
     elastic.rho = rho
     elastic.set_rayleigh_damping_coefs(coef_m=damping, coef_k=damping)
-    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
     for s in (simu, elastic):
         _bend(s, mesh)
         s.solve()
-        s.bc_init()
+        s.reset_bc()
         s.solver_set_hyperbolic_algorithm(dt)
         s.add_dirichlet(nodes_x0, [0, 0], ["x", "y"])
         s.solve()

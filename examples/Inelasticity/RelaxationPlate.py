@@ -69,9 +69,9 @@ contour = Points(
 )
 mesh = contour.mesh_2d([], ElemType.TRI6)
 
-nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
-nodes_xl = mesh.nodes_conditions(lambda x, y, z: x == L / 2)
+nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+nodes_y0 = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
+nodes_xl = mesh.get_nodes_conditions(lambda x, y, z: x == L / 2)
 
 # ----------------------------------------------
 # Simulation
@@ -88,14 +88,14 @@ material = models.inelastic.Maxwell(
     g,
     tau,
 )
-simu = simulations.InElastic(mesh, material)
+simu = simulations.Inelastic(mesh, material)
 simu.dt = dt
 
 # Stretch, then hold
 time, peak, error = [], [], []
 sig0 = None
 for step in range(num_step):
-    simu.bc_init()
+    simu.reset_bc()
     simu.add_dirichlet(nodes_x0, [0], ["x"])
     simu.add_dirichlet(nodes_y0, [0], ["y"])
     simu.add_dirichlet(nodes_xl, [stretch], ["x"])

@@ -114,7 +114,7 @@ test of its own: it is tested through the names that use it.
 
    ```python
    def test_mesh_area_is_positive(subtests):
-       for elem_type in ElemType.get_2d():
+       for elem_type in ElemType.get_list_elem_type(2):
            with subtests.test(elem_type=elem_type):
                ...
    ```
@@ -133,7 +133,7 @@ test of its own: it is tested through the names that use it.
 
 3. **Test through the public API.** A test sees EasyFEA the way a user does: it builds
    its objects and checks its results with the names listed above, never with internal
-   ones. Assert on `simu.assembly()` or `mesh.area`, not on a `__private` attribute;
+   ones. Assert on `simu.assemble()` or `mesh.area`, not on a `__private` attribute;
    import from `easyfea.fem`, not from `easyfea.fem._mesh`. Then refactoring the
    internals never breaks a test. If a check seems to need an internal name, either that
    name deserves to be public, or another public result can be checked instead.

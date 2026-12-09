@@ -93,13 +93,13 @@ if __name__ == "__main__":
         mesh = contour.mesh_extrude(inclusions, [0, 0, thickness], [4], ElemType.PRISM6)
 
     # get loading nodes
-    nodes_load = mesh.nodes_cylinder(circle1)
+    nodes_load = mesh.get_nodes_cylinder(circle1)
     nodes_load = nodes_load[mesh.coord[nodes_load, 1] <= 0]
 
     # get fixed nodes
-    nodes_circle2 = mesh.nodes_cylinder(circle2)
-    nodes_circle3 = mesh.nodes_cylinder(circle3)
-    nodes_circle4 = mesh.nodes_cylinder(circle4)
+    nodes_circle2 = mesh.get_nodes_cylinder(circle2)
+    nodes_circle3 = mesh.get_nodes_cylinder(circle3)
+    nodes_circle4 = mesh.get_nodes_cylinder(circle4)
     fixed_nodes = np.concat((nodes_circle2, nodes_circle3, nodes_circle4))
 
     # viz.pyvista.plot_mesh(mesh).show()
@@ -120,9 +120,9 @@ if __name__ == "__main__":
     # loop over the load
     for load in loads:
         # Apply boundary conditions
-        simu.bc_init()
+        simu.reset_bc()
         simu.add_dirichlet(fixed_nodes, fixed, unknowns)
-        simu.add_surf_load(nodes_load, [-load / area], ["y"])
+        simu.add_surface_load(nodes_load, [-load / area], ["y"])
 
         # Solve the simulation
         simu.solve()

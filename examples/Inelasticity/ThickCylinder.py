@@ -100,9 +100,9 @@ contour = Contour(
 )
 mesh = contour.mesh_2d([], ElemType.TRI6)
 
-nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
-bore = mesh.nodes_circle(Circle((0, 0), diam=2 * a))
+nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+nodes_y0 = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
+bore = mesh.get_nodes_circle(Circle((0, 0), diam=2 * a))
 
 # perfectly plastic, as Hill assumes
 material = models.inelastic.Plasticity(
@@ -118,12 +118,12 @@ material = models.inelastic.Plasticity(
 steps = np.sort(np.append(p_lim * 0.998 * np.linspace(0, 1, 26)[1:] ** 0.5, pressure))
 i_pressure = int(np.flatnonzero(steps == pressure)[0])
 
-simu = simulations.InElastic(mesh, material)
-node_a = mesh.nodes_conditions(lambda x, y, z: (y == 0) & (x <= a * 1.001))
+simu = simulations.Inelastic(mesh, material)
+node_a = mesh.get_nodes_conditions(lambda x, y, z: (y == 0) & (x <= a * 1.001))
 
 u_bore = []
 for p in steps:
-    simu.bc_init()
+    simu.reset_bc()
     simu.add_dirichlet(nodes_y0, [0], ["y"])
     simu.add_dirichlet(nodes_x0, [0], ["x"])
     simu.add_pressure_load(bore, p)

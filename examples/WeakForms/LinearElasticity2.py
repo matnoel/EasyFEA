@@ -61,8 +61,8 @@ if __name__ == "__main__":
             [], [0, 0, h], [3], ElemType.HEXA8, is_organised=True
         )
 
-    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodes_xl = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_xl = mesh.get_nodes_conditions(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Formulations
@@ -109,7 +109,7 @@ if __name__ == "__main__":
     simu.solver_set_hyperbolic_algorithm(dt)
     simu.save_iter()
 
-    simu.bc_init()
+    simu.reset_bc()
     simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())
 
     while time <= tmax:

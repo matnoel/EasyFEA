@@ -32,7 +32,7 @@ from ._simus import (
 )
 from . import _ranks
 
-U = simulations.HyperElastic.problem_type
+U = simulations.Hyperelastic.problem_type
 
 
 def _square(elem_type: ElemType, layers: int = 2) -> Mesh:
@@ -201,7 +201,7 @@ def test_incompressible_hyperelastic_refuses_a_law_with_a_bulk_term(subtests):
     for name, material in cases:
         with subtests.test(name):
             with pytest.raises(ValueError, match="bulk term"):
-                simulations.IncompressibleHyperElastic(mesh, material)
+                simulations.IncompressibleHyperelastic(mesh, material)
 
 
 def test_incompressible_hyperelastic_leaves_auto_diff_unchecked():
@@ -212,7 +212,7 @@ def test_incompressible_hyperelastic_leaves_auto_diff_unchecked():
 
     material = models.hyperelastic.AutoDiff(3, w_with_bulk_term)
 
-    simu = simulations.IncompressibleHyperElastic(_cube(ElemType.HEXA27), material)
+    simu = simulations.IncompressibleHyperelastic(_cube(ElemType.HEXA27), material)
 
     assert simu.model is material
 
@@ -221,12 +221,12 @@ def test_incompressible_hyperelastic_assembly_of_p_alone_raises():
     simu = incompressible(_square(ElemType.TRI6))
 
     with pytest.raises(ValueError, match="No term fills pressure's equation"):
-        simu.assembly(PRESSURE)
+        simu.assemble(PRESSURE)
 
 
 def test_incompressible_hyperelastic_add_dirichlet_on_p_raises(subtests):
     simu = incompressible(_square(ElemType.TRI6))
-    nodes = simu.mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes = simu.mesh.get_nodes_conditions(lambda x, y, z: x == 0)
 
     with subtests.test("by unknown"):
         with pytest.raises(ValueError, match="p is computed"):
@@ -325,14 +325,16 @@ K_LAW = 1.0
 STRETCH = 1.1
 
 
-def _uniaxial_stretch(simu: simulations.IncompressibleHyperElastic) -> None:
+def _uniaxial_stretch(simu: simulations.IncompressibleHyperelastic) -> None:
     """Rollers on the x, y (and z) = 0 sides, the x = max side pulled to `STRETCH` times the length, the others free."""
     mesh = simu.mesh
     length = mesh.coord[:, 0].max()
-    nodes_pulled = mesh.nodes_conditions(lambda x, y, z: x == length, problem_type=U)
+    nodes_pulled = mesh.get_nodes_conditions(
+        lambda x, y, z: x == length, problem_type=U
+    )
     simu.add_dirichlet(nodes_pulled, [(STRETCH - 1) * length], ["x"])
     for index, unknown in enumerate(simu.get_unknowns()):
-        nodes = mesh.nodes_conditions(lambda *xyz: xyz[index] == 0, problem_type=U)
+        nodes = mesh.get_nodes_conditions(lambda *xyz: xyz[index] == 0, problem_type=U)
         simu.add_dirichlet(nodes, [0], [unknown])
 
 
@@ -345,7 +347,7 @@ def _exact_stretch(dim: int) -> tuple[float, float, float]:
     return t, p, Sxx
 
 
-def _exact_stretch_u(simu: simulations.IncompressibleHyperElastic) -> np.ndarray:
+def _exact_stretch_u(simu: simulations.IncompressibleHyperelastic) -> np.ndarray:
     """u of the free uniaxial state, whatever the law: fixed by J = 1 and the symmetry."""
     coord = simu._get_function_space(U).coord[:, : simu.dim]
     expected = (_exact_stretch(simu.dim)[0] - 1) * coord
@@ -389,7 +391,7 @@ def test_incompressible_hyperelastic_accepts_a_law_without_a_bulk_term(subtests)
     for name, material in cases:
         with subtests.test(name):
             mesh = _cube(ElemType.HEXA27)
-            simu = simulations.IncompressibleHyperElastic(mesh, material)
+            simu = simulations.IncompressibleHyperelastic(mesh, material)
             _uniaxial_stretch(simu)
 
             u = simu.solve()
@@ -474,10 +476,12 @@ def test_incompressible_hyperelastic_p2_on_tetra4_is_the_straight_tetra10_under_
         contour = Points([(0, 0), (1, 0), (0, 1)], 2)
         return contour.mesh_extrude([], [0, 0, 1], [1], elem_type)
 
-    def solved(mesh: Mesh, load) -> simulations.IncompressibleHyperElastic:
+    def solved(mesh: Mesh, load) -> simulations.IncompressibleHyperelastic:
         simu = incompressible(mesh)
-        nodes_fixed = simu.mesh.nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
-        nodes_loaded = simu.mesh.nodes_conditions(
+        nodes_fixed = simu.mesh.get_nodes_conditions(
+            lambda x, y, z: x == 0, problem_type=U
+        )
+        nodes_loaded = simu.mesh.get_nodes_conditions(
             lambda x, y, z: y == 0, problem_type=U
         )
         simu.add_dirichlet(nodes_fixed, [0, 0, 0], ["x", "y", "z"])
@@ -486,7 +490,7 @@ def test_incompressible_hyperelastic_p2_on_tetra4_is_the_straight_tetra10_under_
         return simu
 
     for name, load in (
-        ("surface", lambda simu, nodes: simu.add_surf_load(nodes, [0.05], ["y"])),
+        ("surface", lambda simu, nodes: simu.add_surface_load(nodes, [0.05], ["y"])),
         ("pressure", lambda simu, nodes: simu.add_pressure_load(nodes, 0.05)),
     ):
         with subtests.test(name):
@@ -512,7 +516,7 @@ def test_incompressible_hyperelastic_p2_on_tetra4_is_the_straight_tetra10_under_
 
 
 def _assembled(
-    simu: simulations.IncompressibleHyperElastic, x: np.ndarray
+    simu: simulations.IncompressibleHyperelastic, x: np.ndarray
 ) -> tuple[sparse.csr_matrix, np.ndarray]:
     """Tangent and right-hand side of ``[u | p]`` at `x`, standing in for Newton's current solution."""
     size = simu.displacement.size
@@ -522,7 +526,7 @@ def _assembled(
 
 
 def _fd(
-    simu: simulations.IncompressibleHyperElastic,
+    simu: simulations.IncompressibleHyperelastic,
     x: np.ndarray,
     dx: np.ndarray,
     eps: float = 1e-6,
@@ -774,7 +778,7 @@ def test_incompressible_hyperelastic_svm_of_a_pure_pressure_is_zero():
 
 def _at_exact_stretch(
     build: Callable[[], Mesh],
-) -> simulations.IncompressibleHyperElastic:
+) -> simulations.IncompressibleHyperelastic:
     """`incompressible` of `build()`, u and p injected at the free uniaxial state: never solved."""
     simu = incompressible(build(), K_LAW)
     p = _exact_stretch(simu.dim)[1]
@@ -791,7 +795,7 @@ def test_incompressible_hyperelastic_matrix_type_defaults_to_mass_and_asks_for_a
     simu = incompressible(_square(ElemType.TRI6))
     assert simu.matrix_type == MatrixType.MASS
 
-    simu.assembly()
+    simu.assemble()
     assert not simu.needs_update
     simu.matrix_type = MatrixType.RIGI
 
@@ -802,7 +806,7 @@ def test_incompressible_hyperelastic_matrix_type_defaults_to_mass_and_asks_for_a
 def test_incompressible_hyperelastic_material_is_the_given_law():
     material = models.hyperelastic.NeoHookean(2, K_LAW)
 
-    simu = simulations.IncompressibleHyperElastic(_square(ElemType.TRI6), material)
+    simu = simulations.IncompressibleHyperelastic(_square(ElemType.TRI6), material)
 
     assert simu.material is material
 
@@ -915,7 +919,7 @@ def test_incompressible_hyperelastic__compute_second_piola_kirchhoff_of_the_stre
 # ----------------------------------------------
 
 
-def _stretched_square() -> simulations.IncompressibleHyperElastic:
+def _stretched_square() -> simulations.IncompressibleHyperelastic:
     """2 × 2 QUAD9 square pulled to `STRETCH`, not solved."""
     simu = incompressible(_square(ElemType.QUAD9), K_LAW)
     stretch_square(simu, STRETCH)

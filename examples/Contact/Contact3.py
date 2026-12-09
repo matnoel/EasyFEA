@@ -75,8 +75,8 @@ if __name__ == "__main__":
         )
         block.translate(dz=-block.center[2] / 2)
 
-    nodes_top = mesh.nodes_conditions(lambda x, y, z: y == h)
-    nodes_contact = block.nodes_conditions(lambda x, y, z: y == 0)
+    nodes_top = mesh.get_nodes_conditions(lambda x, y, z: y == h)
+    nodes_contact = block.get_nodes_conditions(lambda x, y, z: y == 0)
     block.set_tag(nodes_contact, "contact")
 
     # ----------------------------------------------
@@ -94,7 +94,7 @@ if __name__ == "__main__":
         dep = [0.0] * simu.dim
         dep[1] = -(i + 1) / N * delta
         # solve contact
-        simu.bc_init()
+        simu.reset_bc()
         simu.add_dirichlet(nodes_top, dep, simu.get_unknowns())
         simu.solve()
         simu.save_iter()

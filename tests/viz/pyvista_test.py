@@ -285,7 +285,7 @@ def test_plot_mesh_view_covers_every_mesh_drawn():
 # ----------------------------------------------
 def test_plot_nodes_marks_the_given_nodes(bar_simu):
     mesh = bar_simu.mesh
-    nodes = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
 
     plotter = viz.pyvista.plot_nodes(mesh, nodes, color="blue")
 
@@ -337,7 +337,7 @@ def test_plot_nodes_returns_none_for_unusable_nodes(subtests, bar_simu):
 # ----------------------------------------------
 def test_plot_elements_draws_the_elements_made_of_the_nodes(bar_simu):
     mesh = bar_simu.mesh
-    nodes = mesh.nodes_conditions(lambda x, y, z: x < L / 4)
+    nodes = mesh.get_nodes_conditions(lambda x, y, z: x < L / 4)
 
     plotter = viz.pyvista.plot_elements(mesh, nodes, show_id=True, title="first column")
 
@@ -359,7 +359,7 @@ def test_plot_elements_dim_elem_1_draws_the_edges(bar_simu):
 
 def test_plot_elements_draws_nothing_when_no_element_is_made_of_the_nodes(bar_simu):
     mesh = bar_simu.mesh
-    nodes_right = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_right = mesh.get_nodes_conditions(lambda x, y, z: x == L)
 
     plotter = viz.pyvista.plot_elements(mesh, nodes_right)
 
@@ -371,7 +371,7 @@ def test_plot_elements_draws_nothing_when_no_element_is_made_of_the_nodes(bar_si
 # ----------------------------------------------
 def test_plot_arrows_draws_each_vector_from_its_node(bar_simu):
     mesh = bar_simu.mesh
-    nodes_right = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_right = mesh.get_nodes_conditions(lambda x, y, z: x == L)
     vectors = np.tile([1.0, 0, 0], (nodes_right.size, 1))
 
     plotter = viz.pyvista.plot_arrows(mesh, nodes_right, vectors, magnitude_coef=0.2)
@@ -394,7 +394,7 @@ def test_plot_boundary_conditions_starts_an_outward_load_arrow_on_its_nodes(bar_
     plotter = viz.pyvista.plot_boundary_conditions(bar_simu, title="bar")
 
     *_, clamp, load = _meshes(plotter, pv.PolyData)
-    nodes_left = bar_simu.mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_left = bar_simu.mesh.get_nodes_conditions(lambda x, y, z: x == 0)
     assert np.allclose(
         np.sort(clamp.points[:, 1]), np.sort(bar_simu.mesh.coord[nodes_left, 1])
     )
@@ -405,7 +405,7 @@ def test_plot_boundary_conditions_starts_an_outward_load_arrow_on_its_nodes(bar_
 
 def test_plot_boundary_conditions_draws_one_arrow_for_a_load_on_every_node(bar_simu):
     mesh = bar_simu.mesh
-    bar_simu.bc_init()
+    bar_simu.reset_bc()
     bar_simu.add_volume_load(mesh.nodes, [1], ["y"])
 
     plotter = viz.pyvista.plot_boundary_conditions(bar_simu, plot_legend=False)
@@ -419,7 +419,7 @@ def test_plot_boundary_conditions_draws_one_arrow_for_a_load_on_every_node(bar_s
 def test_plot_boundary_conditions_marks_a_temperature_with_points(bar_simu):
     mesh = bar_simu.mesh
     simu = simulations.Thermal(mesh, models.Thermal(1.0))
-    nodes_left = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_left = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes_left, [1.0], ["t"])
 
     plotter = viz.pyvista.plot_boundary_conditions(simu)

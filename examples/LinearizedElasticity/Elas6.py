@@ -75,8 +75,10 @@ if __name__ == "__main__":
     mesh2.translate(-L / 2)
     mesh = mesh1.merge([mesh1, mesh2])
 
-    nodes_fixed = mesh.nodes_conditions(lambda x, y, z: (x == -L / 2) | (x == L / 2))
-    nodes_load = mesh.nodes_line(Line(p7, p8))
+    nodes_fixed = mesh.get_nodes_conditions(
+        lambda x, y, z: (x == -L / 2) | (x == L / 2)
+    )
+    nodes_load = mesh.get_nodes_line(Line(p7, p8))
 
     # ----------------------------------------------
     # Beam simulation
@@ -92,12 +94,12 @@ if __name__ == "__main__":
     simu_beam = simulations.Beam(mesh_beam, list_beam)
 
     simu_beam.add_dirichlet(
-        mesh_beam.nodes_conditions(lambda x, y, z: (x == -L / 2) | (x == L / 2)),
+        mesh_beam.get_nodes_conditions(lambda x, y, z: (x == -L / 2) | (x == L / 2)),
         [0] * simu_beam.get_num_dofs_per_node(),
         simu_beam.get_unknowns(),
     )
     simu_beam.add_neumann(
-        mesh_beam.nodes_conditions(lambda x, y, z: x == 0), [-load], ["y"]
+        mesh_beam.get_nodes_conditions(lambda x, y, z: x == 0), [-load], ["y"]
     )
     simu_beam.solve()
 

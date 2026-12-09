@@ -70,8 +70,8 @@ if __name__ == "__main__":
     dof_n = simu.get_num_dofs_per_node()
 
     # Apply boundary conditions
-    simu.add_dirichlet(mesh.nodes_point(p1), [0] * dof_n, simu.get_unknowns())
-    simu.add_neumann(mesh.nodes_point(p2), [F], ["y"])
+    simu.add_dirichlet(mesh.get_nodes_point(p1), [0] * dof_n, simu.get_unknowns())
+    simu.add_neumann(mesh.get_nodes_point(p2), [F], ["y"])
 
     # Solve the beam problem and get displacement results
     sol = simu.solve()

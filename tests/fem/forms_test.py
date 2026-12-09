@@ -20,7 +20,7 @@ AREA = 2.0
 @pytest.fixture
 def meshes(mesh_of) -> list[Mesh]:
     """2 × 1 rectangle of each 2D element type."""
-    return [mesh_of(elem_type) for elem_type in ElemType.get_2d()]
+    return [mesh_of(elem_type) for elem_type in ElemType.get_list_elem_type(2)]
 
 
 MASS = BiLinearForm(lambda u, v: u.dot(v))

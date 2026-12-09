@@ -193,21 +193,21 @@ if __name__ == "__main__":
     viz.matplotlib.plot_mesh(mesh, title="RVE")
     # viz.matplotlib.plot_tags(mesh)
 
-    nodes_matrix = mesh.nodes_tags(["S0"])
-    elements_matrix = mesh.elements_nodes(nodes_matrix)
+    nodes_matrix = mesh.get_nodes_tags(["S0"])
+    elements_matrix = mesh.get_elements_nodes(nodes_matrix)
 
     if not hollow_inclusion:
-        nodes_inclusion = mesh.nodes_tags(["S1"])
-        elements_inclusion = mesh.elements_nodes(nodes_inclusion)
+        nodes_inclusion = mesh.get_nodes_tags(["S1"])
+        elements_inclusion = mesh.get_elements_nodes(nodes_inclusion)
 
     num_corners = len(corners)
     num_edges = num_corners // 2
 
     if use_pbc:
-        nodes_kubc = mesh.nodes_point(corners)
+        nodes_kubc = mesh.get_nodes_point(corners)
         paired_nodes = plot_paired_nodes(mesh, nodes_kubc)
     else:
-        nodes_kubc = mesh.nodes_tags([f"L{i}" for i in range(6)])
+        nodes_kubc = mesh.get_nodes_tags([f"L{i}" for i in range(6)])
         paired_nodes = None
 
     # ----------------------------------------------

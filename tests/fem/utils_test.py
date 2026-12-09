@@ -28,20 +28,27 @@ def test_elem_type_topology_drops_the_node_count(subtests):
 
 
 def test_elem_type_get_1d_lists_the_segments():
-    assert {e.topology for e in ElemType.get_1d()} == {"SEG"}
+    assert {e.topology for e in ElemType.get_list_elem_type(1)} == {"SEG"}
 
 
 def test_elem_type_get_2d_lists_the_triangles_and_quadrangles():
-    assert {e.topology for e in ElemType.get_2d()} == {"TRI", "QUAD"}
+    assert {e.topology for e in ElemType.get_list_elem_type(2)} == {"TRI", "QUAD"}
 
 
 def test_elem_type_get_3d_lists_the_volumes():
-    assert {e.topology for e in ElemType.get_3d()} == {"TETRA", "HEXA", "PRISM"}
+    assert {e.topology for e in ElemType.get_list_elem_type(3)} == {
+        "TETRA",
+        "HEXA",
+        "PRISM",
+    }
 
 
 def test_elem_type_get_1d_2d_3d_and_point_cover_every_type_once():
     listed = (
-        [ElemType.POINT] + ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d()
+        [ElemType.POINT]
+        + ElemType.get_list_elem_type(1)
+        + ElemType.get_list_elem_type(2)
+        + ElemType.get_list_elem_type(3)
     )
 
     assert sorted(listed) == sorted(ElemType)

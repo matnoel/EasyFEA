@@ -633,8 +633,8 @@ class Heated(simulations.Thermal):
 
     def solve_held_at_zero(self) -> np.ndarray:
         """Solves with the temperature fixed to 0 on the edge x = 0."""
-        self.bc_init()
-        nodes_x0 = self.mesh.nodes_conditions(lambda x, y, z: x == 0)
+        self.reset_bc()
+        nodes_x0 = self.mesh.get_nodes_conditions(lambda x, y, z: x == 0)
         self.add_dirichlet(nodes_x0, [0], ["t"])
         return self.solve().copy()
 
@@ -685,7 +685,7 @@ class Sprung(Heated):
 
 def _uv() -> np.ndarray:
     """One unit of the `Counted` term, assembled: `Stiffened`'s stiffness over conduction alone."""
-    return (Stiffened().assembly()[0] - Heated().assembly()[0]).toarray()
+    return (Stiffened().assemble()[0] - Heated().assemble()[0]).toarray()
 
 
 def test_term_reads_its_arguments_at_every_assembly():
@@ -711,10 +711,10 @@ def test_term_constant_integrates_once_while_its_arguments_are_unchanged():
 
 def test_term_constant_integrates_again_when_an_argument_changes():
     simu = Stiffened()
-    K_once = simu.assembly()[0]
+    K_once = simu.assemble()[0]
 
     simu.stiffness = 2.0
-    K_twice = simu.assembly()[0]
+    K_twice = simu.assemble()[0]
 
     assert simu.operator.calls == 2
     np.testing.assert_allclose((K_twice - K_once).toarray(), _uv(), atol=1e-14)
@@ -722,24 +722,24 @@ def test_term_constant_integrates_again_when_an_argument_changes():
 
 def test_term_scaled_copies_of_a_constant_term_share_one_integration():
     simu = Sprung()
-    K, C = simu.assembly()[:2]
+    K, C = simu.assemble()[:2]
 
     assert simu.operator.calls == 1
-    K_conduction, C_capacity = Heated().assembly()[:2]
+    K_conduction, C_capacity = Heated().assemble()[:2]
     np.testing.assert_allclose((K - K_conduction).toarray(), 2.0 * _uv(), atol=1e-14)
     np.testing.assert_allclose((C - C_capacity).toarray(), 3.0 * _uv(), atol=1e-14)
 
 
 def test_term_scale_reaches_the_matrix_without_integrating_again():
     simu = Sprung()
-    simu.assembly()
+    simu.assemble()
 
     simu.alpha = 5.0
     simu.need_update()
-    K = simu.assembly()[0]
+    K = simu.assemble()[0]
 
     assert simu.operator.calls == 1
-    K_conduction = Heated().assembly()[0]
+    K_conduction = Heated().assemble()[0]
     np.testing.assert_allclose((K - K_conduction).toarray(), 5.0 * _uv(), atol=1e-14)
 
 
@@ -770,7 +770,7 @@ def _material(E: float = 210000.0) -> models.elastic.Isotropic:
 
 
 def _k(simu) -> np.ndarray:
-    return simu.assembly()[0].toarray()
+    return simu.assemble()[0].toarray()
 
 
 def test_term_group_elem_terms_with_one_model_equal_one_term():

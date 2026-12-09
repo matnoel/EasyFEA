@@ -26,7 +26,7 @@ from .problem._terms import Term
 from .problem._problem_type import ProblemType
 
 
-class InElastic(_Simu):
+class Inelastic(_Simu):
     r"""Quasi-static mechanics :math:`\diver{\Sig} + \fb = 0` by Newton-Raphson, the stress coming from a :class:`~easyfea.models.inelastic._Behavior`.
 
     A converged :meth:`Solve` is a step: it commits the internal variables, which the next step integrates from and :meth:`Result` reads; :meth:`save_iter` only records them.

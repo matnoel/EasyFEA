@@ -78,7 +78,11 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # Loop over each element type for both 2D and 3D simulations
-    elem_types = ElemType.get_2d()[:] if dim == 2 else ElemType.get_3d()
+    elem_types = (
+        ElemType.get_list_elem_type(2)[:]
+        if dim == 2
+        else ElemType.get_list_elem_type(3)
+    )
 
     # elem_types = [elem.name for elem in elem_types.copy()]
 
@@ -112,20 +116,20 @@ if __name__ == "__main__":
             assert np.abs(volume - (L * h * b)) / volume <= 1e-10
 
             # Define nodes on the left boundary (x=0) and right boundary (x=L)
-            nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-            nodes_x_l = mesh.nodes_conditions(lambda x, y, z: x == L)
+            nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+            nodes_x_l = mesh.get_nodes_conditions(lambda x, y, z: x == L)
 
             # Create or update the simulation object with the current mesh
             if e == 0 and N == list_divisions[0]:
                 simu = simulations.Elastic(mesh, material)
             else:
-                simu.bc_init()
+                simu.reset_bc()
                 simu.mesh = mesh
 
             # Set displacement boundary conditions
             simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())
             # Set surface load on the right boundary (y-direction)
-            simu.add_surf_load(nodes_x_l, [-P / h / b], ["y"])
+            simu.add_surface_load(nodes_x_l, [-P / h / b], ["y"])
 
             tic = Tic()
 

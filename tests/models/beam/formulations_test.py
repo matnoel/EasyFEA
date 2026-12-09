@@ -208,7 +208,7 @@ def _timoshenko(dim: int, elem_type: ElemType) -> Beam:
 
 
 def test_timoshenko_compute_element_stiffness_is_the_selective_reduced_k(subtests):
-    for elem_type in ElemType.get_1d():
+    for elem_type in ElemType.get_list_elem_type(1):
         for dim in (1, 2, 3):
             with subtests.test(elem_type=elem_type.name, dim=dim):
                 beam = _timoshenko(dim, elem_type)
@@ -221,7 +221,7 @@ def test_timoshenko_compute_element_stiffness_is_the_selective_reduced_k(subtest
 
 def test_timoshenko_b_gives_the_selective_reduced_k_at_any_exact_rule(subtests):
     """Its shear rows are an assumed strain: sampled at the ``BEAM_SHEAR`` points, interpolated to the rule's."""
-    for elem_type in ElemType.get_1d():
+    for elem_type in ElemType.get_list_elem_type(1):
         for dim in (1, 2, 3):
             beam = _timoshenko(dim, elem_type)
             group_elem = beam.groupElem
@@ -305,7 +305,7 @@ def _two_elements(elem_type: ElemType):
 def test_b_is_zero_on_rigid_motions_and_one_on_a_constant_strain(subtests):
     """Rigid body motions give ``B·u = 0``; a constant strain gives 1 on its row and 0 on the others, for every row not identically zero (patch test)."""
     for formulation in (EulerBernoulli, Timoshenko):
-        for elem_type in ElemType.get_1d():
+        for elem_type in ElemType.get_list_elem_type(1):
             group_elem, x = _two_elements(elem_type)
             for dim, unknowns in UNKNOWNS.items():
                 for matrix_type in (MatrixType.BEAM, MatrixType.MASS):

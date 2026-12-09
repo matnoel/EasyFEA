@@ -137,10 +137,10 @@ if __name__ == "__main__":
     E12 = np.array([[0, 1 / r2], [1 / r2, 0]])
 
     if use_pbc:
-        nodes_kubc = mesh_rve.nodes_tags(["P0", "P1", "P2", "P3"])
+        nodes_kubc = mesh_rve.get_nodes_tags(["P0", "P1", "P2", "P3"])
         paired_nodes = plot_paired_nodes(mesh_rve, nodes_kubc)
     else:
-        nodes_kubc = mesh_rve.nodes_tags(["L0", "L1", "L2", "L3"])
+        nodes_kubc = mesh_rve.get_nodes_tags(["L0", "L1", "L2", "L3"])
         paired_nodes = None
 
     u11 = compute_ukl(simu_ver, nodes_kubc, E11, paired_nodes)
@@ -165,10 +165,12 @@ if __name__ == "__main__":
     # Comparison
     # ----------------------------------------------
     def simulation(simu: simulations._Simu, title=""):
-        simu.bc_init()
+        simu.reset_bc()
 
-        simu.add_dirichlet(simu.mesh.nodes_tags(["L3"]), [0, 0], ["x", "y"])
-        simu.add_surf_load(simu.mesh.nodes_tags(["L1"]), [-load / (b * h)], ["y"])
+        simu.add_dirichlet(simu.mesh.get_nodes_tags(["L3"]), [0, 0], ["x", "y"])
+        simu.add_surface_load(
+            simu.mesh.get_nodes_tags(["L1"]), [-load / (b * h)], ["y"]
+        )
 
         simu.solve()
 
@@ -177,7 +179,7 @@ if __name__ == "__main__":
         # viz.matplotlib.plot(simu, "Eyy")
 
         print(
-            f"{title}: dy = {np.max(simu.result('uy')[simu.mesh.nodes_point(geoms.Point(L, 0))]):.3f}"
+            f"{title}: dy = {np.max(simu.result('uy')[simu.mesh.get_nodes_point(geoms.Point(L, 0))]):.3f}"
         )
 
     simulation(simu_inclusions, "inclusions")

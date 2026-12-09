@@ -283,7 +283,7 @@ def test_mesher__additional_surfaces_needs_a_surface_dimension():
 
 
 def test_mesher__organise_surfaces_meshes_a_structured_grid(subtests):
-    for elem_type in ElemType.get_2d():
+    for elem_type in ElemType.get_list_elem_type(2):
         with subtests.test(elem_type=str(elem_type)):
             _reset_gmsh()
             mesher = Mesher()
@@ -362,7 +362,7 @@ def test_mesher__additional_lines_embeds_the_line():
     mesh = generate(mesher, 2, ElemType.TRI3)
 
     assert rel_error(mesh.area, 1.0) < 1e-9
-    assert mesh.nodes_line(line).size >= 5
+    assert mesh.get_nodes_line(line).size >= 5
 
 
 def test_mesher__additional_lines_needs_a_curve_dimension():
@@ -653,7 +653,7 @@ def test_mesher__cracks_set_physical_groups_opens_a_crack_surface():
 
 
 def test_mesher_mesh_1d_meshes_each_curve(subtests):
-    for elem_type in ElemType.get_1d():
+    for elem_type in ElemType.get_list_elem_type(1):
         with subtests.test(elem_type=str(elem_type)):
             _reset_gmsh()
             contour = Points([(0, 0), (1, 0), (1, 1)], 0.25).get_contour()
@@ -680,12 +680,14 @@ def test_mesher_mesh_beams_tags_each_beam_by_name():
     mesh = Mesher().mesh_beams(beams)
 
     for beam in beams:
-        assert np.array_equal(mesh.nodes_tags(beam.name), mesh.nodes_line(beam.line))
+        assert np.array_equal(
+            mesh.get_nodes_tags(beam.name), mesh.get_nodes_line(beam.line)
+        )
     assert rel_error(mesh.length, 2.0) < 1e-12
 
 
 def test_mesher_mesh_2d_keeps_the_area(subtests):
-    for elem_type in ElemType.get_2d():
+    for elem_type in ElemType.get_list_elem_type(2):
         with subtests.test(elem_type=str(elem_type)):
             _reset_gmsh()
             contour = Domain((0, 0), (2, 1), 1 / 4)
@@ -726,7 +728,7 @@ def test_mesher_mesh_2d_carries_the_geoms_of_a_failed_mesh():
 
 
 def test_mesher_mesh_extrude_keeps_the_volume(subtests):
-    for elem_type in ElemType.get_3d():
+    for elem_type in ElemType.get_list_elem_type(3):
         with subtests.test(elem_type=str(elem_type)):
             _reset_gmsh()
             contour = Domain((0, 0), (2, 1), 1 / 2)
@@ -749,7 +751,7 @@ def test_mesher_mesh_extrude_keeps_the_volume(subtests):
 def test_mesher_mesh_revolve_chords_the_ring(subtests):
     """Polygonal Pappus, n/2 sin(θ/n) (r2² - r1²) h, exact for straight-sided elements."""
     exact = 6 / 2 * np.sin(np.pi / 12) * 3
-    for elem_type in ElemType.get_3d():
+    for elem_type in ElemType.get_list_elem_type(3):
         with subtests.test(elem_type=str(elem_type)):
             _reset_gmsh()
             contour = Domain((1, 0), (2, 1), 1 / 2)
@@ -792,7 +794,7 @@ def test_mesher_set_mesh_size_divides_each_side():
     mesher.set_mesh_size(1 / 4)
     mesh = generate(mesher, 2, ElemType.TRI3)
 
-    assert mesh.nodes_line(Line((0, 0), (1, 0))).size == 5
+    assert mesh.get_nodes_line(Line((0, 0), (1, 0))).size == 5
 
 
 def _refined_ne(refine_geoms) -> int:
@@ -838,11 +840,11 @@ def test_mesher__mesh_refine_rejects_an_unknown_type():
 
 
 def test_mesher__set_mesh_order_raises_the_element_order(subtests):
-    for elem_type in ElemType.get_1d() + ElemType.get_2d():
+    for elem_type in ElemType.get_list_elem_type(1) + ElemType.get_list_elem_type(2):
         with subtests.test(elem_type=str(elem_type)):
             _reset_gmsh()
             mesher = Mesher()
-            dim = 1 if elem_type in ElemType.get_1d() else 2
+            dim = 1 if elem_type in ElemType.get_list_elem_type(1) else 2
             if dim == 1:
                 line = Line((0, 0), (1, 0), 1 / 2)
                 mesher._create_lines(line, line.pt1, line.pt2)
@@ -923,7 +925,7 @@ SIZE = 10.0
 def get_partitions(elem_type: ElemType, num_processes: int) -> list[Mesh]:
     """`num_processes` pieces of a SIZE-wide square or slab of `elem_type`."""
     mesher = Mesher()
-    dim = 2 if elem_type in ElemType.get_2d() else 3
+    dim = 2 if elem_type in ElemType.get_list_elem_type(2) else 3
     mesh_size = 1.0 if dim == 2 else 2.0
     contour = Domain((0, 0), (SIZE, SIZE), mesh_size)
     mesher._surfaces(contour)

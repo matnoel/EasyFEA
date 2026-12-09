@@ -57,11 +57,11 @@ if __name__ == "__main__":
             [], [0, 0, H], [H / mesh_size], ElemType.HEXA8, is_organised=True
         )
 
-    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
 
     z_mean = 0 if dim == 2 else H / 2
-    nodes_load = mesh.nodes_point((L, H / 2, z_mean))
-    # nodes_load = mesh.nodes_conditions(lambda x, y, z: y == H)
+    nodes_load = mesh.get_nodes_point((L, H / 2, z_mean))
+    # nodes_load = mesh.get_nodes_conditions(lambda x, y, z: y == H)
 
     # ----------------------------------------------
     # Mesh-Independence Sensitivity Filter (Sigmund, 1998)

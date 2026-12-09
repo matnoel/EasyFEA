@@ -139,10 +139,10 @@ def make_mesh_3d() -> MakeMesh3D:
 
 def elem_type_mesh_of(elem_type: ElemType) -> Mesh:
     """Organised unit line, L×H rectangle or L×H×L box of `elem_type`."""
-    if elem_type in ElemType.get_1d():
+    if elem_type in ElemType.get_list_elem_type(1):
         line = Line((0, 0), (1, 0), H / 3)
         return line.mesh_1d(elem_type)
-    if elem_type in ElemType.get_2d():
+    if elem_type in ElemType.get_list_elem_type(2):
         return _make_mesh_2d(elem_type=elem_type, is_organised=True)
     return _make_mesh_3d(elem_type=elem_type, B=L, is_organised=True)
 

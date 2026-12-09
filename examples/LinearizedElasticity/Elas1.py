@@ -57,8 +57,8 @@ if __name__ == "__main__":
             [], [0, 0, -h], [N], ElemType.HEXA27, is_organised=True
         )
 
-    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodes_x_l = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_x_l = mesh.get_nodes_conditions(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Simulation
@@ -68,7 +68,7 @@ if __name__ == "__main__":
     simu = simulations.Elastic(mesh, material)
 
     simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())
-    simu.add_surf_load(nodes_x_l, [-load / h**2], ["y"])
+    simu.add_surface_load(nodes_x_l, [-load / h**2], ["y"])
 
     sol = simu.solve()
     simu.save_iter()

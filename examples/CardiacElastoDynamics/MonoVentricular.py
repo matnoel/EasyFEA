@@ -152,7 +152,7 @@ if __name__ == "__main__":
         )
 
         for t in times:
-            simu.bc_init()
+            simu.reset_bc()
             simu.pressure = np.interp(t + dt / 2, times, pressures)
             material.active_stress = np.interp(t + dt / 2, times, stresses)
             simu.solve()

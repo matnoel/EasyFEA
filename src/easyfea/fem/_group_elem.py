@@ -169,7 +169,7 @@ class _GroupElem:
     @property
     def in_dim(self) -> int:
         """dimension in which the elements are located"""
-        if self.elem_type in ElemType.get_3d():
+        if self.elem_type in ElemType.get_list_elem_type(3):
             return 3
         coord = self.coord
         if coord.size == 0:
@@ -1748,7 +1748,9 @@ class GroupElemFactory:
             the element types
         """
 
-        assert elem_type in ElemType.get_3d(), "eleme type must be 3d element"
+        assert elem_type in ElemType.get_list_elem_type(3), (
+            "eleme type must be 3d element"
+        )
 
         if elem_type is ElemType.TETRA4:
             return [ElemType.TRI3]

@@ -23,7 +23,7 @@ from ._utils import (
 )
 
 if TYPE_CHECKING:
-    from ..models.hyperelastic._laws import _HyperElastic
+    from ..models.hyperelastic._laws import _Hyperelastic
 
 # simu
 from ..fem import _GroupElem
@@ -34,7 +34,7 @@ from .problem._terms import Term
 from .problem._problem_type import ProblemType
 
 
-class HyperElastic(_Simu):
+class Hyperelastic(_Simu):
     r"""Finite-strain (large-deformation) hyperelastic simulation, total-Lagrangian framework.
 
     Solves the nonlinear static or dynamic equilibrium of a hyperelastic body with a Newton-Raphson scheme, with optional Kelvin-Voigt viscosity and a fiber active stress (e.g. for cardiac mechanics). Material behavior is supplied by a hyperelastic model (Saint-Venant-Kirchhoff, Neo-Hookean, Mooney-Rivlin, Holzapfel-Ogden, …).
@@ -82,7 +82,7 @@ class HyperElastic(_Simu):
     def __init__(
         self,
         mesh: "Mesh",
-        model: "_HyperElastic",
+        model: "_Hyperelastic",
         folder: str = "",
         abs_tol: float = 1e-6,
         rel_tol: float = 1e-10,
@@ -96,7 +96,7 @@ class HyperElastic(_Simu):
         ----------
         mesh : Mesh
             The mesh used.
-        model : _HyperElas
+        model : _Hyperelastic
             The hyperelatic model used.
         folder : str, optional
             save folder, by default "".
@@ -143,7 +143,7 @@ class HyperElastic(_Simu):
         self.need_update()
 
     @property
-    def material(self) -> "_HyperElastic":
+    def material(self) -> "_Hyperelastic":
         """hyperelastic material"""
         return self.model  # type: ignore [return-value]
 

@@ -157,7 +157,7 @@ ______________________________________________________________________
 ## Inelastic models
 
 An inelastic model is a {py:class}`~easyfea.models.inelastic._Behavior`, driven by
-{py:class}`~easyfea.simulations.InElastic`, and relies on [JAX](https://docs.jax.dev),
+{py:class}`~easyfea.simulations.Inelastic`, and relies on [JAX](https://docs.jax.dev),
 an optional dependency: `pip install EasyFEA[jax]`. It takes an elastic model, whose
 `dim`, `plane_stress` and `thickness` it keeps:
 
@@ -389,7 +389,7 @@ group. Both shapes plot as element values with `at_nodes=False`.
     mesh = domain.mesh_2d([inclusion], ElemType.TRI6)  # tags S0 (matrix), S1 (inclusion)
 
     E = np.full(mesh.num_elements, 1.0)
-    E[mesh.elements_tags(["S1"])] = 50.0
+    E[mesh.get_elements_tags(["S1"])] = 50.0
     material = models.elastic.Isotropic(2, E, v=0.3)
 
     viz.matplotlib.plot(mesh, E, at_nodes=False, title="E (ne,)")
@@ -475,12 +475,12 @@ triangles (`(ne,)` values here; `(ne, nq)` values work the same):
             ]
 
 
-    nodes_clamped = mesh.nodes_conditions(lambda x, y, z: y == 0)
-    nodes_water = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_clamped = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
+    nodes_water = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
 
     simu = MixedElastic(mesh, materials)
     simu.add_dirichlet(nodes_clamped, [0, 0], ["x", "y"])
-    simu.add_surf_load(nodes_water, [lambda x, y, z: 1000 * 9.81 * (h - y)], ["x"])
+    simu.add_surface_load(nodes_water, [lambda x, y, z: 1000 * 9.81 * (h - y)], ["x"])
     simu.add_volume_load(mesh.nodes, [-2400 * 9.81], ["y"])
     simu.solve()
 

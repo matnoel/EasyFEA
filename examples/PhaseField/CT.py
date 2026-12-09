@@ -155,10 +155,10 @@ if __name__ == "__main__":
 
     # viz.pyvista.plot_mesh(mesh).show()
 
-    nodes_1 = mesh.nodes_cylinder(circle1)
-    nodes_2 = mesh.nodes_cylinder(circle2)
+    nodes_1 = mesh.get_nodes_cylinder(circle1)
+    nodes_2 = mesh.get_nodes_cylinder(circle2)
 
-    nodes_x_l = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_x_l = mesh.get_nodes_conditions(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Simu
@@ -191,7 +191,7 @@ if __name__ == "__main__":
             ax = viz.matplotlib.plot(simu, "damage", 1, plot_mesh=True)
 
         for i, dep in enumerate(displacements):
-            simu.bc_init()
+            simu.reset_bc()
 
             if dim == 2:
                 simu.add_dirichlet(nodes_1, [0, -dep], ["x", "y"])

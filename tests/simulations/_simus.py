@@ -25,13 +25,13 @@ def pulled_bar(mesh: Mesh, loads=LOADS, with_bcs: bool = False) -> simulations.E
     material = models.elastic.Isotropic(mesh.dim)
     simu = simulations.Elastic(mesh, material)
     length = mesh.coord[:, 0].max()
-    nodes_clamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodes_pulled = mesh.nodes_conditions(lambda x, y, z: x == length)
+    nodes_clamped = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_pulled = mesh.get_nodes_conditions(lambda x, y, z: x == length)
     for load in loads:
         if with_bcs:
-            simu.bc_init()
+            simu.reset_bc()
             simu.add_dirichlet(nodes_clamped, [0] * mesh.dim, simu.get_unknowns())
-            simu.add_surf_load(nodes_pulled, [load], ["x"])
+            simu.add_surface_load(nodes_pulled, [load], ["x"])
         ud = load / material.E * length
         u = _reference.bar_displacement(mesh.coord, length, ud, material.v, mesh.dim)
         simu._set_dofs_values(simu.problem_type, u.ravel())
@@ -94,20 +94,20 @@ def coupling(group_elem, *field_groups) -> np.ndarray:
     return np.arange(ne * npe * 2 * npe, dtype=float).reshape(ne, npe, 2 * npe)
 
 
-PRESSURE = simulations.IncompressibleHyperElastic.P
+PRESSURE = simulations.IncompressibleHyperelastic.P
 
 
 def incompressible(
     mesh: Mesh, K: float = 1.0
-) -> simulations.IncompressibleHyperElastic:
+) -> simulations.IncompressibleHyperelastic:
     """NeoHookean (`K` = μ/2) u/p simulation of `mesh`."""
     material = models.hyperelastic.NeoHookean(mesh.dim, K)
-    return simulations.IncompressibleHyperElastic(mesh, material)
+    return simulations.IncompressibleHyperelastic(mesh, material)
 
 
 def incompressible_square(
     elem_type: ElemType = ElemType.QUAD9,
-) -> simulations.IncompressibleHyperElastic:
+) -> simulations.IncompressibleHyperelastic:
     """`incompressible` on a 2 × 2 organised unit square."""
     return incompressible(element_mesh(2, elem_type, layers=2))
 
@@ -115,9 +115,9 @@ def incompressible_square(
 def stretch_square(simu: simulations._Simu, stretch: float) -> None:
     """Rollers on the left and bottom, the right side pulled to x = `stretch`, the top free."""
     mesh = simu.mesh
-    nodes_left = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodes_bottom = mesh.nodes_conditions(lambda x, y, z: y == 0)
-    nodes_right = mesh.nodes_conditions(lambda x, y, z: x == 1)
+    nodes_left = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_bottom = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
+    nodes_right = mesh.get_nodes_conditions(lambda x, y, z: x == 1)
     simu.add_dirichlet(nodes_left, [0], ["x"])
     simu.add_dirichlet(nodes_bottom, [0], ["y"])
     simu.add_dirichlet(nodes_right, [stretch - 1], ["x"])

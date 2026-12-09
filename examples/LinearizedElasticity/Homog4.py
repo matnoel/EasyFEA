@@ -27,7 +27,7 @@ def compute_ukl(
     paired_nodes: np.ndarray | None = None,
     plt_sol=False,
 ):
-    simu.bc_init()
+    simu.reset_bc()
     mesh = simu.mesh
     coord = mesh.coord
 
@@ -54,7 +54,7 @@ def compute_ukl(
             values = Ekl @ delta
 
             for d, direction in enumerate(directions):
-                dofs = simu.bc_dofs_nodes(nodes, [direction])
+                dofs = simu.get_nodes_dofs(nodes, [direction])
 
                 condition = LagrangeCondition(
                     simu.U,
@@ -71,7 +71,7 @@ def compute_ukl(
         vect = np.ones(mesh.num_nodes) * 1 / mesh.num_nodes
         for direction in directions:
             # sum d_i / nn = 0
-            dofs = simu.bc_dofs_nodes(nodes, [direction])
+            dofs = simu.get_nodes_dofs(nodes, [direction])
             condition = LagrangeCondition(
                 simu.U,
                 nodes,
@@ -102,12 +102,12 @@ def get_nodes(mesh: Mesh, tol=1e-6, plot_surfaces=False):
 
     # viz.pyvista.plot_tags(mesh).show()
     coord = mesh.coord
-    nodes_xm = mesh.nodes_conditions(lambda x, y, z: x <= coord[:, 0].min() + tol)
-    nodes_xp = mesh.nodes_conditions(lambda x, y, z: x >= coord[:, 0].max() - tol)
-    nodes_ym = mesh.nodes_conditions(lambda x, y, z: y <= coord[:, 1].min() + tol)
-    nodes_yp = mesh.nodes_conditions(lambda x, y, z: y >= coord[:, 1].max() - tol)
-    nodes_zm = mesh.nodes_conditions(lambda x, y, z: z <= coord[:, 2].min() + tol)
-    nodes_zp = mesh.nodes_conditions(lambda x, y, z: z >= coord[:, 2].max() - tol)
+    nodes_xm = mesh.get_nodes_conditions(lambda x, y, z: x <= coord[:, 0].min() + tol)
+    nodes_xp = mesh.get_nodes_conditions(lambda x, y, z: x >= coord[:, 0].max() - tol)
+    nodes_ym = mesh.get_nodes_conditions(lambda x, y, z: y <= coord[:, 1].min() + tol)
+    nodes_yp = mesh.get_nodes_conditions(lambda x, y, z: y >= coord[:, 1].max() - tol)
+    nodes_zm = mesh.get_nodes_conditions(lambda x, y, z: z <= coord[:, 2].min() + tol)
+    nodes_zp = mesh.get_nodes_conditions(lambda x, y, z: z >= coord[:, 2].max() - tol)
 
     if plot_surfaces:
         plotter = viz.pyvista.plot(mesh, alpha=0.1)
@@ -246,9 +246,9 @@ if __name__ == "__main__":
     # Material and Simulation
     # ----------------------------------------------
     elements_inclusion = (
-        np.array([]) if not inclusion.is_filled else mesh.elements_tags(["V1"])
+        np.array([]) if not inclusion.is_filled else mesh.get_elements_tags(["V1"])
     )
-    elements_matrix = mesh.elements_tags(["V0"])
+    elements_matrix = mesh.get_elements_tags(["V0"])
 
     E = np.zeros_like(mesh.group_elem.elements, dtype=float)
     v = np.zeros_like(mesh.group_elem.elements, dtype=float)

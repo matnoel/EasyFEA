@@ -52,8 +52,8 @@ if __name__ == "__main__":
     else:
         mesh = contour.mesh_extrude([], [0, 0, -thickness], [3], ElemType.PRISM6)
 
-    nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
-    nodes_load = mesh.nodes_conditions(lambda x, y, z: x == 2 * L)
+    nodes_y0 = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
+    nodes_load = mesh.get_nodes_conditions(lambda x, y, z: x == 2 * L)
 
     # ----------------------------------------------
     # Simulation
@@ -63,10 +63,10 @@ if __name__ == "__main__":
         dim, elas.get_lambda(), elas.get_mu(), thickness=thickness
     )
 
-    simu = simulations.HyperElastic(mesh, material)
+    simu = simulations.Hyperelastic(mesh, material)
 
     simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_unknowns())
-    simu.add_surf_load(nodes_load, [sig_max], ["y"])
+    simu.add_surface_load(nodes_load, [sig_max], ["y"])
 
     simu.solve()
 

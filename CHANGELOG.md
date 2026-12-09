@@ -38,6 +38,16 @@ This document describes the changes made to the project.
 - **Breaking:** simulation record keys are snake_case (`index_mesh`,
   `dict_dofs_values`), so a pickle or results folder saved before this change no longer
   loads. v8 saves stay readable with EasyFEA 8.
+- **Breaking:** classes spell "hyperelastic" and "inelastic" as one word, like the
+  modules: `HyperElastic` is `Hyperelastic`, `IncompressibleHyperElastic` is
+  `IncompressibleHyperelastic`, `InElastic` is `Inelastic`, `hyper_elastic_potential` is
+  `hyperelastic_potential`.
+- **Breaking:** `Mesh` selectors are verbs: `nodes_line` is `get_nodes_line` (likewise
+  `nodes_point`, `nodes_circle`, `nodes_cylinder`, `nodes_domain`, `nodes_conditions`,
+  `nodes_tags`, `elements_nodes`, `elements_tags`); `add_surf_load` is
+  `add_surface_load`; `bc_init` is `reset_bc`; `bc_dofs_nodes` is `get_nodes_dofs`;
+  `bc_dofs_known_unknown` is `get_known_and_unknown_dofs`; `assembly()` is `assemble()`;
+  `ElemType.get_1d()`, `get_2d()`, `get_3d()` are `ElemType.get_list_elem_type(dim)`.
 - **Breaking:** `Gauss` is `Quadrature`, `get_gauss` is `get_quadrature`,
   `Gauss.gauss_factory` is `Quadrature.create`, and the boundary-condition evaluation
   option `"gauss"` is `"quadrature"`: the rule is not always a Gauss rule.

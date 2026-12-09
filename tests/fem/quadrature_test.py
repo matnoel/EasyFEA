@@ -179,7 +179,7 @@ def test_quadrature__prism_rejects_an_unknown_nq():
 
 def test_quadrature_create_reduces_beam_shear_to_one_point_less(subtests):
     """SEGn: n - 1 points for the Timoshenko shear term."""
-    for elem_type in ElemType.get_1d():
+    for elem_type in ElemType.get_list_elem_type(1):
         with subtests.test(elem_type=str(elem_type)):
             coord, weights = Quadrature.create(elem_type, MatrixType.BEAM_SHEAR)
 
@@ -188,7 +188,7 @@ def test_quadrature_create_reduces_beam_shear_to_one_point_less(subtests):
 
 
 def test_quadrature_create_segments_are_gauss_legendre(subtests):
-    for elem_type in ElemType.get_1d():
+    for elem_type in ElemType.get_list_elem_type(1):
         for matrix_type in MatrixType.get_types():
             with subtests.test(elem_type=str(elem_type), matrix_type=str(matrix_type)):
                 coord, weights = Quadrature.create(elem_type, matrix_type)

@@ -45,12 +45,12 @@ def check_tags(mesh1: Mesh, mesh2: Mesh):
 
     for tag in tags:
         assert np.array_equal(
-            np.sort(mesh1.nodes_tags(tag)), np.sort(mesh2.nodes_tags(tag))
+            np.sort(mesh1.get_nodes_tags(tag)), np.sort(mesh2.get_nodes_tags(tag))
         ), f"nodes of {tag} differ"
 
     for tag in mesh1.group_elem.element_tags:
         assert np.array_equal(
-            np.sort(mesh1.elements_tags(tag)), np.sort(mesh2.elements_tags(tag))
+            np.sort(mesh1.get_elements_tags(tag)), np.sort(mesh2.get_elements_tags(tag))
         ), f"elements of {tag} differ"
 
 

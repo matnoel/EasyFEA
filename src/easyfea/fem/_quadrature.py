@@ -418,11 +418,11 @@ class Quadrature:
         else:
             raise NotImplementedError(f"Element {elem_type} not implemented.")
 
-        if elem_type in ElemType.get_1d():
+        if elem_type in ElemType.get_list_elem_type(1):
             coord = np.asarray([x]).T.reshape((nq, 1))  # type: ignore
-        elif elem_type in ElemType.get_2d():
+        elif elem_type in ElemType.get_list_elem_type(2):
             coord = np.asarray([xis, etas]).T.reshape((nq, 2))  # type: ignore
-        elif elem_type in ElemType.get_3d():
+        elif elem_type in ElemType.get_list_elem_type(3):
             coord = np.asarray([x, y, z]).T.reshape((nq, 3))  # type: ignore
         else:
             raise ValueError("Unknown element type")

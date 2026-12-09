@@ -41,15 +41,15 @@ if __name__ == "__main__":
     model = models.elastic.Isotropic(3, E=210000, v=0.3)
     simu = simulations.Elastic(mesh, model)
 
-    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes_x0, [0] * 3, ["x", "y", "z"])
 
-    nodes_xl = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_xl = mesh.get_nodes_conditions(lambda x, y, z: x == L)
     y_c, z_c = 0, 0
     T = 10  # N.mm
     J = np.pi * D**4 / 32  # polar second moment of area
     p = T / J  # so that the traction t = p * r integrates to a moment M_x = c
-    simu.add_surf_load(
+    simu.add_surface_load(
         nodes_xl,
         [
             lambda x, y, z: -p * (z - z_c),

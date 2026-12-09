@@ -50,10 +50,10 @@ def _plasticity() -> Plasticity:
 
 def _clamped_and_pulled(simu, pull: list[float], unknowns: list[str]):
     """Replaces the BCs: clamped at x = 0, `unknowns` set to `pull` at x = 2."""
-    simu.bc_init()
+    simu.reset_bc()
     mesh = simu.mesh
-    nodes_clamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodes_pulled = mesh.nodes_conditions(lambda x, y, z: x == 2)
+    nodes_clamped = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_pulled = mesh.get_nodes_conditions(lambda x, y, z: x == 2)
     simu.add_dirichlet(nodes_clamped, [0, 0], ["x", "y"])
     simu.add_dirichlet(nodes_pulled, pull, unknowns)
 
@@ -78,8 +78,8 @@ def _newmark() -> simulations.Elastic:
     return simu
 
 
-def _newton() -> simulations.HyperElastic:
-    simu = simulations.HyperElastic(
+def _newton() -> simulations.Hyperelastic:
+    simu = simulations.Hyperelastic(
         _cracked_plate(ElemType.TRI3), models.hyperelastic.NeoHookean(2, K=5e3)
     )
     _clamped_and_pulled(simu, [0.4, 0.2], ["x", "y"])
@@ -87,15 +87,15 @@ def _newton() -> simulations.HyperElastic:
     return simu
 
 
-def _inelastic() -> simulations.InElastic:
+def _inelastic() -> simulations.Inelastic:
     """Yields around the crack, so that the plastic strain is an internal variable that varies."""
-    simu = simulations.InElastic(_cracked_plate(ElemType.TRI3), _plasticity())
+    simu = simulations.Inelastic(_cracked_plate(ElemType.TRI3), _plasticity())
     _clamped_and_pulled(simu, [2e-3], ["x"])
     simu.solve()
     return simu
 
 
-def _monolithic(folder: str = "") -> simulations.IncompressibleHyperElastic:
+def _monolithic(folder: str = "") -> simulations.IncompressibleHyperelastic:
     """u and p side by side, a saddle point, P2 and P1; saved."""
     simu = incompressible(_cracked_plate(ElemType.TRI6))
     simu.folder = folder
@@ -105,11 +105,11 @@ def _monolithic(folder: str = "") -> simulations.IncompressibleHyperElastic:
     return simu
 
 
-def _pinned() -> simulations.IncompressibleHyperElastic:
+def _pinned() -> simulations.IncompressibleHyperelastic:
     """u prescribed on the whole boundary, so that p is free up to a constant, pinned at one node."""
     mesh = _cracked_plate(ElemType.TRI6)
     simu = incompressible(mesh)
-    nodes_boundary = mesh.nodes_conditions(
+    nodes_boundary = mesh.get_nodes_conditions(
         lambda x, y, z: (x == 0) | (x == 2) | (y == 0) | (y == 1)
     )
     simu.add_dirichlet(
@@ -153,9 +153,9 @@ def _thermal(folder: str = "") -> simulations.Thermal:
     _exact(simu)
     simu.rho = 1.5
     simu.solver_set_parabolic_algorithm(0.05)
-    nodes_cooled = mesh.nodes_conditions(lambda x, y, z: x == 2)
-    nodes_heated = mesh.nodes_conditions(lambda x, y, z: x < 1.1)
-    simu.bc_init()
+    nodes_cooled = mesh.get_nodes_conditions(lambda x, y, z: x == 2)
+    nodes_heated = mesh.get_nodes_conditions(lambda x, y, z: x < 1.1)
+    simu.reset_bc()
     simu.add_dirichlet(nodes_cooled, [0], ["t"])
     simu.add_volume_load(nodes_heated, [lambda x, y, z: 10 * y], ["t"])
     simu.solve()
@@ -183,14 +183,14 @@ def _weakforms(folder: str = "") -> simulations.WeakForms:
     )
     simu = simulations.WeakForms(mesh, weak_forms, folder)
     _exact(simu)
-    nodes_clamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_clamped = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes_clamped, [0], ["u"])
     simu.solve()
     simu.save_iter()
     return simu
 
 
-def load_steps(simu: simulations.InElastic, case: str, steps: Sequence[float]) -> None:
+def load_steps(simu: simulations.Inelastic, case: str, steps: Sequence[float]) -> None:
     """`simu` loaded step after step as `case`, each step saved."""
     for step in steps:
         _clamped_and_pulled(simu, [1e-3 * step], ["x"])
@@ -200,11 +200,11 @@ def load_steps(simu: simulations.InElastic, case: str, steps: Sequence[float]) -
 
 def history(
     case: str, folder: str = "", steps: Sequence[float] = (2,)
-) -> simulations.InElastic:
+) -> simulations.Inelastic:
     """A new simulation of `case`, loaded through `steps`."""
     behavior = _plasticity()
     mesh = _cracked_plate(ElemType.TRI3)
-    simu = simulations.InElastic(mesh, behavior, folder=folder)
+    simu = simulations.Inelastic(mesh, behavior, folder=folder)
     load_steps(simu, case, steps)
     return simu
 
@@ -282,27 +282,27 @@ def fields_of(simu) -> np.ndarray:
 def _resultants(simu, nodes) -> list[float]:
     """The resultant over `nodes` of each unknown of the main problem."""
     return [
-        simu.compute_resultant(simu.bc_dofs_nodes(nodes, [unknown]))
+        simu.compute_resultant(simu.get_nodes_dofs(nodes, [unknown]))
         for unknown in simu.get_unknowns(simu.problem_type)
     ]
 
 
 def scalars_of(simu) -> np.ndarray:
     """Every scalar a script reads, the same on every rank."""
-    if isinstance(simu, simulations.InElastic):
+    if isinstance(simu, simulations.Inelastic):
         return np.empty(0)
     scalars = list(simu.results_dict_energy().values())
     if isinstance(
-        simu, (simulations.HyperElastic, simulations.IncompressibleHyperElastic)
+        simu, (simulations.Hyperelastic, simulations.IncompressibleHyperelastic)
     ):
         return np.array([*scalars, simu.result("strain_energy")])
     mesh = simu.mesh
-    nodes_clamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_clamped = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
     scalars += _resultants(simu, nodes_clamped)
     if isinstance(simu, simulations.PhaseField):
         scalars.append(simu._get_dict_results()["damage_max"])
     if isinstance(simu, simulations.Elastic):
-        nodes_pulled = mesh.nodes_conditions(lambda x, y, z: x == 2)
+        nodes_pulled = mesh.get_nodes_conditions(lambda x, y, z: x == 2)
         scalars += _resultants(simu, nodes_pulled)
         scalars.append(simu.compute_energy("K", simu.displacement))
         scalars.append(simu.result("strain_energy"))

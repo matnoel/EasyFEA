@@ -25,9 +25,9 @@ from ...utilities import _params, _types
 # ----------------------------------------------
 
 
-class _HyperElastic(_IModel, ABC):
-    """HyperElastic material.\n
-    `NeoHookean`, `MooneyRivlin`, `SaintVenantKirchhoff` and `HolzapfelOgden` inherit from `_HyperElas` class. Their `K` is a scalar, or an ``(ne,)`` or ``(ne, nq)`` array.
+class _Hyperelastic(_IModel, ABC):
+    """Hyperelastic material.\n
+    `NeoHookean`, `MooneyRivlin`, `SaintVenantKirchhoff` and `HolzapfelOgden` inherit from `_Hyperelastic` class. Their `K` is a scalar, or an ``(ne,)`` or ``(ne, nq)`` array.
     """
 
     _volumetric_parameters: tuple[str, ...] = ()
@@ -210,7 +210,7 @@ class _HyperElastic(_IModel, ABC):
 # ----------------------------------------------
 
 
-class NeoHookean(_HyperElastic):
+class NeoHookean(_Hyperelastic):
     K: float | _types.FloatArray = _params.PositiveParameter()
     """Shear coefficient"""
 
@@ -227,7 +227,7 @@ class NeoHookean(_HyperElastic):
             thickness, by default 1.0
         """
 
-        _HyperElastic.__init__(self, dim, thickness)
+        _Hyperelastic.__init__(self, dim, thickness)
 
         self.K = K
 
@@ -289,7 +289,7 @@ class NeoHookean(_HyperElastic):
 # ----------------------------------------------
 
 
-class MooneyRivlin(_HyperElastic):
+class MooneyRivlin(_Hyperelastic):
     _volumetric_parameters = ("K",)
 
     K1: float = _params.PositiveScalarParameter()
@@ -325,7 +325,7 @@ class MooneyRivlin(_HyperElastic):
             thickness, by default 1.0
         """
 
-        _HyperElastic.__init__(self, dim, thickness)
+        _Hyperelastic.__init__(self, dim, thickness)
 
         self.K1 = K1
         self.K2 = K2
@@ -424,7 +424,7 @@ class MooneyRivlin(_HyperElastic):
 # ----------------------------------------------
 
 
-class CiarletGeymonat(_HyperElastic):
+class CiarletGeymonat(_Hyperelastic):
     _volumetric_parameters = ("K",)
 
     K1: float = _params.PositiveScalarParameter()
@@ -460,7 +460,7 @@ class CiarletGeymonat(_HyperElastic):
             thickness, by default 1.0
         """
 
-        _HyperElastic.__init__(self, dim, thickness)
+        _Hyperelastic.__init__(self, dim, thickness)
 
         self.K1 = K1
         self.K2 = K2
@@ -558,7 +558,7 @@ class CiarletGeymonat(_HyperElastic):
 # ----------------------------------------------
 
 
-class SaintVenantKirchhoff(_HyperElastic):
+class SaintVenantKirchhoff(_Hyperelastic):
     _volumetric_parameters = ("K",)
 
     lmbda: float = _params.ScalarParameter()
@@ -592,7 +592,7 @@ class SaintVenantKirchhoff(_HyperElastic):
             Bulk modulus, by default 0.0
         """
 
-        _HyperElastic.__init__(self, dim, thickness)
+        _Hyperelastic.__init__(self, dim, thickness)
 
         self.lmbda = lmbda
         self.mu = mu
@@ -673,7 +673,7 @@ class SaintVenantKirchhoff(_HyperElastic):
 # ----------------------------------------------
 
 
-class HolzapfelOgden(_HyperElastic):
+class HolzapfelOgden(_Hyperelastic):
     _volumetric_parameters = ("K",)
 
     C0: float = _params.PositiveScalarParameter()
@@ -758,7 +758,7 @@ class HolzapfelOgden(_HyperElastic):
             thickness, by default 1.0
         """
 
-        _HyperElastic.__init__(self, dim, thickness)
+        _Hyperelastic.__init__(self, dim, thickness)
 
         self.C0 = C0
         self.C1 = C1
@@ -843,7 +843,7 @@ class HolzapfelOgden(_HyperElastic):
         dI6dC = kinematics.compute_dI6dC(T2)
         dI8dC = kinematics.compute_dI8dC(T1, T2)
 
-        # see: examples/HyperElastic/HyperElasticLaws.py
+        # see: examples/Hyperelastic/HyperElasticLaws.py
         # Common subexpressions factored once (bit-identical to inlining).
         # fmt: off
         I3_13 = I3**(1/3)
@@ -973,7 +973,7 @@ class HolzapfelOgden(_HyperElastic):
 # ----------------------------------------------
 
 
-def hyper_elastic_potential(
+def hyperelastic_potential(
     W: Callable, in_axes: int | tuple = 0
 ) -> tuple[Callable, Callable, Callable]:
     """Builds the ``(W, dWde, d2Wde)`` trio from the potential alone. Needs jax.
@@ -1019,7 +1019,7 @@ def hyper_elastic_potential(
     return (compute_strain_energy, compute_dWde, compute_d2Wde)
 
 
-class AutoDiff(_HyperElastic):
+class AutoDiff(_Hyperelastic):
     """A law declared as a potential ``W(C)``, differentiated by jax.
 
     Needs ``pip install easyfea[jax]``. Runs a potential EasyFEA does not ship, with no derivative written by hand.
@@ -1050,7 +1050,7 @@ class AutoDiff(_HyperElastic):
         thickness : float, optional
             thickness, by default 1.0
         """
-        _HyperElastic.__init__(self, dim, thickness)
+        _Hyperelastic.__init__(self, dim, thickness)
 
         self.__potential = W
         self.__in_axes = in_axes
@@ -1058,7 +1058,7 @@ class AutoDiff(_HyperElastic):
         self.__build()
 
     def __build(self) -> None:
-        self.__W, self.__dw_de, self.__d2w_de = hyper_elastic_potential(
+        self.__W, self.__dw_de, self.__d2w_de = hyperelastic_potential(
             self.__potential, self.__in_axes
         )
 

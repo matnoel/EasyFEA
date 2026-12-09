@@ -138,15 +138,15 @@ if __name__ == "__main__":
         simu.mesh = mesh
 
         # get the nodes
-        nodes_Fixed = mesh.nodes_conditions(lambda x, y, z: x == 0)
-        nodes_Load = mesh.nodes_conditions(lambda x, y, z: x == L)
+        nodes_Fixed = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+        nodes_Load = mesh.get_nodes_conditions(lambda x, y, z: x == L)
 
         # do the simulation
-        simu.bc_init()
+        simu.reset_bc()
         simu.add_dirichlet(
             nodes_Fixed, [0] * dim, simu.get_unknowns(), description="Fixed"
         )
-        simu.add_surf_load(nodes_Load, [-surf_load], ["y"])
+        simu.add_surface_load(nodes_Load, [-surf_load], ["y"])
 
         simu.solve()
 

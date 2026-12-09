@@ -150,11 +150,17 @@ class Mesher:
     def __check_type(self, dim: int, elem_type: ElemType) -> None:
         """Checks that the element type is available."""
         if dim == 1:
-            assert elem_type in ElemType.get_1d(), f"Must be in {ElemType.get_1d()}"
+            assert elem_type in ElemType.get_list_elem_type(1), (
+                f"Must be in {ElemType.get_list_elem_type(1)}"
+            )
         if dim == 2:
-            assert elem_type in ElemType.get_2d(), f"Must be in {ElemType.get_2d()}"
+            assert elem_type in ElemType.get_list_elem_type(2), (
+                f"Must be in {ElemType.get_list_elem_type(2)}"
+            )
         elif dim == 3:
-            assert elem_type in ElemType.get_3d(), f"Must be in {ElemType.get_3d()}"
+            assert elem_type in ElemType.get_list_elem_type(3), (
+                f"Must be in {ElemType.get_list_elem_type(3)}"
+            )
 
     def _init_gmsh(self, factory: str = "occ") -> None:
         """Initializes gmsh."""
@@ -1568,7 +1574,7 @@ class Mesher:
         )
 
         for beam in beams:
-            nodes = mesh.nodes_line(beam.line)
+            nodes = mesh.get_nodes_line(beam.line)
             for group_elem in mesh.get_list_group_elem():
                 group_elem.set_tag(nodes, beam.name)
 
@@ -2123,10 +2129,12 @@ class Mesher:
             Default value: 0
         """
 
-        if elem_type in ElemType.get_1d() or elem_type in ElemType.get_2d():
+        if elem_type in ElemType.get_list_elem_type(
+            1
+        ) or elem_type in ElemType.get_list_elem_type(2):
             mesh_option = "Mesh.Algorithm"
             mesh_algorithm = 6  # 6: Frontal-Delaunay
-        elif elem_type in ElemType.get_3d():
+        elif elem_type in ElemType.get_list_elem_type(3):
             mesh_option = "Mesh.Algorithm3D"
             mesh_algorithm = 1  # 1: Delaunay
         else:

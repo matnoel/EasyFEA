@@ -15,7 +15,7 @@ from ..fem import (
     operators,
     _GroupElem,
 )
-from ..models.hyperelastic._laws import _HyperElastic
+from ..models.hyperelastic._laws import _Hyperelastic
 from ..utilities import _types
 from ..solvers import Newton
 from .problem._problem_type import ProblemType
@@ -29,7 +29,7 @@ from ._utils import (
 )
 
 
-class IncompressibleHyperElastic(_Simu):
+class IncompressibleHyperelastic(_Simu):
     r"""Perfectly incompressible hyperelastic simulation: displacement and pressure solved by one Newton over ``[u | p]``, on the Taylor–Hood pair derived from u's space (TRI6/TRI3, QUAD9/QUAD4, TETRA10/TETRA4, HEXA27/HEXA8, PRISM18/PRISM6), static, with a direct solver.
 
     .. math::
@@ -39,7 +39,7 @@ class IncompressibleHyperElastic(_Simu):
 
     A law with a non-zero bulk term is refused: set its ``K`` to 0. So is a viscosity or an active stress: this simulation is static and elastic. A law without a bulk term that is not decoupled (``SaintVenantKirchhoff``, ``HolzapfelOgden`` with ``K = 0``) is accepted, and :math:`p` is then not the hydrostatic pressure. ``AutoDiff`` is not checked: write its ``W`` without a bulk term.
 
-    The simulation works on a copy of the given mesh that carries p's space, ``simu.mesh``: node ids are the same, moves of the given mesh do not reach it. For P2 u on a linear mesh, ``mesh._with_function_space(IncompressibleHyperElastic.U, order=2)`` first.
+    The simulation works on a copy of the given mesh that carries p's space, ``simu.mesh``: node ids are the same, moves of the given mesh do not reach it. For P2 u on a linear mesh, ``mesh._with_function_space(IncompressibleHyperelastic.U, order=2)`` first.
     """
 
     U = ProblemType("displacement")
@@ -54,7 +54,7 @@ class IncompressibleHyperElastic(_Simu):
     def __init__(
         self,
         mesh: Mesh,
-        model: _HyperElastic,
+        model: _Hyperelastic,
         folder: str = "",
         abs_tol: float = 1e-6,
         rel_tol: float = 1e-10,
@@ -63,7 +63,7 @@ class IncompressibleHyperElastic(_Simu):
         verbosity: bool = False,
     ):
         """Creates an incompressible simulation; ``matrix_type`` defaults to ``MatrixType.MASS``, ``RIGI`` integrating the coupling too low on curved tetrahedra to keep the constant p a mode."""
-        if not isinstance(model, _HyperElastic):
+        if not isinstance(model, _Hyperelastic):
             raise TypeError("model must be a hyperelastic law.")
         for name in model._volumetric_parameters:
             if np.any(getattr(model, name) != 0):
@@ -111,7 +111,7 @@ class IncompressibleHyperElastic(_Simu):
             ):
                 raise ValueError(
                     f"no stable pressure space for u on {elem_type}; use "
-                    "mesh._with_function_space(simulations.IncompressibleHyperElastic.U, order=2)."
+                    "mesh._with_function_space(simulations.IncompressibleHyperelastic.U, order=2)."
                 )
             if p_group is not group_elem and p_group.order != 1:
                 raise ValueError(
@@ -143,7 +143,7 @@ class IncompressibleHyperElastic(_Simu):
         self.need_update()
 
     @property
-    def material(self) -> _HyperElastic:
+    def material(self) -> _Hyperelastic:
         """hyperelastic material"""
         return self.model  # type: ignore [return-value]
 

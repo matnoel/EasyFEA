@@ -15,7 +15,11 @@ from ._meshes import L, H, check_mesh, check_tags, get_tags
 def test_save_mesh_round_trips_through_load_mesh_with_its_tags(
     mesh_of, tmp_path, subtests
 ):
-    for elem_type in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
+    for elem_type in (
+        ElemType.get_list_elem_type(1)
+        + ElemType.get_list_elem_type(2)
+        + ElemType.get_list_elem_type(3)
+    ):
         with subtests.test(elem_type=str(elem_type)):
             mesh = mesh_of(elem_type)
 
@@ -29,10 +33,14 @@ def test_save_mesh_round_trips_through_load_mesh_with_its_tags(
 
 
 def test_save_mesh_keeps_a_named_tag(mesh_of, tmp_path, subtests):
-    for elem_type in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
+    for elem_type in (
+        ElemType.get_list_elem_type(1)
+        + ElemType.get_list_elem_type(2)
+        + ElemType.get_list_elem_type(3)
+    ):
         with subtests.test(elem_type=str(elem_type)):
             mesh = mesh_of(elem_type).copy()  # session-scoped mesh
-            nodes = mesh.nodes_conditions(lambda x, y, z: x == 0)
+            nodes = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
             for group_elem in mesh.get_list_group_elem(max(mesh.dim - 1, 0)):
                 group_elem.set_tag(nodes, "endocardium")
 
@@ -40,7 +48,7 @@ def test_save_mesh_keeps_a_named_tag(mesh_of, tmp_path, subtests):
 
             new_mesh = io.gmsh.load_mesh(path)
             assert "endocardium" in get_tags(new_mesh)
-            tagged = np.sort(new_mesh.nodes_tags("endocardium"))
+            tagged = np.sort(new_mesh.get_nodes_tags("endocardium"))
             assert np.array_equal(tagged, np.sort(nodes))
 
 

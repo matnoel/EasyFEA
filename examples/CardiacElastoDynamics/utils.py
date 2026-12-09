@@ -126,7 +126,7 @@ def __compute_fiber_directions(
 
 def _get_rule(mesh: Mesh, matrix_type: MatrixType) -> MatrixType:
     """Rule the displacement integrates `matrix_type` at on the volume group (rigi, P2 on TETRA4: TETRA10's 4 points), valid on the geometry too: fibres sampled at it land on the term's points."""
-    space = mesh._get_function_space(simulations.HyperElastic.U)
+    space = mesh._get_function_space(simulations.Hyperelastic.U)
     return space.get_rule(space.get_list_group_elem(3)[0], matrix_type)
 
 
@@ -196,17 +196,17 @@ def get_config_ellipsoid(
 
     # tags 3d
     group_elem_3d = mesh.get_list_group_elem(3)[0]
-    group_elem_3d.set_tag(mesh.nodes_tags(["V1", "V2", "V3", "V4"]), "volume")
+    group_elem_3d.set_tag(mesh.get_nodes_tags(["V1", "V2", "V3", "V4"]), "volume")
     # tags 2d
     group_elem_2d = mesh.get_list_group_elem(2)[0]
-    group_elem_2d.set_tag(mesh.nodes_tags(["S15", "S32", "S49", "S66"]), "epi")
-    group_elem_2d.set_tag(mesh.nodes_tags(["S22", "S39", "S56", "S73"]), "endo")
-    group_elem_2d.set_tag(mesh.nodes_tags(["S19", "S36", "S53", "S70"]), "top")
+    group_elem_2d.set_tag(mesh.get_nodes_tags(["S15", "S32", "S49", "S66"]), "epi")
+    group_elem_2d.set_tag(mesh.get_nodes_tags(["S22", "S39", "S56", "S73"]), "endo")
+    group_elem_2d.set_tag(mesh.get_nodes_tags(["S19", "S36", "S53", "S70"]), "top")
 
     if plot_tags:
         viz.pyvista.plot_tags(mesh, use_color_cycler=True).show()
 
-    mesh = mesh._with_function_space(simulations.HyperElastic.U, order)
+    mesh = mesh._with_function_space(simulations.Hyperelastic.U, order)
 
     # fiber + sheet on the quadrature points -------------------------
     matrix_type = _get_rule(mesh, matrix_type)
@@ -215,8 +215,8 @@ def get_config_ellipsoid(
     elif fiber_source == "analytic":
         fibers_e_q, sheets_e_q = _fibers_analytic(
             mesh,
-            mesh.nodes_tags("endo", problem_type=simulations.HyperElastic.U),
-            mesh.nodes_tags("epi", problem_type=simulations.HyperElastic.U),
+            mesh.get_nodes_tags("endo", problem_type=simulations.Hyperelastic.U),
+            mesh.get_nodes_tags("epi", problem_type=simulations.Hyperelastic.U),
             matrix_type,
         )
     else:
@@ -353,7 +353,7 @@ def get_biventricular(
         "V0": "V0",
     }
     for tag1, tag2 in tag_converter.items():
-        nodes = mesh.nodes_tags(tag1)
+        nodes = mesh.get_nodes_tags(tag1)
         if nodes.size == 0:
             continue
         mesh.set_tag(nodes, tag2)
@@ -512,7 +512,7 @@ def get_material(
     a_s: float,
     eta: float = 100.0,
     use_jax: bool = False,
-) -> models.hyperelastic._HyperElastic:
+) -> models.hyperelastic._Hyperelastic:
     """Holzapfel-Ogden for passive myocardium, with the active-stress direction registered.
 
     ``use_jax=True`` derives the stress and tangent by automatic differentiation instead: same answer to ~1e-16, and faster on large meshes. Needs ``pip install easyfea[jax]``.
@@ -569,7 +569,7 @@ def get_material(
 # --------------------------------------------
 
 
-class _Ventricle(simulations.HyperElastic):
+class _Ventricle(simulations.Hyperelastic):
     """Cardiac benchmark simulation: midpoint hyperelastodynamics held by Robin springs; subclasses add the follower pressures.
 
     The springs `α·u + β·u̇ = 0` hold the heart in place without clamping it: isotropic on the basal surface (`top`), normal-direction on the epicardium (`epi`). Each is integrated once on the reference surface and scaled into `K` and `C`.
@@ -585,7 +585,7 @@ class _Ventricle(simulations.HyperElastic):
     def __init__(
         self,
         mesh: Mesh,
-        material: models.hyperelastic._HyperElastic,
+        material: models.hyperelastic._Hyperelastic,
         dt: float,
         matrix_type: MatrixType = MatrixType.RIGI,
         folder: str = "",
@@ -654,7 +654,7 @@ class MonoVentricle(_Ventricle):
     def __init__(
         self,
         mesh: Mesh,
-        material: models.hyperelastic._HyperElastic,
+        material: models.hyperelastic._Hyperelastic,
         dt: float,
         matrix_type: MatrixType = MatrixType.RIGI,
         folder: str = "",
@@ -693,7 +693,7 @@ class BiVentricle(_Ventricle):
     def __init__(
         self,
         mesh: Mesh,
-        material: models.hyperelastic._HyperElastic,
+        material: models.hyperelastic._Hyperelastic,
         dt: float,
         matrix_type: MatrixType = MatrixType.RIGI,
         folder: str = "",

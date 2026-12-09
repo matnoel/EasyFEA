@@ -45,7 +45,7 @@ def parabola_indenter() -> Mesh:
         ]
     )
     mesh = geom.mesh_2d([], ElemType.TRI3)
-    nodes = mesh.nodes_conditions(lambda x, y, z: y <= x**2 / (2 * Rc) + 1e-9)
+    nodes = mesh.get_nodes_conditions(lambda x, y, z: y <= x**2 / (2 * Rc) + 1e-9)
     mesh.set_tag(nodes, "contact")
     return mesh
 
@@ -60,7 +60,7 @@ def wedge_indenter() -> Mesh:
         ]
     )
     mesh = geom.mesh_2d([], ElemType.TRI3)
-    nodes = mesh.nodes_conditions(lambda x, y, z: y <= x * np.tan(theta) + 1e-9)
+    nodes = mesh.get_nodes_conditions(lambda x, y, z: y <= x * np.tan(theta) + 1e-9)
     mesh.set_tag(nodes, "contact")
     return mesh
 
@@ -156,9 +156,9 @@ if __name__ == "__main__":
     ]
 
     mesh = body.mesh_2d([], ElemType.TRI3, refine_geoms=refine_geoms)
-    nodes_bottom = mesh.nodes_conditions(lambda x, y, z: y == -D)
-    nodes_sym = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodes_top = mesh.nodes_conditions(lambda x, y, z: y == 0)
+    nodes_bottom = mesh.get_nodes_conditions(lambda x, y, z: y == -D)
+    nodes_sym = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_top = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
     mesh.set_tag(nodes_top, "top")
 
     viz.pyvista.plot_mesh(mesh).show()
@@ -186,7 +186,7 @@ if __name__ == "__main__":
             list_indeter.append(indenter)
             simu._contactMesh = indenter
             # solve contact
-            simu.bc_init()
+            simu.reset_bc()
             simu.add_dirichlet(nodes_bottom, [0, 0], simu.get_unknowns())
             simu.add_dirichlet(nodes_sym, [0], ["x"])
             simu.solve()

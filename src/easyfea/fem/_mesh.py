@@ -787,7 +787,7 @@ class Mesh(Observable):
             return nodes
         return space._close_selection(nodes)
 
-    def nodes_conditions(
+    def get_nodes_conditions(
         self, func, problem_type: "ProblemType | None" = None
     ) -> _types.IntArray:
         """Returns nodes that meet the specified conditions.
@@ -820,7 +820,7 @@ class Mesh(Observable):
             np.array(sorted(all_nodes), dtype=int), problem_type
         )
 
-    def nodes_point(
+    def get_nodes_point(
         self, *points: Point.PointALike, problem_type: "ProblemType | None" = None
     ) -> _types.IntArray:
         """Returns nodes on the point(s)."""
@@ -837,7 +837,7 @@ class Mesh(Observable):
                 nodes = nodes.union(group_elem.get_nodes_point(point))
         return np.asarray(list(nodes), dtype=int)
 
-    def nodes_line(
+    def get_nodes_line(
         self, *lines: "Line", problem_type: "ProblemType | None" = None
     ) -> _types.IntArray:
         """Returns the nodes on the line(s)."""
@@ -854,7 +854,7 @@ class Mesh(Observable):
                 nodes = nodes.union(group_elem.get_nodes_line(line))
         return np.asarray(list(nodes), dtype=int)
 
-    def nodes_domain(
+    def get_nodes_domain(
         self, *domains: "Domain", problem_type: "ProblemType | None" = None
     ) -> _types.IntArray:
         """Returns nodes in the domain(s)."""
@@ -871,7 +871,7 @@ class Mesh(Observable):
                 nodes = nodes.union(group_elem.get_nodes_domain(domain))
         return np.asarray(list(nodes), dtype=int)
 
-    def nodes_circle(
+    def get_nodes_circle(
         self,
         *circles: "Circle",
         only_on_edge=True,
@@ -891,7 +891,7 @@ class Mesh(Observable):
                 nodes = nodes.union(group_elem.get_nodes_circle(circle, only_on_edge))
         return self.__close_selection(np.asarray(list(nodes), dtype=int), problem_type)
 
-    def nodes_cylinder(
+    def get_nodes_cylinder(
         self,
         *circles: "Circle",
         direction: _types.Coords = (0, 0, 1),
@@ -914,7 +914,7 @@ class Mesh(Observable):
                 )
         return self.__close_selection(np.asarray(list(nodes), dtype=int), problem_type)
 
-    def elements_nodes(
+    def get_elements_nodes(
         self, nodes: _types.IntArray, exclusively=True, neighbor_layer: int = 1
     ) -> _types.IntArray:
         """Returns elements that exclusively or not use the specified nodes.\n
@@ -941,7 +941,7 @@ class Mesh(Observable):
 
         return elements
 
-    def nodes_tags(
+    def get_nodes_tags(
         self, *tags: str, problem_type: "ProblemType | None" = None
     ) -> _types.IntArray:
         """Returns nodes associated with the tags, or with ``problem_type`` the nodes of its space on them."""
@@ -986,7 +986,7 @@ class Mesh(Observable):
             return nodes
         return space.get_dof_nodes(nodes)
 
-    def elements_tags(self, *tags: str) -> _types.IntArray:
+    def get_elements_tags(self, *tags: str) -> _types.IntArray:
         """Returns elements associated with the tag."""
         list_element: list[int] = []
 

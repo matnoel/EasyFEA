@@ -301,7 +301,7 @@ def test_mesh_center_weighs_the_main_groups(grid: Mesh, mixed: Mesh):
 
 
 def test_mesh_get_normals_point_out_of_the_boundary(grid: Mesh):
-    nodes = grid.nodes_conditions(lambda x, y, z: (x == 4) & (y > 0) & (y < 3))
+    nodes = grid.get_nodes_conditions(lambda x, y, z: (x == 4) & (y > 0) & (y < 3))
 
     normals, used = grid.get_normals(nodes)
 
@@ -323,19 +323,19 @@ def test_mesh_get_normals_rejects_an_out_of_range_node(grid: Mesh):
 
 
 def test_mesh_nodes_conditions_selects_by_coordinates(grid: Mesh, mixed: Mesh):
-    assert grid.nodes_conditions(lambda x, y, z: x == 0).size == 4
-    nodes = mixed.nodes_conditions(lambda x, y, z: y == 0)
+    assert grid.get_nodes_conditions(lambda x, y, z: x == 0).size == 4
+    nodes = mixed.get_nodes_conditions(lambda x, y, z: y == 0)
     assert np.array_equal(np.sort(mixed.coord[nodes, 0]), np.linspace(0, 2, 5))
 
 
 def test_mesh_nodes_point_takes_points_or_lists_of_points(grid: Mesh):
-    nodes = grid.nodes_point((0, 0), [(4, 3), (4, 0)])
+    nodes = grid.get_nodes_point((0, 0), [(4, 3), (4, 0)])
 
     assert {tuple(c) for c in grid.coord[nodes, :2]} == {(0, 0), (4, 3), (4, 0)}
 
 
 def test_mesh_nodes_line_selects_the_nodes_on_the_segments(grid: Mesh):
-    nodes = grid.nodes_line(Line((0, 0), (4, 0)), [Line((0, 0), (0, 3))])
+    nodes = grid.get_nodes_line(Line((0, 0), (4, 0)), [Line((0, 0), (0, 3))])
 
     assert nodes.size == 5 + 4 - 1
 
@@ -344,7 +344,7 @@ def test_mesh_nodes_domain_selects_the_nodes_in_the_box():
     contour = Domain((0, 0), (4, 3), mesh_size=1.0)
     mesh = contour.mesh_2d([], ElemType.QUAD4, is_organised=True)
     corner = Domain((0, 0), (1, 1))
-    nodes = mesh.nodes_domain(corner)
+    nodes = mesh.get_nodes_domain(corner)
 
     assert nodes.size == 4
     assert np.all(mesh.coord[nodes][:, :2] <= 1 + 1e-12)
@@ -354,7 +354,7 @@ def test_mesh_nodes_circle_selects_on_or_in_the_circles(grid: Mesh, subtests):
     circles = [Circle((1, 1), 2), [Circle((3, 2), 2)]]
     for only_on_edge, count in [(True, 4), (False, 5)]:
         with subtests.test(onlyOnEdge=only_on_edge):
-            nodes = grid.nodes_circle(*circles, only_on_edge=only_on_edge)
+            nodes = grid.get_nodes_circle(*circles, only_on_edge=only_on_edge)
 
             assert nodes.size == 2 * count
 
@@ -362,7 +362,7 @@ def test_mesh_nodes_circle_selects_on_or_in_the_circles(grid: Mesh, subtests):
 def test_mesh_nodes_cylinder_selects_through_the_thickness():
     slab = slab_mesh()
 
-    nodes = slab.nodes_cylinder(Circle((2, 1), 2), [Circle((0, 0), 0.1)])
+    nodes = slab.get_nodes_cylinder(Circle((2, 1), 2), [Circle((0, 0), 0.1)])
 
     assert nodes.size == 5 * 3 + 3
     distances = np.linalg.norm(slab.coord[nodes, :2] - [2, 1], axis=1)
@@ -370,11 +370,11 @@ def test_mesh_nodes_cylinder_selects_through_the_thickness():
 
 
 def test_mesh_elements_nodes_grows_by_neighbor_layers(grid: Mesh, mixed: Mesh, capsys):
-    corner = grid.nodes_point((0, 0))
+    corner = grid.get_nodes_point((0, 0))
 
-    touching = grid.elements_nodes(corner, exclusively=False)
-    second = grid.elements_nodes(corner, exclusively=False, neighbor_layer=2)
-    everything = grid.elements_nodes(corner, exclusively=False, neighbor_layer=10)
+    touching = grid.get_elements_nodes(corner, exclusively=False)
+    second = grid.get_elements_nodes(corner, exclusively=False, neighbor_layer=2)
+    everything = grid.get_elements_nodes(corner, exclusively=False, neighbor_layer=10)
 
     assert touching.size == 1 and second.size == 4
     assert everything.size == grid.num_elements
@@ -387,12 +387,12 @@ def test_mesh_elements_nodes_grows_by_neighbor_layers(grid: Mesh, mixed: Mesh, c
             : [group_elem.elem_type for group_elem in groups].index(ElemType.TRI3)
         ]
     )
-    right = mixed.elements_nodes(mixed.nodes_conditions(lambda x, y, z: x >= 1))
+    right = mixed.get_elements_nodes(mixed.get_nodes_conditions(lambda x, y, z: x >= 1))
     assert np.array_equal(np.sort(right), offset + np.arange(8))
 
 
 def test_mesh_nodes_tags_unites_the_tagged_nodes(grid: Mesh):
-    nodes = grid.nodes_tags("L0", ["L1"])
+    nodes = grid.get_nodes_tags("L0", ["L1"])
 
     assert nodes.size == 5 + 4 - 1
     assert np.all((grid.coord[nodes, 1] == 0) | (grid.coord[nodes, 0] == 4))
@@ -403,31 +403,31 @@ def test_mesh_nodes_tags_of_an_untagged_mesh_is_empty(capsys):
         ElemType.SEG2, np.array([[0, 1]]), np.zeros((2, 3))
     )
 
-    nodes = Mesh({ElemType.SEG2: group_elem}).nodes_tags("L0")
+    nodes = Mesh({ElemType.SEG2: group_elem}).get_nodes_tags("L0")
 
     assert nodes.size == 0 and "no tags" in capsys.readouterr().out
 
 
 def test_mesh_elements_tags_gives_the_tagged_main_elements(grid: Mesh, capsys):
     assert np.array_equal(
-        np.sort(grid.elements_tags("S0")), np.arange(grid.num_elements)
+        np.sort(grid.get_elements_tags("S0")), np.arange(grid.num_elements)
     )
     group_elem = GroupElemFactory.create(
         ElemType.SEG2, np.array([[0, 1]]), np.zeros((2, 3))
     )
-    assert Mesh({ElemType.SEG2: group_elem}).elements_tags("L0").size == 0
+    assert Mesh({ElemType.SEG2: group_elem}).get_elements_tags("L0").size == 0
     assert "no tags" in capsys.readouterr().out
 
 
 def test_mesh_set_tag_tags_every_group_but_the_points(grid: Mesh):
     mesh = grid.copy()
-    nodes = mesh.nodes_conditions(lambda x, y, z: x <= 1)
+    nodes = mesh.get_nodes_conditions(lambda x, y, z: x <= 1)
 
     mesh.set_tag(nodes, "left")
 
     assert "left" not in mesh.get_list_group_elem(0)[0].node_tags
     assert "left" in mesh.get_list_group_elem(1)[0].node_tags
-    assert mesh.elements_tags("left").size == 3
+    assert mesh.get_elements_tags("left").size == 3
 
 
 def test_mesh_locates_sol_e_reads_the_main_group(grid: Mesh):
@@ -450,7 +450,7 @@ def test_mesh_get_node_values_averages_the_element_values(grid: Mesh):
 def test_mesh_evaluate_dofs_values_at_coordinates_is_exact_at_the_nodes(
     mesh_of, subtests
 ):
-    for elem_type in ElemType.get_2d() + ElemType.get_3d():
+    for elem_type in ElemType.get_list_elem_type(2) + ElemType.get_list_elem_type(3):
         with subtests.test(elem_type=str(elem_type)):
             mesh = mesh_of(elem_type)
             dofs_values = np.arange(mesh.num_nodes * 2) + 1.0
@@ -474,7 +474,7 @@ def test_mesh_evaluate_dofs_values_at_coordinates_on_a_mixed_mesh_is_exact_on_af
 
 
 def test_mesh_get_paired_nodes_pairs_opposite_edges(grid: Mesh):
-    corners = grid.nodes_point((0, 0), (4, 0), (4, 3), (0, 3))
+    corners = grid.get_nodes_point((0, 0), (4, 0), (4, 3), (0, 3))
     corners = grid.coord[corners][
         np.lexsort((grid.coord[corners, 0], grid.coord[corners, 1]))
     ]
@@ -488,7 +488,7 @@ def test_mesh_get_paired_nodes_pairs_opposite_edges(grid: Mesh):
 
 
 def test_mesh_get_paired_nodes_from_corner_nodes(grid: Mesh):
-    corners = [grid.nodes_point(p)[0] for p in [(0, 0), (4, 0), (4, 3), (0, 3)]]
+    corners = [grid.get_nodes_point(p)[0] for p in [(0, 0), (4, 0), (4, 3), (0, 3)]]
 
     assert grid.get_paired_nodes(np.array(corners)).shape == (5, 2)
 
@@ -546,7 +546,7 @@ def test_mesh_assemble_regulation_projector_averages_the_neighbours(grid: Mesh):
     projector = grid.assemble_regulation_projector(1.0)
 
     assert rel_error(np.ravel(projector.sum(1)), 1.0) < 1e-12
-    inner = grid.nodes_point((1, 1))[0]
+    inner = grid.get_nodes_point((1, 1))[0]
     assert projector[inner].nnz == 5
     assert np.allclose(
         grid.assemble_regulation_projector(0.5).toarray(), np.eye(grid.num_nodes)
@@ -597,7 +597,7 @@ def test_assemble_projector_carries_affine_fields_through_distorted_elements(
 ):
     distorted = grid.copy()
     coord = distorted.coord
-    coord[distorted.nodes_point((1, 1)), :2] = [1.2, 0.9]
+    coord[distorted.get_nodes_point((1, 1)), :2] = [1.2, 0.9]
     distorted.coord = coord
     a = np.array([1.0, -2.0, 0])
 
@@ -705,7 +705,7 @@ def _no_duplicate_coords(mesh: Mesh, atol: float = 1e-12) -> bool:
 
 def test_mesh_merge_adjacent_2d_area_and_nodes(unit_square, subtests):
     """Two adjacent unit squares: area = 2, shared edge nodes merged, no duplicates."""
-    for elem_type in ElemType.get_2d():
+    for elem_type in ElemType.get_list_elem_type(2):
         with subtests.test(elem_type=str(elem_type)):
             left_mesh = unit_square(elem_type=elem_type)
             right_mesh = unit_square(elem_type=elem_type, x0=1)
@@ -720,7 +720,7 @@ def test_mesh_merge_adjacent_2d_area_and_nodes(unit_square, subtests):
 def test_mesh_merge_adjacent_3d_volume_and_nodes(subtests):
     """Two adjacent unit cubes: volume = 2, shared face nodes merged, no duplicates."""
     h = 0.5
-    for elem_type in ElemType.get_3d():
+    for elem_type in ElemType.get_list_elem_type(3):
         with subtests.test(elem_type=str(elem_type)):
             left_contour = Points([(0, 0), (1, 0), (1, 1), (0, 1)], h)
             left = left_contour.mesh_extrude(
@@ -891,7 +891,7 @@ def test_mesh__with_function_space_returns_a_new_mesh_leaving_the_original(unit_
     mesh = unit_box(ElemType.TETRA4)
     simu = _elastic(mesh)
     space = mesh._get_function_space(ELASTIC)
-    K = simu.assembly()[0]
+    K = simu.assemble()[0]
 
     mesh_p2 = mesh._with_function_space(ELASTIC, 2)
     mesh_p2.translate(1.0)
@@ -902,7 +902,7 @@ def test_mesh__with_function_space_returns_a_new_mesh_leaving_the_original(unit_
     )
     assert np.array_equal(mesh.coord, unit_box(ElemType.TETRA4).coord)
     simu.need_update()
-    assert simu.mesh is mesh and (simu.assembly()[0] != K).nnz == 0
+    assert simu.mesh is mesh and (simu.assemble()[0] != K).nnz == 0
 
 
 def test_mesh__with_function_space_is_the_complete_partner_of_each_group(
@@ -1130,7 +1130,7 @@ def test_mesh__get_function_space_get_dof_nodes_skips_the_nodes_without_a_dof(su
         with subtests.test(name):
             assert np.array_equal(space.get_dof_nodes(ids), expected)
     simu = simulations.Elastic(mesh_p1, models.elastic.Isotropic(2))
-    nodes_left = mesh_p1.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_left = mesh_p1.get_nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes_left, [0, 0], ["x", "y"])
     assert simu.bc_dofs_dirichlet(ELASTIC).size == 4
 
@@ -1190,8 +1190,8 @@ def test_mesh_nodes_conditions_problem_type_selects_a_region_with_its_mid_nodes(
     mesh = _space_square(ElemType.TRI3, 2)
     coord = mesh._get_function_space(ELASTIC).coord
 
-    nodes = mesh.nodes_conditions(lambda x, y, z: x <= 0.5, problem_type=ELASTIC)
-    vertices = mesh.nodes_conditions(lambda x, y, z: x <= 0.5)
+    nodes = mesh.get_nodes_conditions(lambda x, y, z: x <= 0.5, problem_type=ELASTIC)
+    vertices = mesh.get_nodes_conditions(lambda x, y, z: x <= 0.5)
 
     assert set(nodes.tolist()) == set(np.flatnonzero(coord[:, 0] <= 0.5).tolist())
     assert vertices.max() < mesh.num_nodes < nodes.max()
@@ -1208,25 +1208,25 @@ def test_mesh_nodes_conditions_circle_and_cylinder_problem_type_close_a_curved_b
         (
             "Conditions, bore and rim in one call",
             ring,
-            ring.nodes_conditions(on_ring, problem_type=ELASTIC),
+            ring.get_nodes_conditions(on_ring, problem_type=ELASTIC),
             on_ring,
         ),
         (
             "Circle",
             ring,
-            ring.nodes_circle(outer, inner, problem_type=ELASTIC),
+            ring.get_nodes_circle(outer, inner, problem_type=ELASTIC),
             on_ring,
         ),
         (
             "Conditions, cylinder",
             cylinder,
-            cylinder.nodes_conditions(lateral, problem_type=ELASTIC),
+            cylinder.get_nodes_conditions(lateral, problem_type=ELASTIC),
             lateral,
         ),
         (
             "Cylinder",
             cylinder,
-            cylinder.nodes_cylinder(base, only_on_edge=True, problem_type=ELASTIC),
+            cylinder.get_nodes_cylinder(base, only_on_edge=True, problem_type=ELASTIC),
             lateral,
         ),
     ):
@@ -1239,11 +1239,11 @@ def test_mesh_nodes_conditions_problem_type_takes_a_side_a_call_spans_two_faces_
     domain = Domain((0, 0), (3, 1), 1.0)
     mesh = domain.mesh_2d([], ElemType.TRI3)._with_function_space(ELASTIC, 2)
     coord = mesh._get_function_space(ELASTIC).coord
-    on_both = mesh.nodes_conditions(
+    on_both = mesh.get_nodes_conditions(
         lambda x, y, z: (y == 0) | (y == 1), problem_type=ELASTIC
     )
-    on_bottom = mesh.nodes_conditions(lambda x, y, z: y == 0, problem_type=ELASTIC)
-    on_top = mesh.nodes_conditions(lambda x, y, z: y == 1, problem_type=ELASTIC)
+    on_bottom = mesh.get_nodes_conditions(lambda x, y, z: y == 0, problem_type=ELASTIC)
+    on_top = mesh.get_nodes_conditions(lambda x, y, z: y == 1, problem_type=ELASTIC)
 
     assert np.count_nonzero(coord[on_both, 1] == 0.5) == 2
     assert np.count_nonzero(coord[on_bottom, 1] == 0.5) == 0
@@ -1260,7 +1260,7 @@ def test_mesh_nodes_conditions_problem_type_does_not_close_a_space_adding_no_nod
         ("P1 on TRI6", iso._with_function_space(ELASTIC, 1)),
     ):
         with subtests.test(name):
-            nodes = mesh.nodes_conditions(
+            nodes = mesh.get_nodes_conditions(
                 lambda x, y, z: (y == 0) | (y == 1), problem_type=ELASTIC
             )
             coord = mesh._get_function_space(ELASTIC).coord
@@ -1278,21 +1278,21 @@ def test_mesh_nodes_conditions_and_tags_warn_once_on_the_geometry_of_a_space_add
 
     with subtests.test("nodes_conditions, once"):
         mesh = _space_square(ElemType.TRI3, 2)
-        mesh.nodes_conditions(is_left)
+        mesh.get_nodes_conditions(is_left)
         assert warned()
-        mesh.nodes_conditions(is_left)
+        mesh.get_nodes_conditions(is_left)
         assert not warned()
     with subtests.test("Nodes_Tags"):
         mesh = _space_square(ElemType.TRI3, 2)
-        mesh.nodes_tags("L0")
+        mesh.get_nodes_tags("L0")
         assert warned()
     with subtests.test("with problem_type, none"):
         mesh = _space_square(ElemType.TRI3, 2)
-        mesh.nodes_conditions(is_left, problem_type=ELASTIC)
-        mesh.nodes_tags("L0", problem_type=ELASTIC)
+        mesh.get_nodes_conditions(is_left, problem_type=ELASTIC)
+        mesh.get_nodes_tags("L0", problem_type=ELASTIC)
         assert not warned()
     with subtests.test("a space adding no node, none"):
-        _space_square(ElemType.TRI6, 1).nodes_conditions(is_left)
+        _space_square(ElemType.TRI6, 1).get_nodes_conditions(is_left)
         assert not warned()
 
 
@@ -1302,22 +1302,22 @@ def test_mesh_nodes_tags_problem_type_holds_every_node_of_the_tagged_elements(su
     partner = mesh._get_function_space(ELASTIC).get_list_group_elem(1)[0]
     for tag in group.element_tags:
         with subtests.test(tag):
-            nodes = mesh.nodes_tags(tag, problem_type=ELASTIC)
+            nodes = mesh.get_nodes_tags(tag, problem_type=ELASTIC)
             expected = partner.connect[group.get_elements_tag(tag)]
             assert set(nodes.tolist()) == set(expected.ravel().tolist())
     with subtests.test("all, no mid node inside the wall"):
-        nodes = mesh.nodes_tags(*group.element_tags, problem_type=ELASTIC)
+        nodes = mesh.get_nodes_tags(*group.element_tags, problem_type=ELASTIC)
         assert set(nodes.tolist()) == set(partner.connect.ravel().tolist())
 
 
 def test_mesh_set_tag_on_a_space_reaches_its_mid_nodes():
     mesh = _space_square(ElemType.TRI3, 2)
     coord = mesh._get_function_space(ELASTIC).coord
-    nodes_left = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_left = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
 
     mesh.set_tag(nodes_left, "left")
 
-    nodes = mesh.nodes_tags("left", problem_type=ELASTIC)
+    nodes = mesh.get_nodes_tags("left", problem_type=ELASTIC)
     assert set(nodes.tolist()) == set(np.flatnonzero(coord[:, 0] == 0).tolist())
 
 
@@ -1349,7 +1349,7 @@ def test_mesh_nodes_tags_problem_type_under_mpi_holds_the_nodes_of_this_rank():
     space = mesh._get_function_space(ELASTIC)
     local = space.coord[held_nodes(space)]
     for tag in ("S0", "S1", "S2", "S3", "S4", "S5"):
-        nodes = mesh.nodes_tags(tag, problem_type=ELASTIC)
+        nodes = mesh.get_nodes_tags(tag, problem_type=ELASTIC)
         # the plane the tag lies in, from every rank's nodes it holds
         held = nodes[np.isin(nodes, held_nodes(space))]
         coord = np.concatenate(mpi.allgather(space.coord[held], mesh.comm))
@@ -1364,7 +1364,7 @@ def test_mesh_nodes_conditions_problem_type_under_mpi_closes_the_nodes_of_this_r
     space = mesh._get_function_space(ELASTIC)
     local = space.coord[held_nodes(space)]
 
-    nodes = mesh.nodes_conditions(_on_radius(0.5), problem_type=ELASTIC)
+    nodes = mesh.get_nodes_conditions(_on_radius(0.5), problem_type=ELASTIC)
 
     # on the circle or its chords, whose sagitta is below this
     expected = local[np.hypot(local[:, 0], local[:, 1]) > 0.5 - 0.02]

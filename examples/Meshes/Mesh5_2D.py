@@ -58,8 +58,10 @@ if __name__ == "__main__":
     simu = simulations.Elastic(mesh, material)
 
     simu.add_dirichlet(
-        mesh.nodes_conditions(lambda x, y, z: y == 0), [0] * 2, simu.get_unknowns()
+        mesh.get_nodes_conditions(lambda x, y, z: y == 0), [0] * 2, simu.get_unknowns()
     )
-    simu.add_dirichlet(mesh.nodes_conditions(lambda x, y, z: y == L), [L * 0.05], ["y"])
+    simu.add_dirichlet(
+        mesh.get_nodes_conditions(lambda x, y, z: y == L), [L * 0.05], ["y"]
+    )
     simu.solve()
     viz.pyvista.plot(simu, "uy", 1, plot_mesh=True).show()

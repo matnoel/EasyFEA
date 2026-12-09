@@ -249,7 +249,7 @@ class Beam(_Simu):
             N_e_q[elems] = values_e_q[elems]
         return N_e_q
 
-    def add_surf_load(
+    def add_surface_load(
         self,
         nodes: _types.IntArray,
         values: list,
@@ -345,7 +345,7 @@ class Beam(_Simu):
         if nodes.size > 1:
             # For each direction, we'll apply the conditions
             for d, dir in enumerate(unknowns):
-                dofs = self.bc_dofs_nodes(nodes, [dir], problem_type)
+                dofs = self.get_nodes_dofs(nodes, [dir], problem_type)
 
                 new_lagrange_bc = LagrangeCondition(
                     problem_type,
@@ -408,7 +408,7 @@ class Beam(_Simu):
         rho_e_q = FeArray.broadcast_coef(self.rho, *wj_e_q.shape)
         area_e_q = FeArray.zeros(*wj_e_q.shape[:2])
         for beam in self._structure.list_beam:
-            area_e_q[mesh.elements_tags(beam.name)] = beam.area
+            area_e_q[mesh.get_elements_tags(beam.name)] = beam.area
         return rho_e_q * area_e_q * wj_e_q
 
     def __sum_owned(self, values_e: np.ndarray) -> np.ndarray:

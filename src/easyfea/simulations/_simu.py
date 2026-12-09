@@ -77,9 +77,9 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     r"""
     The following classes inherit from the parent class _Simu:
         - Elastic
-        - HyperElastic
-        - IncompressibleHyperElastic
-        - InElastic
+        - Hyperelastic
+        - IncompressibleHyperelastic
+        - Inelastic
         - PhaseField
         - Beam
         - Thermal
@@ -729,7 +729,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             tuple[ProblemType, ...], tuple[str, str, str]
         ] = {}
 
-        self.bc_init()
+        self.reset_bc()
 
         # simulation will look for material and mesh modifications
         model._add_observer(self)
@@ -859,7 +859,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             self.__forget_mesh()
             mesh._add_observer(self)
 
-            self.bc_init()
+            self.reset_bc()
             sizes = {
                 problem_type: _field_size(self, problem_type)
                 for problem_type in self.problem_types
@@ -914,7 +914,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 mesh._reset_matrix()
                 self.__list_mesh[i] = mesh
             self.__mesh = self.__list_mesh[self.__index_mesh]
-            self.bc_init()
+            self.reset_bc()
             self.__forget_mesh()
 
             rank_meshes = self.__dict_rank_meshes[self.__index_mesh]
@@ -1122,7 +1122,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         return list_contribution
 
-    def assembly(
+    def assemble(
         self, problem_type: ProblemType | tuple[ProblemType, ...] | None = None
     ) -> tuple[
         sparse.csr_matrix, sparse.csr_matrix, sparse.csr_matrix, _types.FloatArray
@@ -1842,7 +1842,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     # Boundary conditions
     # ----------------------------------------------
 
-    def bc_init(self) -> None:
+    def reset_bc(self) -> None:
         """Initializes Dirichlet, Neumann and Lagrange boundary conditions"""
         # DIRICHLET
         self.__bc_dirichlet: list[BoundaryCondition] = []
@@ -1935,7 +1935,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             problem_type = self.problem_type
         return BoundaryCondition.get_values(problem_type, self.__bc_neumann)
 
-    def bc_dofs_known_unknown(
+    def get_known_and_unknown_dofs(
         self, problem_type: ProblemType | tuple[ProblemType, ...]
     ) -> tuple[_types.IntArray, _types.IntArray]:
         """Returns known and unknown dofs; of a monolithic problem, the fields end to end, a field left free up to a constant pinned at its first DOF; of a field inside one, its slice. Collective on `mesh.comm`."""
@@ -1952,7 +1952,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         return dofs_known, dofs_unknown
 
-    def bc_dofs_nodes(
+    def get_nodes_dofs(
         self,
         nodes: _types.IntArray,
         unknowns: list[str],
@@ -2118,7 +2118,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         dofs_values = dofs_values_dir.ravel()
 
-        dofs = self.bc_dofs_nodes(space_nodes, unknowns, problem_type)
+        dofs = self.get_nodes_dofs(space_nodes, unknowns, problem_type)
 
         self.__bc_add_dirichlet(
             problem_type,
@@ -2159,7 +2159,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         --------
         Concentrated force of -500 N in y at the beam tip (beam simulation):
 
-        >>> nodes = mesh.nodes_point((L, h/2))
+        >>> nodes = mesh.get_nodes_point((L, h/2))
         >>> simu.add_neumann(nodes, [-500], ["y"])
         """
 
@@ -2232,7 +2232,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             problem_type, nodes, dofs_values, dofs, unknowns, description
         )
 
-    def add_surf_load(
+    def add_surface_load(
         self,
         nodes: _types.IntArray,
         values: list,
@@ -2262,7 +2262,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         --------
         Uniform pressure of -800 Pa along x:
 
-        >>> simu.add_surf_load(nodes, [-800], ["x"])
+        >>> simu.add_surface_load(nodes, [-800], ["x"])
         """
 
         if not self.__bc_check_inputs(nodes, values, unknowns):
@@ -2434,7 +2434,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         dofs_values = values_n_d.ravel()
 
-        dofs = self.bc_dofs_nodes(space_nodes, unknowns, problem_type)
+        dofs = self.get_nodes_dofs(space_nodes, unknowns, problem_type)
 
         return dofs_values, dofs, space_nodes
 
@@ -2528,7 +2528,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
                 # set calculated (sum on integration points) values and dofs
                 dofs_values_u[:, u] = np.sum(values_e_q, axis=1).ravel()
-                dofs_u[:, u] = self.bc_dofs_nodes(
+                dofs_u[:, u] = self.get_nodes_dofs(
                     space_nodes.ravel(), [unknown], problem_type
                 )
 
@@ -2697,7 +2697,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         #     dofs_values = np.append(dofs_values, np.ravel(values_e))
 
         #     # append new dofs
-        #     new_dofs = self.bc_dofs_nodes(connect.ravel(), unknowns, problem_type)
+        #     new_dofs = self.get_nodes_dofs(connect.ravel(), unknowns, problem_type)
         #     dofs = np.append(dofs, new_dofs.ravel())
 
         # return dofs_values, dofs, Nodes
@@ -2773,7 +2773,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         self.__check_problem_types(problem_type)
 
-        dofs = self.bc_dofs_nodes(nodes, unknowns, problem_type)
+        dofs = self.get_nodes_dofs(nodes, unknowns, problem_type)
 
         dofs_values = np.array([0] * len(dofs))
 

@@ -17,8 +17,8 @@ simulation classes that cover the vast majority of common problems:
 | {py:class}`~easyfea.simulations.PhaseField` | Phase-field brittle fracture |
 | {py:class}`~easyfea.simulations.Beam` | Euler–Bernoulli and Timoshenko beams |
 | {py:class}`~easyfea.simulations.DIC` | Digital Image Correlation |
-| {py:class}`~easyfea.simulations.HyperElastic` | Hyperelasticity (static, dynamic) |
-| {py:class}`~easyfea.simulations.IncompressibleHyperElastic` | Perfectly incompressible hyperelasticity, `[u \| p]` (static) |
+| {py:class}`~easyfea.simulations.Hyperelastic` | Hyperelasticity (static, dynamic) |
+| {py:class}`~easyfea.simulations.IncompressibleHyperelastic` | Perfectly incompressible hyperelasticity, `[u \| p]` (static) |
 
 If your physics is not listed above, consider
 [opening an issue](https://github.com/matnoel/EasyFEA/issues) to propose it
@@ -107,7 +107,7 @@ When a built-in simulation already covers most of your physics, subclass it and 
 so a value that changes between steps is a parameter of the subclass, read there. As in
 the cardiac examples'
 [utils.py](https://github.com/matnoel/EasyFEA/blob/main/examples/CardiacElastoDynamics/utils.py),
-a {py:class}`~easyfea.simulations.HyperElastic` plus a surface spring and a follower
+a {py:class}`~easyfea.simulations.Hyperelastic` plus a surface spring and a follower
 pressure:
 
 ```python
@@ -116,7 +116,7 @@ from easyfea.simulations import ProblemType, Term, UnknownValues
 from easyfea.fem import operators
 from easyfea.utilities import _params
 
-class Ventricle(simulations.HyperElastic):
+class Ventricle(simulations.Hyperelastic):
 
     pressure = _params.ScalarParameter()   # a write marks the matrices outdated
 
@@ -395,7 +395,7 @@ otherwise; `contribution.coef` (thickness times the term's scale) is not applied
 ```{warning}
 A **non-linear** problem needs no special handling here: put the tangent in `K`
 and the internal force in `R`, and the residual follows. See
-[`HyperElastic.get_terms`](https://github.com/matnoel/EasyFEA/blob/main/EasyFEA/simulations/_hyperelastic.py)
+[`Hyperelastic.get_terms`](https://github.com/matnoel/EasyFEA/blob/main/EasyFEA/simulations/_hyperelastic.py)
 for a worked finite-deformation example,
 {ref}`howto-pipeline-nonlinear-operators` for how the tangent and damping terms
 are weighted into the time scheme, and

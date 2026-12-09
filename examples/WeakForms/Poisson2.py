@@ -30,7 +30,7 @@ if __name__ == "__main__":
 
     mesh = contour.mesh_2d([], ElemType.TRI15, is_organised=True)
 
-    nodes = mesh.nodes_tags(["L0", "L1", "L2", "L3"])
+    nodes = mesh.get_nodes_tags(["L0", "L1", "L2", "L3"])
 
     # ----------------------------------------------
     # Formulations

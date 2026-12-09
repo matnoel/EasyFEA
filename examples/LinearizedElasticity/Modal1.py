@@ -44,8 +44,8 @@ if __name__ == "__main__":
         mesh = contour.mesh_extrude(
             [], [0, 0, -thickness], [2], ElemType.HEXA27, is_organised=True
         )
-    nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
-    nodes_sup_y0 = mesh.nodes_conditions(lambda x, y, z: y > 0)
+    nodes_y0 = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
+    nodes_sup_y0 = mesh.get_nodes_conditions(lambda x, y, z: y > 0)
 
     viz.pyvista.plot_mesh(mesh).show()
 
@@ -58,11 +58,11 @@ if __name__ == "__main__":
 
     simu.solver_set_hyperbolic_algorithm(0.1)
 
-    K, C, M, F = simu.assembly()
+    K, C, M, F = simu.assemble()
 
     if is_fixed:
         simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_unknowns())
-        known, unknown = simu.bc_dofs_known_unknown(simu.problem_type)
+        known, unknown = simu.get_known_and_unknown_dofs(simu.problem_type)
         K_t = K[unknown, :].tocsc()[:, unknown].tocsr()
         M_t = M[unknown, :].tocsc()[:, unknown].tocsr()
         num_rigid = 0

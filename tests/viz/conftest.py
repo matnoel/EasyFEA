@@ -65,9 +65,9 @@ def frame_simu() -> simulations.Beam:
     ]
     mesh = Mesher().mesh_beams(list_beam)
     simu = simulations.Beam(mesh, list_beam)
-    nodes_clamped = mesh.nodes_point(origin)
-    nodes_corner = mesh.nodes_point(corner)
-    nodes_tip = mesh.nodes_point(tip)
+    nodes_clamped = mesh.get_nodes_point(origin)
+    nodes_corner = mesh.get_nodes_point(corner)
+    nodes_tip = mesh.get_nodes_point(tip)
     simu.add_dirichlet(nodes_clamped, [0, 0, 0], ["x", "y", "rz"])
     simu.add_connection_hinged(nodes_corner)
     simu.add_neumann(nodes_tip, [1.0], ["rz"])

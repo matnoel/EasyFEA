@@ -161,7 +161,7 @@ if __name__ == "__main__":
 
     print(f"{'law':24s}{'W':>12s}{'dWde':>12s}{'d2Wde':>12s}")
     for potential, shipped, aux in LAWS:
-        W, dWde, d2Wde = models.hyperelastic.hyper_elastic_potential(potential)
+        W, dWde, d2Wde = models.hyperelastic.hyperelastic_potential(potential)
         errors = (
             rel(W(kinematics, *aux), shipped.compute_strain_energy(kinematics)),
             rel(dWde(kinematics, *aux), shipped.compute_dWde(kinematics)),

@@ -58,7 +58,7 @@ if __name__ == "__main__":
             ElemType.HEXA8,
             is_organised=True,
         )
-    nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
+    nodes_y0 = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
 
     # ----------------------------------------------
     # Indenter
@@ -77,7 +77,7 @@ if __name__ == "__main__":
     else:
         indenter = contour.mesh_extrude([], [0, 0, thickness], [nz], ElemType.TETRA4)
     # lower (contact) surface of the punch: below the end of the fillets
-    nodes_contact = indenter.nodes_conditions(lambda x, y, z: y <= R + r + 1e-6)
+    nodes_contact = indenter.get_nodes_conditions(lambda x, y, z: y <= R + r + 1e-6)
 
     indenter.set_tag(nodes_contact, "contact")
 
@@ -98,7 +98,7 @@ if __name__ == "__main__":
         list_indenter.append(indenter)
         simu._contactMesh = indenter
         # solve contact
-        simu.bc_init()
+        simu.reset_bc()
         simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_unknowns())
         simu.solve()
         simu.save_iter()

@@ -49,8 +49,8 @@ if __name__ == "__main__":
         is_organised=True,
     )
 
-    nodes_left = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodes_right = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_left = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_right = mesh.get_nodes_conditions(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Simulation
@@ -59,11 +59,11 @@ if __name__ == "__main__":
     # no bulk term: the pressure enforces J = 1
     mat = models.hyperelastic.NeoHookean(3, K=mu / 2)
 
-    simu = simulations.IncompressibleHyperElastic(mesh, mat)
+    simu = simulations.IncompressibleHyperelastic(mesh, mat)
     unknowns = ["x", "y", "z"]
 
     for step in range(1, num_steps + 1):
-        simu.bc_init()
+        simu.reset_bc()
         simu.add_dirichlet(nodes_left, [0, 0, 0], unknowns)
         simu.add_dirichlet(nodes_right, [0, uy_max * step / num_steps, 0], unknowns)
 

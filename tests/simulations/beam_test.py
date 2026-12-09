@@ -65,7 +65,7 @@ def _beam(
 
 
 def _clamp(simu: simulations.Beam, x: float) -> None:
-    nodes_clamped = simu.mesh.nodes_point((x, 0))
+    nodes_clamped = simu.mesh.get_nodes_point((x, 0))
     simu.add_dirichlet(
         nodes_clamped, [0] * simu.get_num_dofs_per_node(), simu.get_unknowns()
     )
@@ -82,8 +82,8 @@ def _fixed_fixed(simu: simulations.Beam, length: float) -> None:
 
 def _simply_supported(simu: simulations.Beam, length: float) -> None:
     """Pinned at x=0, roller at x=`length`; in 3D, torsion held at the pin."""
-    nodes_pinned = simu.mesh.nodes_point((0, 0))
-    nodes_roller = simu.mesh.nodes_point((length, 0))
+    nodes_pinned = simu.mesh.get_nodes_point((0, 0))
+    nodes_roller = simu.mesh.get_nodes_point((length, 0))
     if "z" not in simu.get_unknowns():
         simu.add_dirichlet(nodes_pinned, [0, 0], ["x", "y"])
         simu.add_dirichlet(nodes_roller, [0], ["y"])
@@ -147,7 +147,7 @@ def _solve(
     if case.load_point is None:
         simu.add_line_load(simu.mesh.nodes, [Q], ["y"])
     else:
-        nodes_loaded = simu.mesh.nodes_point((case.load_point, 0))
+        nodes_loaded = simu.mesh.get_nodes_point((case.load_point, 0))
         simu.add_neumann(nodes_loaded, [F], ["y"])
     simu.solve()
     return simu
@@ -165,7 +165,7 @@ EB_CASES = _cases(L_EB)
 def test_beam_euler_bernoulli_matches_its_closed_form(subtests):
     """Nodal uy and rz are exact; so are the element shear forces and, under a point load, the piecewise-linear moment."""
     for name, case in EB_CASES.items():
-        for elem_type in ElemType.get_1d():
+        for elem_type in ElemType.get_list_elem_type(1):
             for beam_dim in (2, 3):
                 with subtests.test(
                     case=name, elem_type=str(elem_type), beam_dim=beam_dim
@@ -201,7 +201,7 @@ def test_beam_timoshenko_adds_the_shear_deflection(subtests):
     for name, case in TIMOSHENKO_CASES.items():
         exact = _reference.timoshenko(case.fields, KGA)
         tols = TOLS_TIP if case.load_point is not None else TOLS_DISTRIBUTED
-        for elem_type in ElemType.get_1d():
+        for elem_type in ElemType.get_list_elem_type(1):
             tol = tols[str(elem_type)]
             for beam_dim in (2, 3):
                 with subtests.test(
@@ -227,7 +227,7 @@ def test_beam_timoshenko_adds_the_shear_deflection(subtests):
 
 def test_beam_timoshenko_shear_strain_is_the_shear_force_over_kga(subtests):
     """Under a line load, so that γ varies along the elements."""
-    for elem_type in ElemType.get_1d():
+    for elem_type in ElemType.get_list_elem_type(1):
         for beam_dim in (2, 3):
             with subtests.test(elem_type=str(elem_type), beam_dim=beam_dim):
                 simu = _beam(elem_type, beam_dim, L_TIMOSHENKO, formulation=Timoshenko)
@@ -304,7 +304,7 @@ def test_beam_slender_timoshenko_cantilever_on_a_tri6_section():
     mesh = Mesher().mesh_beams(list_beam, elem_type=ElemType.SEG3)
     simu = simulations.Beam(mesh, list_beam)
     _clamp(simu, 0.0)
-    nodes_tip = mesh.nodes_point((L_EB, 0))
+    nodes_tip = mesh.get_nodes_point((L_EB, 0))
     simu.add_neumann(nodes_tip, [F], ["y"])
     simu.solve()
 
@@ -323,7 +323,7 @@ def test_beam_axial_bar_under_tip_force_and_own_weight(subtests):
     q = rho * g * b * h
     line = Line((0, 0), (length, 0), length / 10)
     exact = _reference.axial_bar(length, P, q, E_steel * b * h)
-    for elem_type in ElemType.get_1d():
+    for elem_type in ElemType.get_list_elem_type(1):
         for beam_dim in (1, 2, 3):
             with subtests.test(elem_type=str(elem_type), beam_dim=beam_dim):
                 beam = models.beam.Isotropic(
@@ -338,8 +338,8 @@ def test_beam_axial_bar_under_tip_force_and_own_weight(subtests):
                 simu = simulations.Beam(mesh, list_beam)
                 simu.rho = rho
                 _clamp(simu, 0.0)
-                nodes_line = mesh.nodes_line(line)
-                nodes_tip = mesh.nodes_point((length, 0))
+                nodes_line = mesh.get_nodes_line(line)
+                nodes_tip = mesh.get_nodes_point((length, 0))
                 simu.add_line_load(nodes_line, [q], ["x"])
                 simu.add_neumann(nodes_tip, [P], ["x"])
                 simu.solve()
@@ -368,7 +368,7 @@ def test_beam__compute_epsilon_is_the_internal_force_over_the_stiffness(subtests
     for beam_dim in (1, 2, 3):
         simu = _beam(ElemType.SEG3, beam_dim, L_EB)
         _cantilever(simu, L_EB)
-        nodes_tip = simu.mesh.nodes_point((L_EB, 0))
+        nodes_tip = simu.mesh.get_nodes_point((L_EB, 0))
         simu.add_neumann(
             nodes_tip, [F] * simu.get_num_dofs_per_node(), simu.get_unknowns()
         )
@@ -408,9 +408,9 @@ def _weld_an_l_frame(elem_type: ElemType, formulation) -> None:
         beam.ky = KAPPA
     mesh = Mesher().mesh_beams(list_beam, elem_type=elem_type)
     simu = simulations.Beam(mesh, list_beam)
-    nodes_clamped = mesh.nodes_point((0, 0))
-    nodes_corner = mesh.nodes_point((length, 0))
-    nodes_tip = mesh.nodes_point((length, length))
+    nodes_clamped = mesh.get_nodes_point((0, 0))
+    nodes_corner = mesh.get_nodes_point((length, 0))
+    nodes_tip = mesh.get_nodes_point((length, length))
     simu.add_dirichlet(nodes_clamped, [0, 0, 0], ["x", "y", "rz"])
     simu.add_connection_fixed(nodes_corner)
     simu.add_neumann(nodes_tip, [force], ["x"])
@@ -427,7 +427,7 @@ def _weld_an_l_frame(elem_type: ElemType, formulation) -> None:
 
 def test_beam_add_connection_fixed_welds_an_l_frame(subtests):
     """Clamped at the origin, welded at (L, 0), pushed in +x at (L, L): the vertical leg bends on a base rotated by the horizontal one."""
-    for elem_type in ElemType.get_1d():
+    for elem_type in ElemType.get_list_elem_type(1):
         for formulation in (EulerBernoulli, Timoshenko):
             with subtests.test(elem_type=str(elem_type), formulation=formulation):
                 _weld_an_l_frame(elem_type, formulation)
@@ -472,19 +472,19 @@ def test_beam_formulation_switch_regroups_the_beams(subtests):
     for beam_dim in (2, 3):
         with subtests.test(beam_dim=beam_dim):
             simu, _ = _two_beams(beam_dim)
-            K0, _, M0, _ = simu.assembly()
+            K0, _, M0, _ = simu.assemble()
             beam = simu.list_beam[1]
 
             beam.formulation = Timoshenko
-            K1, _, M1, _ = simu.assembly()
+            K1, _, M1, _ = simu.assemble()
             fresh = simulations.Beam(simu.mesh, simu.list_beam)
-            fresh_k, _, fresh_m, _ = fresh.assembly()
+            fresh_k, _, fresh_m, _ = fresh.assemble()
 
             assert (K1 != K0).nnz > 0
             assert (K1 != fresh_k).nnz == 0 and (M1 != fresh_m).nnz == 0
 
             beam.formulation = EulerBernoulli
-            K2, _, M2, _ = simu.assembly()
+            K2, _, M2, _ = simu.assemble()
 
             assert (K2 != K0).nnz == 0 and (M2 != M0).nnz == 0
 
@@ -572,7 +572,7 @@ def test_beam_rejects_surface_and_volume_loads():
     simu = _beam(ElemType.SEG2, 2, L_EB)
     nodes = simu.mesh.nodes
 
-    simu.add_surf_load(nodes, [1.0], ["y"])
+    simu.add_surface_load(nodes, [1.0], ["y"])
     simu.add_volume_load(nodes, [1.0], ["y"])
 
     assert simu.bc_neumann == []
@@ -580,8 +580,8 @@ def test_beam_rejects_surface_and_volume_loads():
 
 def test_beam_nodal_forces_are_the_load_and_the_reaction():
     simu = _solve(EB_CASES["cantilever tip"], ElemType.SEG3, 2, L_EB)
-    nodes_clamped = simu.mesh.nodes_point((0, 0))
-    nodes_tip = simu.mesh.nodes_point((L_EB, 0))
+    nodes_clamped = simu.mesh.get_nodes_point((0, 0))
+    nodes_tip = simu.mesh.get_nodes_point((L_EB, 0))
 
     fy = simu.result("fy")
 
@@ -595,7 +595,7 @@ def test_beam_iteration_summary_reports_the_extremes(subtests):
         with subtests.test(beam_dim=beam_dim):
             simu = _beam(ElemType.SEG2, beam_dim, L_EB)
             _cantilever(simu, L_EB)
-            nodes_tip = simu.mesh.nodes_point((L_EB, 0))
+            nodes_tip = simu.mesh.get_nodes_point((L_EB, 0))
             simu.add_neumann(nodes_tip, [F], ["x"])
             simu.solve()
 
@@ -656,7 +656,7 @@ def _two_beams(
     simu = simulations.Beam(mesh, list_beam)
     _clamp(simu, 0.0)
     _clamp(simu, 2 * a)
-    return simu, mesh.nodes_point((a, 0))
+    return simu, mesh.get_nodes_point((a, 0))
 
 
 def _load_the_joint(simu: simulations.Beam, nodes_joint: np.ndarray) -> None:
@@ -725,13 +725,13 @@ def test_beam_add_connection_ties_only_the_given_unknowns():
 
 def test_beam_add_connection_on_one_node_holds_it():
     simu = _beam(ElemType.SEG2, 2, L_EB)
-    nodes_tip = simu.mesh.nodes_point((L_EB, 0))
+    nodes_tip = simu.mesh.get_nodes_point((L_EB, 0))
 
     simu.add_connection(nodes_tip, ["y"], "held")
 
     assert simu.bc_lagrange == []
     assert np.array_equal(
-        simu.bc_dofs_dirichlet(), simu.bc_dofs_nodes(nodes_tip, ["y"])
+        simu.bc_dofs_dirichlet(), simu.get_nodes_dofs(nodes_tip, ["y"])
     )
 
 
@@ -758,7 +758,7 @@ def _tip_loaded_cantilever() -> tuple[simulations.Beam, np.ndarray]:
     """SEG2 cantilever with a tip load, and its exact moment at the element centers."""
     simu = _beam(ElemType.SEG2, 2, L_EB)
     _cantilever(simu, L_EB)
-    nodes_tip = simu.mesh.nodes_point((L_EB, 0))
+    nodes_tip = simu.mesh.get_nodes_point((L_EB, 0))
     simu.add_neumann(nodes_tip, [F], ["y"])
     simu.solve()
     _, x_e = _x_nodes_and_centers(simu.mesh)

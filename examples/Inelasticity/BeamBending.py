@@ -70,10 +70,10 @@ mesh = domain.mesh_2d(
 )
 # mesh = domain.mesh_2d([], ElemType.QUAD8, is_organised=True)
 
-nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-nodes_xl = mesh.nodes_conditions(lambda x, y, z: x == L)
-nodes_mid = mesh.nodes_conditions(lambda x, y, z: np.isclose(x, L / 2))
-origin = mesh.nodes_conditions(lambda x, y, z: (x == 0) & (np.abs(y) < 1e-9))
+nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+nodes_xl = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+nodes_mid = mesh.get_nodes_conditions(lambda x, y, z: np.isclose(x, L / 2))
+origin = mesh.get_nodes_conditions(lambda x, y, z: (x == 0) & (np.abs(y) < 1e-9))
 
 y_mid = mesh.coord[nodes_mid, 1]
 order = np.argsort(y_mid)
@@ -87,7 +87,7 @@ material = models.inelastic.Plasticity(
     models.elastic.Isotropic(2, E=E, v=v, plane_stress=True, thickness=w),
     models.inelastic.yield_surfaces.VonMises(sigma_y),
 )
-simu = simulations.InElastic(mesh, material)
+simu = simulations.Inelastic(mesh, material)
 
 # Bend it, curvature by curvature
 ratios = np.arange(0.4, 4.01, 0.4)
@@ -95,7 +95,7 @@ moments, profiles = [], {}
 
 for ratio in ratios:
     kappa = ratio * kappa_e
-    simu.bc_init()
+    simu.reset_bc()
     simu.add_dirichlet(nodes_x0, [0], ["x"])
     simu.add_dirichlet(origin, [0], ["y"])
     # plane sections stay plane: u_x = -kappa * L * y at the far end

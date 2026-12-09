@@ -6,12 +6,12 @@
 """Hyper elastic module."""
 
 from ._laws import (
-    _HyperElastic,
+    _Hyperelastic,
     NeoHookean,
     MooneyRivlin,
     CiarletGeymonat,
     SaintVenantKirchhoff,
     HolzapfelOgden,
-    hyper_elastic_potential,
+    hyperelastic_potential,
     AutoDiff,
 )

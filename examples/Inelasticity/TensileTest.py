@@ -78,10 +78,10 @@ material = models.inelastic.Plasticity(
     models.inelastic.yield_surfaces.VonMises(sigma_y),
     models.inelastic.isotropic_hardening.Voce(Q, b),
 )
-simu = simulations.InElastic(mesh, material)
+simu = simulations.Inelastic(mesh, material)
 
 for u in np.linspace(u_max / num_step, u_max, num_step):
-    simu.bc_init()
+    simu.reset_bc()
     simu.add_dirichlet(bottom, [0, 0, 0], ["x", "y", "z"])
     simu.add_dirichlet(top, [0, u, 0], ["x", "y", "z"])
     simu.solve()

@@ -25,7 +25,7 @@ def assert_restricts(operator: Callable, elements: np.ndarray) -> None:
     assert not np.any(np.delete(restricted, elements, axis=0))
 
 
-HYPERELASTIC = simulations.HyperElastic.problem_type
+HYPERELASTIC = simulations.Hyperelastic.problem_type
 
 
 def p2_faces() -> tuple[_GroupElem, _GroupElem, np.ndarray]:

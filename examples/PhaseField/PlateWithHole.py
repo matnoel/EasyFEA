@@ -112,10 +112,10 @@ if __name__ == "__main__":
         mesh = domain.mesh_2d([circle], ElemType.TRI3, refine_geoms=[refine_geom])
 
         # Nodes
-        nodes_lower = mesh.nodes_conditions(lambda x, y, z: y == 0)
-        nodes_upper = mesh.nodes_conditions(lambda x, y, z: y == h)
-        nodes_x0y0 = mesh.nodes_conditions(lambda x, y, z: (x == 0) & (y == 0))
-        nodes_edges = mesh.nodes_tags(["L0", "L1", "L2", "L3"])
+        nodes_lower = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
+        nodes_upper = mesh.get_nodes_conditions(lambda x, y, z: y == h)
+        nodes_x0y0 = mesh.get_nodes_conditions(lambda x, y, z: (x == 0) & (y == 0))
+        nodes_edges = mesh.get_nodes_tags(["L0", "L1", "L2", "L3"])
 
         # ----------------------------------------------
         # Material
@@ -151,10 +151,10 @@ if __name__ == "__main__":
         simu = simulations.PhaseField(mesh, pfm, folder=folder_save)
         simu.results_set_bc_summary(config)
 
-        dofs_y_upper = simu.bc_dofs_nodes(nodes_upper, ["y"])
+        dofs_y_upper = simu.get_nodes_dofs(nodes_upper, ["y"])
 
         def apply_bc(ud: float):
-            simu.bc_init()
+            simu.reset_bc()
             simu.add_dirichlet(nodes_lower, [0], ["y"])
             simu.add_dirichlet(nodes_x0y0, [0], ["x"])
             simu.add_dirichlet(nodes_upper, [-ud], ["y"])

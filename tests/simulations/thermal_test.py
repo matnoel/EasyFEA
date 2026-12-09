@@ -28,8 +28,8 @@ def _held_slab(k: float = 1.0, thickness: float = 1.0) -> simulations.Thermal:
     """Held at T0 on x=0 and TL on x=L, its steady temperature injected: never solved."""
     mesh = _slab_mesh()
     simu = simulations.Thermal(mesh, models.Thermal(k, 1.0, thickness=thickness))
-    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodes_xl = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_xl = mesh.get_nodes_conditions(lambda x, y, z: x == L)
     simu.add_dirichlet(nodes_x0, [T0], ["t"])
     simu.add_dirichlet(nodes_xl, [TL], ["t"])
     t = _reference.slab_temperature(mesh.coord[:, 0], L, T0, TL)
@@ -38,14 +38,14 @@ def _held_slab(k: float = 1.0, thickness: float = 1.0) -> simulations.Thermal:
 
 
 def _free(simu: simulations.Thermal) -> np.ndarray:
-    return simu.bc_dofs_known_unknown(simu.problem_type)[1]
+    return simu.get_known_and_unknown_dofs(simu.problem_type)[1]
 
 
 def test_thermal_conduction_of_a_slab_stores_half_k_gradient2_v():
     k = 3.0
     simu = _held_slab(k)
     t = simu.thermal
-    K = simu.assembly()[0]
+    K = simu.assemble()[0]
 
     energy = t @ K @ t / 2
 
@@ -58,14 +58,14 @@ def test_thermal_flux_through_a_slab_does_not_depend_on_the_thickness(subtests):
     k, q = 3.0, 5.0
     mesh = _slab_mesh()
     t = q * mesh.coord[:, 0] / k
-    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodes_xl = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_xl = mesh.get_nodes_conditions(lambda x, y, z: x == L)
     for thickness in (1.0, 2.5):
         with subtests.test(thickness=thickness):
             simu = simulations.Thermal(mesh, models.Thermal(k, thickness=thickness))
             simu.add_dirichlet(nodes_x0, [0], ["t"])
-            simu.add_surf_load(nodes_xl, [q], ["t"])
-            K = simu.assembly()[0]
+            simu.add_surface_load(nodes_xl, [q], ["t"])
+            K = simu.assemble()[0]
 
             residual = K @ t - simu.bc_vector_neumann()
 
@@ -86,7 +86,7 @@ def test_thermal_thermal_rate_vanishes_on_a_steady_slab():
     """The steady temperature balances the parabolic system with a zero rate."""
     simu = _held_slab()
     simu.solver_set_parabolic_algorithm(dt=0.1)
-    K, C, _, F = simu.assembly()
+    K, C, _, F = simu.assemble()
 
     residual = K @ simu.thermal + C @ simu.thermal_rate - F
 
@@ -104,7 +104,7 @@ def test_thermal_thermal_rate_of_an_insulated_heated_body_is_r_over_rho_c():
     simu.add_volume_load(mesh.nodes, [r], ["t"])
     rate = np.full(mesh.num_nodes, r / (rho * c))
     simu._set_dofs_values(simu.problem_type, np.zeros(mesh.num_nodes), rate)
-    C = simu.assembly()[1]
+    C = simu.assemble()[1]
 
     assert rel_error(C @ simu.thermal_rate, simu.bc_vector_neumann()) < 1e-12
 
@@ -136,8 +136,8 @@ def test_thermal_every_solver_gives_the_slab_temperature(subtests):
     """Direct solvers to round-off, iterative ones to their default tolerance. On 2 QUAD4."""
     domain = Domain((0, 0), (L, H), H)
     mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
-    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodes_xl = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_xl = mesh.get_nodes_conditions(lambda x, y, z: x == L)
     expected = _reference.slab_temperature(mesh.coord[:, 0], L, T0, TL)
     solvers = {
         SolverType.PETSC: (1e-4, "petsc4py"),

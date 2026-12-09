@@ -123,12 +123,12 @@ if __name__ == "__main__":
     # from easyfea import viz
     # viz.pyvista.plot_mesh(mesh).show()
 
-    nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
-    nodes_load = mesh.nodes_conditions(lambda x, y, z: (y == L) & (x >= 2 * L - 30))
-    node3 = mesh.nodes_point(p3)
-    node4 = mesh.nodes_point(p4)
-    nodes_circle = mesh.nodes_cylinder(circle, direction=[0, 0, ep])
-    nodes_edges = mesh.nodes_conditions(lambda x, y, z: (x == 0) | (y == 0))
+    nodes_y0 = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
+    nodes_load = mesh.get_nodes_conditions(lambda x, y, z: (y == L) & (x >= 2 * L - 30))
+    node3 = mesh.get_nodes_point(p3)
+    node4 = mesh.get_nodes_point(p4)
+    nodes_circle = mesh.get_nodes_cylinder(circle, direction=[0, 0, ep])
+    nodes_edges = mesh.get_nodes_conditions(lambda x, y, z: (x == 0) | (y == 0))
 
     # ----------------------------------------------
     # Simulation
@@ -155,7 +155,7 @@ if __name__ == "__main__":
         simu = simulations.PhaseField(mesh, pfm, folder=folder_save)
         simu.results_set_bc_summary(config)
 
-        dofs_y_load = simu.bc_dofs_nodes(nodes_load, ["y"])
+        dofs_y_load = simu.get_nodes_dofs(nodes_load, ["y"])
 
         if plt_iter:
             ax_iter = viz.matplotlib.plot(simu, "damage")
@@ -175,7 +175,7 @@ if __name__ == "__main__":
             ud += inc0 if simu.damage.max() < 0.6 else inc1
 
             # update boundary conditions
-            simu.bc_init()
+            simu.reset_bc()
             simu.add_dirichlet(nodes_circle, [0], ["d"], simu.D)
             simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_unknowns())
             simu.add_dirichlet(nodes_load, [ud], ["y"])

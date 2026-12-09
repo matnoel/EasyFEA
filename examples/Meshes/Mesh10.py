@@ -308,17 +308,17 @@ if __name__ == "__main__":
 
     mesh = mesher._mesh_get_mesh()
 
-    nodes_circle = mesh.nodes_conditions(
+    nodes_circle = mesh.get_nodes_conditions(
         lambda x, y, z: np.sqrt(x**2 + z**2) <= R + 1e-2
     )
-    nodes_upper = mesh.nodes_conditions(
+    nodes_upper = mesh.get_nodes_conditions(
         lambda x, y, z: z >= mesh.coord[:, 2].max() - 1e-2
     )
 
-    nodes_blades = mesh.nodes_conditions(
+    nodes_blades = mesh.get_nodes_conditions(
         lambda x, y, z: np.sqrt(x**2 + z**2) >= R + e + 1e-1
     )
-    nodes_cyl = mesh.nodes_conditions(lambda x, y, z: np.sqrt(x**2 + z**2) <= R + e)
+    nodes_cyl = mesh.get_nodes_conditions(lambda x, y, z: np.sqrt(x**2 + z**2) <= R + e)
 
     mesh.set_tag(nodes_circle, "blades")
     mesh.set_tag(nodes_cyl, "cylindre")
@@ -330,11 +330,11 @@ if __name__ == "__main__":
             "coord": mesh.coord,
             "bladesNodes": np.asarray(nodes_blades + 1, dtype=float),
             "bladesElems": np.asarray(
-                mesh.elements_nodes(nodes_blades) + 1, dtype=float
+                mesh.get_elements_nodes(nodes_blades) + 1, dtype=float
             ),
             "cylindreNodes": np.asarray(nodes_cyl + 1, dtype=float),
             "cylindreElems": np.asarray(
-                mesh.elements_nodes(nodes_cyl) + 1, dtype=float
+                mesh.get_elements_nodes(nodes_cyl) + 1, dtype=float
             ),
         }
         scipy.io.savemat(mat_file, msh)

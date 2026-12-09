@@ -31,7 +31,7 @@ def compute_ukl(
     plt_sol=False,
     use_mean0=False,
 ):
-    simu.bc_init()
+    simu.reset_bc()
     mesh = simu.mesh
     coord = mesh.coord
 
@@ -54,7 +54,7 @@ def compute_ukl(
             values = Ekl @ delta
 
             for d, direction in enumerate(directions):
-                dofs = simu.bc_dofs_nodes(nodes, [direction])
+                dofs = simu.get_nodes_dofs(nodes, [direction])
 
                 condition = LagrangeCondition(
                     simu.U,
@@ -71,7 +71,7 @@ def compute_ukl(
         vect = np.ones(mesh.num_nodes) * 1 / mesh.num_nodes
         for direction in directions:
             # sum d_i / nn = 0
-            dofs = simu.bc_dofs_nodes(nodes, [direction])
+            dofs = simu.get_nodes_dofs(nodes, [direction])
             condition = LagrangeCondition(
                 simu.U,
                 nodes,
@@ -158,17 +158,17 @@ if __name__ == "__main__":
     viz.matplotlib.plot_mesh(mesh, title="RVE")
 
     if use_pbc:
-        nodes_kubc = mesh.nodes_tags(["P0", "P1", "P2", "P3"])
+        nodes_kubc = mesh.get_nodes_tags(["P0", "P1", "P2", "P3"])
         paired_nodes = plot_paired_nodes(mesh, nodes_kubc)
     else:
-        nodes_kubc = mesh.nodes_tags(["L0", "L1", "L2", "L3"])
+        nodes_kubc = mesh.get_nodes_tags(["L0", "L1", "L2", "L3"])
         paired_nodes = None
 
     # ----------------------------------------------
     # Material and Simulation
     # ----------------------------------------------
-    elements_inclusion = mesh.elements_tags(["S1"])
-    elements_matrix = mesh.elements_tags(["S0"])
+    elements_inclusion = mesh.get_elements_tags(["S1"])
+    elements_matrix = mesh.get_elements_tags(["S0"])
 
     E = np.zeros_like(mesh.group_elem.elements, dtype=float)
     v = np.zeros_like(mesh.group_elem.elements, dtype=float)

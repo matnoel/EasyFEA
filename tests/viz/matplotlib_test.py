@@ -198,7 +198,7 @@ def test_plot_plot_nodes_marks_every_node(bar_simu):
 
 
 def test_plot_colors_each_segment_of_a_1d_mesh(subtests, mesh_of):
-    for elem_type in ElemType.get_1d():
+    for elem_type in ElemType.get_list_elem_type(1):
         with subtests.test(elem_type=elem_type):
             mesh = mesh_of(elem_type)
 
@@ -336,7 +336,11 @@ def test_plot_bounds_of_five_values_are_refused(bar_simu):
 # plot_mesh
 # ----------------------------------------------
 def test_plot_mesh_draws_one_shape_per_element(subtests, mesh_of):
-    for elem_type in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
+    for elem_type in (
+        ElemType.get_list_elem_type(1)
+        + ElemType.get_list_elem_type(2)
+        + ElemType.get_list_elem_type(3)
+    ):
         with subtests.test(elem_type=elem_type):
             mesh = mesh_of(elem_type)
             dim = 2 if mesh.dim == 3 else mesh.dim
@@ -433,7 +437,7 @@ def test_plot_obj_draws_transparent_gray_faces(bar_simu):
 # ----------------------------------------------
 def test_plot_nodes_marks_each_given_node_once(bar_simu):
     mesh = bar_simu.mesh
-    nodes = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
 
     ax = viz.matplotlib.plot_nodes(mesh, np.concatenate([nodes, nodes]))
 
@@ -489,7 +493,7 @@ def test_plot_nodes_3d_view_covers_every_mesh_drawn():
 # ----------------------------------------------
 def test_plot_elements_draws_the_elements_made_of_the_nodes(bar_simu):
     mesh = bar_simu.mesh
-    nodes = mesh.nodes_conditions(lambda x, y, z: x < L / 4)
+    nodes = mesh.get_nodes_conditions(lambda x, y, z: x < L / 4)
 
     ax = viz.matplotlib.plot_elements(mesh, nodes, show_id=True, plot_nodes=True)
 
@@ -515,7 +519,7 @@ def test_plot_elements_returns_none_without_elements_of_that_dimension(bar_simu)
 
 def test_plot_elements_draws_nothing_when_no_element_is_made_of_the_nodes(bar_simu):
     mesh = bar_simu.mesh
-    nodes_right = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_right = mesh.get_nodes_conditions(lambda x, y, z: x == L)
 
     ax = viz.matplotlib.plot_elements(mesh, nodes_right)
 
@@ -548,8 +552,8 @@ def test_plot_boundary_conditions_draws_the_nodes_a_space_adds():
         U, 2
     )
     simu = simulations.Elastic(mesh, models.elastic.Isotropic(2))
-    nodes_left = mesh.nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
-    nodes_right = mesh.nodes_conditions(lambda x, y, z: x == 1, problem_type=U)
+    nodes_left = mesh.get_nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
+    nodes_right = mesh.get_nodes_conditions(lambda x, y, z: x == 1, problem_type=U)
     simu.add_dirichlet(nodes_left, [0.1, 0], ["x", "y"])
     simu.add_dirichlet(nodes_right, [0, 0], ["x", "y"])
     space = mesh._get_function_space(U)
@@ -571,11 +575,11 @@ def test_plot_boundary_conditions_draws_the_nodes_a_space_adds():
 
 def test_plot_boundary_conditions_marks_each_condition_by_its_direction(bar_simu):
     mesh = bar_simu.mesh
-    nodes_left = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodes_right = mesh.nodes_conditions(lambda x, y, z: x == L)
-    nodes_top = mesh.nodes_conditions(lambda x, y, z: y == H)
-    nodes_bottom = mesh.nodes_conditions(lambda x, y, z: y == 0)
-    bar_simu.bc_init()
+    nodes_left = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_right = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+    nodes_top = mesh.get_nodes_conditions(lambda x, y, z: y == H)
+    nodes_bottom = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
+    bar_simu.reset_bc()
     bar_simu.add_dirichlet(nodes_left, [0, 0], ["x", "y"], description="clamp")
     bar_simu.add_neumann(nodes_right, [-1], ["x"], description="left")
     bar_simu.add_neumann(nodes_right, [1], ["x"], description="right")
@@ -596,9 +600,9 @@ def test_plot_boundary_conditions_marks_each_condition_by_its_direction(bar_simu
 
 def test_plot_boundary_conditions_marks_z_and_3d_conditions(bar_simu_3d):
     mesh = bar_simu_3d.mesh
-    nodes_left = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodes_right = mesh.nodes_conditions(lambda x, y, z: x == L)
-    bar_simu_3d.bc_init()
+    nodes_left = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_right = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+    bar_simu_3d.reset_bc()
     bar_simu_3d.add_dirichlet(nodes_left, [0, 0, 0], ["x", "y", "z"], description="a")
     bar_simu_3d.add_neumann(nodes_right, [1], ["z"], description="b")
 
@@ -611,7 +615,7 @@ def test_plot_boundary_conditions_draws_one_arrow_for_a_load_on_every_node(
     bar_simu,
 ):
     mesh = bar_simu.mesh
-    bar_simu.bc_init()
+    bar_simu.reset_bc()
     bar_simu.add_volume_load(mesh.nodes, [1], ["y"])
 
     ax = viz.matplotlib.plot_boundary_conditions(bar_simu, alpha=0.5)
@@ -624,7 +628,7 @@ def test_plot_boundary_conditions_draws_one_arrow_for_a_load_on_every_node(
 def test_plot_boundary_conditions_marks_a_temperature_with_a_dot(bar_simu):
     mesh = bar_simu.mesh
     simu = simulations.Thermal(mesh, models.Thermal(1.0))
-    nodes_left = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_left = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes_left, [1.0], ["t"], description="hot")
 
     ax = viz.matplotlib.plot_boundary_conditions(simu)
@@ -647,7 +651,7 @@ def test_plot_boundary_conditions_draws_the_z_load_of_a_3d_beam_in_a_plane():
     list_beam = [beam]
     mesh = Mesher().mesh_beams(list_beam)
     simu = simulations.Beam(mesh, list_beam)
-    simu.add_neumann(mesh.nodes_point((0, L)), [-1.0, 1.0], ["y", "z"])
+    simu.add_neumann(mesh.get_nodes_point((0, L)), [-1.0, 1.0], ["y", "z"])
 
     ax = viz.matplotlib.plot_boundary_conditions(simu)
 

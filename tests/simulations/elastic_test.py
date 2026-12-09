@@ -53,7 +53,7 @@ def test_elastic_stiffness_holds_the_rigid_motions(make_mesh_2d):
         "rotation": np.column_stack([-y, x]),
     }
 
-    K = simu.assembly()[0]
+    K = simu.assemble()[0]
 
     scale = abs(K).max() * np.abs(mesh.coord).max()
     for u in rigid.values():
@@ -63,7 +63,7 @@ def test_elastic_stiffness_holds_the_rigid_motions(make_mesh_2d):
 def test_elastic_stiffness_stores_half_e_eps2_v_in_a_pulled_bar(make_mesh_2d):
     simu = _pulled_bar(_quad4_bar(make_mesh_2d))
     length = simu.mesh.coord[:, 0].max()
-    K = simu.assembly()[0]
+    K = simu.assemble()[0]
 
     energy = simu.displacement @ K @ simu.displacement / 2
 
@@ -207,7 +207,7 @@ def test_elastic_material_rejected_change_does_not_flag_reassembly(
         with subtests.test(change=case):
             material = _isotropic()
             simu = simulations.Elastic(mesh, material)
-            simu.assembly()
+            simu.assemble()
             assert not simu.needs_update
 
             with pytest.raises(AssertionError):
@@ -219,11 +219,11 @@ def test_elastic_material_rejected_change_does_not_flag_reassembly(
 def test_elastic_set_rayleigh_damping_coefs_builds_c_from_k_and_m(make_mesh_2d):
     simu = simulations.Elastic(make_mesh_2d(), models.elastic.Isotropic(2))
     simu.rho = 7.8
-    K, C, M, _ = simu.assembly()
+    K, C, M, _ = simu.assemble()
     assert not C.data.any()
 
     simu.set_rayleigh_damping_coefs(coef_m=0.3, coef_k=2e-3)
-    K, C, M, _ = simu.assembly()
+    K, C, M, _ = simu.assemble()
 
     expected = 2e-3 * K + 0.3 * M
     assert rel_error(C.toarray(), expected.toarray()) < 1e-14
@@ -324,10 +324,10 @@ def _patch_error(mesh: Mesh, is_boundary: Callable) -> float:
     """Relative residual of u = G x on the DOFs off the nodes `is_boundary` selects."""
     simu = simulations.Elastic(mesh, models.elastic.Isotropic(3, E=1.0, v=0.3))
     space = mesh._get_function_space(ELASTIC)
-    nodes_boundary = mesh.nodes_conditions(is_boundary, problem_type=ELASTIC)
-    dofs_boundary = simu.bc_dofs_nodes(nodes_boundary, ["x", "y", "z"], ELASTIC)
+    nodes_boundary = mesh.get_nodes_conditions(is_boundary, problem_type=ELASTIC)
+    dofs_boundary = simu.get_nodes_dofs(nodes_boundary, ["x", "y", "z"], ELASTIC)
     u = (space.get_mesh().coord @ G.T).ravel()
-    K = simu.assembly()[0]
+    K = simu.assemble()[0]
     free = np.setdiff1d(np.arange(u.size), dofs_boundary)
     assert free.size > 0
     return np.abs(K[free] @ u).max() / (np.abs(K).max() * np.abs(u).max())
@@ -346,7 +346,7 @@ def test_elastic_p2_on_tetra4_is_the_straight_tetra10(unit_box):
     iso = _stretched(unit_box(ElemType.TETRA10))
     dofs = dofs_of_iso(simu, iso)
 
-    K, K_iso = simu.assembly()[0], iso.assembly()[0][dofs][:, dofs]
+    K, K_iso = simu.assemble()[0], iso.assemble()[0][dofs][:, dofs]
 
     assert rel_error(K.toarray(), K_iso.toarray()) < 1e-12
     svm = simu.result("Svm", at_nodes=False)
@@ -358,7 +358,7 @@ def test_elastic_p1_on_a_straight_tetra10_is_the_tetra4(unit_box):
     iso = _stretched(unit_box(ElemType.TETRA4))
     dofs = dofs_of_iso(simu, iso)
 
-    K, K_iso = simu.assembly()[0], iso.assembly()[0][dofs][:, dofs]
+    K, K_iso = simu.assemble()[0], iso.assemble()[0][dofs][:, dofs]
 
     # the partner TETRA4 group integrates as the TETRA4 mesh does
     assert np.array_equal(K.toarray(), K_iso.toarray())

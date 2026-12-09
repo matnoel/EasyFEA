@@ -28,7 +28,11 @@ from tests._numerics import affine, mandel, rel_error
 
 from ._reference import MEASURES, REFERENCE_MEASURES, MeshOf, reference_element
 
-ALL = ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d()
+ALL = (
+    ElemType.get_list_elem_type(1)
+    + ElemType.get_list_elem_type(2)
+    + ElemType.get_list_elem_type(3)
+)
 
 # `mesh_of` (conftest): its box spans z in [-2, 0]
 CENTERS = {1: (0.5, 0, 0), 2: (1, 0.5, 0), 3: (1, 0.5, -1)}
@@ -437,7 +441,7 @@ def test_group_elem__get_basis_transformation_matrix_of_a_face_has_k_normal_to_i
 ):
     """A face in the plane x + y + z = cst: k = ±(1, 1, 1)/√3."""
     A = np.array([[1, 0], [0, 1], [-1, -1]])
-    for elem_type in ElemType.get_2d():
+    for elem_type in ElemType.get_list_elem_type(2):
         with subtests.test(elem_type=str(elem_type)):
             group_elem = reference_element(elem_type, A)
 
@@ -487,7 +491,7 @@ CONTOURS = {
 
 def test_group_elem_get_normals_enclose_the_area(subtests):
     """1D normals point inward on a counterclockwise contour."""
-    for elem_type in ElemType.get_2d():
+    for elem_type in ElemType.get_list_elem_type(2):
         for is_organised in [True, False]:
             for name, make_contour in CONTOURS.items():
                 with subtests.test(
@@ -502,7 +506,7 @@ def test_group_elem_get_normals_enclose_the_area(subtests):
 
 
 def test_group_elem_get_normals_enclose_the_volume(subtests):
-    for elem_type in ElemType.get_3d():
+    for elem_type in ElemType.get_list_elem_type(3):
         for extrude in [(0, 0, 1), (0, 0, -1)]:
             for name, make_contour in CONTOURS.items():
                 with subtests.test(
@@ -521,7 +525,7 @@ def test_group_elem_get_normals_enclose_the_volume(subtests):
 
 def test_group_elem_get_normals_follow_the_displacement(subtests):
     """Stretching x by 2 doubles the enclosed volume, read on the deformed configuration."""
-    for elem_type in ElemType.get_3d():
+    for elem_type in ElemType.get_list_elem_type(3):
         with subtests.test(elem_type=str(elem_type)):
             mesh = element_mesh(3, elem_type, layers=2)
             displacement = np.zeros_like(mesh.coord)
@@ -540,7 +544,7 @@ def test_group_elem_get_normals_rejects_a_volume():
 
 def test_group_elem__get_gap_and_normal_measures_along_the_outward_normal(subtests):
     """Points pushed off the circle by t along the outward normal sit at gap t."""
-    for elem_type in ElemType.get_1d():
+    for elem_type in ElemType.get_list_elem_type(1):
         with subtests.test(elem_type=str(elem_type)):
             circle = Circle((1, 2), 2, 0.4)
             mesh = circle.mesh_2d(
@@ -609,7 +613,7 @@ def test_group_elem_length_is_none_off_lines():
 
 
 def test_group_elem_area_e_sums_to_area(mesh_of: MeshOf, subtests):
-    for elem_type in ElemType.get_2d() + ElemType.get_3d():
+    for elem_type in ElemType.get_list_elem_type(2) + ElemType.get_list_elem_type(3):
         with subtests.test(elem_type=str(elem_type)):
             mesh = mesh_of(elem_type)
             group_elem = mesh.get_list_group_elem(2)[0]
@@ -667,7 +671,7 @@ def test_group_elem_origin_is_the_first_node(subtests):
 
 
 def test_group_elem_triangles_tile_the_reference_element(subtests):
-    for elem_type in ElemType.get_2d():
+    for elem_type in ElemType.get_list_elem_type(2):
         with subtests.test(elem_type=str(elem_type)):
             group_elem = reference_element(elem_type)
             local = group_elem.get_local_coords()
@@ -730,7 +734,7 @@ def _polygon_normal(local: np.ndarray, contour) -> np.ndarray:
 
 
 def test_group_elem_surfaces_of_a_volume_point_outward(subtests):
-    for elem_type in ElemType.get_3d():
+    for elem_type in ElemType.get_list_elem_type(3):
         with subtests.test(elem_type=str(elem_type)):
             group_elem = reference_element(elem_type)
             local = group_elem.get_local_coords()
@@ -742,7 +746,7 @@ def test_group_elem_surfaces_of_a_volume_point_outward(subtests):
 
 
 def test_group_elem_surfaces_of_a_line_or_face_go_around_its_contour(subtests):
-    for elem_type in ElemType.get_1d() + ElemType.get_2d():
+    for elem_type in ElemType.get_list_elem_type(1) + ElemType.get_list_elem_type(2):
         with subtests.test(elem_type=str(elem_type)):
             group_elem = reference_element(elem_type)
 
@@ -757,7 +761,7 @@ def test_group_elem_surfaces_of_a_line_or_face_go_around_its_contour(subtests):
 
 
 def test_group_elem_faces_of_a_volume_point_outward(subtests):
-    for elem_type in ElemType.get_3d():
+    for elem_type in ElemType.get_list_elem_type(3):
         with subtests.test(elem_type=str(elem_type)):
             group_elem = reference_element(elem_type)
             local = group_elem.get_local_coords()
@@ -769,7 +773,7 @@ def test_group_elem_faces_of_a_volume_point_outward(subtests):
 
 
 def test_group_elem_faces_of_a_face_start_counterclockwise(subtests):
-    for elem_type in ElemType.get_2d():
+    for elem_type in ElemType.get_list_elem_type(2):
         with subtests.test(elem_type=str(elem_type)):
             group_elem = reference_element(elem_type)
             local = np.pad(group_elem.get_local_coords(), ((0, 0), (0, 1)))
@@ -896,7 +900,7 @@ def test_group_elem__get_jacobian_of_a_face_in_space_keeps_its_area(subtests):
     """A unit-jacobian face rotated out of the plane."""
     c, s = np.cos(0.3), np.sin(0.3)
     R = np.array([[1, 0], [0, c], [0, s]])
-    for elem_type in ElemType.get_2d():
+    for elem_type in ElemType.get_list_elem_type(2):
         with subtests.test(elem_type=str(elem_type)):
             group_elem = reference_element(elem_type, R)
 
@@ -963,11 +967,11 @@ def test_group_elem_get_jacobian_of_a_curved_line_or_face_is_its_metric(
 ):
     """x = (ξ, a(1 - ξ²), 0): |∂x/∂ξ| = √(1 + 4a²ξ²); x = (ξ, η, c(ξ² + η²)): √(1 + 4c²(ξ² + η²))."""
     a = c = 0.3
-    for elem_type in ElemType.get_1d() + ElemType.get_2d():
+    for elem_type in ElemType.get_list_elem_type(1) + ElemType.get_list_elem_type(2):
         if reference_element(elem_type).order < 2:
             continue
         with subtests.test(elem_type=str(elem_type)):
-            if elem_type in ElemType.get_1d():
+            if elem_type in ElemType.get_list_elem_type(1):
                 group_elem = _curved(
                     elem_type,
                     lambda xi: np.column_stack(
@@ -1157,7 +1161,7 @@ def test_group_elem_get_shape_derivatives_of_order_2_differentiates_a_square_on_
     subtests,
 ):
     """∂²(x²)/∂x² = 2 once the reference axes are rotated, which needs the mixed derivatives."""
-    for elem_type in ElemType.get_2d() + ElemType.get_3d():
+    for elem_type in ElemType.get_list_elem_type(2) + ElemType.get_list_elem_type(3):
         if reference_element(elem_type).order < 2:
             continue
         with subtests.test(elem_type=str(elem_type)):
@@ -1263,7 +1267,7 @@ def test_group_elem_get_shape_derivatives_ref_rejects_an_order_outside_1_to_4(su
 # finite element matrices
 # ----------------------------------------------------------------------------
 
-DIM_2_3 = ElemType.get_2d() + ElemType.get_3d()
+DIM_2_3 = ElemType.get_list_elem_type(2) + ElemType.get_list_elem_type(3)
 
 
 def _strain(dim: int) -> np.ndarray:
@@ -1526,7 +1530,7 @@ def test_group_elem__dict_nodes_tags_maps_tags_to_nodes(grid: Mesh):
     tags = points._dict_nodes_tags
 
     assert list(tags) == points.node_tags
-    assert np.array_equal(tags["P2"], grid.nodes_point((4, 3)))
+    assert np.array_equal(tags["P2"], grid.get_nodes_point((4, 3)))
 
 
 def test_group_elem_element_tags_lists_the_element_tags(grid: Mesh):
@@ -1825,7 +1829,7 @@ def test_group_elem_factory_create_rejects_an_unknown_type():
 
 
 def test_group_elem_factory__get_2d_element_types_are_the_faces_of_the_mesh(subtests):
-    for elem_type in ElemType.get_3d():
+    for elem_type in ElemType.get_list_elem_type(3):
         with subtests.test(elem_type=str(elem_type)):
             contour = Domain((0, 0), (1, 1), 1.0)
             mesh = contour.mesh_extrude(

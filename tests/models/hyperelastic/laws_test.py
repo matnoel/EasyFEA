@@ -19,11 +19,11 @@ from easyfea.models.hyperelastic import (
     AutoDiff,
     CiarletGeymonat,
     HolzapfelOgden,
-    hyper_elastic_potential,
+    hyperelastic_potential,
     MooneyRivlin,
     NeoHookean,
     SaintVenantKirchhoff,
-    _HyperElastic,
+    _Hyperelastic,
 )
 
 from tests._numerics import mandel, rel_error
@@ -168,7 +168,7 @@ def test_hyperelastic_is_heterogeneous_follows_k(subtests):
 
 def test_hyperelastic_available_laws_lists_every_shipped_law():
     """Every concrete law except AutoDiff, which runs a potential the user supplies."""
-    assert _HyperElastic.available_laws() == [
+    assert _Hyperelastic.available_laws() == [
         NeoHookean,
         MooneyRivlin,
         CiarletGeymonat,
@@ -334,7 +334,7 @@ def _assert_matches_autodiff(subtests, method: str):
     """`method` of every law, in every dimension, is the autodiff of its jax potential."""
     kinematics = {dim: _kinematics(dim) for dim in DIMS}
     for law, (W_point, Material, aux, in_axes) in LAWS.items():
-        reference = hyper_elastic_potential(W_point, in_axes)[METHODS.index(method)]
+        reference = hyperelastic_potential(W_point, in_axes)[METHODS.index(method)]
         for dim in DIMS:
             with subtests.test(law=law, dim=dim):
                 actual = getattr(Material(dim), method)(kinematics[dim])
@@ -371,7 +371,7 @@ TAU = 0.5
 FIBER = np.array([1.0, 2.0, 2.0])
 
 
-def _active(kinematics: Kinematics, tau=TAU) -> _HyperElastic:
+def _active(kinematics: Kinematics, tau=TAU) -> _Hyperelastic:
     """SVK with a fibre along `FIBER`, 3 long, under the active stress `tau`."""
     ne, nq = kinematics.compute_jacobian().shape
     material = SaintVenantKirchhoff(kinematics.dim, LMBDA, MU)
@@ -494,7 +494,7 @@ def test_holzapfel_ogden_fibre_term_switches_off_in_compression(subtests):
 def test_hyperelastic_potential_is_the_w_dw_de_d2w_de_of_a_point_potential(
     kinematics: Kinematics, subtests
 ):
-    potential = hyper_elastic_potential(_saint_venant_kirchhoff)
+    potential = hyperelastic_potential(_saint_venant_kirchhoff)
     material = LAWS["SaintVenantKirchhoff"][1](3)
     for reference, method in zip(potential, METHODS):
         with subtests.test(method=method):
@@ -527,7 +527,7 @@ def _plane_strain(dim: int, scale: float = 1.0) -> Kinematics:
     return affine_kinematics(dim, scale=scale, grad_u=PLANE_GRAD_U).kinematics
 
 
-def _laws_3d() -> dict[str, Callable[[int], _HyperElastic]]:
+def _laws_3d() -> dict[str, Callable[[int], _Hyperelastic]]:
     """Each law of `LAWS` as a function of the dimension, plus an `AutoDiff`."""
     laws = {name: law for name, (_, law, _, _) in LAWS.items()}
     laws["AutoDiff"] = lambda dim: AutoDiff(dim, _ciarlet_geymonat)

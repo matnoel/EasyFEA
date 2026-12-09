@@ -42,39 +42,32 @@ class ElemType(str, Enum):
         return "".join([s for s in self.name if not s.isdigit()])
 
     @staticmethod
-    def get_1d() -> list["ElemType"]:
-        """Returns 1D element types."""
-        elems_1d = [ElemType.SEG2, ElemType.SEG3, ElemType.SEG4, ElemType.SEG5]
-        return elems_1d
-
-    @staticmethod
-    def get_2d() -> list["ElemType"]:
-        """Returns 2D element types."""
-        elems_2d = [
-            ElemType.TRI3,
-            ElemType.TRI6,
-            ElemType.TRI10,
-            ElemType.TRI15,
-            ElemType.QUAD4,
-            ElemType.QUAD8,
-            ElemType.QUAD9,
-        ]
-        return elems_2d
-
-    @staticmethod
-    def get_3d() -> list["ElemType"]:
-        """Returns 3D element types."""
-        elems_3d = [
-            ElemType.TETRA4,
-            ElemType.TETRA10,
-            ElemType.HEXA8,
-            ElemType.HEXA20,
-            ElemType.HEXA27,
-            ElemType.PRISM6,
-            ElemType.PRISM15,
-            ElemType.PRISM18,
-        ]
-        return elems_3d
+    def get_list_elem_type(dim: int) -> list["ElemType"]:
+        """Element types of dimension ``dim`` (1, 2 or 3), without the point."""
+        if dim == 1:
+            return [ElemType.SEG2, ElemType.SEG3, ElemType.SEG4, ElemType.SEG5]
+        if dim == 2:
+            return [
+                ElemType.TRI3,
+                ElemType.TRI6,
+                ElemType.TRI10,
+                ElemType.TRI15,
+                ElemType.QUAD4,
+                ElemType.QUAD8,
+                ElemType.QUAD9,
+            ]
+        if dim == 3:
+            return [
+                ElemType.TETRA4,
+                ElemType.TETRA10,
+                ElemType.HEXA8,
+                ElemType.HEXA20,
+                ElemType.HEXA27,
+                ElemType.PRISM6,
+                ElemType.PRISM15,
+                ElemType.PRISM18,
+            ]
+        raise ValueError(f"dim must be 1, 2 or 3, not {dim!r}.")
 
 
 class MatrixType(str, Enum):

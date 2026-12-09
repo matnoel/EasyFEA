@@ -153,7 +153,7 @@ class Circle(_Geom):
     def encloses(self, coord: _types.Coords, tol: float = 1e-12) -> _types.BoolArray:
         """Returns, for each of the given points, whether it lies in the disk, circumference included.
 
-        The disk lies in the circle's own plane. Use `Mesh.nodes_cylinder` to select through a thickness.
+        The disk lies in the circle's own plane. Use `Mesh.get_nodes_cylinder` to select through a thickness.
         """
         i = (self.pt1 - self.center).coord
         r, _, out_of_plane = polar_coords(coord, self.center.coord, i, self.n)

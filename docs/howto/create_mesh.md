@@ -182,7 +182,7 @@ simu = simulations.Elastic(mesh_p2, material)
 ```
 
 The space belongs to one field. The displacement is one problem type in every
-simulation: `simulations.InElastic.U` is `simulations.Elastic.U`. Other fields have
+simulation: `simulations.Inelastic.U` is `simulations.Elastic.U`. Other fields have
 their own, such as `simulations.Thermal.T`: a space set for `T` leaves the displacement
 isoparametric, without an error.
 
@@ -192,7 +192,7 @@ On a non-isoparametric space, pass `problem_type=` to the `nodes_*` functions:
 
 ```python
 U = simulations.Elastic.U
-nodes_clamped = mesh_p2.nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
+nodes_clamped = mesh_p2.get_nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
 simu.add_dirichlet(nodes_clamped, [0, 0], ["x", "y"])
 ```
 
@@ -211,11 +211,11 @@ prints a warning. The figures select `x <= 0.5` both ways:
     mesh = domain.mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
     mesh_u = mesh._get_function_space(U).get_mesh()
 
-    nodes = mesh.nodes_conditions(lambda x, y, z: x <= 0.5)
+    nodes = mesh.get_nodes_conditions(lambda x, y, z: x <= 0.5)
     ax = viz.matplotlib.plot_mesh(mesh, alpha=0)
     viz.matplotlib.plot_nodes(mesh_u, nodes, title="without problem_type", ax=ax)
 
-    nodes = mesh.nodes_conditions(lambda x, y, z: x <= 0.5, problem_type=U)
+    nodes = mesh.get_nodes_conditions(lambda x, y, z: x <= 0.5, problem_type=U)
     ax = viz.matplotlib.plot_mesh(mesh, alpha=0)
     viz.matplotlib.plot_nodes(mesh_u, nodes, title="with problem_type", ax=ax)
 ```
@@ -261,7 +261,7 @@ The figure selects the outer radius of a thick cylinder, mid-edge nodes included
     mesh = contour.mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
 
     mesh_u = mesh._get_function_space(U).get_mesh()
-    nodes = mesh.nodes_conditions(
+    nodes = mesh.get_nodes_conditions(
         lambda x, y, z: np.isclose(np.hypot(x, y), b), problem_type=U
     )
     ax = viz.matplotlib.plot_mesh(mesh, alpha=0)
@@ -278,9 +278,9 @@ The figure selects the outer radius of a thick cylinder, mid-edge nodes included
 This rule only looks at vertices, so one call spanning two faces can take an edge
 between them: selecting the top and bottom of a strip one element thick also takes its
 end sides' mid-edge nodes ({ref}`see the figure <howto-check-selection>`). To avoid
-this, select one face per call, or by tag: here `mesh.nodes_tags("L2", problem_type=U)`
-takes exactly the nodes of the outer arc. {py:func}`~easyfea.viz.matplotlib.plot_tags`
-shows that name:
+this, select one face per call, or by tag: here
+`mesh.get_nodes_tags("L2", problem_type=U)` takes exactly the nodes of the outer arc.
+{py:func}`~easyfea.viz.matplotlib.plot_tags` shows that name:
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -304,7 +304,7 @@ These do not support another order:
 | Feature                                                          | With a non-isoparametric displacement    |
 | ---------------------------------------------------------------- | ---------------------------------------- |
 | {py:class}`~easyfea.simulations.Beam`                            | raises at construction                   |
-| External variables of {py:class}`~easyfea.simulations.InElastic` | raises: they are set on the mesh's nodes |
+| External variables of {py:class}`~easyfea.simulations.Inelastic` | raises: they are set on the mesh's nodes |
 
 {py:class}`~easyfea.simulations.PhaseField` needs one order for both fields: give
 `simulations.PhaseField.U` and `simulations.PhaseField.D` the same, or

@@ -3,7 +3,7 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-"""simulations.InElastic, driven by behaviors written on the contract. Skipped whole when jax is absent."""
+"""simulations.Inelastic, driven by behaviors written on the contract. Skipped whole when jax is absent."""
 
 import numpy as np
 import pytest
@@ -94,9 +94,9 @@ def _isotropic_2d(plane_stress: bool = False) -> Isotropic:
 
 def _pull(simu, mesh: Mesh, u: float = 1.0) -> None:
     """Clamped at x=0, pulled at x=L."""
-    simu.bc_init()
-    nodes_clamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodes_pulled = mesh.nodes_conditions(lambda x, y, z: x == L)
+    simu.reset_bc()
+    nodes_clamped = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_pulled = mesh.get_nodes_conditions(lambda x, y, z: x == L)
     simu.add_dirichlet(nodes_clamped, [0] * mesh.dim, simu.get_unknowns())
     simu.add_dirichlet(nodes_pulled, [u], ["x"])
     simu.solve()
@@ -104,7 +104,7 @@ def _pull(simu, mesh: Mesh, u: float = 1.0) -> None:
 
 def _relax(mesh: Mesh, nstep: int, plane_stress: bool = True):
     behavior = Maxwell(_isotropic_2d(plane_stress), G, TAU)
-    simu = simulations.InElastic(mesh, behavior)
+    simu = simulations.Inelastic(mesh, behavior)
     simu.dt = DT
     for _ in range(nstep):
         _pull(simu, mesh)
@@ -114,9 +114,9 @@ def _relax(mesh: Mesh, nstep: int, plane_stress: bool = True):
 
 def _linear_and_elastic(
     elastic: Isotropic, mesh: Mesh
-) -> tuple[simulations.InElastic, simulations.Elastic]:
-    """`Linear` on InElastic and `elastic` on Elastic, both pulled."""
-    simu = simulations.InElastic(mesh, Linear(elastic))
+) -> tuple[simulations.Inelastic, simulations.Elastic]:
+    """`Linear` on Inelastic and `elastic` on Elastic, both pulled."""
+    simu = simulations.Inelastic(mesh, Linear(elastic))
     ref = simulations.Elastic(mesh, elastic)
     _pull(simu, mesh)
     _pull(ref, mesh)
@@ -188,7 +188,7 @@ def test_inelastic_reading_a_result_leaves_the_stress_alone(
     for mesh in (mesh_2d, mesh_3d):
         with subtests.test(dim=mesh.dim):
             behavior = Linear(Isotropic(mesh.dim, E=E, v=nu, thickness=H))
-            simu = simulations.InElastic(mesh, behavior)
+            simu = simulations.Inelastic(mesh, behavior)
             _pull(simu, mesh)
             simu.save_iter()
             first = simu.result("Sxy", at_nodes=False)
@@ -237,7 +237,7 @@ def test_inelastic_writing_into_the_live_state_leaves_the_saved_iteration_alone(
 
 def test_inelastic_without_internal_variables_saves_none(mesh_2d: Mesh):
     """Plane strain, since plane stress keeps eps_zz."""
-    simu = simulations.InElastic(mesh_2d, Linear(_isotropic_2d()))
+    simu = simulations.Inelastic(mesh_2d, Linear(_isotropic_2d()))
     _pull(simu, mesh_2d)
     simu.save_iter()
 
@@ -263,7 +263,7 @@ SIGMA_Y, HM = 250.0, 2000.0
 
 def _pull_bar(simu, eps_xx: float, save: bool = True) -> None:
     """On symmetry rollers, so the stress stays uniaxial."""
-    simu.bc_init()
+    simu.reset_bc()
     _reference.pull_bar(simu, eps_xx * L)
     simu.solve()
     if save:
@@ -280,7 +280,7 @@ def test_inelastic_plastic_bar_matches_the_closed_form(subtests, mesh_3d: Mesh):
     expected = E * (SIGMA_Y + HM * eps_target) / (E + HM)
     for save in (True, False):
         with subtests.test(save=save):
-            simu = simulations.InElastic(mesh_3d, _plastic())
+            simu = simulations.Inelastic(mesh_3d, _plastic())
             for eps_xx in np.linspace(eps_target / 10, eps_target, 10):
                 _pull_bar(simu, eps_xx, save)
 
@@ -294,7 +294,7 @@ def test_inelastic_dt_relaxes_norton(mesh_3d: Mesh):
     behavior = Norton(
         ELASTIC, VonMises(SIGMA_Y), LinearHardening(HM), A=1e-2, n=1.0, sigma_0=SIGMA_Y
     )
-    simu = simulations.InElastic(mesh_3d, behavior)
+    simu = simulations.Inelastic(mesh_3d, behavior)
     simu.dt = 1.0
     history = []
     for _ in range(6):
@@ -313,7 +313,7 @@ def test_inelastic_dt_relaxes_norton(mesh_3d: Mesh):
 def test_inelastic_a_second_solve_under_the_same_load_is_one_more_step(mesh_3d: Mesh):
     """Rate-independent: nothing more flows. Viscous: one more dt of relaxation, as at a material point."""
     eps_xx = 5 * SIGMA_Y / E
-    plastic = simulations.InElastic(mesh_3d, _plastic())
+    plastic = simulations.Inelastic(mesh_3d, _plastic())
     _pull_bar(plastic, eps_xx, save=False)
     p = plastic.result("p", at_nodes=False)
     _pull_bar(plastic, eps_xx, save=False)
@@ -322,7 +322,7 @@ def test_inelastic_a_second_solve_under_the_same_load_is_one_more_step(mesh_3d: 
     assert np.allclose(plastic.result("p", at_nodes=False), p, rtol=1e-12)
 
     eps_xx = 1e-3
-    viscous = simulations.InElastic(mesh_3d, Maxwell(ELASTIC, 0.5, 1.0))
+    viscous = simulations.Inelastic(mesh_3d, Maxwell(ELASTIC, 0.5, 1.0))
     viscous.dt = DT
     sxx = []
     for _ in range(2):
@@ -339,7 +339,7 @@ def test_inelastic_a_second_solve_under_the_same_load_is_one_more_step(mesh_3d: 
 
 def test_inelastic_an_unconverged_solve_commits_nothing(mesh_2d: Mesh):
     """On the clamped plate: the uniaxial bar converges in one iteration whatever the load."""
-    simu = simulations.InElastic(mesh_2d, _plastic(_isotropic_2d()))
+    simu = simulations.Inelastic(mesh_2d, _plastic(_isotropic_2d()))
     _pull(simu, mesh_2d, 0.5)
     p = simu.result("p", at_nodes=False)
     simu.solver_set_nonlinear_strategy(
@@ -367,9 +367,9 @@ def test_inelastic_internal_variables_are_reset_by_a_mesh_change(
         with subtests.test(newMesh=name):
             domain = Domain((0, 0), (L, H), size)
             new_mesh = domain.mesh_2d([], elem_type)
-            fresh = simulations.InElastic(new_mesh, _plastic(elastic))
+            fresh = simulations.Inelastic(new_mesh, _plastic(elastic))
             _pull(fresh, new_mesh)
-            simu = simulations.InElastic(mesh_2d, _plastic(elastic))
+            simu = simulations.Inelastic(mesh_2d, _plastic(elastic))
             _pull(simu, mesh_2d)
             simu.mesh = new_mesh
             _pull(simu, new_mesh)
@@ -384,7 +384,7 @@ def test_inelastic_internal_variables_are_reset_by_a_mesh_change(
 def test_inelastic_internal_variables_are_reset_by_setting_the_same_mesh(
     mesh_2d: Mesh,
 ):
-    simu = simulations.InElastic(mesh_2d, _plastic(_isotropic_2d()))
+    simu = simulations.Inelastic(mesh_2d, _plastic(_isotropic_2d()))
     _pull(simu, mesh_2d, 0.5)
     p = simu.result("p", at_nodes=False)
     simu.mesh = simu.mesh
@@ -401,7 +401,7 @@ def test_inelastic_every_assembly_integrates_from_the_last_committed_state(
 ):
     """The internal state z handed to the behavior is the one the last Solve committed, never a Newton iterate's."""
     behavior = _plastic(_isotropic_2d())
-    simu = simulations.InElastic(mesh_2d, behavior)
+    simu = simulations.Inelastic(mesh_2d, behavior)
     num_groups = len(mesh_2d.get_list_group_elem(2))
 
     calls: list[tuple[dict, dict]] = []
@@ -442,12 +442,12 @@ def test_inelastic_every_assembly_integrates_from_the_last_committed_state(
 
 
 def _thermo(mesh: Mesh, plane_stress: bool = False):
-    return simulations.InElastic(mesh, ThermoElastic(_isotropic_2d(plane_stress)))
+    return simulations.Inelastic(mesh, ThermoElastic(_isotropic_2d(plane_stress)))
 
 
 def _heat(simu) -> None:
     """Free to expand on symmetry rollers."""
-    simu.bc_init()
+    simu.reset_bc()
     _reference.add_bar_supports(simu)
     simu.solve()
 
@@ -549,11 +549,11 @@ def test_inelastic_external_variables_are_saved_with_each_iteration(
 
 def test_inelastic_rejects_a_model_that_is_not_a_behavior(mesh_2d: Mesh):
     with pytest.raises(AssertionError, match="_Behavior"):
-        simulations.InElastic(mesh_2d, Isotropic(2))
+        simulations.Inelastic(mesh_2d, Isotropic(2))
 
 
 def test_inelastic_dt_is_zero_until_set_and_never_negative(mesh_2d: Mesh):
-    simu = simulations.InElastic(mesh_2d, Linear(Isotropic(2, E=E, v=nu)))
+    simu = simulations.Inelastic(mesh_2d, Linear(Isotropic(2, E=E, v=nu)))
     assert simu.dt == 0.0
 
     simu.dt = DT
@@ -575,16 +575,16 @@ def test_inelastic_external_is_a_copy(mesh_2d: Mesh):
 def test_inelastic_material_is_the_given_behavior(mesh_3d: Mesh):
     behavior = _plastic()
 
-    assert simulations.InElastic(mesh_3d, behavior).material is behavior
+    assert simulations.Inelastic(mesh_3d, behavior).material is behavior
 
 
 STRAIN = 1e-4  # below the plastic yield strain
 
 
-def _stretched_plastic(mesh: Mesh) -> simulations.InElastic:
+def _stretched_plastic(mesh: Mesh) -> simulations.Inelastic:
     """The bar's exact elastic displacement at STRAIN injected, nothing committed: never solved. Plane strain in 2D, since plane stress commits eps_zz."""
     elastic = models.elastic.Isotropic(mesh.dim, E, nu, plane_stress=False)
-    simu = simulations.InElastic(mesh, _plastic(elastic))
+    simu = simulations.Inelastic(mesh, _plastic(elastic))
     lateral = nu / (1 - nu) if mesh.dim == 2 else nu
     u = _reference.bar_displacement(
         mesh.coord,
@@ -640,15 +640,15 @@ def _one_element(elem_type: ElemType) -> Mesh:
     return domain.mesh_2d([], elem_type, is_organised=True)
 
 
-def _past_yield(mesh: Mesh) -> simulations.InElastic:
+def _past_yield(mesh: Mesh) -> simulations.Inelastic:
     """A unit square clamped at x=0, pulled past yield at x=1 in 3 saved steps."""
     elastic = models.elastic.Isotropic(2, E, nu, plane_stress=False)
-    simu = simulations.InElastic(mesh, _plastic(elastic))
-    U = simulations.InElastic.U
-    nodes_clamped = mesh.nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
-    nodes_pulled = mesh.nodes_conditions(lambda x, y, z: x == 1, problem_type=U)
+    simu = simulations.Inelastic(mesh, _plastic(elastic))
+    U = simulations.Inelastic.U
+    nodes_clamped = mesh.get_nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
+    nodes_pulled = mesh.get_nodes_conditions(lambda x, y, z: x == 1, problem_type=U)
     for u in np.array([1, 3, 6]) * SIGMA_Y / E:
-        simu.bc_init()
+        simu.reset_bc()
         simu.add_dirichlet(nodes_clamped, [0, 0], ["x", "y"])
         simu.add_dirichlet(nodes_pulled, [u], ["x"])
         simu.solve()
@@ -658,7 +658,7 @@ def _past_yield(mesh: Mesh) -> simulations.InElastic:
 
 def test_inelastic_on_a_space_is_the_straight_mesh(subtests):
     """The history is committed on the space's groups: solved on 1 element."""
-    U = simulations.InElastic.U
+    U = simulations.Inelastic.U
     for name, elem_type, order, elem_type_iso in (
         ("P2 on QUAD4", ElemType.QUAD4, 2, ElemType.QUAD9),
         ("P1 on QUAD9", ElemType.QUAD9, 1, ElemType.QUAD4),
@@ -682,7 +682,7 @@ def test_inelastic_on_a_space_is_the_straight_mesh(subtests):
 
 
 def test_inelastic__compute_sigma_lives_at_the_rigi_points(mesh_2d: Mesh):
-    simu = simulations.InElastic(mesh_2d, _plastic(Isotropic(2, E=E, v=nu)))
+    simu = simulations.Inelastic(mesh_2d, _plastic(Isotropic(2, E=E, v=nu)))
 
     with pytest.raises(AssertionError, match="rigi"):
         simu._compute_sigma(MatrixType.MASS)
@@ -696,14 +696,16 @@ def test_inelastic__compute_sigma_lives_at_the_rigi_points(mesh_2d: Mesh):
 def _plastic_steps(mesh: Mesh, grads: np.ndarray, plane_stress: bool = False):
     """Plasticity driven through the in-plane gradients ``grads``: in-plane ``u`` on the edges, the centre free; in 3D uz = 0, only on the bottom face under plane stress."""
     elastic = Isotropic(mesh.dim, E=E, v=nu, plane_stress=plane_stress)
-    simu = simulations.InElastic(mesh, Plasticity(elastic, VonMises(200.0), Perfect()))
-    nodes_edge = mesh.nodes_conditions(lambda x, y, z: (x * (1 - x) * y * (1 - y)) == 0)
+    simu = simulations.Inelastic(mesh, Plasticity(elastic, VonMises(200.0), Perfect()))
+    nodes_edge = mesh.get_nodes_conditions(
+        lambda x, y, z: (x * (1 - x) * y * (1 - y)) == 0
+    )
     if plane_stress:
-        nodes_z = mesh.nodes_conditions(lambda x, y, z: z == 0)
+        nodes_z = mesh.get_nodes_conditions(lambda x, y, z: z == 0)
     else:
-        nodes_z = mesh.nodes_conditions(lambda x, y, z: x == x)
+        nodes_z = mesh.get_nodes_conditions(lambda x, y, z: x == x)
     for grad in grads:
-        simu.bc_init()
+        simu.reset_bc()
         u = affine_u(mesh.coord, mesh.dim, grad).reshape(-1, mesh.dim)[nodes_edge]
         simu.add_dirichlet(nodes_edge, list(u[:, :2].T), ["x", "y"])
         if mesh.dim == 3:

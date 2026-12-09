@@ -85,7 +85,7 @@ def test_phase_field_refuses_bound_constrain_over_the_ranks(make_mesh_2d):
     mesh = _quad4(make_mesh_2d)
     simu = _simu(mesh)
     simu.phase_field_model.solver = models.PhaseField.SolverType.BOUND_CONSTRAIN
-    nodes_clamped = mesh.nodes_conditions(lambda x, y, z: x == 0)
+    nodes_clamped = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes_clamped, [0, 0], ["x", "y"])
 
     with pytest.raises(NotImplementedError, match="BOUND_CONSTRAIN"):
@@ -103,7 +103,7 @@ def test_phase_field_uniform_history_drives_a_uniform_damage(subtests, make_mesh
     for regularization in models.PhaseField.ReguType:
         with subtests.test(regularization=str(regularization)):
             simu = _simu(mesh, regularization=regularization)
-            Kd, _, _, Fd = simu.assembly(simu.D)
+            Kd, _, _, Fd = simu.assemble(simu.D)
 
             d = _reference.homogeneous_damage(psip, GC, L0, regularization)
             residual = Kd @ np.full(mesh.num_nodes, d) - Fd
@@ -192,9 +192,9 @@ def test_phase_field_phase_field_model_change_flags_reassembly(
 def test_phase_field_needs_update_until_both_problems_are_assembled(make_mesh_2d):
     simu = simulations.PhaseField(make_mesh_2d(), he_at1_model())
 
-    simu.assembly("displacement")
+    simu.assemble("displacement")
     assert simu.needs_update
-    simu.assembly("damage")
+    simu.assemble("damage")
     assert not simu.needs_update
 
 
@@ -280,8 +280,8 @@ def test_phase_field_q2_on_quad4_is_the_straight_quad9(make_mesh_2d):
     coord = simu.mesh._get_function_space(simu.D).get_mesh().coord
     rows = nearest_rows(coord, iso.mesh.coord)
 
-    Kd, _, _, Fd = simu.assembly(simu.D)
-    Kd_iso, _, _, Fd_iso = iso.assembly(iso.D)
+    Kd, _, _, Fd = simu.assemble(simu.D)
+    Kd_iso, _, _, Fd_iso = iso.assemble(iso.D)
 
     assert rel_error(Kd.toarray(), Kd_iso[rows][:, rows].toarray()) < 1e-12
     assert rel_error(Fd, Fd_iso[rows]) < 1e-12
@@ -389,9 +389,9 @@ def _pulled_steps(
     """Pulls the bar end to each of `loads`, twice as far at its top, converged on d alone; calls `between` after each solve and saves the steps `save` picks."""
     mesh = simu.mesh
     length, height = mesh.coord[:, :2].max(0)
-    nodes_pulled = mesh.nodes_conditions(lambda x, y, z: x == length)
+    nodes_pulled = mesh.get_nodes_conditions(lambda x, y, z: x == length)
     for step, ud in enumerate(loads):
-        simu.bc_init()
+        simu.reset_bc()
         _reference.add_bar_supports(simu)
         simu.add_dirichlet(
             nodes_pulled, [lambda x, y, z: ud * L0 * (1 + y / height)], ["x"]

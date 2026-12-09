@@ -15,7 +15,11 @@ from ._meshes import check_mesh, get_tags, main_group_only
 
 
 def test_save_mesh_round_trips_through_load_mesh(mesh_of, tmp_path, subtests):
-    for elem_type in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
+    for elem_type in (
+        ElemType.get_list_elem_type(1)
+        + ElemType.get_list_elem_type(2)
+        + ElemType.get_list_elem_type(3)
+    ):
         if elem_type not in io.ensight.DICT_ELEMTYPE_TO_ENSIGHT:
             continue
         with subtests.test(elem_type=str(elem_type)):
@@ -43,7 +47,7 @@ def test_load_mesh_names_each_tag_after_its_part_number(make_mesh_2d, tmp_path):
     # the part number is all load_mesh reads of a part description: S0, L0, P0 all give 0
     assert get_tags(new_mesh) == ["0", "1", "2", "3"]
     assert np.array_equal(
-        np.sort(new_mesh.elements_tags("0")), np.arange(mesh.num_elements)
+        np.sort(new_mesh.get_elements_tags("0")), np.arange(mesh.num_elements)
     )
 
 

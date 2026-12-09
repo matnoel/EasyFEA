@@ -84,16 +84,16 @@ if __name__ == "__main__":
     dof_n = simu.get_num_dofs_per_node()
 
     # Apply boundary conditions
-    simu.add_dirichlet(mesh.nodes_point(p1), [0] * dof_n, simu.get_unknowns())
-    simu.add_neumann(mesh.nodes_point(p2), [-load], ["y"])
+    simu.add_dirichlet(mesh.get_nodes_point(p1), [0] * dof_n, simu.get_unknowns())
+    simu.add_neumann(mesh.get_nodes_point(p2), [-load], ["y"])
 
     # Solve the beam problem and get displacement results
     sol = simu.solve()
     simu.save_iter()
 
     simu.solver_set_hyperbolic_algorithm(dt)
-    simu.bc_init()
-    simu.add_dirichlet(mesh.nodes_point(p1), [0] * dof_n, simu.get_unknowns())
+    simu.reset_bc()
+    simu.add_dirichlet(mesh.get_nodes_point(p1), [0] * dof_n, simu.get_unknowns())
 
     for _ in range(N):
         simu.solve()

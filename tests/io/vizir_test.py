@@ -14,7 +14,11 @@ from tests.simulations._simus import LOADS
 
 
 def test_get_barycentric_coordinates_rebuild_the_local_coordinates(mesh_of, subtests):
-    for elem_type in ElemType.get_1d() + ElemType.get_2d() + ElemType.get_3d():
+    for elem_type in (
+        ElemType.get_list_elem_type(1)
+        + ElemType.get_list_elem_type(2)
+        + ElemType.get_list_elem_type(3)
+    ):
         if elem_type.topology not in ("SEG", "TRI", "TETRA"):
             continue
         with subtests.test(elem_type=str(elem_type)):

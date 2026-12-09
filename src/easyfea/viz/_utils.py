@@ -76,7 +76,7 @@ def _get_bc_vectors(
     vector = np.zeros((len(nodes), 3))
     vector_rot = np.zeros((len(nodes), 3))
     for direction in bc.unknowns:
-        lines = simu.bc_dofs_nodes(nodes, [direction], problem_type)
+        lines = simu.get_nodes_dofs(nodes, [direction], problem_type)
         values = np.ravel(summed_values[lines])
         if direction in unknowns_rot:
             vector_rot[:, unknowns_rot.index(direction)] = values

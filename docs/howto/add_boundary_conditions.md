@@ -19,7 +19,7 @@ Each simulation exposes the DOF names it solves for via
 | --------------- | -------------------------------------------------------- |
 | Elastic 2D      | `['x', 'y']`                                             |
 | Elastic 3D      | `['x', 'y', 'z']`                                        |
-| HyperElastic 2D | `['x', 'y']`                                             |
+| Hyperelastic 2D | `['x', 'y']`                                             |
 | Thermal         | `['t']`                                                  |
 | Beam (planar)   | `['x', 'y', 'rz']`                                       |
 | PhaseField      | `['x', 'y']` for elastic sub-problem, `['d']` for damage |
@@ -37,7 +37,7 @@ ______________________________________________________________________
 | {py:meth}`~easyfea.simulations._Simu.add_dirichlet`     | Prescribed DOF value            | —                       |
 | {py:meth}`~easyfea.simulations._Simu.add_neumann`       | Concentrated nodal force / flux | Point                   |
 | {py:meth}`~easyfea.simulations._Simu.add_line_load`     | Force per unit length           | Along a line            |
-| {py:meth}`~easyfea.simulations._Simu.add_surf_load`     | Force per unit area             | Over a surface          |
+| {py:meth}`~easyfea.simulations._Simu.add_surface_load`  | Force per unit area             | Over a surface          |
 | {py:meth}`~easyfea.simulations._Simu.add_volume_load`   | Body force per unit volume      | Over a volume           |
 | {py:meth}`~easyfea.simulations._Simu.add_pressure_load` | Normal pressure                 | Along a line or surface |
 
@@ -48,7 +48,7 @@ ______________________________________________________________________
 Prescribes the value of one or more DOFs on a set of nodes.
 
 On a non-isoparametric space (P2 on TETRA4: a quadratic field on a linear mesh), select
-with `problem_type=`: `mesh.nodes_conditions(func, problem_type=U)`. Without it the
+with `problem_type=`: `mesh.get_nodes_conditions(func, problem_type=U)`. Without it the
 selection holds the geometry's nodes only, and the nodes the space adds stay free. See
 {ref}`howto-function-spaces`.
 
@@ -70,8 +70,8 @@ points out of the material, and ends there otherwise. A zero value is a marker:
     material = models.elastic.Isotropic(2)
     simu = simulations.Elastic(mesh, material)
 
-    nodes_left = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodes_right = mesh.nodes_conditions(lambda x, y, z: x == L)
+    nodes_left = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_right = mesh.get_nodes_conditions(lambda x, y, z: x == L)
     simu.add_dirichlet(nodes_left, [0, 0], ["x", "y"])
     simu.add_dirichlet(nodes_right, [0.1], ["y"])
     viz.matplotlib.plot_boundary_conditions(simu, title="add_dirichlet")
@@ -83,7 +83,7 @@ on the top of a thermal simulation:
 ```{eval-rst}
 .. jupyter-execute::
 
-    nodes_top = mesh.nodes_conditions(lambda x, y, z: y == H)
+    nodes_top = mesh.get_nodes_conditions(lambda x, y, z: y == H)
     simu_thermal = simulations.Thermal(mesh, models.Thermal(k=1.0, c=1.0))
     simu_thermal.add_dirichlet(nodes_top, [100.0], ["t"])
     viz.matplotlib.plot_boundary_conditions(simu_thermal, title="temperature")
@@ -102,8 +102,8 @@ On the plate's top right corner:
 ```{eval-rst}
 .. jupyter-execute::
 
-    simu.bc_init()
-    nodes_corner = mesh.nodes_point((L, H))
+    simu.reset_bc()
+    nodes_corner = mesh.get_nodes_point((L, H))
     simu.add_neumann(nodes_corner, [-500], ["y"])
     viz.matplotlib.plot_boundary_conditions(simu, title="add_neumann")
 ```
@@ -125,12 +125,12 @@ top edge:
 ```{eval-rst}
 .. jupyter-execute::
 
-    simu.bc_init()
+    simu.reset_bc()
     simu.add_line_load(nodes_top, [-1000], ["y"])
     viz.matplotlib.plot_boundary_conditions(simu, title="add_line_load")
 ```
 
-### Surface load with {py:meth}`~easyfea.simulations._Simu.add_surf_load`
+### Surface load with {py:meth}`~easyfea.simulations._Simu.add_surface_load`
 
 Force per unit **area** integrated over the selected boundary faces. Typical for
 pressure loads in 3D, or traction/pressure in 2D (force per unit area × thickness). Here
@@ -139,9 +139,9 @@ pressure loads in 3D, or traction/pressure in 2D (force per unit area × thickne
 ```{eval-rst}
 .. jupyter-execute::
 
-    simu.bc_init()
-    simu.add_surf_load(nodes_right, [-800], ["x"])
-    viz.matplotlib.plot_boundary_conditions(simu, title="add_surf_load")
+    simu.reset_bc()
+    simu.add_surface_load(nodes_right, [-800], ["x"])
+    viz.matplotlib.plot_boundary_conditions(simu, title="add_surface_load")
 ```
 
 ### Volume load with {py:meth}`~easyfea.simulations._Simu.add_volume_load`
@@ -153,7 +153,7 @@ center of the mesh:
 ```{eval-rst}
 .. jupyter-execute::
 
-    simu.bc_init()
+    simu.reset_bc()
     simu.add_volume_load(mesh.nodes, [-7800 * 9.81], ["y"])
     viz.matplotlib.plot_boundary_conditions(simu, title="add_volume_load")
 ```
@@ -173,7 +173,7 @@ On a hole in the plate, where a negative magnitude pushes into the material:
     hole = Circle(Point(L / 2, H / 2), H / 2, mesh_size=0.1)
     mesh_hole = domain.mesh_2d([hole], ElemType.TRI3)
     simu_hole = simulations.Elastic(mesh_hole, material)
-    nodes_hole = mesh_hole.nodes_circle(hole)
+    nodes_hole = mesh_hole.get_nodes_circle(hole)
     simu_hole.add_pressure_load(nodes_hole, magnitude=-1e6)
     viz.matplotlib.plot_boundary_conditions(simu_hole, title="add_pressure_load")
 ```
@@ -197,11 +197,11 @@ constraint, whichever nodes the selection holds.
 ```{eval-rst}
 .. jupyter-execute::
 
-    simu.bc_init()
+    simu.reset_bc()
     simu.add_line_load(nodes_top, [lambda x, y, z: -500 * (1 + x / L)], ["y"])
     viz.matplotlib.plot_boundary_conditions(simu, title="a function")
 
-    simu.bc_init()
+    simu.reset_bc()
     simu.add_dirichlet(nodes_top, [0.1 * mesh.coord[nodes_top, 0]], ["y"])
     viz.matplotlib.plot_boundary_conditions(simu, title="an array")
 ```
@@ -232,13 +232,13 @@ the mid-edge nodes of the end sides, whose two vertices are selected (see
     material = models.elastic.Isotropic(2)
 
     simu = simulations.Elastic(mesh, material)
-    nodes = mesh.nodes_conditions(lambda x, y, z: (y == 0) | (y == 1), problem_type=U)
+    nodes = mesh.get_nodes_conditions(lambda x, y, z: (y == 0) | (y == 1), problem_type=U)
     simu.add_dirichlet(nodes, [0, 0], ["x", "y"])
     viz.matplotlib.plot_boundary_conditions(simu, title="one call", plot_legend=False)
 
     simu = simulations.Elastic(mesh, material)
-    nodes_bottom = mesh.nodes_conditions(lambda x, y, z: y == 0, problem_type=U)
-    nodes_top = mesh.nodes_conditions(lambda x, y, z: y == 1, problem_type=U)
+    nodes_bottom = mesh.get_nodes_conditions(lambda x, y, z: y == 0, problem_type=U)
+    nodes_top = mesh.get_nodes_conditions(lambda x, y, z: y == 1, problem_type=U)
     simu.add_dirichlet(nodes_bottom, [0, 0], ["x", "y"])
     simu.add_dirichlet(nodes_top, [0, 0], ["x", "y"])
     viz.matplotlib.plot_boundary_conditions(simu, title="two calls", plot_legend=False)
@@ -248,7 +248,7 @@ ______________________________________________________________________
 
 ## Reset boundary conditions
 
-Call {py:meth}`~easyfea.simulations._Simu.bc_init` to clear all previously defined
+Call {py:meth}`~easyfea.simulations._Simu.reset_bc` to clear all previously defined
 conditions (e.g., between load steps), as the figures above do.
 
 (howto-import-mesh-tags)=
@@ -308,18 +308,18 @@ Each element group holds the tags of its own dimension:
 
 ### Apply boundary conditions from tags
 
-{py:meth}`~easyfea.fem.Mesh.nodes_tags` returns the nodes of one or several tags, which
-go to any `add_*` method like nodes from a coordinate condition. On a non-isoparametric
-space, `problem_type=` returns the field's nodes on them.
-{py:meth}`~easyfea.fem.Mesh.elements_tags` returns the elements of a tag.
+{py:meth}`~easyfea.fem.Mesh.get_nodes_tags` returns the nodes of one or several tags,
+which go to any `add_*` method like nodes from a coordinate condition. On a
+non-isoparametric space, `problem_type=` returns the field's nodes on them.
+{py:meth}`~easyfea.fem.Mesh.get_elements_tags` returns the elements of a tag.
 
 ```{eval-rst}
 .. jupyter-execute::
 
     simu = simulations.Elastic(mesh, material)
-    nodes_left = mesh.nodes_tags("L3")
-    nodes_rollers = mesh.nodes_tags("L0", "L2")
-    nodes_right = mesh.nodes_tags("L1")
+    nodes_left = mesh.get_nodes_tags("L3")
+    nodes_rollers = mesh.get_nodes_tags("L0", "L2")
+    nodes_right = mesh.get_nodes_tags("L1")
     simu.add_dirichlet(nodes_left, [0, 0], ["x", "y"])
     simu.add_dirichlet(nodes_rollers, [0], ["y"])
     simu.add_line_load(nodes_right, [1000], ["x"])
@@ -335,12 +335,12 @@ it:
 ```{eval-rst}
 .. jupyter-execute::
 
-    nodes = mesh.nodes_conditions(lambda x, y, z: (x == 0) & (y >= H / 2))
+    nodes = mesh.get_nodes_conditions(lambda x, y, z: (x == 0) & (y >= H / 2))
     mesh.set_tag(nodes, "clamped")
     viz.matplotlib.plot_tags(mesh, title="Set_Tag")
 
-    simu.bc_init()
-    nodes_clamped = mesh.nodes_tags("clamped")
+    simu.reset_bc()
+    nodes_clamped = mesh.get_nodes_tags("clamped")
     simu.add_dirichlet(nodes_clamped, [0, 0], ["x", "y"])
     viz.matplotlib.plot_boundary_conditions(simu, title="clamped")
 ```

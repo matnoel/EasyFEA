@@ -72,9 +72,9 @@ if __name__ == "__main__":
         volume = mesh.volume - L * b * h
         area = mesh.area - (L * h * 4 + 2 * b * h)
 
-    nodes_0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodes_l = mesh.nodes_conditions(lambda x, y, z: x == L)
-    nodes_h = mesh.nodes_conditions(lambda x, y, z: y == h / 2)
+    nodes_0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_l = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+    nodes_h = mesh.get_nodes_conditions(lambda x, y, z: y == h / 2)
 
     # ----------------------------------------------
     # Simulation
@@ -85,7 +85,7 @@ if __name__ == "__main__":
     simu.rho = 8100 * 1e-9
 
     # static simulation
-    simu.bc_init()
+    simu.reset_bc()
     simu.add_dirichlet(nodes_0, [0] * dim, simu.get_unknowns(), description="Fixed")
     simu.add_dirichlet(nodes_l, [-10], ["y"], description="dep")
     simu.solve()
@@ -96,7 +96,7 @@ if __name__ == "__main__":
     simu.solver_set_hyperbolic_algorithm(dt)
     simu.set_rayleigh_damping_coefs(coef_m=coef_m, coef_k=coef_k)
 
-    simu.bc_init()
+    simu.reset_bc()
     simu.add_dirichlet(nodes_0, [0] * dim, simu.get_unknowns(), description="Fixed")
 
     while time <= tmax:

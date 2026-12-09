@@ -57,8 +57,8 @@ if __name__ == "__main__":
         is_organised=True,
     )
 
-    nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
-    nodes_yh = mesh.nodes_conditions(lambda x, y, z: y == h)
+    nodes_y0 = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
+    nodes_yh = mesh.get_nodes_conditions(lambda x, y, z: y == h)
 
     # ----------------------------------------------
     # Simulation
@@ -67,8 +67,8 @@ if __name__ == "__main__":
     simu = simulations.Thermal(mesh, thermal_model)
     simu.rho = 1
 
-    simu.add_surf_load(nodes_y0, [5], ["t"])
-    simu.add_surf_load(nodes_yh, [5], ["t"])
+    simu.add_surface_load(nodes_y0, [5], ["t"])
+    simu.add_surface_load(nodes_yh, [5], ["t"])
 
     # Set the parabolic algorithm for the solver
     simu.solver_set_parabolic_algorithm(alpha=0.5, dt=dt)

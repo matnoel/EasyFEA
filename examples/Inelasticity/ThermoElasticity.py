@@ -52,9 +52,9 @@ contour = Contour(
 )
 mesh = contour.mesh_2d([], ElemType.QUAD9, is_organised=True)
 
-nodes_sides = mesh.nodes_conditions(lambda x, y, z: (x == 0) | (x == L))
-nodes_cold = mesh.nodes_conditions(lambda x, y, z: (x == 0) | (x == L) | (y == 0))
-nodes_hot = mesh.nodes_conditions(lambda x, y, z: (y == H) & (0 < x) & (x < L))
+nodes_sides = mesh.get_nodes_conditions(lambda x, y, z: (x == 0) | (x == L))
+nodes_cold = mesh.get_nodes_conditions(lambda x, y, z: (x == 0) | (x == L) | (y == 0))
+nodes_hot = mesh.get_nodes_conditions(lambda x, y, z: (y == H) & (0 < x) & (x < L))
 
 
 # ----------------------------------------------
@@ -104,7 +104,7 @@ material = ThermoElastic(
     ),
     alpha,
 )
-simu = simulations.InElastic(mesh, material)
+simu = simulations.Inelastic(mesh, material)
 simu.set_external(T=thermal.thermal)
 simu.add_dirichlet(nodes_sides, [0, 0], ["x", "y"])
 

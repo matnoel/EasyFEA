@@ -52,9 +52,9 @@ if __name__ == "__main__":
     # u on the QUAD9 nodes, p on their QUAD4 vertices
     mesh = contour.mesh_2d([], ElemType.QUAD9, is_organised=True)
 
-    nodes_left = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodes_right = mesh.nodes_conditions(lambda x, y, z: x == L)
-    nodes_tip = mesh.nodes_point(contour.points[2])
+    nodes_left = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_right = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+    nodes_tip = mesh.get_nodes_point(contour.points[2])
 
     # ----------------------------------------------
     # Simulation
@@ -63,12 +63,12 @@ if __name__ == "__main__":
     # no bulk term: the pressure enforces J = 1
     mat = models.hyperelastic.NeoHookean(2, K=mu / 2)
 
-    simu = simulations.IncompressibleHyperElastic(mesh, mat)
+    simu = simulations.IncompressibleHyperelastic(mesh, mat)
 
     for step in range(1, num_steps + 1):
-        simu.bc_init()
+        simu.reset_bc()
         simu.add_dirichlet(nodes_left, [0, 0], ["x", "y"])
-        simu.add_surf_load(nodes_right, [traction * step / num_steps], ["y"])
+        simu.add_surface_load(nodes_right, [traction * step / num_steps], ["y"])
 
         simu.solve()
         simu.save_iter()

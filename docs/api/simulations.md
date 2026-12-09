@@ -9,18 +9,18 @@ and a {py:class}`~easyfea.models._IModel` (see {ref}`models`).
 In the simulation workflow, {py:class}`~easyfea.simulations._Simu` is the **central
 step**: it takes a mesh and a model, exposes boundary-condition methods
 ({py:func}`~easyfea.simulations._Simu.add_dirichlet`,
-{py:func}`~easyfea.simulations._Simu.add_surf_load`, …), drives the linear solver, and
-stores the solution history.
+{py:func}`~easyfea.simulations._Simu.add_surface_load`, …), drives the linear solver,
+and stores the solution history.
 
 With this module, you can construct:
 
 - Linear elastic simulations with {py:class}`~easyfea.simulations.Elastic`.
-- Nonlinear hyperelastic simulations with {py:class}`~easyfea.simulations.HyperElastic`.
+- Nonlinear hyperelastic simulations with {py:class}`~easyfea.simulations.Hyperelastic`.
 - Perfectly incompressible hyperelastic simulations, solved for displacement and
-  pressure, with {py:class}`~easyfea.simulations.IncompressibleHyperElastic` (see
+  pressure, with {py:class}`~easyfea.simulations.IncompressibleHyperelastic` (see
   {ref}`simulations-incompressible`).
 - Small-strain materials whose stress depends on the history of strain — plasticity,
-  viscoplasticity and viscoelasticity — with {py:class}`~easyfea.simulations.InElastic`
+  viscoplasticity and viscoelasticity — with {py:class}`~easyfea.simulations.Inelastic`
   (see {ref}`simulations-inelastic`).
 - Euler-Bernoulli and Timoshenko beam simulations with
   {py:class}`~easyfea.simulations.Beam` (each beam's `formulation=`).
@@ -80,9 +80,9 @@ A new scheme subclasses {py:class}`~easyfea.time_schemes._TimeScheme` (or
 
 (simulations-inelastic)=
 
-### InElastic
+### Inelastic
 
-{py:class}`~easyfea.simulations.InElastic` covers materials whose stress depends on the
+{py:class}`~easyfea.simulations.Inelastic` covers materials whose stress depends on the
 *history* of strain — plasticity, viscoplasticity, viscoelasticity — so it carries
 internal variables `z` from one converged step to the next. It solves **two nested
 problems**.
@@ -139,9 +139,9 @@ elements.
 
 (simulations-incompressible)=
 
-### IncompressibleHyperElastic
+### IncompressibleHyperelastic
 
-{py:class}`~easyfea.simulations.IncompressibleHyperElastic` enforces $J = 1$ exactly:
+{py:class}`~easyfea.simulations.IncompressibleHyperelastic` enforces $J = 1$ exactly:
 one Newton solves the displacement $\ub$ and the pressure $p$ together, as one system
 `[u | p]`.
 
@@ -175,17 +175,17 @@ from easyfea.geoms import Domain
 
 contour = Domain((0, 0), (1, 1), 0.1)
 mesh = contour.mesh_2d([], ElemType.QUAD4, is_organised=True)
-mesh_q2 = mesh._with_function_space(simulations.IncompressibleHyperElastic.U, 2)
+mesh_q2 = mesh._with_function_space(simulations.IncompressibleHyperelastic.U, 2)
 
 # here K is a shear coefficient, not a bulk modulus: the pressure enforces J = 1
 material = models.hyperelastic.NeoHookean(2, K=0.5)
-simu = simulations.IncompressibleHyperElastic(mesh_q2, material)
+simu = simulations.IncompressibleHyperelastic(mesh_q2, material)
 
-U = simulations.IncompressibleHyperElastic.U
-nodes_left = mesh_q2.nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
-nodes_right = mesh_q2.nodes_conditions(lambda x, y, z: x == 1, problem_type=U)
+U = simulations.IncompressibleHyperelastic.U
+nodes_left = mesh_q2.get_nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
+nodes_right = mesh_q2.get_nodes_conditions(lambda x, y, z: x == 1, problem_type=U)
 simu.add_dirichlet(nodes_left, [0, 0], ["x", "y"])
-simu.add_surf_load(nodes_right, [0.01], ["y"])
+simu.add_surface_load(nodes_right, [0.01], ["y"])
 simu.solve()
 
 p_n = simu.result("pressure")  # at the nodes
@@ -200,7 +200,7 @@ J_e = simu.result("J", at_nodes=False)  # on the elements
 - The simulation works on a copy of the given mesh that carries the pressure space,
   `simu.mesh`: node ids are the same, but moving the given mesh does not reach it.
 - `simu.pressure` is the vector of pressure DOFs. `simu.U` and `simu.P` name the two
-  problem types, and `simu.assembly((simu.U, simu.P))` assembles the coupled system; one
+  problem types, and `simu.assemble((simu.U, simu.P))` assembles the coupled system; one
   field alone raises.
 
 ```{seealso}

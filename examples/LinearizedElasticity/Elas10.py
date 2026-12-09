@@ -72,8 +72,8 @@ if __name__ == "__main__":
         plt.show()
 
     # Get nodes for boundary conditions and loading
-    nodes_borders = mesh.nodes_tags(["L0", "L1", "L2", "L3"])
-    nodes_load = mesh.nodes_point((0, 0))
+    nodes_borders = mesh.get_nodes_tags(["L0", "L1", "L2", "L3"])
+    nodes_load = mesh.get_nodes_point((0, 0))
 
     # ----------------------------------------------
     # Simulation
@@ -101,7 +101,7 @@ if __name__ == "__main__":
     # Time loop
     t = 0
     while t <= t_max:
-        simu.bc_init()
+        simu.reset_bc()
 
         # Set displacement boundary conditions
         simu.add_dirichlet(nodes_borders, [0, 0], ["x", "y"], description="[0,0]")

@@ -53,8 +53,8 @@ if __name__ == "__main__":
             f"error volume = {np.abs(mesh.volume - h**2 / 2 * thickness) / mesh.volume:.3e}"
         )
 
-    nodes_x0 = mesh.nodes_conditions(lambda x, y, z: x == 0)
-    nodes_y0 = mesh.nodes_conditions(lambda x, y, z: y == 0)
+    nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_y0 = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
 
     # ----------------------------------------------
     # Simulation
@@ -66,7 +66,7 @@ if __name__ == "__main__":
     simu = simulations.Elastic(mesh, material)
 
     simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_unknowns())
-    simu.add_surf_load(
+    simu.add_surface_load(
         nodes_x0, [lambda x, y, z: w * g * (h - y)], ["x"], description="[w*g*(h-y)]"
     )
     simu.add_volume_load(mesh.nodes, [-ro * g], ["y"], description="[-ro*g]")

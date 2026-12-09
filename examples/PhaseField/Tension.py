@@ -131,12 +131,14 @@ if __name__ == "__main__":
             )
 
         # Nodes
-        nodes_upper = mesh.nodes_conditions(lambda x, y, z: y == L)
-        nodes_lower = mesh.nodes_conditions(lambda x, y, z: y == 0)
-        nodes_right = mesh.nodes_conditions(
+        nodes_upper = mesh.get_nodes_conditions(lambda x, y, z: y == L)
+        nodes_lower = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
+        nodes_right = mesh.get_nodes_conditions(
             lambda x, y, z: (x == L) & (y > 0) & (y < L)
         )
-        nodes_crack = mesh.nodes_conditions(lambda x, y, z: (y == L / 2) & (x <= L / 2))
+        nodes_crack = mesh.get_nodes_conditions(
+            lambda x, y, z: (y == L / 2) & (x <= L / 2)
+        )
         if open_crack:
             nodes_detect = mesh.nodes.copy()
         else:
@@ -177,7 +179,7 @@ if __name__ == "__main__":
         """
 
         def loading(dep):
-            simu.bc_init()
+            simu.reset_bc()
             if not open_crack:
                 simu.add_dirichlet(nodes_crack, [1], ["d"], simu.D)
             if dim == 2:
@@ -192,7 +194,7 @@ if __name__ == "__main__":
         simu = simulations.PhaseField(mesh, pfm, folder=folder_save)
         simu.results_set_bc_summary(config)
 
-        dofs_y_upper = simu.bc_dofs_nodes(nodes_upper, ["y"])
+        dofs_y_upper = simu.get_nodes_dofs(nodes_upper, ["y"])
 
         num_detect = 0
         list_dep = []
