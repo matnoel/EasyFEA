@@ -572,7 +572,7 @@ def save_simu(
                         simu.mesh.group_elem.order,
                         folder,
                         filename,
-                        simu.results_displacement_matrix()[:, : simu.mesh.in_dim],
+                        simu.get_results_displacement_matrix()[:, : simu.mesh.in_dim],
                         100,
                     )
                     file.write(solution_file + "\n")

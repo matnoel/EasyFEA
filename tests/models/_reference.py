@@ -83,9 +83,9 @@ def affine_kinematics(
     """`ne` QUAD4 / HEXA8 unit elements in a row, displaced by the affine `u = scale·grad_u[:dim, :dim]·x`."""
     domain = Domain((0, 0), (ne, 1), 1.0)
     if dim == 2:
-        mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
+        mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     else:
-        mesh = domain.mesh_extrude(
+        mesh = domain.create_mesh_extrusion(
             [],
             [0, 0, 1],
             [1],

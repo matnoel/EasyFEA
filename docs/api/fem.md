@@ -49,14 +49,15 @@ some examples). The {py:class}`~easyfea.fem.Mesher` class serves as an interface
 [Gmsh](https://gmsh.info/), a powerful meshing tool, and includes the following primary
 functions for mesh generation:
 
-- {py:meth}`~easyfea.fem.Mesher.mesh_2d`: Generates a 2D mesh.
-- {py:meth}`~easyfea.fem.Mesher.mesh_extrude`: Creates a mesh by extruding a 2D shape.
-- {py:meth}`~easyfea.fem.Mesher.mesh_revolve`: Generates a mesh by revolving a 2D shape
-  around an axis.
-- {py:meth}`~easyfea.fem.Mesher.mesh_import_part`: Imports a CAD part (e.g., .stp) to
-  create a mesh.
-- {py:meth}`~easyfea.fem.Mesher.mesh_import_mesh`: Imports an existing Gmsh mesh. Other
-  formats are read by {py:mod}`easyfea.io`:
+- {py:meth}`~easyfea.fem.Mesher.create_mesh_2d`: Generates a 2D mesh.
+- {py:meth}`~easyfea.fem.Mesher.create_mesh_extrusion`: Creates a mesh by extruding a 2D
+  shape.
+- {py:meth}`~easyfea.fem.Mesher.create_mesh_revolution`: Generates a mesh by revolving a
+  2D shape around an axis.
+- {py:meth}`~easyfea.fem.Mesher.create_mesh_from_part`: Imports a CAD part (e.g., .stp)
+  to create a mesh.
+- {py:meth}`~easyfea.fem.Mesher.create_mesh_from_file`: Imports an existing Gmsh mesh.
+  Other formats are read by {py:mod}`easyfea.io`:
 - {py:func}`~easyfea.io.medit.load_mesh`: Imports a Medit mesh.
 - {py:func}`~easyfea.io.gmsh.load_mesh`: Imports a Gmsh mesh.
 - {py:func}`~easyfea.io.pyvista.pyvista_to_easyfea`: Imports a PyVista mesh

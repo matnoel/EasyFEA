@@ -204,7 +204,7 @@ class _Behavior(_IModel, _IObserver):
         observable: Observable,
         event: str,
     ) -> None:
-        self.need_update()
+        self.request_update()
 
     @abstractmethod
     def update(
@@ -225,12 +225,12 @@ class _Behavior(_IModel, _IObserver):
     ) -> "Array":
         """(6,) strain, internal state ``z`` -> (6,) stress, with no step: ``update`` returns ``stress(eps, new)``."""
 
-    def virgin_internals(self) -> Any:
+    def create_virgin_internals(self) -> Any:
         """The internal variables of the virgin material; override it when their size depends on the instance."""
         return self.Internals()
 
-    def need_update(self, value=True) -> None:
-        super().need_update(value)
+    def request_update(self, value=True) -> None:
+        super().request_update(value)
         # jit captured the parameters at its first trace
         for cached in ("_C", *_Behavior.__KERNELS):
             self.__dict__.pop(cached, None)
@@ -244,7 +244,7 @@ class _Behavior(_IModel, _IObserver):
         point: Callable,
         in_axes: int | tuple = 0,
     ) -> Callable:
-        """``point`` lifted to every quadrature point, built once until :meth:`need_update`."""
+        """``point`` lifted to every quadrature point, built once until :meth:`request_update`."""
         if name not in self.__dict__:
             from .._autodiff import enable_x64, vmap_e_q
 
@@ -256,9 +256,11 @@ class _Behavior(_IModel, _IObserver):
     # The internal state at every point: one (ne, nq, ...) array per internal variable
     # --------------------------------------------------------------------------
 
-    def virgin_internals_e_q(self, ne: int, nq: int) -> dict[str, FeArray]:
+    def create_virgin_internals_at_quadrature_points(
+        self, ne: int, nq: int
+    ) -> dict[str, FeArray]:
         """The virgin internal state at every point, by name; plane stress adds ``eps_zz``."""
-        virgin = self.virgin_internals()._asdict()
+        virgin = self.create_virgin_internals()._asdict()
         if self.plane_stress:
             virgin["eps_zz"] = ZERO_SCALAR
         return {
@@ -283,7 +285,7 @@ class _Behavior(_IModel, _IObserver):
         import jax.numpy as jnp
 
         point = self.__with_stiffness(C)
-        internals = type(self.virgin_internals())
+        internals = type(self.create_virgin_internals())
         z_old = internals(**{name: z[name] for name in internals._fields})
 
         def update_named(eps6):
@@ -316,7 +318,7 @@ class _Behavior(_IModel, _IObserver):
         import jax.numpy as jnp
 
         point = self.__with_stiffness(C)
-        internals = type(self.virgin_internals())
+        internals = type(self.create_virgin_internals())
         state = internals(**{name: z[name] for name in internals._fields})
         if self.dim == 3:
             return point.stress(eps, state, **external)
@@ -388,7 +390,7 @@ class _Behavior(_IModel, _IObserver):
         eps_e_q = FeArray.asfearray(eps_e_q)
         ne, nq = eps_e_q.shape[:2]
         if z_e_q is None:
-            z_e_q = self.virgin_internals_e_q(ne, nq)
+            z_e_q = self.create_virgin_internals_at_quadrature_points(ne, nq)
         external = self.__broadcast_externals(external, ne, nq)
 
         # dt is shared
@@ -556,7 +558,11 @@ class MaterialPoint:
             states.append(z)
 
         out = {"strain": np.array(strains), "stress": np.array(stresses)}
-        names = self.behavior.virgin_internals_e_q(1, 1) if z is None else z
+        names = (
+            self.behavior.create_virgin_internals_at_quadrature_points(1, 1)
+            if z is None
+            else z
+        )
         for name in names:
             out[name] = np.array([state[name] for state in states])
         return out

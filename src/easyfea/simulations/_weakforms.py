@@ -70,7 +70,7 @@ class WeakForms(_Simu):
         super().__init__(mesh, model, folder, verbosity)
 
         if is_nonlinear:
-            self.solver_set_nonlinear_strategy(
+            self.set_solver_nonlinear_strategy(
                 Newton(abs_tol=tol_conv, max_iter=max_iter)
             )
 
@@ -89,7 +89,7 @@ class WeakForms(_Simu):
         else:
             raise ValueError("Unknown dpn configuration.")
 
-    def results_node_fields_element_fields(
+    def get_results_node_fields_element_fields(
         self, details=False
     ) -> tuple[list[str], list[str]]:
         nodes_field = [
@@ -176,11 +176,11 @@ class WeakForms(_Simu):
             field = Field(group_elem, field.num_dofs_per_node, field.matrix_type)
 
         tic = Tic()
-        values_e = form.integrate_e(field)
+        values_e = form.integrate_over_elements(field)
         tic.tac("Matrix", "Integrate the weak form.", self._verbosity)
         return values_e
 
-    def results_displacement_matrix(self) -> _types.FloatArray:
+    def get_results_displacement_matrix(self) -> _types.FloatArray:
 
         dpn = self.weak_forms.field.num_dofs_per_node
         nn = self.mesh.num_nodes

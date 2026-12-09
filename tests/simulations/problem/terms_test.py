@@ -57,7 +57,7 @@ def two_arrays(group_elem):
 
 def make_simu() -> simulations.Thermal:
     domain = Domain((0, 0), (1, 1))
-    mesh = domain.mesh_2d()
+    mesh = domain.create_mesh_2d()
     return simulations.Thermal(mesh, models.Thermal(1, 1))
 
 
@@ -79,7 +79,7 @@ def _inclusion_mesh() -> Mesh:
     """Rectangle tagged S0 around a filled circle tagged S1."""
     domain = Domain((0, 0), (2, 1), 0.25)
     circle = Circle((1, 0.5), 0.4, 0.1, is_filled=True)
-    return domain.mesh_2d([circle], ElemType.TRI3)
+    return domain.create_mesh_2d([circle], ElemType.TRI3)
 
 
 # ----------------------------------------------
@@ -196,13 +196,13 @@ def test_term_scale_is_one_until_scaled():
     term = Term("K", stand_in_operator)
 
     assert term.scale == 1.0
-    assert term.scaled(2.0).scaled(3.0).scale == 6.0
+    assert term.with_scale(2.0).with_scale(3.0).scale == 6.0
 
 
 def test_term_scaled_routes_a_copy_to_other_slots():
     term = Term("K", stand_in_operator)
 
-    damping = term.scaled(0.5, "C")
+    damping = term.with_scale(0.5, "C")
 
     assert damping.slots == ("C",)
     assert term.slots == ("K",) and term.scale == 1.0
@@ -490,7 +490,7 @@ def test_integrate_terms_keeps_the_cached_array_of_a_constant_term():
 
 def test_integrate_terms_hands_operators_the_group_of_the_field_space():
     domain = Domain((0, 0), (1, 1))
-    mesh = domain.mesh_2d([], ElemType.TRI3)
+    mesh = domain.create_mesh_2d([], ElemType.TRI3)
     mesh_p2 = mesh._with_function_space(simulations.Thermal.problem_type, 2)
     simu = simulations.Thermal(mesh_p2, models.Thermal(1, 1))
     group_elem = mesh_p2.group_elem
@@ -574,7 +574,7 @@ def test_integrate_terms_rejects_a_swapped_block():
 
 def test_integrate_terms_hands_a_spanning_term_one_group_per_field():
     domain = Domain((0, 0), (1, 1), 0.5)
-    mesh = domain.mesh_2d([], ElemType.TRI3)
+    mesh = domain.create_mesh_2d([], ElemType.TRI3)
     mesh_p2 = mesh._with_function_space(D, 2)
     simu = coupled_phasefield(mesh=mesh_p2)
     seen = {}
@@ -593,7 +593,7 @@ def test_integrate_terms_hands_a_spanning_term_one_group_per_field():
 def test_term_scaled_keeps_its_blocks():
     simu = coupled_phasefield()
     group_elem = simu.mesh.group_elem
-    term = Term("K", coupling, problem_types=((D, U),)).scaled(2.0)
+    term = Term("K", coupling, problem_types=((D, U),)).with_scale(2.0)
 
     (c,) = integrate_terms(simu, [term], D)
 
@@ -611,7 +611,7 @@ class Heated(simulations.Thermal):
 
     def __init__(self):
         domain = Domain((0, 0), (1, 1))
-        mesh = domain.mesh_2d()
+        mesh = domain.create_mesh_2d()
         super().__init__(mesh, models.Thermal(1, 1))
         self.source = 1.0
 
@@ -622,7 +622,7 @@ class Heated(simulations.Thermal):
     @source.setter
     def source(self, value: float) -> None:
         self._source = value
-        self.need_update()
+        self.request_update()
 
     def get_terms(
         self, x: UnknownValues, problem_type: ProblemType | None = None
@@ -634,7 +634,7 @@ class Heated(simulations.Thermal):
     def solve_held_at_zero(self) -> np.ndarray:
         """Solves with the temperature fixed to 0 on the edge x = 0."""
         self.reset_bc()
-        nodes_x0 = self.mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+        nodes_x0 = self.mesh.get_nodes_where(lambda x, y, z: x == 0)
         self.add_dirichlet(nodes_x0, [0], ["t"])
         return self.solve().copy()
 
@@ -654,7 +654,7 @@ class Stiffened(Heated):
     @stiffness.setter
     def stiffness(self, value: float) -> None:
         self._stiffness = value
-        self.need_update()
+        self.request_update()
 
     def get_terms(
         self, x: UnknownValues, problem_type: ProblemType | None = None
@@ -678,8 +678,8 @@ class Sprung(Heated):
     ) -> list[Term]:
         spring = Term("K", self.operator, constant=True)
         return super().get_terms(x, problem_type) + [
-            spring.scaled(self.alpha),
-            spring.scaled(self.beta, "C"),
+            spring.with_scale(self.alpha),
+            spring.with_scale(self.beta, "C"),
         ]
 
 
@@ -735,7 +735,7 @@ def test_term_scale_reaches_the_matrix_without_integrating_again():
     simu.assemble()
 
     simu.alpha = 5.0
-    simu.need_update()
+    simu.request_update()
     K = simu.assemble()[0]
 
     assert simu.operator.calls == 1

@@ -22,7 +22,7 @@ def _integrate(section: "Mesh", func: Callable) -> float:
     """∫_S f(x, y, z) dS."""
     return float(
         sum(
-            group_elem.integrate_e(func).sum()
+            group_elem.integrate_over_elements(func).sum()
             for group_elem in section.get_list_group_elem(2)
         )
     )

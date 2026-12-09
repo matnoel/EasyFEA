@@ -1118,7 +1118,7 @@ class Mesher:
         entities.extend([(3, volume) for volume in volumes])
         return entities
 
-    def mesh_import_mesh(
+    def create_mesh_from_file(
         self,
         mesh: str,
         set_physical_groups_from_entities=True,
@@ -1169,7 +1169,7 @@ class Mesher:
 
         return self._mesh_get_mesh(coef)
 
-    def mesh_import_part(
+    def create_mesh_from_part(
         self,
         file: str,
         dim: int,
@@ -1473,7 +1473,7 @@ class Mesher:
         return crack_lines, crack_surfaces, open_points, open_lines
 
     @_raises_mesh_error
-    def mesh_1d(
+    def create_mesh_1d(
         self,
         lines: ContourCompatible | Contour | list,
         elem_type: ElemType = ElemType.SEG2,
@@ -1539,7 +1539,7 @@ class Mesher:
 
         return self._mesh_get_mesh()
 
-    def mesh_beams(
+    def create_mesh_beams(
         self,
         beams: list["_Beam"],  # type: ignore
         elem_type=ElemType.SEG3,
@@ -1569,7 +1569,7 @@ class Mesher:
             additional_points = []
         assert isinstance(beams, Collection), "beams must be a list of beams."
 
-        mesh = self.mesh_1d(
+        mesh = self.create_mesh_1d(
             [beam.line for beam in beams], elem_type, additional_points, path
         )
 
@@ -1608,7 +1608,7 @@ class Mesher:
         return hollow_loops, filled_loops
 
     @_raises_mesh_error
-    def mesh_2d(
+    def create_mesh_2d(
         self,
         contour: GeomCompatible,
         inclusions: list[GeomCompatible] | None = None,
@@ -1700,7 +1700,7 @@ class Mesher:
         return self._mesh_get_mesh()
 
     @_raises_mesh_error
-    def mesh_extrude(
+    def create_mesh_extrusion(
         self,
         contour: GeomCompatible,
         inclusions: list[GeomCompatible] | None = None,
@@ -1813,7 +1813,7 @@ class Mesher:
         return self._mesh_get_mesh()
 
     @_raises_mesh_error
-    def mesh_revolve(
+    def create_mesh_revolution(
         self,
         contour: GeomCompatible,
         inclusions: list[GeomCompatible],

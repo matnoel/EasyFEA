@@ -153,7 +153,7 @@ if __name__ == "__main__":
     r = 1 * np.sqrt(f / np.pi)
     inclusion = Circle((0, 0), 2 * r, mesh_size, is_filled=True)
 
-    mesh = contour.mesh_2d([inclusion], ElemType.TRI6)
+    mesh = contour.create_mesh_2d([inclusion], ElemType.TRI6)
 
     viz.matplotlib.plot_mesh(mesh, title="RVE")
 
@@ -201,7 +201,7 @@ if __name__ == "__main__":
 
     matrix_type = MatrixType.MASS
     u_e = np.stack(
-        [mesh.locates_sol_e(u) for u in (u11, u22, u12)],
+        [mesh.locate_sol(u) for u in (u11, u22, u12)],
         axis=-1,
     )  # (ne, npe·dim, 3)
 

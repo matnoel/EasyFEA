@@ -43,7 +43,7 @@ domain:
     h = 13
 
     domain = Domain((0, 0), (L, h), h / 3)
-    mesh = domain.mesh_2d([], ElemType.QUAD9, is_organised=True)
+    mesh = domain.create_mesh_2d([], ElemType.QUAD9, is_organised=True)
     viz.matplotlib.plot_mesh(mesh)
 ```
 
@@ -75,8 +75,8 @@ and visualizing the results is straightforward.
 ```{eval-rst}
 .. jupyter-execute::
     
-    nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-    nodes_xl = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
+    nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L)
 
     simu.add_dirichlet(nodes_x0, [0, 0], ["x", "y"])
     simu.add_surface_load(nodes_xl, [F / h / h], ["y"])

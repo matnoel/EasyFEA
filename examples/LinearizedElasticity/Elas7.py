@@ -31,7 +31,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # outputs
-    folder = paths.results_dir()
+    folder = paths.get_results_dir()
     make_movie = False
     make_paraview = True
 
@@ -88,9 +88,11 @@ if __name__ == "__main__":
 
     # get the mesh
     if dim == 2:
-        mesh = contour.mesh_2d(inclusions, ElemType.TRI3)
+        mesh = contour.create_mesh_2d(inclusions, ElemType.TRI3)
     else:
-        mesh = contour.mesh_extrude(inclusions, [0, 0, thickness], [4], ElemType.PRISM6)
+        mesh = contour.create_mesh_extrusion(
+            inclusions, [0, 0, thickness], [4], ElemType.PRISM6
+        )
 
     # get loading nodes
     nodes_load = mesh.get_nodes_cylinder(circle1)
@@ -143,7 +145,7 @@ if __name__ == "__main__":
     ).show()
 
     if make_movie:
-        viz.pyvista.movie_simu(
+        viz.pyvista.create_movie_simu(
             simu,
             "Svm",
             folder,

@@ -73,7 +73,9 @@ if __name__ == "__main__":
 
     if dim == 2:
         crack = Line(pc1, pc2, mesh_size / 6, is_open=open_crack)
-        mesh = contour.mesh_2d(inclusions, elem_type=ElemType.TRI6, cracks=[crack])
+        mesh = contour.create_mesh_2d(
+            inclusions, elem_type=ElemType.TRI6, cracks=[crack]
+        )
     else:
         pc3 = pc2.copy()
         pc3.translate(*extrude)
@@ -84,7 +86,7 @@ if __name__ == "__main__":
         l3 = Line(pc3, pc4, mesh_size / 6, is_open=open_crack)
         l4 = Line(pc4, pc1, mesh_size / 6)
         crack = Contour([l1, l2, l3, l4], is_open=open_crack)
-        mesh = contour.mesh_extrude(
+        mesh = contour.create_mesh_extrusion(
             inclusions, extrude, [], ElemType.TETRA4, cracks=[crack]
         )
 
@@ -97,8 +99,8 @@ if __name__ == "__main__":
     simu = simulations.Elastic(mesh, material)
 
     if is_symmetric:
-        nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-        nodes_y0 = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
+        nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
+        nodes_y0 = mesh.get_nodes_where(lambda x, y, z: y == 0)
         simu.add_dirichlet(nodes_x0, [0], ["x"])
         simu.add_dirichlet(nodes_y0, [0], ["y"])
 

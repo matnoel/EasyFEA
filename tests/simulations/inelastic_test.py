@@ -66,20 +66,20 @@ class Linear(_Behavior):
 def mesh_2d():
     """4 QUAD4 in a row."""
     domain = Domain((0, 0), (L, H), L / 4)
-    return domain.mesh_2d([], ElemType.QUAD4)
+    return domain.create_mesh_2d([], ElemType.QUAD4)
 
 
 @pytest.fixture(scope="module")
 def mesh_fine():
     domain = Domain((0, 0), (L, H), L / 8)
-    return domain.mesh_2d([], ElemType.QUAD4)
+    return domain.create_mesh_2d([], ElemType.QUAD4)
 
 
 @pytest.fixture(scope="module")
 def mesh_3d():
     """4 HEXA8 in a row."""
     domain = Domain((0, 0), (L, H), L / 4)
-    return domain.mesh_extrude([], [0, 0, H], [1], ElemType.HEXA8)
+    return domain.create_mesh_extrusion([], [0, 0, H], [1], ElemType.HEXA8)
 
 
 def _isotropic_2d(plane_stress: bool = False) -> Isotropic:
@@ -95,8 +95,8 @@ def _isotropic_2d(plane_stress: bool = False) -> Isotropic:
 def _pull(simu, mesh: Mesh, u: float = 1.0) -> None:
     """Clamped at x=0, pulled at x=L."""
     simu.reset_bc()
-    nodes_clamped = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-    nodes_pulled = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+    nodes_clamped = mesh.get_nodes_where(lambda x, y, z: x == 0)
+    nodes_pulled = mesh.get_nodes_where(lambda x, y, z: x == L)
     simu.add_dirichlet(nodes_clamped, [0] * mesh.dim, simu.get_unknowns())
     simu.add_dirichlet(nodes_pulled, [u], ["x"])
     simu.solve()
@@ -136,7 +136,7 @@ def test_inelastic_linear_behavior_matches_elastic_in_2d(subtests, mesh_2d: Mesh
 def test_inelastic_heterogeneous_linear_behavior_matches_elastic():
     """One group, so that E can be given per element."""
     domain = Domain((0, 0), (L, H), L / 4)
-    mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
+    mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     group = mesh.group_elem
     E_e = np.where(group.coord[group.connect].mean(1)[:, 0] < L / 2, E / 3, E)
     elastic = Isotropic(2, E=E_e, v=nu, thickness=H)
@@ -342,7 +342,7 @@ def test_inelastic_an_unconverged_solve_commits_nothing(mesh_2d: Mesh):
     simu = simulations.Inelastic(mesh_2d, _plastic(_isotropic_2d()))
     _pull(simu, mesh_2d, 0.5)
     p = simu.result("p", at_nodes=False)
-    simu.solver_set_nonlinear_strategy(
+    simu.set_solver_nonlinear_strategy(
         Newton(abs_tol=1e-6, rel_tol=1e-10, inc_tol=1e-11, max_iter=2)
     )
 
@@ -366,7 +366,7 @@ def test_inelastic_internal_variables_are_reset_by_a_mesh_change(
     for name, (size, elem_type) in NEW_MESHES.items():
         with subtests.test(newMesh=name):
             domain = Domain((0, 0), (L, H), size)
-            new_mesh = domain.mesh_2d([], elem_type)
+            new_mesh = domain.create_mesh_2d([], elem_type)
             fresh = simulations.Inelastic(new_mesh, _plastic(elastic))
             _pull(fresh, new_mesh)
             simu = simulations.Inelastic(mesh_2d, _plastic(elastic))
@@ -637,7 +637,7 @@ def test_inelastic__compute_sigma_is_per_group_and_uniaxial(subtests):
 
 def _one_element(elem_type: ElemType) -> Mesh:
     domain = Domain((0, 0), (1, 1), 1.0)
-    return domain.mesh_2d([], elem_type, is_organised=True)
+    return domain.create_mesh_2d([], elem_type, is_organised=True)
 
 
 def _past_yield(mesh: Mesh) -> simulations.Inelastic:
@@ -645,8 +645,8 @@ def _past_yield(mesh: Mesh) -> simulations.Inelastic:
     elastic = models.elastic.Isotropic(2, E, nu, plane_stress=False)
     simu = simulations.Inelastic(mesh, _plastic(elastic))
     U = simulations.Inelastic.U
-    nodes_clamped = mesh.get_nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
-    nodes_pulled = mesh.get_nodes_conditions(lambda x, y, z: x == 1, problem_type=U)
+    nodes_clamped = mesh.get_nodes_where(lambda x, y, z: x == 0, problem_type=U)
+    nodes_pulled = mesh.get_nodes_where(lambda x, y, z: x == 1, problem_type=U)
     for u in np.array([1, 3, 6]) * SIGMA_Y / E:
         simu.reset_bc()
         simu.add_dirichlet(nodes_clamped, [0, 0], ["x", "y"])
@@ -697,13 +697,11 @@ def _plastic_steps(mesh: Mesh, grads: np.ndarray, plane_stress: bool = False):
     """Plasticity driven through the in-plane gradients ``grads``: in-plane ``u`` on the edges, the centre free; in 3D uz = 0, only on the bottom face under plane stress."""
     elastic = Isotropic(mesh.dim, E=E, v=nu, plane_stress=plane_stress)
     simu = simulations.Inelastic(mesh, Plasticity(elastic, VonMises(200.0), Perfect()))
-    nodes_edge = mesh.get_nodes_conditions(
-        lambda x, y, z: (x * (1 - x) * y * (1 - y)) == 0
-    )
+    nodes_edge = mesh.get_nodes_where(lambda x, y, z: (x * (1 - x) * y * (1 - y)) == 0)
     if plane_stress:
-        nodes_z = mesh.get_nodes_conditions(lambda x, y, z: z == 0)
+        nodes_z = mesh.get_nodes_where(lambda x, y, z: z == 0)
     else:
-        nodes_z = mesh.get_nodes_conditions(lambda x, y, z: x == x)
+        nodes_z = mesh.get_nodes_where(lambda x, y, z: x == x)
     for grad in grads:
         simu.reset_bc()
         u = affine_u(mesh.coord, mesh.dim, grad).reshape(-1, mesh.dim)[nodes_edge]

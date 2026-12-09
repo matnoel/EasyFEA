@@ -10,7 +10,7 @@ from abc import ABC, abstractmethod
 import numpy as np
 import copy
 
-from ._utils import Point, rotate, symmetry, as_coords, distance_to_polyline
+from ._utils import Point, rotate, mirror, as_coords, distance_to_polyline
 
 from ..fem._utils import ElemType
 from typing import Iterable, TYPE_CHECKING, TypeAlias
@@ -217,7 +217,7 @@ class _Geom(ABC):
             point.translate(*dec[p])
         return obj if copy else None
 
-    def symmetry(
+    def mirror(
         self,
         point: _types.Coords = (0, 0, 0),
         n: _types.Coords = (1, 0, 0),
@@ -241,13 +241,13 @@ class _Geom(ABC):
         """
         obj = self.copy() if copy else self
         old_coord = obj.coord
-        new_coord = symmetry(old_coord, point, n)
+        new_coord = mirror(old_coord, point, n)
         dec = new_coord - old_coord
         for p, pt in enumerate(obj.points):
             pt.translate(*dec[p])
         return obj if copy else None
 
-    def mesh_1d(
+    def create_mesh_1d(
         self,
         elem_type: ElemType = ElemType.SEG2,
         additional_points: list[Point] | None = None,
@@ -272,7 +272,7 @@ class _Geom(ABC):
         from ..fem._mesher import Mesher
 
         mesher = Mesher()
-        mesh = mesher.mesh_1d(
+        mesh = mesher.create_mesh_1d(
             [self],
             elem_type=elem_type,
             additional_points=additional_points,
@@ -280,7 +280,7 @@ class _Geom(ABC):
         )
         return mesh
 
-    def mesh_2d(
+    def create_mesh_2d(
         self,
         inclusions: list[GeomCompatible] | None = None,
         elem_type: ElemType = ElemType.TRI3,
@@ -323,7 +323,7 @@ class _Geom(ABC):
         from ..fem._mesher import Mesher
 
         mesher = Mesher()
-        mesh = mesher.mesh_2d(
+        mesh = mesher.create_mesh_2d(
             self,
             inclusions=inclusions,
             elem_type=elem_type,
@@ -337,7 +337,7 @@ class _Geom(ABC):
         )
         return mesh
 
-    def mesh_extrude(
+    def create_mesh_extrusion(
         self,
         inclusions: list[GeomCompatible] | None = None,
         extrude: _types.Coords = (0, 0, 1),
@@ -386,7 +386,7 @@ class _Geom(ABC):
         from ..fem._mesher import Mesher
 
         mesher = Mesher()
-        mesh = mesher.mesh_extrude(
+        mesh = mesher.create_mesh_extrusion(
             self,
             inclusions=inclusions,
             extrude=extrude,
@@ -402,7 +402,7 @@ class _Geom(ABC):
         )
         return mesh
 
-    def mesh_revolve(
+    def create_mesh_revolution(
         self,
         inclusions: list[GeomCompatible],
         point: _types.Coords,
@@ -457,7 +457,7 @@ class _Geom(ABC):
         from ..fem._mesher import Mesher
 
         mesher = Mesher()
-        mesh = mesher.mesh_revolve(
+        mesh = mesher.create_mesh_revolution(
             self,
             inclusions=inclusions,
             point=point,

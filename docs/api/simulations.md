@@ -52,7 +52,7 @@ $$
 \Krm \, \urm^{n+\alpha} + \Crm \, \vrm^{n+\alpha} = \Frm^{n+\alpha}
 $$ (parabolic)
 
-Set with {py:func}`~easyfea.simulations._Simu.solver_set_parabolic_algorithm`.
+Set with {py:func}`~easyfea.simulations._Simu.set_solver_parabolic_algorithm`.
 
 | Method         | α   | Order | Stability              |
 | -------------- | --- | ----- | ---------------------- |
@@ -65,7 +65,7 @@ $$
 \Krm \, \urm + \Crm \, \vrm + \Mrm \, \arm = \Frm
 $$ (hyperbolic)
 
-Set with {py:func}`~easyfea.simulations._Simu.solver_set_hyperbolic_algorithm`.
+Set with {py:func}`~easyfea.simulations._Simu.set_solver_hyperbolic_algorithm`.
 
 | Method         | `time_schemes.hyperbolic`                                  | Order | Stability                         | Notes                                                             |
 | -------------- | ---------------------------------------------------------- | ----- | --------------------------------- | ----------------------------------------------------------------- |
@@ -174,7 +174,7 @@ from easyfea import ElemType, models, simulations
 from easyfea.geoms import Domain
 
 contour = Domain((0, 0), (1, 1), 0.1)
-mesh = contour.mesh_2d([], ElemType.QUAD4, is_organised=True)
+mesh = contour.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
 mesh_q2 = mesh._with_function_space(simulations.IncompressibleHyperelastic.U, 2)
 
 # here K is a shear coefficient, not a bulk modulus: the pressure enforces J = 1
@@ -182,8 +182,8 @@ material = models.hyperelastic.NeoHookean(2, K=0.5)
 simu = simulations.IncompressibleHyperelastic(mesh_q2, material)
 
 U = simulations.IncompressibleHyperelastic.U
-nodes_left = mesh_q2.get_nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
-nodes_right = mesh_q2.get_nodes_conditions(lambda x, y, z: x == 1, problem_type=U)
+nodes_left = mesh_q2.get_nodes_where(lambda x, y, z: x == 0, problem_type=U)
+nodes_right = mesh_q2.get_nodes_where(lambda x, y, z: x == 1, problem_type=U)
 simu.add_dirichlet(nodes_left, [0, 0], ["x", "y"])
 simu.add_surface_load(nodes_right, [0.01], ["y"])
 simu.solve()

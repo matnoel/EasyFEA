@@ -164,7 +164,9 @@ class _Elastic(_IModel, ABC):
         return 0.5 * sigma_e_q @ epsilon_e_q
 
     @abstractmethod
-    def walpole_decomposition(self) -> tuple[_types.FloatArray, _types.FloatArray]:
+    def compute_walpole_decomposition(
+        self,
+    ) -> tuple[_types.FloatArray, _types.FloatArray]:
         """Walpole's decomposition in Kelvin Mandel notation such that:\n
         C = sum(ci * Ei).\n
         returns ci, Ei"""
@@ -296,7 +298,9 @@ class Isotropic(_Elastic):
             ]
         )
 
-    def walpole_decomposition(self) -> tuple[_types.FloatArray, _types.FloatArray]:
+    def compute_walpole_decomposition(
+        self,
+    ) -> tuple[_types.FloatArray, _types.FloatArray]:
         c2 = self.get_mu()
         c1 = self.get_lambda(3) + 2 / 3 * c2
 
@@ -435,7 +439,9 @@ class TransverselyIsotropic(_Elastic):
             ]
         )
 
-    def walpole_decomposition(self) -> tuple[_types.FloatArray, _types.FloatArray]:
+    def compute_walpole_decomposition(
+        self,
+    ) -> tuple[_types.FloatArray, _types.FloatArray]:
         El = self.El
         Gl = self.Gl
         vl = self.vl
@@ -624,7 +630,9 @@ class Orthotropic(_Elastic):
             ]
         )
 
-    def walpole_decomposition(self) -> tuple[_types.FloatArray, _types.FloatArray]:
+    def compute_walpole_decomposition(
+        self,
+    ) -> tuple[_types.FloatArray, _types.FloatArray]:
         # see section 3.6: https://doi.org/10.1007/s10659-012-9396-z
 
         a, b, c = self._unit_axes()
@@ -709,12 +717,14 @@ class Anisotropic(_Elastic):
         if np.abs(C - np.swapaxes(C, -2, -1)).max() > 1e-12 * np.abs(C).max():
             raise ValueError("C must be symmetric.")
         self.__C = _kelvin_mandel.from_voigt(C) if use_voigt_notation else C.copy()
-        self.need_update()
+        self.request_update()
 
     def _material_c(self) -> _types.FloatArray:
         return self.__C
 
-    def walpole_decomposition(self) -> tuple[_types.FloatArray, _types.FloatArray]:
+    def compute_walpole_decomposition(
+        self,
+    ) -> tuple[_types.FloatArray, _types.FloatArray]:
         raise NotImplementedError(
             "A general anisotropic C has no Walpole decomposition."
         )

@@ -41,7 +41,7 @@ if TYPE_CHECKING:
 # others
 if TYPE_CHECKING:
     from ..geoms import Line, Domain, Circle
-from ..geoms import Point, rotate, symmetry, normalize, angle_between
+from ..geoms import Point, rotate, mirror, normalize, angle_between
 
 
 class AmbiguousGroupError(Exception):
@@ -399,7 +399,7 @@ class Mesh(Observable):
         new_coord = rotate(old_coord, theta, center, direction)
         self.coord = new_coord
 
-    def symmetry(
+    def mirror(
         self,
         point: _types.Coords = (0, 0, 0),
         n: _types.Coords = (1, 0, 0),
@@ -414,7 +414,7 @@ class Mesh(Observable):
             normal vector to the reflection plane, by default (1,0,0) (yz-plane)
         """
         old_coord = self.coord
-        new_coord = symmetry(old_coord, point, n)
+        new_coord = mirror(old_coord, point, n)
         self.coord = new_coord
 
     @property
@@ -787,7 +787,7 @@ class Mesh(Observable):
             return nodes
         return space._close_selection(nodes)
 
-    def get_nodes_conditions(
+    def get_nodes_where(
         self, func, problem_type: "ProblemType | None" = None
     ) -> _types.IntArray:
         """Returns nodes that meet the specified conditions.
@@ -811,11 +811,11 @@ class Mesh(Observable):
         """
         list_group_elem = self.__get_selection_groups(problem_type)
         if len(list_group_elem) == 1:
-            nodes = list_group_elem[0].get_nodes_conditions(func)
+            nodes = list_group_elem[0].get_nodes_where(func)
             return self.__close_selection(nodes, problem_type)
         all_nodes: set[int] = set()
         for group_elem in list_group_elem:
-            all_nodes.update(group_elem.get_nodes_conditions(func).tolist())
+            all_nodes.update(group_elem.get_nodes_where(func).tolist())
         return self.__close_selection(
             np.array(sorted(all_nodes), dtype=int), problem_type
         )
@@ -1021,11 +1021,11 @@ class Mesh(Observable):
         for space in self.__dict_function_space.values():
             space._update_tags()
 
-    def locates_sol_e(
+    def locate_sol(
         self, sol: _types.FloatArray, num_dofs_per_node: int | None = None
     ) -> _types.FloatArray:
         """Locates sol on elements, ``(ne, ...)``."""
-        return self.group_elem.locates_sol_e(sol, num_dofs_per_node)
+        return self.group_elem.locate_sol(sol, num_dofs_per_node)
 
     def get_node_values(self, result_e: _types.FloatArray) -> _types.FloatArray:
         """Get node values from element values.\n
@@ -1641,7 +1641,7 @@ def assemble_projector(
     return proj.tocsr()
 
 
-def mesh_optim(
+def optimize_mesh(
     do_mesh: Callable[[str | None], Mesh],
     criterion: Callable[[Mesh], tuple[bool, _types.FloatArray]],
     iter_max: int = 20,

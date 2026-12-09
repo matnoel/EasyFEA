@@ -37,7 +37,7 @@ if __name__ == "__main__":
     optim_mesh = True
 
     # outputs
-    folder = paths.results_dir()
+    folder = paths.get_results_dir()
     plt_iter = False
     plt_load = False
     make_movie = True
@@ -112,9 +112,9 @@ if __name__ == "__main__":
     circle = Circle(p5, 100)
 
     if dim == 2:
-        mesh = contour.mesh_2d([], ElemType.TRI3, refine_geoms=[refine_domain])
+        mesh = contour.create_mesh_2d([], ElemType.TRI3, refine_geoms=[refine_domain])
     else:
-        mesh = contour.mesh_extrude(
+        mesh = contour.create_mesh_extrusion(
             [], [0, 0, -ep], [3], ElemType.HEXA8, refine_geoms=[refine_domain]
         )
 
@@ -123,12 +123,12 @@ if __name__ == "__main__":
     # from easyfea import viz
     # viz.pyvista.plot_mesh(mesh).show()
 
-    nodes_y0 = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
-    nodes_load = mesh.get_nodes_conditions(lambda x, y, z: (y == L) & (x >= 2 * L - 30))
+    nodes_y0 = mesh.get_nodes_where(lambda x, y, z: y == 0)
+    nodes_load = mesh.get_nodes_where(lambda x, y, z: (y == L) & (x >= 2 * L - 30))
     node3 = mesh.get_nodes_point(p3)
     node4 = mesh.get_nodes_point(p4)
     nodes_circle = mesh.get_nodes_cylinder(circle, direction=[0, 0, ep])
-    nodes_edges = mesh.get_nodes_conditions(lambda x, y, z: (x == 0) | (y == 0))
+    nodes_edges = mesh.get_nodes_where(lambda x, y, z: (x == 0) | (y == 0))
 
     # ----------------------------------------------
     # Simulation
@@ -136,7 +136,7 @@ if __name__ == "__main__":
     material = models.elastic.Isotropic(dim, E, v, True, ep)
     pfm = models.PhaseField(material, split, regu, Gc, l0)
 
-    folder_save = simulations.PhaseField.folder(
+    folder_save = simulations.PhaseField.get_folder(
         f"{folder}{dim}D",
         "",
         pfm.split,
@@ -153,7 +153,7 @@ if __name__ == "__main__":
 
     if do_simu:
         simu = simulations.PhaseField(mesh, pfm, folder=folder_save)
-        simu.results_set_bc_summary(config)
+        simu.set_results_bc_summary(config)
 
         dofs_y_load = simu.get_nodes_dofs(nodes_load, ["y"])
 
@@ -190,7 +190,7 @@ if __name__ == "__main__":
             list_f.append(f)
 
             # print iter
-            simu.results_set_iteration_summary(iter, ud, "mm", ud / u_max, True)
+            simu.set_results_iteration_summary(iter, ud, "mm", ud / u_max, True)
 
             # saves iteration
             simu.save_iter()
@@ -251,7 +251,7 @@ if __name__ == "__main__":
                 thresh, "damage", plot_mesh=True, plotter=plotter, clim=(0, 1)
             )
 
-        viz.pyvista.movie_func(func, iterations.size, folder_save, "damage.gif")
+        viz.pyvista.create_movie_func(func, iterations.size, folder_save, "damage.gif")
 
     if make_paraview:
         io.paraview.save_simu(simu, folder_save)

@@ -36,7 +36,7 @@ if __name__ == "__main__":
     dim = 2  # Define the dimension of the problem (2D or 3D)
 
     # outputs
-    folder = paths.results_dir() + f"{dim}D"
+    folder = paths.get_results_dir() + f"{dim}D"
     plot_result = True
     make_paraview = False
 
@@ -101,10 +101,10 @@ if __name__ == "__main__":
 
             # Generate the mesh using Gmsh
             if dim == 2:
-                mesh = domain.mesh_2d([], elem_type, is_organised=is_organised)
+                mesh = domain.create_mesh_2d([], elem_type, is_organised=is_organised)
                 volume = mesh.area * material.thickness
             else:
-                mesh = domain.mesh_extrude(
+                mesh = domain.create_mesh_extrusion(
                     [],
                     elem_type=elem_type,
                     extrude=[0, 0, b],
@@ -116,8 +116,8 @@ if __name__ == "__main__":
             assert np.abs(volume - (L * h * b)) / volume <= 1e-10
 
             # Define nodes on the left boundary (x=0) and right boundary (x=L)
-            nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-            nodes_x_l = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+            nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
+            nodes_x_l = mesh.get_nodes_where(lambda x, y, z: x == L)
 
             # Create or update the simulation object with the current mesh
             if e == 0 and N == list_divisions[0]:
@@ -248,7 +248,7 @@ if __name__ == "__main__":
 
     # Show the total computation time
     print()
-    Tic.resume()
+    Tic.get_summary()
 
     # Display the computation time history
     # viz.matplotlib.plot_tic_history(folder)

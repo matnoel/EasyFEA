@@ -247,8 +247,10 @@ def _cycle(peak: float) -> np.ndarray:
 def test_chaboche_state_is_sized_by_its_components():
     behavior = _chaboche(COMPONENTS)
 
-    assert behavior.virgin_internals().alpha.shape == (3, 6)
-    assert behavior.virgin_internals_e_q(5, 4)["alpha"].shape == (5, 4, 3, 6)
+    assert behavior.create_virgin_internals().alpha.shape == (3, 6)
+    assert behavior.create_virgin_internals_at_quadrature_points(5, 4)[
+        "alpha"
+    ].shape == (5, 4, 3, 6)
 
 
 def test_chaboche_rejects_a_field_for_back_stresses():
@@ -300,7 +302,7 @@ def test_chaboche_tangent_matches_finite_differences():
 
 def _converged(behavior, eps, dt: float):
     """The virgin state and the one `update` returns from it at `eps`."""
-    z = behavior.virgin_internals()
+    z = behavior.create_virgin_internals()
     _, new = behavior.update(eps, z, dt)
     return z, new
 
@@ -346,7 +348,7 @@ def test_plastic__surface_stress_subtracts_the_back_stress():
 
 def test_plastic__first_guess_is_zero_for_plasticity():
     behavior, _ = HOOKED["Plasticity"]
-    z = behavior.virgin_internals()
+    z = behavior.create_virgin_internals()
     guess = behavior._first_guess(
         EPS,
         1.0,
@@ -361,7 +363,7 @@ def test_plastic__first_guess_is_zero_for_plasticity():
 def test_plastic__first_guess_of_a_fast_norton_is_the_radial_return():
     """Von Mises and linear hardening: dp = f_trial / (3 mu + H), the exact rate-independent answer."""
     behavior = _norton(1e8)
-    z = behavior.virgin_internals()
+    z = behavior.create_virgin_internals()
     f_trial = VonMises(SIGMA_Y)(ELASTIC.C @ EPS, 0.0)
     guess = behavior._first_guess(
         EPS,

@@ -45,16 +45,18 @@ if __name__ == "__main__":
     contour = Points([(0, 0), (h, 0), (0, h)], h / 10)
 
     if dim == 2:
-        mesh = contour.mesh_2d([], ElemType.QUAD8)
+        mesh = contour.create_mesh_2d([], ElemType.QUAD8)
         print(f"err area = {np.abs(mesh.area - h**2 / 2) / mesh.area:.3e}")
     elif dim == 3:
-        mesh = contour.mesh_extrude([], [0, 0, -thickness], [3], ElemType.HEXA20)
+        mesh = contour.create_mesh_extrusion(
+            [], [0, 0, -thickness], [3], ElemType.HEXA20
+        )
         print(
             f"error volume = {np.abs(mesh.volume - h**2 / 2 * thickness) / mesh.volume:.3e}"
         )
 
-    nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-    nodes_y0 = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
+    nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
+    nodes_y0 = mesh.get_nodes_where(lambda x, y, z: y == 0)
 
     # ----------------------------------------------
     # Simulation

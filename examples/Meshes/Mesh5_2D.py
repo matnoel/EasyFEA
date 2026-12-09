@@ -46,7 +46,7 @@ if __name__ == "__main__":
 
     viz.pyvista.plot_geoms([contour, *cracks]).show()
 
-    mesh = contour.mesh_2d([], ElemType.TRI6, cracks)
+    mesh = contour.create_mesh_2d([], ElemType.TRI6, cracks)
 
     viz.pyvista.plot_tags(mesh).show()
 
@@ -58,10 +58,8 @@ if __name__ == "__main__":
     simu = simulations.Elastic(mesh, material)
 
     simu.add_dirichlet(
-        mesh.get_nodes_conditions(lambda x, y, z: y == 0), [0] * 2, simu.get_unknowns()
+        mesh.get_nodes_where(lambda x, y, z: y == 0), [0] * 2, simu.get_unknowns()
     )
-    simu.add_dirichlet(
-        mesh.get_nodes_conditions(lambda x, y, z: y == L), [L * 0.05], ["y"]
-    )
+    simu.add_dirichlet(mesh.get_nodes_where(lambda x, y, z: y == L), [L * 0.05], ["y"])
     simu.solve()
     viz.pyvista.plot(simu, "uy", 1, plot_mesh=True).show()

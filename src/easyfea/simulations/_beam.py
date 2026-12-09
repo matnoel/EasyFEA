@@ -119,7 +119,7 @@ class Beam(_Simu):
         # turn beams into observable objects
         [beam._add_observer(self) for beam in list_beam]  # type: ignore [func-returns-value]
 
-    def results_node_fields_element_fields(
+    def get_results_node_fields_element_fields(
         self, details=False
     ) -> tuple[list[str], list[str]]:
         nodes_field = ["displacement_matrix"]
@@ -436,8 +436,8 @@ class Beam(_Simu):
 
         return center
 
-    def results_available(self) -> list[str]:
-        options = super().results_available()
+    def get_results_available(self) -> list[str]:
+        options = super().get_results_available()
         dpn = self.get_num_dofs_per_node(self.problem_type)
 
         if dpn == 1:
@@ -561,7 +561,7 @@ class Beam(_Simu):
         else:
             raise ValueError("result error")
 
-    def results_displacement_matrix(self) -> _types.FloatArray:
+    def get_results_displacement_matrix(self) -> _types.FloatArray:
         nn = self.mesh.num_nodes
         dpn = self.get_num_dofs_per_node(self.problem_type)
         space = self._get_function_space()
@@ -578,7 +578,7 @@ class Beam(_Simu):
 
         return coordo
 
-    def results_get_iteration_summary(self) -> str:
+    def get_results_iteration_summary(self) -> str:
         summary = ""
 
         # TODO to improve

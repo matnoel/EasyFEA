@@ -25,7 +25,8 @@ ______________________________________________________________________
 
 ## From a Gmsh `.msh` file
 
-Use {py:meth}`~easyfea.fem.Mesher.mesh_import_mesh` to load an existing Gmsh mesh file:
+Use {py:meth}`~easyfea.fem.Mesher.create_mesh_from_file` to load an existing Gmsh mesh
+file:
 
 ```python
 from easyfea import viz, ElemType
@@ -33,21 +34,21 @@ from easyfea.fem import Mesher
 from easyfea.geoms import Domain
 
 mesher = Mesher()
-mesh = mesher.mesh_import_mesh("path/to/mesh.msh")
+mesh = mesher.create_mesh_from_file("path/to/mesh.msh")
 ```
 
 The `coef` argument scales node coordinates — useful to convert units (e.g. `m` to
 `mm`):
 
 ```python
-mesh = mesher.mesh_import_mesh("path/to/mesh.msh", coef=1000.0)
+mesh = mesher.create_mesh_from_file("path/to/mesh.msh", coef=1000.0)
 ```
 
 Set `set_physical_groups_from_entities=True` to automatically create physical groups
 from the Gmsh entities, which lets you retrieve node sets by tag afterwards:
 
 ```python
-mesh = mesher.mesh_import_mesh("path/to/mesh.msh", set_physical_groups_from_entities=True)
+mesh = mesher.create_mesh_from_file("path/to/mesh.msh", set_physical_groups_from_entities=True)
 ```
 
 After importing, use {py:func}`easyfea.viz.matplotlib.plot_tags` or
@@ -61,11 +62,11 @@ ______________________________________________________________________
 
 ## From a CAD file (`.stp` / `.igs`)
 
-Use {py:meth}`~easyfea.fem.Mesher.mesh_import_part` to mesh a STEP or IGES file
+Use {py:meth}`~easyfea.fem.Mesher.create_mesh_from_part` to mesh a STEP or IGES file
 directly:
 
 ```python
-mesh = mesher.mesh_import_part("part.stp", dim=3, mesh_size=5.0)
+mesh = mesher.create_mesh_from_part("part.stp", dim=3, mesh_size=5.0)
 ```
 
 Only triangular (`TRI*`) or tetrahedral (`TETRA*`) elements are supported for CAD
@@ -73,7 +74,7 @@ import. Use `refine_geoms` to locally refine the mesh around specific geometric 
 
 ```python
 refine = Domain((0, 0, 0), (10, 10, 10), mesh_size=1.0)
-mesh = mesher.mesh_import_part("part.stp", dim=3, mesh_size=5.0, refine_geoms=[refine])
+mesh = mesher.create_mesh_from_part("part.stp", dim=3, mesh_size=5.0, refine_geoms=[refine])
 ```
 
 ______________________________________________________________________
@@ -96,7 +97,7 @@ from easyfea import io
 # From a Medit .mesh file
 mesh = io.medit.load_mesh("path/to/mesh.mesh")
 
-# From a Gmsh .msh file (alternative to Mesher.mesh_import_mesh)
+# From a Gmsh .msh file (alternative to Mesher.create_mesh_from_file)
 mesh = io.gmsh.load_mesh("path/to/mesh.msh")
 ```
 
@@ -162,7 +163,7 @@ mesh.translate(dx=10.0, dy=0.0, dz=0.0)
 mesh.rotate(theta=90, center=(0, 0, 0), direction=(0, 0, 1))  # 90° around z-axis
 
 # Symmetry with respect to a plane defined by a point and its normal
-mesh.symmetry(point=(0, 0, 0), n=(1, 0, 0))  # mirror across the y-z plane
+mesh.mirror(point=(0, 0, 0), n=(1, 0, 0))  # mirror across the y-z plane
 ```
 
 All three operations modify the mesh **in place** and update every element group

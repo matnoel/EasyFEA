@@ -20,10 +20,10 @@ def bar_mesh(groups: str) -> Mesh:
     """L×H bar: `TRI3` (one group), `QUAD4+TRI3` or `HEXA8+PRISM6` (two)."""
     domain = Domain(Point(), Point(L, H), H / 2)
     if groups == "TRI3":
-        return domain.mesh_2d([], ElemType.TRI3)
+        return domain.create_mesh_2d([], ElemType.TRI3)
     if groups == "QUAD4+TRI3":
-        return domain.mesh_2d([], ElemType.QUAD4)
-    return domain.mesh_extrude([], [0, 0, H], [2], ElemType.HEXA8)
+        return domain.create_mesh_2d([], ElemType.QUAD4)
+    return domain.create_mesh_extrusion([], [0, 0, H], [2], ElemType.HEXA8)
 
 
 BAR_MESHES = ["TRI3", "QUAD4+TRI3", "HEXA8+PRISM6"]
@@ -56,13 +56,13 @@ STRAIN_NAMES = ("Exx", "Eyy", "Ezz", "Exy", "Evm")
 def unit_square() -> Mesh:
     """4 QUAD4."""
     domain = Domain((0, 0), (1, 1), 0.5)
-    return domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
+    return domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
 
 
 def unit_slab() -> Mesh:
     """`unit_square` extruded by one HEXA8 layer."""
     domain = Domain((0, 0), (1, 1), 0.5)
-    return domain.mesh_extrude(
+    return domain.create_mesh_extrusion(
         [],
         [0, 0, 1],
         [1],

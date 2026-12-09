@@ -23,7 +23,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # outputs
-    folder = paths.results_dir()
+    folder = paths.get_results_dir()
     make_movie = True
     result = "uy"
 
@@ -42,11 +42,11 @@ if __name__ == "__main__":
 
     contour = Domain((0, 0), (L, h), mesh_size)
 
-    mesh = contour.mesh_extrude(
+    mesh = contour.create_mesh_extrusion(
         [], [0, 0, h], [h / mesh_size], ElemType.HEXA8, is_organised=True
     )
-    nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-    nodes_xl = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
+    nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Simulation
@@ -67,7 +67,7 @@ if __name__ == "__main__":
     T = 7
     dt = T / 7
     simu.reset_bc()
-    simu.solver_set_hyperbolic_algorithm(dt)
+    simu.set_solver_hyperbolic_algorithm(dt)
     simu.add_dirichlet(nodes_x0, [0, 0, 0], simu.get_unknowns())
 
     for _ in range(int(T / dt)):
@@ -81,7 +81,7 @@ if __name__ == "__main__":
     viz.pyvista.plot_boundary_conditions(simu).show()
 
     if make_movie:
-        viz.pyvista.movie_simu(
+        viz.pyvista.create_movie_simu(
             simu, "uy", folder, "Hyperelas4.gif", deform_factor=1, plot_mesh=True
         )
 

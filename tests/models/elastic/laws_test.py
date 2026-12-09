@@ -184,7 +184,7 @@ def test_anisotropic_has_no_walpole_decomposition():
     aniso = Anisotropic(2, Isotropic(2).C, False)
 
     with pytest.raises(NotImplementedError):
-        aniso.walpole_decomposition()
+        aniso.compute_walpole_decomposition()
 
 
 SHAPES = [(), (11,), (11, 4)]
@@ -436,7 +436,7 @@ def test_elastic_walpole_decomposition_sums_to_c_at_every_point(subtests):
     for law in (TransverselyIsotropic, Orthotropic):
         with subtests.test(law=law.__name__):
             material = _law(law, "(Ne,3)")
-            ci, Ei = material.walpole_decomposition()
+            ci, Ei = material.compute_walpole_decomposition()
             assert Ei.shape == (len(ci), NE, 6, 6)
             C = material._get_stiffness_3d()
             assert rel_error(np.einsum("k,k...->...", ci, Ei), C) <= 1e-12
@@ -446,7 +446,7 @@ def test_elastic_walpole_decomposition_with_heterogeneous_moduli(subtests):
     for law in (TransverselyIsotropic, Orthotropic):
         with subtests.test(law=law.__name__):
             material = _law(law, E=np.linspace(1, 2, NE))
-            ci, Ei = material.walpole_decomposition()
+            ci, Ei = material.compute_walpole_decomposition()
             C = material._get_stiffness_3d()
             assert rel_error(np.tensordot(ci, Ei, axes=(0, 0)), C) <= 1e-12
 
@@ -565,7 +565,7 @@ def test_elastic__unit_axes_are_an_orthonormal_right_handed_frame():
 
 def test_elastic__walpole_rejects_moduli_that_do_not_sum_to_c():
     material = _law(TransverselyIsotropic)
-    ci, Ei = material.walpole_decomposition()
+    ci, Ei = material.compute_walpole_decomposition()
 
     assert (
         rel_error(

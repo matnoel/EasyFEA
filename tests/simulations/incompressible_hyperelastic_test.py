@@ -226,7 +226,7 @@ def test_incompressible_hyperelastic_assembly_of_p_alone_raises():
 
 def test_incompressible_hyperelastic_add_dirichlet_on_p_raises(subtests):
     simu = incompressible(_square(ElemType.TRI6))
-    nodes = simu.mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes = simu.mesh.get_nodes_where(lambda x, y, z: x == 0)
 
     with subtests.test("by unknown"):
         with pytest.raises(ValueError, match="p is computed"):
@@ -248,8 +248,8 @@ def _beside(quad: ElemType, tri: ElemType) -> Mesh:
     """Quads on [0, 1]², triangles on [1, 2] × [0, 1], one group each."""
     left = Domain((0, 0), (1, 1), 0.5)
     right = Domain((1, 0), (2, 1), 0.5)
-    quads = left.mesh_2d([], quad, is_organised=True)
-    tris = right.mesh_2d([], tri, is_organised=True)
+    quads = left.create_mesh_2d([], quad, is_organised=True)
+    tris = right.create_mesh_2d([], tri, is_organised=True)
     return Mesh.merge([quads, tris])
 
 
@@ -257,14 +257,14 @@ def _hexa_beside_prism(hexa: ElemType, prism: ElemType) -> Mesh:
     """Unit cube: hexahedra for x < 0.5, prisms beyond, sharing quad faces."""
     left = Domain((0, 0), (0.5, 1), 0.5)
     right = Domain((0.5, 0), (1, 1), 0.5)
-    hexas = left.mesh_extrude(
+    hexas = left.create_mesh_extrusion(
         [],
         [0, 0, 1],
         [2],
         hexa,
         is_organised=True,
     )
-    prisms = right.mesh_extrude(
+    prisms = right.create_mesh_extrusion(
         [],
         [0, 0, 1],
         [2],
@@ -278,14 +278,14 @@ def _tets_under_prisms(tetra: ElemType, prism: ElemType) -> Mesh:
     """Unit cube: tetrahedra for z < 0.5, prisms above, sharing triangular faces."""
     below = Domain((0, 0, 0), (1, 1, 0), 0.5)
     above = Domain((0, 0, 0.5), (1, 1, 0.5), 0.5)
-    tets = below.mesh_extrude(
+    tets = below.create_mesh_extrusion(
         [],
         (0, 0, 0.5),
         [1],
         tetra,
         is_organised=True,
     )
-    prisms = above.mesh_extrude(
+    prisms = above.create_mesh_extrusion(
         [],
         (0, 0, 0.5),
         [1],
@@ -329,12 +329,10 @@ def _uniaxial_stretch(simu: simulations.IncompressibleHyperelastic) -> None:
     """Rollers on the x, y (and z) = 0 sides, the x = max side pulled to `STRETCH` times the length, the others free."""
     mesh = simu.mesh
     length = mesh.coord[:, 0].max()
-    nodes_pulled = mesh.get_nodes_conditions(
-        lambda x, y, z: x == length, problem_type=U
-    )
+    nodes_pulled = mesh.get_nodes_where(lambda x, y, z: x == length, problem_type=U)
     simu.add_dirichlet(nodes_pulled, [(STRETCH - 1) * length], ["x"])
     for index, unknown in enumerate(simu.get_unknowns()):
-        nodes = mesh.get_nodes_conditions(lambda *xyz: xyz[index] == 0, problem_type=U)
+        nodes = mesh.get_nodes_where(lambda *xyz: xyz[index] == 0, problem_type=U)
         simu.add_dirichlet(nodes, [0], [unknown])
 
 
@@ -440,9 +438,9 @@ def test_incompressible_hyperelastic_result_p_on_elements_is_the_vertex_mean(sub
 def test_incompressible_hyperelastic_results_list_pressure_as_a_node_field():
     simu = incompressible(_square(ElemType.TRI6))
 
-    assert "pressure" in simu.results_available()
-    assert "p" not in simu.results_available()
-    assert "pressure" in simu.results_node_fields_element_fields()[0]
+    assert "pressure" in simu.get_results_available()
+    assert "p" not in simu.get_results_available()
+    assert "pressure" in simu.get_results_node_fields_element_fields()[0]
 
 
 def test_incompressible_hyperelastic_save_iter_stores_p_by_name(subtests, tmp_path):
@@ -474,16 +472,12 @@ def test_incompressible_hyperelastic_p2_on_tetra4_is_the_straight_tetra10_under_
     def prism(elem_type: ElemType) -> Mesh:
         """One triangular prism, 3 tetrahedra."""
         contour = Points([(0, 0), (1, 0), (0, 1)], 2)
-        return contour.mesh_extrude([], [0, 0, 1], [1], elem_type)
+        return contour.create_mesh_extrusion([], [0, 0, 1], [1], elem_type)
 
     def solved(mesh: Mesh, load) -> simulations.IncompressibleHyperelastic:
         simu = incompressible(mesh)
-        nodes_fixed = simu.mesh.get_nodes_conditions(
-            lambda x, y, z: x == 0, problem_type=U
-        )
-        nodes_loaded = simu.mesh.get_nodes_conditions(
-            lambda x, y, z: y == 0, problem_type=U
-        )
+        nodes_fixed = simu.mesh.get_nodes_where(lambda x, y, z: x == 0, problem_type=U)
+        nodes_loaded = simu.mesh.get_nodes_where(lambda x, y, z: y == 0, problem_type=U)
         simu.add_dirichlet(nodes_fixed, [0, 0, 0], ["x", "y", "z"])
         load(simu, nodes_loaded)
         simu.solve()

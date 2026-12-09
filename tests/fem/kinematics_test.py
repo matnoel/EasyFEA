@@ -20,11 +20,13 @@ T2 = np.array([2.0, -2.0, 1.0]) / 3
 def _mesh(dim: int) -> Mesh:
     if dim == 1:
         line = Line((0, 0), (2, 0), 0.5)
-        return line.mesh_1d(ElemType.SEG3)
+        return line.create_mesh_1d(ElemType.SEG3)
     contour = Domain((0, 0), (2, 1), 0.5)
     if dim == 2:
-        return contour.mesh_2d([], ElemType.QUAD8, is_organised=True)
-    return contour.mesh_extrude([], (0, 0, 1), [2], ElemType.HEXA20, is_organised=True)
+        return contour.create_mesh_2d([], ElemType.QUAD8, is_organised=True)
+    return contour.create_mesh_extrusion(
+        [], (0, 0, 1), [2], ElemType.HEXA20, is_organised=True
+    )
 
 
 def _pad(A: np.ndarray, dim: int, diagonal: float = 0.0) -> np.ndarray:
@@ -494,7 +496,7 @@ def test_kinematics_compute_i4_rejects_a_direction_sampled_at_another_rule():
     kinematics = Kinematics(
         mesh.group_elem, np.zeros(3 * mesh.num_nodes), MatrixType.RIGI
     )
-    T = mesh.group_elem.interpolate_e_q(
+    T = mesh.group_elem.interpolate_at_quadrature_points(
         np.tile(T1, mesh.num_nodes), MatrixType.order(1)
     )
 

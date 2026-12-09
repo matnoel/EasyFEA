@@ -87,7 +87,7 @@ def __get_python_script():
     return python_script
 
 
-def results_dir() -> str:
+def get_results_dir() -> str:
     """Provides the directory path where results should be stored, relative to the calling Python script: `<script_directory>/results/<script_name>`.
 
     WARNING
@@ -112,7 +112,7 @@ def exists(path: str) -> bool:
     return os.path.exists(path)
 
 
-def rank_dir(path: str) -> str:
+def _get_rank_dir(path: str) -> str:
     if mpi.SIZE > 1:
         return os.path.join(path, f"Rank{mpi.RANK}")
     else:

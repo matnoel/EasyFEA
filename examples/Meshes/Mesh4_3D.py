@@ -35,5 +35,5 @@ if __name__ == "__main__":
 
     # "TETRA4", "TETRA10", "HEXA8", "HEXA20", "HEXA27", "PRISM6", "PRISM15", "PRISM18"
     elem_type = ElemType.PRISM15
-    mesh = contour.mesh_extrude([], [0, 0, -h], [3], elem_type)
+    mesh = contour.create_mesh_extrusion([], [0, 0, -h], [3], elem_type)
     viz.pyvista.plot_mesh(mesh).show()

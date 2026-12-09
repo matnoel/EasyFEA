@@ -38,10 +38,14 @@ def _hold(
 def test_maxwell_state_is_sized_by_the_branches():
     behavior = Maxwell(ELASTIC, G, TAU)
 
-    assert behavior.virgin_internals().eps_v.shape == (2, 6)
-    assert behavior.virgin_internals_e_q(5, 4)["eps_v"].shape == (5, 4, 2, 6)
+    assert behavior.create_virgin_internals().eps_v.shape == (2, 6)
+    assert behavior.create_virgin_internals_at_quadrature_points(5, 4)[
+        "eps_v"
+    ].shape == (5, 4, 2, 6)
     # a (2, 6) default must not be taken for an (ne, nq) field
-    assert behavior.virgin_internals_e_q(2, 6)["eps_v"].shape == (2, 6, 2, 6)
+    assert behavior.create_virgin_internals_at_quadrature_points(2, 6)[
+        "eps_v"
+    ].shape == (2, 6, 2, 6)
 
 
 def test_maxwell_fractions_must_leave_an_equilibrium_spring():

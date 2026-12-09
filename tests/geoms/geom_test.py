@@ -306,7 +306,7 @@ SYMMETRIES: dict[str, tuple[dict, Callable]] = {
 
 
 def test_geom_symmetry_reflects_every_point(subtests):
-    _assert_transforms(subtests, SYMMETRIES, _Geom.symmetry)
+    _assert_transforms(subtests, SYMMETRIES, _Geom.mirror)
 
 
 def _assert_transforms(
@@ -353,24 +353,24 @@ def _assert_matches_mesher(name: str) -> None:
 
 
 def test_geom_mesh_1d_takes_the_mesher_arguments():
-    _assert_matches_mesher("mesh_1d")
+    _assert_matches_mesher("create_mesh_1d")
 
 
 def test_geom_mesh_1d_meshes_the_length():
     line = Line((0, 0), (2, 0), mesh_size=0.5)
-    mesh = line.mesh_1d(ElemType.SEG3)
+    mesh = line.create_mesh_1d(ElemType.SEG3)
 
     assert mesh.length == pytest.approx(2)
     assert mesh.num_elements == 4
 
 
 def test_geom_mesh_2d_takes_the_mesher_arguments():
-    _assert_matches_mesher("mesh_2d")
+    _assert_matches_mesher("create_mesh_2d")
 
 
 def test_geom_mesh_2d_meshes_the_area():
     domain = Domain((0, 0), (2, 1), mesh_size=0.5)
-    mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
+    mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
 
     assert mesh.area == pytest.approx(2)
     assert mesh.num_elements == 8
@@ -381,20 +381,20 @@ def test_geom_mesh_2d_refines_inside_a_domain():
 
     contour = Domain((0, 0), (4, 4), mesh_size=1.0)
     refine_zone = Domain((0, 0), (1, 1), 0.25)
-    refined = contour.mesh_2d([], ElemType.TRI3, refine_geoms=[refine_zone])
-    coarse = contour.mesh_2d([], ElemType.TRI3)
+    refined = contour.create_mesh_2d([], ElemType.TRI3, refine_geoms=[refine_zone])
+    coarse = contour.create_mesh_2d([], ElemType.TRI3)
 
     assert refined.num_elements > coarse.num_elements
     assert refined.area == pytest.approx(16)
 
 
 def test_geom_mesh_extrude_takes_the_mesher_arguments():
-    _assert_matches_mesher("mesh_extrude")
+    _assert_matches_mesher("create_mesh_extrusion")
 
 
 def test_geom_mesh_extrude_meshes_the_volume():
     domain = Domain((0, 0), (2, 1), mesh_size=0.5)
-    mesh = domain.mesh_extrude(
+    mesh = domain.create_mesh_extrusion(
         [],
         (0, 0, 3),
         [3],
@@ -407,7 +407,7 @@ def test_geom_mesh_extrude_meshes_the_volume():
 
 
 def test_geom_mesh_revolve_takes_the_mesher_arguments():
-    _assert_matches_mesher("mesh_revolve")
+    _assert_matches_mesher("create_mesh_revolution")
 
 
 def test_geom_mesh_revolve_meshes_the_prism_over_a_regular_polygon():
@@ -415,7 +415,7 @@ def test_geom_mesh_revolve_meshes_the_prism_over_a_regular_polygon():
 
     R, H, n = 1.0, 2.0, 8
     rectangle = Points([(0, 0), (R, 0), (R, H), (0, H)], mesh_size=0.5)
-    mesh = rectangle.mesh_revolve(
+    mesh = rectangle.create_mesh_revolution(
         [],
         (0, 0),
         (0, 1),

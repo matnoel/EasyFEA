@@ -104,8 +104,8 @@ if __name__ == "__main__":
 
     nodes_plate = mesh.get_nodes_tags(["V4"])
     nodes_cuve = mesh.get_nodes_tags(["V5"])
-    nodes_z0 = mesh.get_nodes_conditions(lambda x, y, z: z == 0)
-    nodes_sup_z0 = mesh.get_nodes_conditions(lambda x, y, z: z > 0)
+    nodes_z0 = mesh.get_nodes_where(lambda x, y, z: z == 0)
+    nodes_sup_z0 = mesh.get_nodes_where(lambda x, y, z: z > 0)
 
     plotter = viz.pyvista.plot_elements(
         mesh, nodes_pilars, color="red", alpha=0.5, label="Pilars"

@@ -223,7 +223,7 @@ def test_behavior_update_after_need_update_rebuilds_the_kernel():
     point = MaterialPoint(behavior)
     point.update(EPS)
     behavior.k = 2.0
-    behavior.need_update()
+    behavior.request_update()
 
     assert np.allclose(point.update(EPS).stress, 2 * C @ EPS)
 
@@ -288,7 +288,7 @@ def test_behavior_external_names_follow_the_declaration():
 
 
 def test_behavior_virgin_internals_are_the_declared_defaults():
-    z = Damage(_elastic()).virgin_internals()
+    z = Damage(_elastic()).create_virgin_internals()
 
     assert np.array_equal(z.eps_old, np.zeros(6)) and z.d == 0.0
 
@@ -297,7 +297,7 @@ def test_behavior_virgin_internals_e_q_adds_eps_zz_in_plane_stress(subtests):
     for plane_stress in (False, True):
         with subtests.test(plane_stress=plane_stress):
             behavior = Damage(_elastic(2, plane_stress=plane_stress))
-            z = behavior.virgin_internals_e_q(5, 4)
+            z = behavior.create_virgin_internals_at_quadrature_points(5, 4)
 
             assert z["eps_old"].shape == (5, 4, 6) and z["d"].shape == (5, 4)
             assert ("eps_zz" in z) is plane_stress
@@ -305,7 +305,7 @@ def test_behavior_virgin_internals_e_q_adds_eps_zz_in_plane_stress(subtests):
 
 def test_behavior_stress_is_what_update_returns_at_the_new_state():
     behavior = Damage(_elastic())
-    sig, new = behavior.update(EPS, behavior.virgin_internals(), 0.0)
+    sig, new = behavior.update(EPS, behavior.create_virgin_internals(), 0.0)
 
     assert np.allclose(behavior.stress(EPS, new), sig)
 

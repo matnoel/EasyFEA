@@ -498,7 +498,9 @@ def test_group_elem_get_normals_enclose_the_area(subtests):
                     elem_type=str(elem_type), is_organised=is_organised, contour=name
                 ):
                     contour = make_contour()
-                    mesh = contour.mesh_2d([], elem_type, is_organised=is_organised)
+                    mesh = contour.create_mesh_2d(
+                        [], elem_type, is_organised=is_organised
+                    )
                     mesh.rotate(30, direction=(0, 0, 1))
                     mesh.translate(-1, 2)
 
@@ -513,7 +515,7 @@ def test_group_elem_get_normals_enclose_the_volume(subtests):
                     elem_type=str(elem_type), extrude=extrude, contour=name
                 ):
                     contour = make_contour()
-                    mesh = contour.mesh_extrude(
+                    mesh = contour.create_mesh_extrusion(
                         [], extrude, [3], elem_type, is_organised=True
                     )
                     mesh.rotate(45, direction=(1, 0, 0))
@@ -547,7 +549,7 @@ def test_group_elem__get_gap_and_normal_measures_along_the_outward_normal(subtes
     for elem_type in ElemType.get_list_elem_type(1):
         with subtests.test(elem_type=str(elem_type)):
             circle = Circle((1, 2), 2, 0.4)
-            mesh = circle.mesh_2d(
+            mesh = circle.create_mesh_2d(
                 [], ElemType.TRI3 if elem_type == ElemType.SEG2 else ElemType.TRI6
             )
             surface = mesh.get_list_group_elem(1)[0]
@@ -569,7 +571,7 @@ def test_group_elem__get_gap_and_normal_measures_along_the_outward_normal(subtes
 
 def test_group_elem__get_gap_and_normal_on_a_patch():
     domain = Domain((0, 0), (2, 1), 0.5)
-    mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
+    mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     surface = mesh.get_list_group_elem(1)[0]
     bottom = surface.get_elements_tag("L0")
     x_e_q = FeArray.asfearray(np.array([[[0.6, -0.3, 0.0]]]))
@@ -588,13 +590,18 @@ def test_group_elem_integrate_e_integrates_x_over_the_mesh(mesh_of: MeshOf, subt
                 group_elem = _main(mesh_of(elem_type))
                 dim = group_elem.dim
 
-                values_e = group_elem.integrate_e(lambda x, y, z: x, matrix_type)
+                values_e = group_elem.integrate_over_elements(
+                    lambda x, y, z: x, matrix_type
+                )
 
                 assert values_e.shape == (group_elem.num_elements,)
                 assert (
                     rel_error(values_e.sum(), MEASURES[dim] * CENTERS[dim][0]) < 1e-12
                 )
-                assert rel_error(group_elem.integrate_e().sum(), MEASURES[dim]) < 1e-12
+                assert (
+                    rel_error(group_elem.integrate_over_elements().sum(), MEASURES[dim])
+                    < 1e-12
+                )
 
 
 def test_group_elem_length_e_sums_to_length(mesh_of: MeshOf, subtests):
@@ -860,8 +867,12 @@ def test_group_elem_interpolate_e_q_is_exact_on_an_affine_field(
             coord = mesh.coord
             x_e_q = np.asarray(group_elem.get_quadrature_coordinates(MatrixType.RIGI))
 
-            scalar_e_q = group_elem.interpolate_e_q(1 + coord @ [1, 2, 3])
-            vector_e_q = group_elem.interpolate_e_q(coord[:, :2].ravel())
+            scalar_e_q = group_elem.interpolate_at_quadrature_points(
+                1 + coord @ [1, 2, 3]
+            )
+            vector_e_q = group_elem.interpolate_at_quadrature_points(
+                coord[:, :2].ravel()
+            )
 
             assert rel_error(scalar_e_q, 1 + x_e_q @ [1, 2, 3]) < 1e-12
             vector = np.asarray(vector_e_q)
@@ -998,7 +1009,7 @@ def test_group_elem_get_weighted_jacobian_of_a_circle_converges_at_order_four():
     errors = []
     for mesh_size in [0.4, 0.2]:
         circle = Circle((0, 0), 2, mesh_size)
-        mesh = circle.mesh_2d([], ElemType.TRI6)
+        mesh = circle.create_mesh_2d([], ElemType.TRI6)
         boundary = mesh.get_list_group_elem(1)[0]
         wj_e_q = boundary.get_weighted_jacobian(MatrixType.MASS)
         errors.append(abs(wj_e_q.sum() - 2 * np.pi))
@@ -1385,7 +1396,7 @@ def test_group_elem_get_gradient_rejects_a_field_of_the_wrong_size():
 
 def test_group_elem_get_elements_nodes_exclusively_or_not(grid: Mesh):
     group_elem = grid.group_elem
-    corner = group_elem.get_nodes_conditions(lambda x, y, z: (x <= 1) & (y <= 1))
+    corner = group_elem.get_nodes_where(lambda x, y, z: (x <= 1) & (y <= 1))
 
     only = group_elem.get_elements_nodes(corner)
     touching = group_elem.get_elements_nodes(list(corner), exclusively=False)
@@ -1407,7 +1418,7 @@ def test_group_elem_get_elements_nodes_ignores_nodes_beyond_the_mesh():
 
 
 def test_group_elem_get_nodes_conditions_selects_by_coordinates(grid: Mesh):
-    nodes = grid.group_elem.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes = grid.group_elem.get_nodes_where(lambda x, y, z: x == 0)
 
     assert nodes.size == 4
     assert np.all(grid.coord[nodes, 0] == 0)
@@ -1416,8 +1427,8 @@ def test_group_elem_get_nodes_conditions_selects_by_coordinates(grid: Mesh):
 def test_group_elem_get_nodes_conditions_needs_a_boolean_of_x_y_z(grid: Mesh):
     group_elem = grid.group_elem
 
-    assert group_elem.get_nodes_conditions(lambda x, y, z: x) is None
-    assert group_elem.get_nodes_conditions(lambda x: x == 0) is None
+    assert group_elem.get_nodes_where(lambda x, y, z: x) is None
+    assert group_elem.get_nodes_where(lambda x: x == 0) is None
 
 
 def test_group_elem_get_nodes_point_within_tolerance():
@@ -1495,7 +1506,7 @@ def test_group_elem_get_nodes_cylinder_tilted_from_its_circle(slab: Mesh):
 
 def test_group_elem_set_tag_tags_the_nodes_and_their_elements(grid: Mesh):
     group_elem = grid.copy().group_elem
-    corner = group_elem.get_nodes_conditions(lambda x, y, z: (x <= 1) & (y <= 1))
+    corner = group_elem.get_nodes_where(lambda x, y, z: (x <= 1) & (y <= 1))
 
     group_elem.set_tag(corner, "corner")
     group_elem.set_tag(corner, "picked", np.array([0, 1]))
@@ -1574,11 +1585,11 @@ def test_group_elem_locates_sol_e_reads_nodal_or_dof_values(grid: Mesh):
     scalar = np.arange(grid.num_nodes, dtype=float)
     vector = np.arange(2 * grid.num_nodes, dtype=float)
 
-    assert np.array_equal(group_elem.locates_sol_e(scalar), connect)
-    assert np.array_equal(group_elem.locates_sol_e(vector), group_elem.get_assembly(2))
-    assert np.array_equal(group_elem.locates_sol_e(scalar, 1), connect)
+    assert np.array_equal(group_elem.locate_sol(scalar), connect)
+    assert np.array_equal(group_elem.locate_sol(vector), group_elem.get_assembly(2))
+    assert np.array_equal(group_elem.locate_sol(scalar, 1), connect)
     with pytest.raises(Exception, match="Wrong dimension"):
-        group_elem.locates_sol_e(np.ones(grid.num_nodes + 1))
+        group_elem.locate_sol(np.ones(grid.num_nodes + 1))
 
 
 def test_group_elem_get_points_in_elem_finds_the_centroid_but_not_a_far_point(subtests):
@@ -1629,7 +1640,7 @@ def test_group_elem_get_mapping_finds_each_quadrature_point_in_its_element(
 def test_group_elem_get_mapping_on_given_elements_of_a_distorted_mesh():
     """Distorted elements take the iterative inverse mapping."""
     contour = Domain((0, 0), (2, 2), 1.0)
-    mesh = contour.mesh_2d([], ElemType.QUAD4, is_organised=True)
+    mesh = contour.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     coord = mesh.coord
     coord[(coord[:, 0] == 1) & (coord[:, 1] == 1), :2] = [1.3, 0.8]
     mesh.coord = coord
@@ -1832,7 +1843,7 @@ def test_group_elem_factory__get_2d_element_types_are_the_faces_of_the_mesh(subt
     for elem_type in ElemType.get_list_elem_type(3):
         with subtests.test(elem_type=str(elem_type)):
             contour = Domain((0, 0), (1, 1), 1.0)
-            mesh = contour.mesh_extrude(
+            mesh = contour.create_mesh_extrusion(
                 [], (0, 0, 1), [1], elem_type, is_organised=True
             )
 

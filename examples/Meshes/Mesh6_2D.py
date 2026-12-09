@@ -32,5 +32,5 @@ if __name__ == "__main__":
 
     viz.pyvista.plot_geoms([contour, circle, *refine_geoms]).show()
 
-    mesh = contour.mesh_2d(inclusions, ElemType.QUAD4, refine_geoms=refine_geoms)
+    mesh = contour.create_mesh_2d(inclusions, ElemType.QUAD4, refine_geoms=refine_geoms)
     viz.pyvista.plot_mesh(mesh).show()

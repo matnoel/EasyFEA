@@ -73,7 +73,7 @@ def test_phase_field_bounded_damage_refuses_a_nonlinear_strategy(make_mesh_2d):
     mesh = _quad4(make_mesh_2d)
     simu = _simu(mesh)
     simu.phase_field_model.solver = models.PhaseField.SolverType.BOUND_CONSTRAIN
-    simu.solver_set_nonlinear_strategy(Newton())
+    simu.set_solver_nonlinear_strategy(Newton())
 
     with pytest.raises(NotImplementedError, match="bounds"):
         simu.solve()
@@ -85,7 +85,7 @@ def test_phase_field_refuses_bound_constrain_over_the_ranks(make_mesh_2d):
     mesh = _quad4(make_mesh_2d)
     simu = _simu(mesh)
     simu.phase_field_model.solver = models.PhaseField.SolverType.BOUND_CONSTRAIN
-    nodes_clamped = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_clamped = mesh.get_nodes_where(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes_clamped, [0, 0], ["x", "y"])
 
     with pytest.raises(NotImplementedError, match="BOUND_CONSTRAIN"):
@@ -340,7 +340,7 @@ def test_phase_field__compute_sigma_of_a_uniaxial_3d_strain_is_finite_with_miehe
 def test_phase_field_folder_names_the_run_after_its_options(tmp_path):
     folder = str(tmp_path / "PhaseField")
 
-    path = simulations.PhaseField.folder(
+    path = simulations.PhaseField.get_folder(
         folder,
         "Steel",
         "MIEHE",
@@ -361,7 +361,7 @@ def test_phase_field_folder_names_the_run_after_its_options(tmp_path):
 
 
 def test_phase_field_folder_omits_the_defaults(tmp_path):
-    path = simulations.PhaseField.folder(
+    path = simulations.PhaseField.get_folder(
         str(tmp_path),
         "",
         "HE",
@@ -389,7 +389,7 @@ def _pulled_steps(
     """Pulls the bar end to each of `loads`, twice as far at its top, converged on d alone; calls `between` after each solve and saves the steps `save` picks."""
     mesh = simu.mesh
     length, height = mesh.coord[:, :2].max(0)
-    nodes_pulled = mesh.get_nodes_conditions(lambda x, y, z: x == length)
+    nodes_pulled = mesh.get_nodes_where(lambda x, y, z: x == length)
     for step, ud in enumerate(loads):
         simu.reset_bc()
         _reference.add_bar_supports(simu)
@@ -508,14 +508,14 @@ def test_phase_field_offers_zz_only_where_the_split_defines_it(subtests):
             simu = _affine_phasefield(unit_square(), split)
             simu.phase_field_model.material.plane_stress = plane_stress
 
-            available = simu.results_available()
+            available = simu.get_results_available()
 
             assert set(missing).isdisjoint(available)
             assert {"Sxx", "Syy", "Sxy", "Exx", "Eyy", "Exy"} <= set(available)
             assert np.isfinite(result_e(simu, "Sxx")).all()
             with pytest.raises(ValueError, match="is not a result"):
                 simu.result(missing[0])
-            element_fields = simu.results_node_fields_element_fields(True)[1]
+            element_fields = simu.get_results_node_fields_element_fields(True)[1]
             assert set(missing).isdisjoint(element_fields)
 
 

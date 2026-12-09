@@ -4,8 +4,9 @@
 
 A **geometric object** (accessible in the {py:mod}`easyfea.geoms` namespace) describes
 the shape of the domain before its discretization using the meshing methods
-{py:meth}`~easyfea.geoms._Geom.mesh_2d`, {py:meth}`~easyfea.geoms._Geom.mesh_extrude`,
-and {py:meth}`~easyfea.geoms._Geom.mesh_revolve`.
+{py:meth}`~easyfea.geoms._Geom.create_mesh_2d`,
+{py:meth}`~easyfea.geoms._Geom.create_mesh_extrusion`, and
+{py:meth}`~easyfea.geoms._Geom.create_mesh_revolution`.
 
 ```{seealso}
 - {ref}`howto-mesh`
@@ -184,8 +185,8 @@ ______________________________________________________________________
 
 All geometry objects support {py:meth}`~easyfea.geoms._Geom.copy`,
 {py:meth}`~easyfea.geoms._Geom.translate`, {py:meth}`~easyfea.geoms._Geom.rotate`, and
-{py:meth}`~easyfea.geoms._Geom.symmetry`. These operations modify the object **in
-place**; use `copy=True` to preserve the original.
+{py:meth}`~easyfea.geoms._Geom.mirror`. These operations modify the object **in place**;
+use `copy=True` to preserve the original.
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -196,7 +197,7 @@ place**; use `copy=True` to preserve the original.
     contour1 = Points([(0, 0), (1, 0), (1, 1), (0, 1)]).get_contour()
     contour2 = contour1.translate(dx=2, copy=True)
     contour3 = contour2.rotate(90, center=(0, 0), direction=(0, 0, 1), copy=True)
-    contour4 = contour3.symmetry(point=(0, 0), n=(0, 1, 0), copy=True)
+    contour4 = contour3.mirror(point=(0, 0), n=(0, 1, 0), copy=True)
 
     ax = viz.matplotlib.plot_geoms(
         contour1,

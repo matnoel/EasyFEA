@@ -30,7 +30,7 @@ if __name__ == "__main__":
 
     # outputs
     make_movie = True
-    folder = paths.results_dir()
+    folder = paths.get_results_dir()
 
     # geom
     L = 120  # mm
@@ -55,14 +55,14 @@ if __name__ == "__main__":
     contour = Domain((0, 0), (L, h), h / 3)
 
     if dim == 2:
-        mesh = contour.mesh_2d([], ElemType.QUAD4, is_organised=True)
+        mesh = contour.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     else:
-        mesh = contour.mesh_extrude(
+        mesh = contour.create_mesh_extrusion(
             [], [0, 0, h], [3], ElemType.HEXA8, is_organised=True
         )
 
-    nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-    nodes_xl = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
+    nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Formulations
@@ -106,7 +106,7 @@ if __name__ == "__main__":
     simu.solve()
 
     # dynamic simulation
-    simu.solver_set_hyperbolic_algorithm(dt)
+    simu.set_solver_hyperbolic_algorithm(dt)
     simu.save_iter()
 
     simu.reset_bc()
@@ -125,7 +125,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     if make_movie:
-        viz.pyvista.movie_simu(
+        viz.pyvista.create_movie_simu(
             simu,
             "uy",
             folder,

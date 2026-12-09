@@ -51,10 +51,12 @@ def test_i_model__get_parameters_drops_the_2d_ones_in_3d():
 def test_i_model_need_update_clears_what_was_cached():
     material = Isotropic(3)
     C = material.C
-    material.__dict__["E"] *= 2  # bypasses the setter, so only need_update refreshes C
+    material.__dict__["E"] *= (
+        2  # bypasses the setter, so only request_update refreshes C
+    )
 
     assert np.allclose(material.C, C)
-    material.need_update()
+    material.request_update()
     assert np.allclose(material.C, 2 * C)
 
 

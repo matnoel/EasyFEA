@@ -60,7 +60,7 @@ def test_weak_forms_on_one_group_of_two_leaves_the_other_group_known():
     weak_forms = models.WeakForms(field, compute_k=laplacian_form())
     simu = simulations.WeakForms(mesh, weak_forms)
     simu.solver = SolverType.SCIPY
-    nodes_left = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_left = mesh.get_nodes_where(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes_left, [1], ["u"])
 
     simu.solve()
@@ -125,13 +125,13 @@ def _elastic_forms(mesh: Mesh, rho: float = 0.0, damping: float = 0.0):
 
 def _cantilever_mesh(elem_type: ElemType) -> Mesh:
     domain = Domain((0, 0), (L, H), H / 3)
-    return domain.mesh_2d([], elem_type, is_organised=True)
+    return domain.create_mesh_2d([], elem_type, is_organised=True)
 
 
 def _bend(simu: simulations._Simu, mesh: Mesh) -> None:
     simu.solver = SolverType.SCIPY
-    nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-    nodes_xl = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
+    nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L)
     simu.add_dirichlet(nodes_x0, [0, 0], simu.get_unknowns())
     simu.add_surface_load(nodes_xl, [-800 / H], ["y"])
 
@@ -158,12 +158,12 @@ def _dynamic_pair() -> tuple[simulations.WeakForms, simulations.Elastic]:
     elastic = simulations.Elastic(mesh, material)
     elastic.rho = rho
     elastic.set_rayleigh_damping_coefs(coef_m=damping, coef_k=damping)
-    nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
     for s in (simu, elastic):
         _bend(s, mesh)
         s.solve()
         s.reset_bc()
-        s.solver_set_hyperbolic_algorithm(dt)
+        s.set_solver_hyperbolic_algorithm(dt)
         s.add_dirichlet(nodes_x0, [0, 0], ["x", "y"])
         s.solve()
         s.solve()

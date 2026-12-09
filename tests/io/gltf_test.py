@@ -206,7 +206,7 @@ def test_save_simu_writes_one_glb_per_component_and_the_norm(
                 positions = read_accessor(
                     gltf, gltf.meshes[i].primitives[0].attributes.POSITION
                 )
-                expected = simu.mesh.coord + simu.results_displacement_matrix()
+                expected = simu.mesh.coord + simu.get_results_displacement_matrix()
                 np.testing.assert_allclose(positions, expected, rtol=1e-6, atol=1e-9)
 
 

@@ -35,7 +35,7 @@ KGA = _kGA(E, B * H)
 
 def _section(b: float = B, h: float = H, elem_type: ElemType = ElemType.TRI3) -> Mesh:
     domain = Domain((-b / 2, -h / 2), (b / 2, h / 2))
-    return domain.mesh_2d([], elem_type)
+    return domain.create_mesh_2d([], elem_type)
 
 
 def _beam(
@@ -58,7 +58,7 @@ def _beam(
     beam.ky = beam.kz = KAPPA
     additional_points = [] if load_point is None else [Point(x=load_point)]
     list_beam = [beam]
-    mesh = Mesher().mesh_beams(
+    mesh = Mesher().create_mesh_beams(
         list_beam, additional_points=additional_points, elem_type=elem_type
     )
     return simulations.Beam(mesh, list_beam)
@@ -301,7 +301,7 @@ def test_beam_slender_timoshenko_cantilever_on_a_tri6_section():
     )
     kGA = _kGA(E, B * H, beam.ky)
     list_beam = [beam]
-    mesh = Mesher().mesh_beams(list_beam, elem_type=ElemType.SEG3)
+    mesh = Mesher().create_mesh_beams(list_beam, elem_type=ElemType.SEG3)
     simu = simulations.Beam(mesh, list_beam)
     _clamp(simu, 0.0)
     nodes_tip = mesh.get_nodes_point((L_EB, 0))
@@ -334,7 +334,7 @@ def test_beam_axial_bar_under_tip_force_and_own_weight(subtests):
                     v,
                 )
                 list_beam = [beam]
-                mesh = Mesher().mesh_beams(list_beam, elem_type=elem_type)
+                mesh = Mesher().create_mesh_beams(list_beam, elem_type=elem_type)
                 simu = simulations.Beam(mesh, list_beam)
                 simu.rho = rho
                 _clamp(simu, 0.0)
@@ -406,7 +406,7 @@ def _weld_an_l_frame(elem_type: ElemType, formulation) -> None:
     ]
     for beam in list_beam:
         beam.ky = KAPPA
-    mesh = Mesher().mesh_beams(list_beam, elem_type=elem_type)
+    mesh = Mesher().create_mesh_beams(list_beam, elem_type=elem_type)
     simu = simulations.Beam(mesh, list_beam)
     nodes_clamped = mesh.get_nodes_point((0, 0))
     nodes_corner = mesh.get_nodes_point((length, 0))
@@ -459,7 +459,7 @@ def test_beam_a_beam_change_flags_reassembly(subtests, assert_change_flags_reass
                     )
                     for line in lines
                 ]
-                mesh = Mesher().mesh_beams(list_beam)
+                mesh = Mesher().create_mesh_beams(list_beam)
                 simu = simulations.Beam(mesh, list_beam)
 
                 assert_change_flags_reassembly(
@@ -493,7 +493,7 @@ def test_beam_accepts_a_beam_or_a_list_of_beams():
     line = Line((0, 0), (L_EB, 0), L_EB / 10)
     beam = models.beam.Isotropic(2, line, _section(), E, v)
     list_beam = [beam]
-    mesh = Mesher().mesh_beams(list_beam)
+    mesh = Mesher().create_mesh_beams(list_beam)
 
     for given in (beam, list_beam):
         simu = simulations.Beam(mesh, given)
@@ -510,7 +510,7 @@ def test_beam_rejects_a_non_isoparametric_space():
         E,
         v,
     )
-    mesh = Mesher().mesh_beams([beam], ElemType.SEG2)
+    mesh = Mesher().create_mesh_beams([beam], ElemType.SEG2)
     mesh_p2 = mesh._with_function_space(simulations.Beam.U, 2)
 
     with pytest.raises(ValueError, match="isoparametric"):
@@ -548,7 +548,7 @@ def test_beam_add_line_load_on_an_inclined_beam_sums_to_the_load_times_the_lengt
     for formulation in (EulerBernoulli, Timoshenko):
         beam = models.beam.Isotropic(2, line, _section(), E, v, formulation=formulation)
         list_beam = [beam]
-        mesh = Mesher().mesh_beams(list_beam, elem_type=ElemType.SEG3)
+        mesh = Mesher().create_mesh_beams(list_beam, elem_type=ElemType.SEG3)
         nodes_line = mesh.nodes
         loads = {
             "constant": Q,
@@ -599,7 +599,7 @@ def test_beam_iteration_summary_reports_the_extremes(subtests):
             simu.add_neumann(nodes_tip, [F], ["x"])
             simu.solve()
 
-            summary = simu.results_get_iteration_summary()
+            summary = simu.get_results_iteration_summary()
 
             assert f"Ux min = {F * L_EB / (E * B * H):.2e}" in summary
             assert ("Uy max" in summary) == (beam_dim > 1)
@@ -652,7 +652,7 @@ def _two_beams(
         )
         for line, formulation in zip(lines, formulations)
     ]
-    mesh = Mesher().mesh_beams(list_beam, elem_type=ElemType.SEG3)
+    mesh = Mesher().create_mesh_beams(list_beam, elem_type=ElemType.SEG3)
     simu = simulations.Beam(mesh, list_beam)
     _clamp(simu, 0.0)
     _clamp(simu, 2 * a)
@@ -794,7 +794,7 @@ def test_beam__compute_sigma_bending_stress_follows_the_moment():
 def test_beam_is_serial_only(monkeypatch):
     line = Line((0, 0), (L_EB, 0), L_EB / 10)
     beam = models.beam.Isotropic(2, line, _section(), E, v)
-    mesh = Mesher().mesh_beams([beam])
+    mesh = Mesher().create_mesh_beams([beam])
 
     monkeypatch.setattr("easyfea.utilities.mpi.SIZE", 2)
     with pytest.raises(NotImplementedError, match="serial-only"):

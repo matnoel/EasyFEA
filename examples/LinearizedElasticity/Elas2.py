@@ -52,12 +52,14 @@ if __name__ == "__main__":
     contour = Points([pt1, pt2, pt3, pt4, pt5, pt6], h / 3)
 
     if dim == 2:
-        mesh = contour.mesh_2d([], ElemType.TRI3)
+        mesh = contour.create_mesh_2d([], ElemType.TRI3)
     elif dim == 3:
-        mesh = contour.mesh_extrude([], [0, 0, -h], [4], elem_type=ElemType.TETRA10)
+        mesh = contour.create_mesh_extrusion(
+            [], [0, 0, -h], [4], elem_type=ElemType.TETRA10
+        )
 
-    nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-    nodes_x_l = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
+    nodes_x_l = mesh.get_nodes_where(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Simulation

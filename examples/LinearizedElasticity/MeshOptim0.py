@@ -17,7 +17,7 @@ import numpy as np
 
 from easyfea import terminal, viz, ElemType, Mesh
 from easyfea.geoms import Circle, CircleArc, Contour
-from easyfea.fem import mesh_optim
+from easyfea.fem import optimize_mesh
 
 if __name__ == "__main__":
     terminal.clear()
@@ -67,7 +67,7 @@ if __name__ == "__main__":
 
     def do_mesh(refine_geom=None) -> Mesh:
         """Function used for mesh generation"""
-        return circle.mesh_2d(inclusions, elem_type, [], [refine_geom])
+        return circle.create_mesh_2d(inclusions, elem_type, [], [refine_geom])
 
     # Construct the initial mesh
     mesh = do_mesh()
@@ -79,7 +79,7 @@ if __name__ == "__main__":
         print(f"ratio = {np.mean(qual_e >= quality) * 100:.3f} %")
         return np.mean(qual_e >= quality) > ratio, np.abs(qual_e - quality) / quality
 
-    mesh = mesh_optim(do_mesh, mesh_quality, iter_max, coef)
+    mesh = optimize_mesh(do_mesh, mesh_quality, iter_max, coef)
 
     # ----------------------------------------------
     # Plot

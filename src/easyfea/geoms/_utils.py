@@ -122,7 +122,7 @@ class Point:
         """
         self.__coord = rotate(self.__coord, theta, center, direction).ravel()
 
-    def symmetry(
+    def mirror(
         self, point: _types.Coords = (0, 0, 0), n: _types.Coords = (1, 0, 0)
     ) -> None:
         """Symmetrizes the point coordinates with a plane.
@@ -134,7 +134,7 @@ class Point:
         n : _types.Coords, optional
             normal to the plane, by default (1,0,0)
         """
-        self.__coord = symmetry(self.__coord, point, n).ravel()
+        self.__coord = mirror(self.__coord, point, n).ravel()
 
     def __radd__(self, value: "_types.Coords | _types.Number | Point"):
         return self.__add__(value)
@@ -366,7 +366,7 @@ def rotate(
     return new_coord
 
 
-def symmetry(coord: _types.AnyArray, point=(0, 0, 0), n=(1, 0, 0)) -> _types.FloatArray:
+def mirror(coord: _types.AnyArray, point=(0, 0, 0), n=(1, 0, 0)) -> _types.FloatArray:
     """Symmetrizes coordinates with a plane.
 
     Parameters

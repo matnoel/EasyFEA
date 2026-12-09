@@ -82,7 +82,7 @@ def test_uv_per_element_coefficient_and_restriction(mesh_of: MeshOf, subtests):
 
             M_e = Bilinear.uv(group_elem, coef_e, elements=elements)
 
-            volume_e = group_elem.integrate_e()
+            volume_e = group_elem.integrate_over_elements()
             expected = coef_e[elements] * volume_e[elements]
             assert rel_error(M_e.sum((1, 2))[elements], expected) < 1e-12
             assert not np.any(np.delete(M_e, elements, axis=0))
@@ -111,7 +111,7 @@ def test_uv_mass_of_an_affine_field_on_quadratic_elements(mesh_of: MeshOf, subte
 
             M_e = Bilinear.uv(group_elem)
 
-            expected = group_elem.integrate_e(
+            expected = group_elem.integrate_over_elements(
                 lambda x, y, z: (x - 2 * y + 0.5 * z) ** 2
             ).sum()
             assert rel_error(quadratic_form(group_elem, M_e, f), expected) < 1e-12
@@ -152,7 +152,7 @@ def test_linearized_elasticity_restricted_to_elements(mesh_of: MeshOf, subtests)
 def test_mass_along_normal_weighs_only_the_normal_component():
     """A flat face in the xy plane: u = e_z carries the area, u = e_x nothing."""
     contour = Domain((0, 0), (2, 1), 0.5)
-    mesh = contour.mesh_2d([], ElemType.TRI3, is_organised=True)
+    mesh = contour.create_mesh_2d([], ElemType.TRI3, is_organised=True)
     group_elem = mesh.group_elem
     ez = np.tile([0.0, 0, 1], mesh.num_nodes)
     ex = np.tile([1.0, 0, 0], mesh.num_nodes)

@@ -59,8 +59,8 @@ class Assembly:
         list_rows, list_cols = [], []
         for (r, c), groups in contributing:
             for group_elem in groups:
-                rows_e = dof_layout.dofs_e(r, group_elem)
-                cols_e = dof_layout.dofs_e(c, group_elem)
+                rows_e = dof_layout.get_dofs(r, group_elem)
+                cols_e = dof_layout.get_dofs(c, group_elem)
                 list_rows.append(
                     _FunctionSpace._get_rows(rows_e, cols_e.shape[1]).ravel()
                 )
@@ -140,7 +140,7 @@ class Assembly:
     def get_load(self, list_contribution: list[_Contribution]) -> _types.FloatArray:
         """The F contributions, summed: the load the terms declare."""
         pieces = [
-            (contribution, contribution.scaled())
+            (contribution, contribution.get_scaled())
             for contribution in list_contribution
             if contribution.slot == "F"
         ]
@@ -180,7 +180,7 @@ class Assembly:
         for contribution in list_contribution:
             if contribution.slot == "R":
                 if for_b:
-                    pieces.append((contribution, contribution.scaled()))
+                    pieces.append((contribution, contribution.get_scaled()))
             elif contribution.slot in _MATRICES and not (
                 for_b and contribution.has_residual
             ):
@@ -194,17 +194,19 @@ class Assembly:
                 else:
                     shared[key] = [contribution, coef * field]
         for contribution, field in shared.values():
-            x_e = field[self.dofs_e(contribution.block[1], contribution.group)]
+            x_e = field[self.get_dofs(contribution.block[1], contribution.group)]
             pieces.append(
                 (contribution, np.matmul(contribution.array, x_e[..., None])[..., 0])
             )
         return pieces
 
-    def dofs_e(self, problem_type: ProblemType, group: "_GroupElem") -> _types.IntArray:
+    def get_dofs(
+        self, problem_type: ProblemType, group: "_GroupElem"
+    ) -> _types.IntArray:
         """`problem_type`'s dofs on each element of `group`, in the problem's vector; kept."""
         dofs_e = self.__dict_dofs_e.get((problem_type, group))
         if dofs_e is None:
-            dofs_e = self.dof_layout.dofs_e(problem_type, group)
+            dofs_e = self.dof_layout.get_dofs(problem_type, group)
             dofs_e.flags.writeable = False
             self.__dict_dofs_e[problem_type, group] = dofs_e
         return dofs_e
@@ -217,7 +219,7 @@ class Assembly:
             return np.zeros(self.num_dofs)
         rows = np.concatenate(
             [
-                self.dofs_e(contribution.block[0], contribution.group).ravel()
+                self.get_dofs(contribution.block[0], contribution.group).ravel()
                 for contribution, _ in pieces
             ]
         )

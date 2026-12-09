@@ -44,8 +44,8 @@ def parabola_indenter() -> Mesh:
             *[(W, W**2 / (2 * Rc) + 2), (0, 2)],
         ]
     )
-    mesh = geom.mesh_2d([], ElemType.TRI3)
-    nodes = mesh.get_nodes_conditions(lambda x, y, z: y <= x**2 / (2 * Rc) + 1e-9)
+    mesh = geom.create_mesh_2d([], ElemType.TRI3)
+    nodes = mesh.get_nodes_where(lambda x, y, z: y <= x**2 / (2 * Rc) + 1e-9)
     mesh.set_tag(nodes, "contact")
     return mesh
 
@@ -59,8 +59,8 @@ def wedge_indenter() -> Mesh:
             (0, 2),
         ]
     )
-    mesh = geom.mesh_2d([], ElemType.TRI3)
-    nodes = mesh.get_nodes_conditions(lambda x, y, z: y <= x * np.tan(theta) + 1e-9)
+    mesh = geom.create_mesh_2d([], ElemType.TRI3)
+    nodes = mesh.get_nodes_where(lambda x, y, z: y <= x * np.tan(theta) + 1e-9)
     mesh.set_tag(nodes, "contact")
     return mesh
 
@@ -124,7 +124,7 @@ if __name__ == "__main__":
     # Configuration
     # ----------------------------------------------
 
-    folder = paths.results_dir()
+    folder = paths.get_results_dir()
     result = "Svm"
 
     E, v = 210000.0, 0.3
@@ -155,10 +155,10 @@ if __name__ == "__main__":
         )
     ]
 
-    mesh = body.mesh_2d([], ElemType.TRI3, refine_geoms=refine_geoms)
-    nodes_bottom = mesh.get_nodes_conditions(lambda x, y, z: y == -D)
-    nodes_sym = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-    nodes_top = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
+    mesh = body.create_mesh_2d([], ElemType.TRI3, refine_geoms=refine_geoms)
+    nodes_bottom = mesh.get_nodes_where(lambda x, y, z: y == -D)
+    nodes_sym = mesh.get_nodes_where(lambda x, y, z: x == 0)
+    nodes_top = mesh.get_nodes_where(lambda x, y, z: y == 0)
     mesh.set_tag(nodes_top, "top")
 
     viz.pyvista.plot_mesh(mesh).show()
@@ -236,7 +236,9 @@ if __name__ == "__main__":
             )
             viz.pyvista._set_camera_position(plotter, 2)
 
-        viz.pyvista.movie_func(plot_iter, N, folder=folder, filename=f"{name}.gif")
+        viz.pyvista.create_movie_func(
+            plot_iter, N, folder=folder, filename=f"{name}.gif"
+        )
 
     fig.tight_layout()
 

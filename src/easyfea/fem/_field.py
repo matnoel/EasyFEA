@@ -200,7 +200,7 @@ class Field:
             new_array[..., :, dof] = array
             return new_array
 
-    def evaluate_e(
+    def evaluate_at_elements(
         self,
         function: Callable[["Field"], FeArray],
         dofs_values: np.ndarray,
@@ -231,7 +231,7 @@ class Field:
         else:
             return values_e_q
 
-    def evaluate_n(
+    def evaluate_at_nodes(
         self, function: Callable[["Field"], FeArray], dofs_values: np.ndarray
     ) -> np.ndarray:
         """Evaluates the given function for the provided field over the nodes.
@@ -244,7 +244,9 @@ class Field:
             Array of shape (nn * field.num_dofs_per_node,) containing the degrees of freedom values.
         """
 
-        values_e = self.evaluate_e(function, dofs_values, return_mean_values=True)
+        values_e = self.evaluate_at_elements(
+            function, dofs_values, return_mean_values=True
+        )
 
         mesh = self.__get_group_elem_as_mesh()
 
@@ -276,7 +278,7 @@ class Field:
         dpn = dofs_values.size // nn
 
         # get (ne, npe, dpn) values
-        dofs_values_e = group_elem.locates_sol_e(dofs_values, dpn).reshape(ne, npe, dpn)
+        dofs_values_e = group_elem.locate_sol(dofs_values, dpn).reshape(ne, npe, dpn)
 
         # get (ne, nq, dpn) interpolated values
         N_q = group_elem.get_shape_functions_ref(self.matrix_type)

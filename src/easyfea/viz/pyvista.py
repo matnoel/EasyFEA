@@ -1108,7 +1108,7 @@ def plot_geoms(
 # ----------------------------------------------
 @mpi.rank0_only
 @requires_pyvista
-def movie_simu(
+def create_movie_simu(
     simu: _Simu,
     result: str,
     folder: str,
@@ -1153,7 +1153,7 @@ def movie_simu(
         terminal.print_error("Must give a simulation.")
         return
 
-    _check_gathered(simu, "movie_simu")
+    _check_gathered(simu, "create_movie_simu")
 
     num_iterations = simu.num_iterations
     iterations = _sampled_iterations(num_iterations, num_samples)
@@ -1164,7 +1164,7 @@ def movie_simu(
         plotter.add_title(f"{result} {iterations[i]:d}/{num_iterations - 1:d}")
 
     with simu._iter_visit():
-        movie_func(
+        create_movie_func(
             do_anim,
             iterations.size,
             folder,
@@ -1175,7 +1175,7 @@ def movie_simu(
 
 @mpi.rank0_only
 @requires_pyvista
-def movie_func(
+def create_movie_func(
     func: Callable[[pv.Plotter, int], None],
     num_frames: int,
     folder: str,
@@ -1223,7 +1223,7 @@ def movie_func(
 
         plotter.write_frame()
 
-        time = tic.tac("PyVista", "movie_func", False)
+        time = tic.tac("PyVista", "create_movie_func", False)
 
         iteration = i + 1
         rm_time = Tic.get_remaining_time(iteration, num_frames, time)

@@ -542,7 +542,7 @@ def test_mesher_mesh_import_mesh_names_the_entities_and_scales(tmp_path):
     mesher._mesh_generate(2, ElemType.TRI3, path=path)
     gmsh.finalize()
 
-    mesh = Mesher().mesh_import_mesh(path, mesh_order=2, coef=2)
+    mesh = Mesher().create_mesh_from_file(path, mesh_order=2, coef=2)
 
     assert mesh.elem_type == ElemType.TRI6
     assert rel_error(mesh.area, 8.0) < 1e-9
@@ -554,9 +554,9 @@ def test_mesher_mesh_import_mesh_names_the_entities_and_scales(tmp_path):
 def test_mesher_mesh_import_mesh_keeps_its_physical_groups(tmp_path):
     path = str(tmp_path / "square.msh")
     contour = Domain((0, 0), (1, 2), 1 / 2)
-    contour.mesh_2d(path=path)
+    contour.create_mesh_2d(path=path)
 
-    mesh = Mesher().mesh_import_mesh(path, set_physical_groups_from_entities=False)
+    mesh = Mesher().create_mesh_from_file(path, set_physical_groups_from_entities=False)
 
     assert set(mesh.group_elem.node_tags) == {"S0"}
     assert rel_error(mesh.area, 2.0) < 1e-9
@@ -576,14 +576,14 @@ def box_step(tmp_path) -> str:
 
 
 def test_mesher_mesh_import_part_meshes_the_step_volume(box_step: str):
-    mesh = Mesher().mesh_import_part(box_step, 3, mesh_size=0.5)
+    mesh = Mesher().create_mesh_from_part(box_step, 3, mesh_size=0.5)
 
     assert mesh.elem_type == ElemType.TETRA4
     assert rel_error(mesh.volume, 6.0) < 1e-9
 
 
 def test_mesher_mesh_import_part_falls_back_to_tetrahedra(box_step: str, capsys):
-    mesh = Mesher().mesh_import_part(box_step, 3, 1.0, ElemType.HEXA8)
+    mesh = Mesher().create_mesh_from_part(box_step, 3, 1.0, ElemType.HEXA8)
 
     assert mesh.elem_type == ElemType.TETRA4
     assert "TETRA4" in capsys.readouterr().out
@@ -621,8 +621,8 @@ def test_mesher__cracks_set_physical_groups_opens_only_open_cracks(subtests):
             _reset_gmsh()
             contour = Domain((0, 0), (1, 1), 0.1)
 
-            closed = Mesher().mesh_2d(contour, cracks=[make_crack(False)])
-            opened = Mesher().mesh_2d(contour, cracks=[make_crack(True)])
+            closed = Mesher().create_mesh_2d(contour, cracks=[make_crack(False)])
+            opened = Mesher().create_mesh_2d(contour, cracks=[make_crack(True)])
 
             assert rel_error(closed.area, 1.0) < 1e-9
             assert rel_error(opened.area, 1.0) < 1e-9
@@ -645,8 +645,8 @@ def test_mesher__cracks_set_physical_groups_opens_a_crack_surface():
         is_open=True,
     )
 
-    mesh = Mesher().mesh_extrude(contour, [], (0, 0, 1), [4], cracks=[crack])
-    plain = Mesher().mesh_extrude(contour, [], (0, 0, 1), [4])
+    mesh = Mesher().create_mesh_extrusion(contour, [], (0, 0, 1), [4], cracks=[crack])
+    plain = Mesher().create_mesh_extrusion(contour, [], (0, 0, 1), [4])
 
     assert rel_error(mesh.volume, 1.0) < 1e-9
     assert mesh.num_nodes > plain.num_nodes
@@ -659,7 +659,7 @@ def test_mesher_mesh_1d_meshes_each_curve(subtests):
             contour = Points([(0, 0), (1, 0), (1, 1)], 0.25).get_contour()
             arc = CircleArc((2, 0), (3, 0), P=(2.5, 0.5), mesh_size=0.1)
 
-            mesh = Mesher().mesh_1d([contour, arc], elem_type, [Point(0.4, 0)])
+            mesh = Mesher().create_mesh_1d([contour, arc], elem_type, [Point(0.4, 0)])
 
             assert mesh.elem_type == elem_type
             assert nodes_at(mesh, (0.4, 0, 0)).size == 1
@@ -668,7 +668,7 @@ def test_mesher_mesh_1d_meshes_each_curve(subtests):
 
 def test_mesher_mesh_1d_rejects_a_surface():
     with pytest.raises(Exception, match="Line, CircleArc, Points or Contour"):
-        Mesher().mesh_1d([Domain((0, 0), (1, 1))])
+        Mesher().create_mesh_1d([Domain((0, 0), (1, 1))])
 
 
 def test_mesher_mesh_beams_tags_each_beam_by_name():
@@ -677,7 +677,7 @@ def test_mesher_mesh_beams_tags_each_beam_by_name():
         SimpleNamespace(line=Line((1, 0), (1, 1), 0.25), name="right"),
     ]
 
-    mesh = Mesher().mesh_beams(beams)
+    mesh = Mesher().create_mesh_beams(beams)
 
     for beam in beams:
         assert np.array_equal(
@@ -696,7 +696,7 @@ def test_mesher_mesh_2d_keeps_the_area(subtests):
             line = Line((1.75, 0), (1.75, 1))
             point = Point(0.75, 0.75)
 
-            mesh = Mesher().mesh_2d(
+            mesh = Mesher().create_mesh_2d(
                 contour,
                 [hole],
                 elem_type,
@@ -715,14 +715,14 @@ def test_mesher_mesh_2d_keeps_the_area(subtests):
 
 def test_mesher_mesh_2d_rejects_a_volume_element():
     with pytest.raises(Exception, match="Must be in"):
-        Mesher().mesh_2d(Domain((0, 0), (1, 1)), elem_type=ElemType.TETRA4)
+        Mesher().create_mesh_2d(Domain((0, 0), (1, 1)), elem_type=ElemType.TETRA4)
 
 
 def test_mesher_mesh_2d_carries_the_geoms_of_a_failed_mesh():
     contour = Points([(0, 0, 0), (1, 0, 0), (1, 1, 1), (0, 1, 0)])
 
     with pytest.raises(Exception, match="gmsh could not mesh") as error:
-        Mesher().mesh_2d(contour)
+        Mesher().create_mesh_2d(contour)
 
     assert error.value.geoms == [contour]
 
@@ -735,7 +735,7 @@ def test_mesher_mesh_extrude_keeps_the_volume(subtests):
             inclusion = Domain((0.25, 0.25), (0.75, 0.75), is_filled=True)
             refine = Circle((1.5, 0.5), 0.5, 1 / 4)
 
-            mesh = Mesher().mesh_extrude(
+            mesh = Mesher().create_mesh_extrusion(
                 contour,
                 [inclusion],
                 (0, 0, 2),
@@ -756,7 +756,7 @@ def test_mesher_mesh_revolve_chords_the_ring(subtests):
             _reset_gmsh()
             contour = Domain((1, 0), (2, 1), 1 / 2)
 
-            mesh = Mesher().mesh_revolve(
+            mesh = Mesher().create_mesh_revolution(
                 contour,
                 [],
                 (0, 0),

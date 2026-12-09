@@ -41,7 +41,7 @@ if __name__ == "__main__":
     optim_mesh = True
 
     # outputs
-    folder = paths.results_dir() + f"{dim}D"
+    folder = paths.get_results_dir() + f"{dim}D"
     plot_mesh = False
     plot_energy = False
     make_paraview = False
@@ -75,7 +75,7 @@ if __name__ == "__main__":
     v = 0.3
     Gc = 2.7e3  # J/m2
 
-    folder_save = simulations.PhaseField.folder(
+    folder_save = simulations.PhaseField.get_folder(
         folder,
         "",
         split,
@@ -126,9 +126,9 @@ if __name__ == "__main__":
             cracks = [Contour([l1, l2, l3, l4], is_open=open_crack)]
 
         if dim == 2:
-            mesh = contour.mesh_2d([], ElemType.TRI3, cracks, [refine_domain])
+            mesh = contour.create_mesh_2d([], ElemType.TRI3, cracks, [refine_domain])
         elif dim == 3:
-            mesh = contour.mesh_extrude(
+            mesh = contour.create_mesh_extrusion(
                 [],
                 [0, 0, thickness],
                 [4],
@@ -139,17 +139,11 @@ if __name__ == "__main__":
             )
 
         # Nodes
-        nodes_crack = mesh.get_nodes_conditions(
-            lambda x, y, z: (y == L / 2) & (x <= L / 2)
-        )
-        nodes_upper = mesh.get_nodes_conditions(lambda x, y, z: y == L)
-        nodes_lower = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
-        nodes_left = mesh.get_nodes_conditions(
-            lambda x, y, z: (x == 0) & (y > 0) & (y < L)
-        )
-        nodes_right = mesh.get_nodes_conditions(
-            lambda x, y, z: (x == L) & (y > 0) & (y < L)
-        )
+        nodes_crack = mesh.get_nodes_where(lambda x, y, z: (y == L / 2) & (x <= L / 2))
+        nodes_upper = mesh.get_nodes_where(lambda x, y, z: y == L)
+        nodes_lower = mesh.get_nodes_where(lambda x, y, z: y == 0)
+        nodes_left = mesh.get_nodes_where(lambda x, y, z: (x == 0) & (y > 0) & (y < L))
+        nodes_right = mesh.get_nodes_where(lambda x, y, z: (x == L) & (y > 0) & (y < L))
         nodes_edges = np.concatenate([nodes_lower, nodes_right, nodes_upper])
 
         # ----------------------------------------------
@@ -194,7 +188,7 @@ if __name__ == "__main__":
         # Simulation
         # ----------------------------------------------
         simu = simulations.PhaseField(mesh, pfm, folder=folder_save)
-        simu.results_set_bc_summary(config)
+        simu.set_results_bc_summary(config)
 
         dofs_x_upper = simu.get_nodes_dofs(nodes_upper, ["x"])
 
@@ -208,7 +202,7 @@ if __name__ == "__main__":
             u, _, converg = simu.solve(tol_conv, max_iter, conv_option=2)
             simu.save_iter()
 
-            simu.results_set_iteration_summary(iter, dep * 1e6, "µm", iter / N, True)
+            simu.set_results_iteration_summary(iter, dep * 1e6, "µm", iter / N, True)
 
             if not converg:
                 break
@@ -281,12 +275,12 @@ if __name__ == "__main__":
                 thresh, "damage", plot_mesh=True, plotter=plotter, clim=(0, 1)
             )
 
-        viz.pyvista.movie_func(func, iterations.size, folder_save, "damage.gif")
+        viz.pyvista.create_movie_func(func, iterations.size, folder_save, "damage.gif")
 
     if plot_energy:
         viz.matplotlib.plot_energy(simu, num_samples=400, folder=folder_save)
 
-    Tic.resume()
+    Tic.get_summary()
 
     if do_simu:
         viz.matplotlib.plot_tic_history(folder_save, False)

@@ -50,7 +50,7 @@ class Problem(_Problem):
         """the kept A, read-only"""
         self.__A_coefs: tuple[float, float, float] = (0.0, 0.0, 0.0)
         self.__term_rows: _types.BoolArray | None = None
-        """rows a K, C or M term fills, kept until `need_update`"""
+        """rows a K, C or M term fills, kept until `request_update`"""
         self._assembled_load: _types.FloatArray | None = None
         """the end-of-step external load F_tnp1 of the last `b` built; the solve commits it, and `_Simu._get_committed_load` returns it next step as F_tn (pending until then, committed after)"""
         self.__pinned_for: _types.BoolArray | None = None
@@ -68,10 +68,10 @@ class Problem(_Problem):
     @cached_property
     def system(self) -> System:
         """The linear system."""
-        owners, rank = self.dof_layout.owners()
+        owners, rank = self.dof_layout.get_owners()
         global_ids = None
         if self.comm is not None:
-            global_ids = self.dof_layout.global_ids()
+            global_ids = self.dof_layout.get_global_ids()
         return System(owners, rank, global_ids)
 
     @cached_property
@@ -127,7 +127,7 @@ class Problem(_Problem):
             self.__list_contribution = self.__integrate_contributions()
         return self.__list_contribution
 
-    def need_update(self) -> None:
+    def request_update(self) -> None:
         """Marks the contributions stale, forgets them, A and the connected rows."""
         self.needs_update = True
         self.__term_rows = None
@@ -208,7 +208,7 @@ class Problem(_Problem):
             if any(contribution.slot == "R" for contribution in list_contribution):
                 # R is integrated at u_n, not at x = 0
                 raise ValueError(
-                    "A term declaring an internal force R needs a nonlinear strategy: call `solver_set_nonlinear_strategy`, or declare a force independent of u in the F slot."
+                    "A term declaring an internal force R needs a nonlinear strategy: call `set_solver_nonlinear_strategy`, or declare a force independent of u in the F slot."
                 )
             A = self.__assemble_matrix()
             x = np.zeros(self.dof_layout.num_dofs)
@@ -302,7 +302,7 @@ class Problem(_Problem):
             for term, problem_types in matrix_rows.items():
                 for (group_elem,) in term._get_problem_types_groups(simu, ()):
                     for rows in problem_types:
-                        term_rows[self.assembly.dofs_e(rows, group_elem)] = True
+                        term_rows[self.assembly.get_dofs(rows, group_elem)] = True
             self.__term_rows = term_rows
         lagrange = self.dof_layout.concatenate_dofs(
             lambda problem_type: BoundaryCondition.get_dofs(
@@ -364,7 +364,7 @@ class Problem(_Problem):
             if slot in _MATRICES and rows == cols
         }
         A = self.__assemble_matrix()
-        owned = self.dof_layout.owned_mask()
+        owned = self.dof_layout.get_owned_mask()
         pinned: list[int] = []
         weights = {}
         comm = simu.mesh.comm

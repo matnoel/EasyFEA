@@ -26,7 +26,7 @@ from easyfea import (
     io,
 )
 from easyfea.geoms import Point, Points
-from easyfea.fem import assemble_projector, mesh_optim
+from easyfea.fem import assemble_projector, optimize_mesh
 
 from MeshOptim1 import zz1_error
 
@@ -39,7 +39,7 @@ if __name__ == "__main__":
     dim = 2
 
     # outputs
-    folder = paths.results_dir()
+    folder = paths.get_results_dir()
     plot_proj = False
     make_movie = True
     make_paraview = False
@@ -88,23 +88,23 @@ if __name__ == "__main__":
     p2 = Point(L / 2 - opening_width / 2 + 2 * r, e2, r=r)
     p3 = Point(L / 2 - opening_width / 2 + 2 * r, e2 + r)
     p4 = p3.copy()
-    p4.symmetry((L / 2, (h1 - e1) / 2), (1, 0))
+    p4.mirror((L / 2, (h1 - e1) / 2), (1, 0))
     p5 = p2.copy()
-    p5.symmetry((L / 2, (h1 - e1) / 2), (1, 0))
+    p5.mirror((L / 2, (h1 - e1) / 2), (1, 0))
     p6 = p1.copy()
-    p6.symmetry((L / 2, (h1 - e1) / 2), (1, 0))
+    p6.mirror((L / 2, (h1 - e1) / 2), (1, 0))
     p7 = p6.copy()
-    p7.symmetry((L / 2, (h1 - e1) / 2), (0, 1))
+    p7.mirror((L / 2, (h1 - e1) / 2), (0, 1))
     p8 = p5.copy()
-    p8.symmetry((L / 2, (h1 - e1) / 2), (0, 1))
+    p8.mirror((L / 2, (h1 - e1) / 2), (0, 1))
     p9 = p4.copy()
-    p9.symmetry((L / 2, (h1 - e1) / 2), (0, 1))
+    p9.mirror((L / 2, (h1 - e1) / 2), (0, 1))
     p10 = p3.copy()
-    p10.symmetry((L / 2, (h1 - e1) / 2), (0, 1))
+    p10.mirror((L / 2, (h1 - e1) / 2), (0, 1))
     p11 = p2.copy()
-    p11.symmetry((L / 2, (h1 - e1) / 2), (0, 1))
+    p11.mirror((L / 2, (h1 - e1) / 2), (0, 1))
     p12 = p1.copy()
-    p12.symmetry((L / 2, (h1 - e1) / 2), (0, 1))
+    p12.mirror((L / 2, (h1 - e1) / 2), (0, 1))
 
     inclusion = Points(
         [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12], mesh_size, is_filled=False
@@ -116,9 +116,9 @@ if __name__ == "__main__":
     def do_mesh(refine_geom=None) -> Mesh:
         """Function used to generate the mesh."""
         if dim == 2:
-            return points.mesh_2d(inclusions, elem_type, [], [refine_geom])
+            return points.create_mesh_2d(inclusions, elem_type, [], [refine_geom])
         else:
-            return points.mesh_extrude(
+            return points.create_mesh_extrusion(
                 inclusions, [0, 0, b], [], elem_type, [], [refine_geom]
             )
 
@@ -138,8 +138,8 @@ if __name__ == "__main__":
         simu.mesh = mesh
 
         # get the nodes
-        nodes_Fixed = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-        nodes_Load = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+        nodes_Fixed = mesh.get_nodes_where(lambda x, y, z: x == 0)
+        nodes_Load = mesh.get_nodes_where(lambda x, y, z: x == L)
 
         # do the simulation
         simu.reset_bc()
@@ -156,7 +156,7 @@ if __name__ == "__main__":
         print(f"error = {error * 100:.3f} %")
         return error < threshold, error_e
 
-    mesh = mesh_optim(do_mesh, solve_on, iter_max, coef)
+    mesh = optimize_mesh(do_mesh, solve_on, iter_max, coef)
     viz.pyvista.plot_boundary_conditions(simu).show()
 
     # ----------------------------------------------
@@ -201,7 +201,9 @@ if __name__ == "__main__":
 
             plotter.add_title(f"ZZ1 = {zz1 * 100:.2f} %")
 
-        viz.pyvista.movie_func(func, simu.num_iterations, folder, "letterWeigher.gif")
+        viz.pyvista.create_movie_func(
+            func, simu.num_iterations, folder, "letterWeigher.gif"
+        )
 
     viz.matplotlib.plot_tic_history()
     plt.show()

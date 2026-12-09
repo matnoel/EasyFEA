@@ -59,7 +59,7 @@ class _Contribution:
     has_residual: bool
     """its term also returns an ``R``, so ``b`` reads that residual, not ``X_e·field``"""
 
-    def scaled(self) -> np.ndarray:
+    def get_scaled(self) -> np.ndarray:
         """``coef·array``, negated for an ``R``: an internal force opposes the load. Always a new array."""
         return (-self.coef if self.slot == "R" else self.coef) * self.array
 
@@ -272,7 +272,7 @@ class Term:
         """Multiplies every array the operator returns, set by :py:meth:`Scaled`."""
         return self.__scale
 
-    def scaled(self, coef: float, slots: str | None = None) -> "Term":
+    def with_scale(self, coef: float, slots: str | None = None) -> "Term":
         """A copy of this term with its arrays multiplied by `coef`, routed to `slots` if given. Applied outside the cache, so a constant term and its scaled copies integrate once."""
         term = copy.copy(self)
         term.__kwargs = dict(self.__kwargs)

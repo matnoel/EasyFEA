@@ -39,7 +39,7 @@ if __name__ == "__main__":
     optim_mesh = True
 
     # outputs
-    folder = paths.results_dir()
+    folder = paths.get_results_dir()
     plot_geom = False
     plot_iter = False
     make_paraview = False
@@ -61,7 +61,7 @@ if __name__ == "__main__":
     split = models.PhaseField.SplitType.MIEHE
     regu = models.PhaseField.ReguType.AT1
 
-    folder_save = simulations.PhaseField.folder(
+    folder_save = simulations.PhaseField.get_folder(
         f"{folder}{dim}D",
         "",
         split,
@@ -120,7 +120,7 @@ if __name__ == "__main__":
             Point(t + r, 0, is_open=True), Point(t + r + 6, 0), cl1, is_open=True
         )
 
-        mesh = contour.mesh_2d(
+        mesh = contour.create_mesh_2d(
             [circle1, circle2],
             ElemType.TRI3,
             cracks=[crack],
@@ -143,7 +143,7 @@ if __name__ == "__main__":
         if plot_geom:
             viz.matplotlib.plot_geoms(crack, ax=ax)
 
-        mesh = contour.mesh_extrude(
+        mesh = contour.create_mesh_extrusion(
             [circle1, circle2],
             [0, 0, thickness],
             [4],
@@ -158,7 +158,7 @@ if __name__ == "__main__":
     nodes_1 = mesh.get_nodes_cylinder(circle1)
     nodes_2 = mesh.get_nodes_cylinder(circle2)
 
-    nodes_x_l = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+    nodes_x_l = mesh.get_nodes_where(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Simu
@@ -185,7 +185,7 @@ if __name__ == "__main__":
         """
 
         simu = simulations.PhaseField(mesh, pfm, folder=folder_save)
-        simu.results_set_bc_summary(config)
+        simu.set_results_bc_summary(config)
 
         if plot_iter:
             ax = viz.matplotlib.plot(simu, "damage", 1, plot_mesh=True)
@@ -204,7 +204,7 @@ if __name__ == "__main__":
 
             u, d, converg = simu.solve()
 
-            simu.results_set_iteration_summary(
+            simu.set_results_iteration_summary(
                 i, dep, "mm", i / displacements.size, remove=True
             )
 
@@ -247,7 +247,7 @@ if __name__ == "__main__":
                 thresh, "damage", plot_mesh=True, plotter=plotter, clim=(0, 1)
             )
 
-        viz.pyvista.movie_func(func, iterations.size, folder_save, "damage.gif")
+        viz.pyvista.create_movie_func(func, iterations.size, folder_save, "damage.gif")
 
     viz.matplotlib.plot(simu, "damage", folder=folder_save)
     viz.matplotlib.plot(simu, "uy", deform_factor=1)

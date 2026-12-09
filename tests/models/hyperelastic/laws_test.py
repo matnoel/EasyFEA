@@ -47,13 +47,13 @@ def _kinematics(dim: int, seed: int = 0) -> Kinematics:
     """Six one-point elements under a random displacement: one (ne, nq) in every dimension, so jax compiles each potential once."""
     if dim == 1:
         line = Line((0, 0), (1, 0), 1 / 6)
-        mesh = line.mesh_1d(ElemType.SEG2)
+        mesh = line.create_mesh_1d(ElemType.SEG2)
     elif dim == 2:
         strip = Domain((0, 0), (3, 1), 1)
-        mesh = strip.mesh_2d([], ElemType.TRI3, is_organised=True)
+        mesh = strip.create_mesh_2d([], ElemType.TRI3, is_organised=True)
     else:
         cube = Domain((0, 0), (1, 1), 1)
-        mesh = cube.mesh_extrude(
+        mesh = cube.create_mesh_extrusion(
             [],
             [0, 0, 1],
             [1],

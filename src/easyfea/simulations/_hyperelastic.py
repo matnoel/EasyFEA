@@ -16,9 +16,9 @@ from ..fem import MatrixType, FeArray, Kinematics, operators
 
 # models
 from ._utils import (
-    result_strain_or_stress_field_e,
-    stress_names,
-    strain_names,
+    get_result_strain_or_stress_field,
+    get_stress_names,
+    get_strain_names,
     _concatenate,
 )
 
@@ -118,7 +118,7 @@ class Hyperelastic(_Simu):
 
         super().__init__(mesh, model, folder, verbosity)
 
-        self.solver_set_nonlinear_strategy(
+        self.set_solver_nonlinear_strategy(
             Newton(abs_tol=abs_tol, rel_tol=rel_tol, inc_tol=inc_tol, max_iter=max_iter)
         )
 
@@ -140,7 +140,7 @@ class Hyperelastic(_Simu):
     @matrix_type.setter
     def matrix_type(self, value: MatrixType) -> None:
         self.__matrix_type = value
-        self.need_update()
+        self.request_update()
 
     @property
     def material(self) -> "_Hyperelastic":
@@ -230,23 +230,23 @@ class Hyperelastic(_Simu):
     # Results
     # --------------------------------------------------------------------------
 
-    def results_available(self) -> list[str]:
+    def get_results_available(self) -> list[str]:
         return [
-            *super().results_available(),
-            *stress_names(self.material, "piola_kirchhoff"),
-            *strain_names(self.material, "green_lagrange"),
+            *super().get_results_available(),
+            *get_stress_names(self.material, "piola_kirchhoff"),
+            *get_strain_names(self.material, "green_lagrange"),
             "strain_energy",
             "strain_energy_e",
             "J",
         ]
 
     def _result(self, result: str, at_nodes: bool = True) -> _types.FloatArray | float:
-        if result in stress_names(self.material, "piola_kirchhoff"):
+        if result in get_stress_names(self.material, "piola_kirchhoff"):
             field = self._compute_second_piola_kirchhoff()
-            values_e = result_strain_or_stress_field_e(field, result)
-        elif result in strain_names(self.material, "green_lagrange"):
+            values_e = get_result_strain_or_stress_field(field, result)
+        elif result in get_strain_names(self.material, "green_lagrange"):
             field = self._compute_green_lagrange()
-            values_e = result_strain_or_stress_field_e(field, result)
+            values_e = get_result_strain_or_stress_field(field, result)
         elif result == "strain_energy":
             return float(
                 self.mesh._sum_on_owned_elements_e(
@@ -316,7 +316,7 @@ class Hyperelastic(_Simu):
             for group_elem in self._get_list_group_elem()
         }
 
-    def results_displacement_matrix(self) -> _types.FloatArray:
+    def get_results_displacement_matrix(self) -> _types.FloatArray:
         nn = self.mesh.num_nodes
         coord = self._get_function_space().get_mesh_values(self.displacement, self.dim)
         dim = coord.shape[1]
@@ -326,7 +326,7 @@ class Hyperelastic(_Simu):
 
         return displacement_matrix
 
-    def results_node_fields_element_fields(self, details=False):
+    def get_results_node_fields_element_fields(self, details=False):
         nodes_field = ["displacement"]
         if details:
             elements_field = ["green_lagrange", "piola_kirchhoff"]

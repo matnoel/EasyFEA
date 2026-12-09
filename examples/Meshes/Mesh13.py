@@ -114,7 +114,9 @@ if __name__ == "__main__":
     viz.pyvista.plot_geoms([contour, *inclusions, *cracks, circle6]).show()
 
     # mesh
-    mesh = contour.mesh_2d(inclusions, elem_type, cracks, additional_surfaces=[circle6])
+    mesh = contour.create_mesh_2d(
+        inclusions, elem_type, cracks, additional_surfaces=[circle6]
+    )
 
     # ----------------------------------------------
     # Display

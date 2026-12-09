@@ -14,9 +14,9 @@ if TYPE_CHECKING:
 from ..fem import MatrixType, FeArray, Kinematics, operators, _GroupElem
 
 from ._utils import (
-    result_strain_or_stress_field_e,
-    stress_names,
-    strain_names,
+    get_result_strain_or_stress_field,
+    get_stress_names,
+    get_strain_names,
 )
 from ..models.inelastic._behavior import _Behavior
 
@@ -52,7 +52,7 @@ class Inelastic(_Simu):
         assert isinstance(model, _Behavior), "model must be a _Behavior"
         super().__init__(mesh, model, folder, verbosity)
 
-        self.solver_set_nonlinear_strategy(
+        self.set_solver_nonlinear_strategy(
             Newton(
                 abs_tol=abs_tol,
                 rel_tol=rel_tol,
@@ -89,11 +89,11 @@ class Inelastic(_Simu):
     def get_unknowns(self, problem_type=None) -> list[str]:
         return {2: ["x", "y"], 3: ["x", "y", "z"]}[self.dim]
 
-    def results_node_fields_element_fields(
+    def get_results_node_fields_element_fields(
         self, details=False
     ) -> tuple[list[str], list[str]]:
         elements_field = ["Svm", "stress", "strain"] if details else ["Svm", "stress"]
-        available = self.results_available()
+        available = self.get_results_available()
         elements_field = [f for f in elements_field if f in available]
         return ["displacement", *self.material.external_names], elements_field
 
@@ -106,7 +106,9 @@ class Inelastic(_Simu):
         internals = self._state.dict_internals
         if not internals:
             nq = group_elem.get_quadrature(MatrixType.RIGI).num_quadrature_points
-            return self.material.virgin_internals_e_q(group_elem.num_elements, nq)
+            return self.material.create_virgin_internals_at_quadrature_points(
+                group_elem.num_elements, nq
+            )
         internal = internals.get(group_elem.elem_type)
         # they could be projected onto the new mesh instead
         assert internal is not None, (
@@ -115,7 +117,7 @@ class Inelastic(_Simu):
         return internal
 
     def __solved_externals(self) -> dict[str, _types.FloatArray]:
-        return self._state.solved_externals(self._external_names)
+        return self._state.get_solved_externals(self._external_names)
 
     def __external_e_q(
         self, group_elem: _GroupElem, external: dict[str, _types.FloatArray]
@@ -126,7 +128,7 @@ class Inelastic(_Simu):
             "the external variables cannot follow a mesh change - set them again"
         )
         return {
-            name: group_elem.interpolate_e_q(v, MatrixType.RIGI)
+            name: group_elem.interpolate_at_quadrature_points(v, MatrixType.RIGI)
             for name, v in external.items()
         }
 
@@ -202,14 +204,14 @@ class Inelastic(_Simu):
     # --------------------------------------------------------------------------
 
     def __scalar_states(self) -> list[str]:
-        virgin = self.material.virgin_internals_e_q(1, 1)
+        virgin = self.material.create_virgin_internals_at_quadrature_points(1, 1)
         return [name for name, v in virgin.items() if v.shape == (1, 1)]
 
-    def results_available(self) -> list[str]:
+    def get_results_available(self) -> list[str]:
         results = [
-            *super().results_available(),
-            *stress_names(self.material),
-            *strain_names(self.material),
+            *super().get_results_available(),
+            *get_stress_names(self.material),
+            *get_strain_names(self.material),
         ]
         # scalar internal variables are plottable
         results.extend(self.__scalar_states())
@@ -230,18 +232,20 @@ class Inelastic(_Simu):
             )
             return self._results_from_elements(values_e, at_nodes)
 
-        elif result in stress_names(self.material):
-            values_e = result_strain_or_stress_field_e(self._compute_sigma(), result)
+        elif result in get_stress_names(self.material):
+            values_e = get_result_strain_or_stress_field(self._compute_sigma(), result)
             return self._results_from_elements(values_e, at_nodes)
 
-        elif result in strain_names(self.material):
-            values_e = result_strain_or_stress_field_e(self._compute_epsilon(), result)
+        elif result in get_strain_names(self.material):
+            values_e = get_result_strain_or_stress_field(
+                self._compute_epsilon(), result
+            )
             return self._results_from_elements(values_e, at_nodes)
 
         else:
             return super()._result(result, at_nodes)
 
-    def results_displacement_matrix(self) -> _types.FloatArray:
+    def get_results_displacement_matrix(self) -> _types.FloatArray:
         nn = self.mesh.num_nodes
         matrix = np.zeros((nn, 3))
         space = self._get_function_space()

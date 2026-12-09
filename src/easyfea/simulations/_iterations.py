@@ -2,7 +2,7 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-"""Iteration store: a simulation's saved iterations, a list of :data:`Entry`, each the local `SimuState.saved` of a rank's mesh."""
+"""Iteration store: a simulation's saved iterations, a list of :data:`Entry`, each the local `_SimuState.saved` of a rank's mesh."""
 
 import copy
 import os
@@ -12,7 +12,7 @@ from typing import Any, Callable, NamedTuple
 from ..fem import ElemType
 from ..utilities import paths
 from ..utilities import mpi
-from ._state import SimuState
+from ._state import _SimuState
 from .problem._problem_type import ProblemType
 
 
@@ -21,7 +21,7 @@ class Entry(NamedTuple):
 
     folder: str
     """The simulation folder the results file was written in, ``""`` in memory."""
-    file: "str | SimuState"
+    file: "str | _SimuState"
     """The results file in ``folder/Results/`` (``folder/Rank{r}/Results/`` when saved over the ranks), or the saved state itself in memory."""
     ranks: int | None
     """The ranks the iteration was saved over, each its own state; None when saved whole."""
@@ -42,7 +42,7 @@ class Sizes(NamedTuple):
 
 def append(
     entries: list[Entry],
-    saved: SimuState,
+    saved: _SimuState,
     scalars: dict[str, Any],
     folder: str,
     comm,
@@ -61,7 +61,7 @@ def write_memory(entries: list[Entry], folder: str, comm) -> None:
     """Writes the iterations kept in memory to `folder` as `Append` would have; collective on `comm`."""
     for index in range(len(entries)):
         entry = __entry_at(entries, index)
-        if not isinstance(entry.file, SimuState):
+        if not isinstance(entry.file, _SimuState):
             continue
         file = f"results{index}.pickle"
         __write(entry.file, folder, file, comm)
@@ -75,7 +75,7 @@ def ranks(entries: list[Entry], index: int) -> int | None:
 
 def get_local(
     entries: list[Entry], index: int, folder: str, comm, sizes: Sizes
-) -> SimuState:
+) -> _SimuState:
     """A copy of the state saved at `index` on the rank's mesh, of `sizes`, from memory or its own file: from the folder it was written in, else from `folder` for a moved run. Over the ranks of `comm`, every rank raises if one failed."""
     entry = __entry_at(entries, index)
     size = None if comm is None else comm.Get_size()
@@ -84,8 +84,8 @@ def get_local(
             f"Iteration {index} was saved over {entry.ranks or 1} rank(s) and reads on as many or serially, here {size or 1}."
         )
 
-    def read() -> SimuState:
-        if isinstance(entry.file, SimuState):
+    def read() -> _SimuState:
+        if isinstance(entry.file, _SimuState):
             where, saved = f"Iteration {index}", copy.deepcopy(entry.file)
         else:
             where = __own_path(entry.folder, entry.file, comm)
@@ -98,7 +98,7 @@ def get_local(
     return read() if comm is None else _collectively(comm, read)
 
 
-def get_rank_states(entries: list[Entry], index: int, folder: str) -> list[SimuState]:
+def get_rank_states(entries: list[Entry], index: int, folder: str) -> list[_SimuState]:
     """Every rank's state saved at `index` over the ranks, read serially."""
     entry = __entry_at(entries, index)
     if not isinstance(entry.file, str) or entry.ranks is None:
@@ -133,18 +133,18 @@ def memory(entries: list[Entry]) -> list[int]:
     return [
         index
         for index, entry in enumerate(map(__entry, entries))
-        if isinstance(entry.file, SimuState) and entry.ranks is not None
+        if isinstance(entry.file, _SimuState) and entry.ranks is not None
     ]
 
 
-def get_memory(entries: list[Entry], index: int) -> SimuState:
+def get_memory(entries: list[Entry], index: int) -> _SimuState:
     """The rank's state kept in memory at `index`."""
     file = __entry_at(entries, index).file
-    assert isinstance(file, SimuState), f"Iteration {index} is not in memory."
+    assert isinstance(file, _SimuState), f"Iteration {index} is not in memory."
     return file
 
 
-def set_whole(entries: list[Entry], index: int, saved: SimuState) -> None:
+def set_whole(entries: list[Entry], index: int, saved: _SimuState) -> None:
     """Keeps `saved`, a state on the whole mesh, in memory as the iteration at `index`."""
     entry = __entry_at(entries, index)
     entries[index] = Entry("", saved, None, entry.scalars)
@@ -159,7 +159,7 @@ def get_scalars(entries: list[Entry], index: int, comm) -> dict[str, Any]:
 
 
 def __entry_of(
-    folder: str, file: "str | SimuState", comm, scalars: dict[str, Any]
+    folder: str, file: "str | _SimuState", comm, scalars: dict[str, Any]
 ) -> Entry:
     if comm is None:
         return Entry(folder, file, None, scalars)
@@ -167,7 +167,7 @@ def __entry_of(
     return Entry(folder, file, comm.Get_size(), scalars if is_root else None)
 
 
-def __write(saved: SimuState, folder: str, file: str, comm) -> None:
+def __write(saved: _SimuState, folder: str, file: str, comm) -> None:
     """Pickles `saved` to ``folder/Results/file``; over the ranks of `comm`, to ``folder/Rank{r}/Results/file``, then waits for every rank, raising on all if one failed."""
     if comm is None:
         __dump(saved, __results_path(folder, file, mkdir=True))
@@ -183,7 +183,7 @@ def __own_path(folder: str, file: str, comm) -> str:
     )
 
 
-def __check_sizes(where: str, saved: SimuState, sizes: Sizes) -> None:
+def __check_sizes(where: str, saved: _SimuState, sizes: Sizes) -> None:
     """Raises unless `saved` holds the rows of `sizes`."""
     for role, fields in saved.dict_dofs_values.items():
         for problem_type, values in fields.items():

@@ -188,7 +188,7 @@ if __name__ == "__main__":
     else:
         raise Exception("Unknown geom")
 
-    mesh = contour.mesh_2d(inclusions, elem_type)
+    mesh = contour.create_mesh_2d(inclusions, elem_type)
 
     viz.matplotlib.plot_mesh(mesh, title="RVE")
     # viz.matplotlib.plot_tags(mesh)
@@ -241,7 +241,7 @@ if __name__ == "__main__":
 
     matrix_type = MatrixType.MASS
     u_e = np.stack(
-        [mesh.locates_sol_e(u) for u in (u11, u22, u12)],
+        [mesh.locate_sol(u) for u in (u11, u22, u12)],
         axis=-1,
     )  # (ne, npe·dim, 3)
 

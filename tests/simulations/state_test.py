@@ -9,15 +9,17 @@ from easyfea import ElemType, Mesh, Mesher
 from easyfea.fem import FeArray
 from easyfea.geoms import Points
 from easyfea.simulations import ProblemType
-from easyfea.simulations._state import SimuState
+from easyfea.simulations._state import _SimuState
 
 elastic = ProblemType("elastic")
 thermal = ProblemType("thermal")
 slices = {elastic: slice(0, 6), thermal: slice(6, 9)}
 
 
-def initial() -> SimuState:
-    return SimuState.initial({elastic: 6, thermal: 3}, {"num_newton_iterations": 0})
+def initial() -> _SimuState:
+    return _SimuState.create_initial(
+        {elastic: 6, thermal: 3}, {"num_newton_iterations": 0}
+    )
 
 
 def test_initial_is_zero_and_composes_problem_types():
@@ -76,7 +78,7 @@ def test_the_state_is_frozen():
         initial().dict_iter_record = {}  # type: ignore[misc]
 
 
-def full() -> SimuState:
+def full() -> _SimuState:
     internal = {ElemType.TRI3: {"H": FeArray.asfearray(np.ones((2, 3)))}}
     state = initial().with_solved_dofs_values(
         slices, np.ones(9), v=np.full(9, 2.0), load=np.ones(9)
@@ -89,23 +91,23 @@ def full() -> SimuState:
 
 def test_externals_commit_and_missing_raise():
     state = full()
-    assert np.array_equal(state.solved_externals(("T",))["T"], np.arange(4.0))
+    assert np.array_equal(state.get_solved_externals(("T",))["T"], np.arange(4.0))
 
     with pytest.raises(AssertionError, match="set_external"):
         initial().with_committed_state({}, ("T",))
     with pytest.raises(AssertionError, match="set_external"):
-        initial().solved_externals(("T",))
+        initial().get_solved_externals(("T",))
 
 
 def test_solved_externals_falls_back_on_the_next_ones():
     state = initial().with_next_externals(T=np.ones(2))
 
-    assert "T" in state.solved_externals(("T",))
+    assert "T" in state.get_solved_externals(("T",))
 
 
 def test_saved_keeps_the_scheme_roles_and_drops_loads_next_and_record():
     dof_fields = {elastic: ("ux", "vx"), thermal: ("t",)}
-    saved = full().saved(dof_fields, ("u", "v", "a"), ("T",))
+    saved = full().with_saved(dof_fields, ("u", "v", "a"), ("T",))
 
     assert set(saved.dict_dofs_values) == {"u", "v"}
     assert set(saved.dict_dofs_values["v"]) == {elastic}
@@ -123,7 +125,9 @@ def test_saved_keeps_the_scheme_roles_and_drops_loads_next_and_record():
 def test_restored_zeros_a_missing_role_forgets_loads_and_sets_next():
     dof_fields = {elastic: ("ux", "vx"), thermal: ("t", "tp")}
     restored = (
-        full().saved(dof_fields, ("u",), ("T",)).restored({"num_newton_iterations": 1})
+        full()
+        .with_saved(dof_fields, ("u",), ("T",))
+        .with_restored({"num_newton_iterations": 1})
     )
 
     assert not restored.get_dofs_values("v", (elastic, thermal)).any()
@@ -137,7 +141,7 @@ def test_restored_zeros_a_missing_role_forgets_loads_and_sets_next():
 
 def test_results_names():
     dof_fields = {elastic: ("ux", "vx"), thermal: ("t", "tp")}
-    results = full().results(dof_fields, ("u", "v"))
+    results = full().get_results(dof_fields, ("u", "v"))
 
     assert set(results) == {
         "ux",
@@ -160,7 +164,7 @@ def _pieces(num_processes: int) -> list[Mesh]:
     return mesher._mesh_get_meshes(num_processes)
 
 
-def _rank_state(mesh: Mesh) -> SimuState:
+def _rank_state(mesh: Mesh) -> _SimuState:
     """u = (x, y), T = x and H = the global element id on the rows the rank owns, NaN on its ghost rows."""
     space = mesh._get_function_space()
     ghost = space._dof_owners != space.rank
@@ -173,7 +177,7 @@ def _rank_state(mesh: Mesh) -> SimuState:
         H = np.repeat(group_elem._global_elements[:, None], 3, 1).astype(float)
         H[group_elem._element_owners != group_elem.rank] = np.nan
         internals[group_elem.elem_type] = {"H": FeArray.asfearray(H)}
-    return SimuState(
+    return _SimuState(
         {"u": {elastic: u.ravel()}},
         dict_internals=internals,
         dict_solved_externals={"T": T},
@@ -186,7 +190,7 @@ def test_assembled_places_the_owned_rows_of_every_rank_at_their_global_ids():
     whole = Mesh._assembled([piece._owned_part() for piece in pieces])
     assert len(whole.get_list_group_elem()) == 2
 
-    state = SimuState.assembled([(_rank_state(p), p) for p in pieces], whole)
+    state = _SimuState.with_assembled([(_rank_state(p), p) for p in pieces], whole)
 
     np.testing.assert_array_equal(
         state.get_dofs_values("u", elastic), whole.coord[:, :2].ravel()
@@ -203,7 +207,7 @@ def test_assembled_of_a_whole_mesh_is_its_state():
     (mesh,) = _pieces(1)
     state = _rank_state(mesh)
 
-    assembled = SimuState.assembled([(state, mesh)], mesh)
+    assembled = _SimuState.with_assembled([(state, mesh)], mesh)
 
     np.testing.assert_array_equal(
         assembled.get_dofs_values("u", elastic), state.get_dofs_values("u", elastic)
@@ -216,4 +220,6 @@ def test_assembled_refuses_a_state_of_another_partition():
     states = [_rank_state(p) for p in pieces]
 
     with pytest.raises(ValueError, match="rank 1 .* another partition"):
-        SimuState.assembled([(states[0], pieces[0]), (states[0], pieces[1])], whole)
+        _SimuState.with_assembled(
+            [(states[0], pieces[0]), (states[0], pieces[1])], whole
+        )

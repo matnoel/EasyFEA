@@ -17,9 +17,9 @@ from ..fem._kelvin_mandel import expand_vector
 
 # models
 from ._utils import (
-    result_strain_or_stress_field_e,
-    stress_names,
-    strain_names,
+    get_result_strain_or_stress_field,
+    get_stress_names,
+    get_strain_names,
     _concatenate,
 )
 from ..models.elastic._laws import _Elastic
@@ -85,12 +85,12 @@ class Elastic(_Simu):
         # init
         self.set_rayleigh_damping_coefs()
 
-    def results_node_fields_element_fields(
+    def get_results_node_fields_element_fields(
         self, details=False
     ) -> tuple[list[str], list[str]]:
         nodes_field = ["displacement"]
         elements_field = ["Svm", "stress", "strain"] if details else ["Svm", "stress"]
-        available = self.results_available()
+        available = self.get_results_available()
         elements_field = [f for f in elements_field if f in available]
         if isinstance(self.time_scheme, hyperbolic._Hyperbolic):
             nodes_field.extend(["speed", "accel"])
@@ -145,9 +145,9 @@ class Elastic(_Simu):
 
         # Rayleigh damping C = coef_k·K + coef_m·M: the same integrations, scaled into C — so an undamped simulation (the default) never builds it at all.
         if self.__coef_k != 0.0:
-            terms.append(stiffness.scaled(self.__coef_k, "C"))
+            terms.append(stiffness.with_scale(self.__coef_k, "C"))
         if self.__coef_m != 0.0:
-            terms.append(mass.scaled(self.__coef_m, "C"))
+            terms.append(mass.with_scale(self.__coef_m, "C"))
 
         return terms
 
@@ -155,22 +155,24 @@ class Elastic(_Simu):
         r"""Sets damping coefficients \( C = coef_k * K + coef_m * M \)."""
         self.__coef_m = coef_m
         self.__coef_k = coef_k
-        self.need_update()
+        self.request_update()
 
-    def results_available(self) -> list[str]:
+    def get_results_available(self) -> list[str]:
         return [
-            *super().results_available(),
-            *stress_names(self.material),
-            *strain_names(self.material),
+            *super().get_results_available(),
+            *get_stress_names(self.material),
+            *get_strain_names(self.material),
             "strain_energy",
             "strain_energy_e",
         ]
 
     def _result(self, result: str, at_nodes: bool = True) -> _types.FloatArray | float:
-        if result in stress_names(self.material):
-            values_e = result_strain_or_stress_field_e(self._compute_sigma(), result)
-        elif result in strain_names(self.material):
-            values_e = result_strain_or_stress_field_e(self._compute_epsilon(), result)
+        if result in get_stress_names(self.material):
+            values_e = get_result_strain_or_stress_field(self._compute_sigma(), result)
+        elif result in get_strain_names(self.material):
+            values_e = get_result_strain_or_stress_field(
+                self._compute_epsilon(), result
+            )
         elif result == "strain_energy":
             return float(
                 self.mesh._sum_on_owned_elements_e(
@@ -221,11 +223,11 @@ class Elastic(_Simu):
             for group_elem in self._get_list_group_elem()
         }
 
-    def results_dict_energy(self) -> dict[str, float]:
+    def get_results_dict_energy(self) -> dict[str, float]:
         dict_energy = {r"$\Psi_{elas}$": float(self._result("strain_energy"))}
         return dict_energy
 
-    def results_get_iteration_summary(self) -> str:
+    def get_results_iteration_summary(self) -> str:
         summary = ""
 
         if not self._results_check_available("strain_energy"):
@@ -257,7 +259,7 @@ class Elastic(_Simu):
 
         return summary
 
-    def results_displacement_matrix(self) -> _types.FloatArray:
+    def get_results_displacement_matrix(self) -> _types.FloatArray:
         nn = self.mesh.num_nodes
         space = self._get_function_space()
         coord = space.get_mesh_values(self.displacement, self.dim)

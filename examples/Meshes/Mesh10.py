@@ -26,7 +26,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # outputs
-    folder = paths.results_dir()
+    folder = paths.get_results_dir()
     add_cylinder = True
     repeat = False
 
@@ -308,17 +308,17 @@ if __name__ == "__main__":
 
     mesh = mesher._mesh_get_mesh()
 
-    nodes_circle = mesh.get_nodes_conditions(
+    nodes_circle = mesh.get_nodes_where(
         lambda x, y, z: np.sqrt(x**2 + z**2) <= R + 1e-2
     )
-    nodes_upper = mesh.get_nodes_conditions(
+    nodes_upper = mesh.get_nodes_where(
         lambda x, y, z: z >= mesh.coord[:, 2].max() - 1e-2
     )
 
-    nodes_blades = mesh.get_nodes_conditions(
+    nodes_blades = mesh.get_nodes_where(
         lambda x, y, z: np.sqrt(x**2 + z**2) >= R + e + 1e-1
     )
-    nodes_cyl = mesh.get_nodes_conditions(lambda x, y, z: np.sqrt(x**2 + z**2) <= R + e)
+    nodes_cyl = mesh.get_nodes_where(lambda x, y, z: np.sqrt(x**2 + z**2) <= R + e)
 
     mesh.set_tag(nodes_circle, "blades")
     mesh.set_tag(nodes_cyl, "cylindre")

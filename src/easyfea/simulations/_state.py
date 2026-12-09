@@ -20,7 +20,7 @@ ROLES: tuple[Role, ...] = ("u", "v", "a")
 
 
 @dataclass(frozen=True)
-class SimuState:
+class _SimuState:
     """A simulation's state on its mesh (a rank's local mesh under MPI), rebound on any change, never written in place.
 
     Dof values as last solved by role, the loads they were solved under (absent = unknown), the internal variables and the external variables of the last converged solve, those set for the next solve, and the last solve's record.
@@ -36,9 +36,9 @@ class SimuState:
     dict_iter_record: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def initial(
+    def create_initial(
         cls, dict_sizes: dict[ProblemType, int], dict_iter_record: dict[str, Any]
-    ) -> "SimuState":
+    ) -> "_SimuState":
         """u = v = a = 0 of size `dict_sizes[problem_type]` per problem type."""
         return cls(
             {
@@ -75,7 +75,7 @@ class SimuState:
         v: _types.FloatArray | None = None,
         a: _types.FloatArray | None = None,
         load: _types.FloatArray | None = None,
-    ) -> "SimuState":
+    ) -> "_SimuState":
         """With the vectors `u`, `v`, `a` split per problem type by `dict_slices` and copied; None `v` or `a` is kept, None `load` is forgotten for these problem types."""
         dict_dofs_values = {
             role: dict(dict_role_values)
@@ -102,42 +102,42 @@ class SimuState:
         self,
         dict_internals: dict[ElemType, dict[str, FeArray]],
         external_names: tuple[str, ...],
-    ) -> "SimuState":
+    ) -> "_SimuState":
         """With `dict_internals` and the external variables set as those of the last converged solve."""
-        externals = SimuState.__checked(self.dict_next_externals, external_names)
+        externals = _SimuState.__checked(self.dict_next_externals, external_names)
         return replace(
             self, dict_internals=dict_internals, dict_solved_externals=externals
         )
 
-    def with_next_externals(self, **values: _types.FloatArray) -> "SimuState":
+    def with_next_externals(self, **values: _types.FloatArray) -> "_SimuState":
         """With the external variables `values` set for the next solves."""
         return replace(self, dict_next_externals={**self.dict_next_externals, **values})
 
-    def with_iter_record(self, **entries: Any) -> "SimuState":
+    def with_iter_record(self, **entries: Any) -> "_SimuState":
         """With `entries` as the last solve's record."""
         return replace(self, dict_iter_record=entries)
 
-    def solved_externals(
+    def get_solved_externals(
         self, external_names: tuple[str, ...]
     ) -> dict[str, _types.FloatArray]:
         """External variables of the last converged solve, those set for the next before any; all of `external_names`, or raises."""
-        return SimuState.__checked(
+        return _SimuState.__checked(
             self.dict_solved_externals or self.dict_next_externals, external_names
         )
 
-    def saved(
+    def with_saved(
         self,
         dict_dof_fields: dict[ProblemType, tuple[str, ...]],
         roles: tuple[Role, ...],
         external_names: tuple[str, ...],
-    ) -> "SimuState":
+    ) -> "_SimuState":
         """What a saved iteration holds: copies of the dof values of `roles` each problem type names (`dict_dof_fields[problem_type]`, in role order), the solved externals and the internals; loads, next externals and record dropped."""
         dict_dofs_values: dict[Role, dict[ProblemType, _types.FloatArray]] = {}
         for problem_type, names in dict_dof_fields.items():
             for role, _ in zip(roles, names):
                 values = self.dict_dofs_values[role][problem_type].copy()
                 dict_dofs_values.setdefault(role, {})[problem_type] = values
-        return SimuState(
+        return _SimuState(
             dict_dofs_values,
             dict_internals={
                 elem_type: {name: v.copy() for name, v in fields.items()}
@@ -145,11 +145,11 @@ class SimuState:
             },
             dict_solved_externals={
                 name: v.copy()
-                for name, v in self.solved_externals(external_names).items()
+                for name, v in self.get_solved_externals(external_names).items()
             },
         )
 
-    def restored(self, dict_iter_record: dict[str, Any]) -> "SimuState":
+    def with_restored(self, dict_iter_record: dict[str, Any]) -> "_SimuState":
         """The state a simulation resumes from: copies, a role not saved zeros like u, loads unknown, next externals = externals, `dict_iter_record` the record."""
         dict_u_values = self.dict_dofs_values["u"]
         dict_dofs_values = {
@@ -164,7 +164,7 @@ class SimuState:
             for role in ROLES
         }
         externals = {k: v.copy() for k, v in self.dict_solved_externals.items()}
-        return SimuState(
+        return _SimuState(
             dict_dofs_values,
             dict_internals={
                 elem_type: {name: v.copy() for name, v in fields.items()}
@@ -175,7 +175,7 @@ class SimuState:
             dict_iter_record=dict(dict_iter_record),
         )
 
-    def results(
+    def get_results(
         self,
         dict_dof_fields: dict[ProblemType, tuple[str, ...]],
         roles: tuple[Role, ...],
@@ -196,12 +196,12 @@ class SimuState:
         }
 
     @classmethod
-    def assembled(
+    def with_assembled(
         cls,
-        list_rank_state_and_mesh: list[tuple["SimuState", Mesh]],
+        list_rank_state_and_mesh: list[tuple["_SimuState", Mesh]],
         whole_mesh: Mesh,
         dict_num_dofs_per_node: dict[ProblemType, int] | None = None,
-    ) -> "SimuState":
+    ) -> "_SimuState":
         """The state on `whole_mesh` from every rank's state on its mesh: the rows each rank owns placed at their global ids, both read from the rank mesh's partition. Dof values, internal, external and next external variables; loads and record dropped. `dict_num_dofs_per_node` is the number of unknowns per node of each problem type, which a rank's dof values must match; without it, any multiple of the rank's nodes is accepted."""
         first = list_rank_state_and_mesh[0][0]
         labels = [f"rank {r}" for r in range(len(list_rank_state_and_mesh))]
@@ -218,37 +218,37 @@ class SimuState:
                     else dict_num_dofs_per_node[problem_type]
                 )
                 kind = f"{role} of {problem_type}"
-                SimuState.__check_rows(label, kind, values.size, space.num_nodes * dpn)
+                _SimuState.__check_rows(label, kind, values.size, space.num_nodes * dpn)
                 rows = values.reshape(space.num_nodes, dpn)
-                parts.append(SimuState.__owned_nodes(space, whole, rows))
-            return SimuState.__placed(parts, whole.num_nodes).ravel()
+                parts.append(_SimuState.__owned_nodes(space, whole, rows))
+            return _SimuState.__placed(parts, whole.num_nodes).ravel()
 
         def nodal(name: str, attribute: str) -> _types.FloatArray:
             whole = whole_mesh._get_function_space()
             parts = []
             for label, (state, mesh) in zip(labels, list_rank_state_and_mesh):
                 values = getattr(state, attribute)[name]
-                SimuState.__check_rows(
+                _SimuState.__check_rows(
                     label, f"external variable {name}", len(values), mesh.num_nodes
                 )
                 parts.append(
-                    SimuState.__owned_nodes(mesh._get_function_space(), whole, values)
+                    _SimuState.__owned_nodes(mesh._get_function_space(), whole, values)
                 )
-            return SimuState.__placed(parts, whole.num_nodes)
+            return _SimuState.__placed(parts, whole.num_nodes)
 
         def internal(elem_type: ElemType, name: str) -> FeArray:
             parts = []
             for label, (state, mesh) in zip(labels, list_rank_state_and_mesh):
                 if elem_type not in state.dict_internals:
                     continue
-                group = SimuState.__group(mesh, elem_type)
+                group = _SimuState.__group(mesh, elem_type)
                 values = state.dict_internals[elem_type][name]
                 kind = f"internal variable {elem_type.value}/{name}"
-                SimuState.__check_rows(label, kind, len(values), group.num_elements)
+                _SimuState.__check_rows(label, kind, len(values), group.num_elements)
                 owned = mpi._owned(group._element_owners, group.rank)
                 parts.append((group._global_elements[owned], values[owned]))
-            return SimuState.__placed(
-                parts, SimuState.__group(whole_mesh, elem_type).num_elements
+            return _SimuState.__placed(
+                parts, _SimuState.__group(whole_mesh, elem_type).num_elements
             )
 
         elem_types = dict.fromkeys(

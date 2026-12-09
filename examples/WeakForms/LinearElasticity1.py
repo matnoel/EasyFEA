@@ -50,14 +50,14 @@ if __name__ == "__main__":
     contour = Domain((0, 0), (L, h), h / 3)
 
     if dim == 2:
-        mesh = contour.mesh_2d([], ElemType.QUAD9, is_organised=True)
+        mesh = contour.create_mesh_2d([], ElemType.QUAD9, is_organised=True)
     else:
-        mesh = contour.mesh_extrude(
+        mesh = contour.create_mesh_extrusion(
             [], [0, 0, h], [3], ElemType.HEXA27, is_organised=True
         )
 
-    nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-    nodes_xl = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
+    nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Formulations
@@ -105,7 +105,7 @@ if __name__ == "__main__":
             stress_d = stress - 1 / 3 * trace(stress) * np.eye(3)
             return np.sqrt(3 / 2 * stress_d.ddot(stress_d))
 
-    svm_e = field.evaluate_e(von_mises_stress, simu.u)
+    svm_e = field.evaluate_at_elements(von_mises_stress, simu.u)
 
     viz.matplotlib.plot(simu, svm_e, plot_mesh=True, num_colors=11)
 

@@ -35,7 +35,7 @@ def _images() -> tuple[np.ndarray, np.ndarray]:
 
 def _mesh() -> Mesh:
     domain = Domain((8, 8), (56, 56), MESH_SIZE)
-    return domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
+    return domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
 
 
 def _dic(lr: float = 0.0) -> simulations.DIC:
@@ -48,7 +48,7 @@ def _uniform(mesh: Mesh, ux: float, uy: float) -> np.ndarray:
 
 def test_dic_rejects_a_3d_mesh():
     domain = Domain((8, 8), (56, 56), MESH_SIZE)
-    mesh = domain.mesh_extrude([], [0, 0, 8], [1], ElemType.HEXA8)
+    mesh = domain.create_mesh_extrusion([], [0, 0, 8], [1], ElemType.HEXA8)
 
     with pytest.raises(AssertionError, match="2D"):
         simulations.DIC(mesh, _images()[0])
@@ -64,7 +64,7 @@ def test_dic_rejects_a_mesh_change():
 @pytest.mark.mpi
 def test_dic_refuses_a_mesh_shared_by_the_ranks():
     domain = Domain((0, 0), (20, 10), 2)
-    mesh = domain.mesh_2d([], ElemType.TRI3, is_organised=True)
+    mesh = domain.create_mesh_2d([], ElemType.TRI3, is_organised=True)
     image = np.zeros((11, 21))
 
     with pytest.raises(ValueError, match="DIC is serial"):

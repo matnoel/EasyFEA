@@ -285,7 +285,7 @@ def test_plot_mesh_view_covers_every_mesh_drawn():
 # ----------------------------------------------
 def test_plot_nodes_marks_the_given_nodes(bar_simu):
     mesh = bar_simu.mesh
-    nodes = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes = mesh.get_nodes_where(lambda x, y, z: x == 0)
 
     plotter = viz.pyvista.plot_nodes(mesh, nodes, color="blue")
 
@@ -337,7 +337,7 @@ def test_plot_nodes_returns_none_for_unusable_nodes(subtests, bar_simu):
 # ----------------------------------------------
 def test_plot_elements_draws_the_elements_made_of_the_nodes(bar_simu):
     mesh = bar_simu.mesh
-    nodes = mesh.get_nodes_conditions(lambda x, y, z: x < L / 4)
+    nodes = mesh.get_nodes_where(lambda x, y, z: x < L / 4)
 
     plotter = viz.pyvista.plot_elements(mesh, nodes, show_id=True, title="first column")
 
@@ -359,7 +359,7 @@ def test_plot_elements_dim_elem_1_draws_the_edges(bar_simu):
 
 def test_plot_elements_draws_nothing_when_no_element_is_made_of_the_nodes(bar_simu):
     mesh = bar_simu.mesh
-    nodes_right = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+    nodes_right = mesh.get_nodes_where(lambda x, y, z: x == L)
 
     plotter = viz.pyvista.plot_elements(mesh, nodes_right)
 
@@ -371,7 +371,7 @@ def test_plot_elements_draws_nothing_when_no_element_is_made_of_the_nodes(bar_si
 # ----------------------------------------------
 def test_plot_arrows_draws_each_vector_from_its_node(bar_simu):
     mesh = bar_simu.mesh
-    nodes_right = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+    nodes_right = mesh.get_nodes_where(lambda x, y, z: x == L)
     vectors = np.tile([1.0, 0, 0], (nodes_right.size, 1))
 
     plotter = viz.pyvista.plot_arrows(mesh, nodes_right, vectors, magnitude_coef=0.2)
@@ -394,7 +394,7 @@ def test_plot_boundary_conditions_starts_an_outward_load_arrow_on_its_nodes(bar_
     plotter = viz.pyvista.plot_boundary_conditions(bar_simu, title="bar")
 
     *_, clamp, load = _meshes(plotter, pv.PolyData)
-    nodes_left = bar_simu.mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_left = bar_simu.mesh.get_nodes_where(lambda x, y, z: x == 0)
     assert np.allclose(
         np.sort(clamp.points[:, 1]), np.sort(bar_simu.mesh.coord[nodes_left, 1])
     )
@@ -419,7 +419,7 @@ def test_plot_boundary_conditions_draws_one_arrow_for_a_load_on_every_node(bar_s
 def test_plot_boundary_conditions_marks_a_temperature_with_points(bar_simu):
     mesh = bar_simu.mesh
     simu = simulations.Thermal(mesh, models.Thermal(1.0))
-    nodes_left = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_left = mesh.get_nodes_where(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes_left, [1.0], ["t"])
 
     plotter = viz.pyvista.plot_boundary_conditions(simu)
@@ -518,10 +518,10 @@ def test_plot_geoms_draws_a_point_and_a_contour():
 
 
 # ----------------------------------------------
-# movie_simu / movie_func
+# create_movie_simu / create_movie_func
 # ----------------------------------------------
 def test_movie_simu_writes_one_frame_per_iteration_up_to_n(bar_simu, tmp_path):
-    viz.pyvista.movie_simu(
+    viz.pyvista.create_movie_simu(
         bar_simu, "ux", str(tmp_path), "ux.gif", num_samples=2, plot_mesh=True
     )
 
@@ -530,7 +530,7 @@ def test_movie_simu_writes_one_frame_per_iteration_up_to_n(bar_simu, tmp_path):
 
 
 def test_movie_simu_needs_a_simulation(bar_simu, tmp_path):
-    viz.pyvista.movie_simu(bar_simu.mesh, "ux", str(tmp_path))
+    viz.pyvista.create_movie_simu(bar_simu.mesh, "ux", str(tmp_path))
 
     assert list(tmp_path.iterdir()) == []
 
@@ -540,7 +540,7 @@ def test_movie_simu_needs_the_gathered_simulation(bar_simu, monkeypatch, tmp_pat
     monkeypatch.setattr(type(bar_simu), "is_gathered", property(lambda self: False))
 
     with pytest.raises(ValueError, match="_gather"):
-        viz.pyvista.movie_simu(bar_simu, "Svm", str(tmp_path))
+        viz.pyvista.create_movie_simu(bar_simu, "Svm", str(tmp_path))
 
 
 def test_movie_func_calls_func_once_per_frame(tmp_path):
@@ -550,7 +550,7 @@ def test_movie_func_calls_func_once_per_frame(tmp_path):
         calls.append(i)
         plotter.add_mesh(pv.Sphere(center=(i, 0, 0)))
 
-    viz.pyvista.movie_func(func, 3, str(tmp_path), "f.gif", fps=5)
+    viz.pyvista.create_movie_func(func, 3, str(tmp_path), "f.gif", fps=5)
 
     assert calls == [0, 1, 2]
     with Image.open(tmp_path / "f.gif") as gif:
@@ -565,7 +565,7 @@ def test_movie_func_keeps_the_view_of_the_first_frame(tmp_path):
         viz.pyvista.plot(sphere, plotter=plotter)
         positions.append(plotter.camera_position)
 
-    viz.pyvista.movie_func(func, 3, str(tmp_path), "f.gif")
+    viz.pyvista.create_movie_func(func, 3, str(tmp_path), "f.gif")
 
     assert positions[1] == positions[0] and positions[2] == positions[0]
 
@@ -574,7 +574,7 @@ def test_movie_func_writes_an_mp4(tmp_path):
     imageio = pytest.importorskip("imageio", reason="needs imageio-ffmpeg")
     pytest.importorskip("imageio_ffmpeg")
 
-    viz.pyvista.movie_func(
+    viz.pyvista.create_movie_func(
         lambda plotter, i: plotter.add_mesh(pv.Sphere()), 2, str(tmp_path), "f.mp4"
     )
 
@@ -675,7 +675,7 @@ def test_pv_mesh_clip_axis_keeps_the_half_behind_the_center(bar_simu):
 # ----------------------------------------------
 def test_pv_edges_outlines_each_element_through_its_mid_side_nodes():
     domain = Domain((0, 0), (2, 1), 1)
-    mesh = domain.mesh_2d([], ElemType.QUAD9, is_organised=True)
+    mesh = domain.create_mesh_2d([], ElemType.QUAD9, is_organised=True)
 
     edges = viz.pyvista._pv_edges(mesh, mesh.coord)
 
@@ -689,7 +689,9 @@ def test_pv_edges_outlines_each_element_through_its_mid_side_nodes():
 
 def test_pv_edges_keeps_the_boundary_faces_of_a_volume(subtests):
     domain = Domain((0, 0), (2, 1), 1)
-    hexas = domain.mesh_extrude([], (0, 0, 1), [1], ElemType.HEXA8, is_organised=True)
+    hexas = domain.create_mesh_extrusion(
+        [], (0, 0, 1), [1], ElemType.HEXA8, is_organised=True
+    )
     for name, mesh, num_faces in (
         ("HEXA8", hexas, 2 * 6 - 2),
         ("PRISM6+TETRA4, padded differently", _tetra_on_prism(), 5 + 4 - 2),

@@ -46,7 +46,7 @@ from ..models import _IModel
 # simu
 from .problem._problem_type import ProblemType, _as_problem_types
 from . import _iterations
-from ._state import ROLES, Role, SimuState
+from ._state import ROLES, Role, _SimuState
 from .problem._terms import (
     _MATRICES,
     Term,
@@ -126,21 +126,21 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     Results:
     --------
 
-        - def results_node_fields_element_fields(self, details=False) -> tuple[list[str], list[str]]:
+        - def get_results_node_fields_element_fields(self, details=False) -> tuple[list[str], list[str]]:
 
         The results displayed in paraview.
 
-        - def results_available(self) -> list[str]:
+        - def get_results_available(self) -> list[str]:
 
         - def _result(self, result: str, at_nodes=True) -> float | _types.FloatArray:
 
-        Optional: by default the dof-field results — each name of ``dict_dof_fields`` the time scheme integrates, then ``<name>_norm`` and ``<role><unknown>`` (``ux``, ``vy``) when a node carries several dofs — and ``displacement_matrix``. A subclass extends them, ``[*super().results_available(), ...]``, and ends `_result` with ``return super()._result(result, at_nodes)``. `_result` reads the current state only: the base `result` checks the name and reads a past iteration inside `_iter_visit`.
+        Optional: by default the dof-field results — each name of ``dict_dof_fields`` the time scheme integrates, then ``<name>_norm`` and ``<role><unknown>`` (``ux``, ``vy``) when a node carries several dofs — and ``displacement_matrix``. A subclass extends them, ``[*super().get_results_available(), ...]``, and ends `_result` with ``return super()._result(result, at_nodes)``. `_result` reads the current state only: the base `result` checks the name and reads a past iteration inside `_iter_visit`.
 
-        - def results_iter_summary(self) -> tuple[list[int], list[tuple[str, _types.FloatArray]]]:
+        - def get_results_iter_summary(self) -> tuple[list[int], list[tuple[str, _types.FloatArray]]]:
 
-        - def results_dict_energy(self) -> dict[str, float]:
+        - def get_results_dict_energy(self) -> dict[str, float]:
 
-        - def results_displacement_matrix(self) -> _types.FloatArray:
+        - def get_results_displacement_matrix(self) -> _types.FloatArray:
 
         Optional: no summary, no energy and a zero displacement by default.
     """
@@ -148,7 +148,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     __index_mesh: int
     __mesh: Mesh
     __list_results: list[_iterations.Entry]
-    __state: SimuState
+    __state: _SimuState
     __dict_rank_meshes: dict[int, list[Mesh]]
     """By mesh index, every rank's mesh of a run saved over the ranks, read serially; never pickled."""
     __dict_problem: dict[tuple[ProblemType, ...], Problem] = {}
@@ -290,7 +290,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         reaction = self.__get_reaction(problem, slots)
         if dofs is None:
             dofs = np.arange(reaction.size)
-        reaction[~problem.dof_layout.owned_mask()] = 0.0
+        reaction[~problem.dof_layout.get_owned_mask()] = 0.0
         # a ghost row from its owner
         problem.system._scatter_forward(reaction, self.mesh.comm)
         return reaction[dofs]
@@ -304,7 +304,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Sum of :meth:`compute_reaction` over `dofs`, each dof once over the ranks; collective on `mesh.comm`."""
         problem = self.__get_problem(problem_type)
         reaction = self.__get_reaction(problem, slots)
-        is_owned = problem.dof_layout.owned_mask()
+        is_owned = problem.dof_layout.get_owned_mask()
         dofs = np.asarray(dofs, dtype=int)
         resultant = float(np.sum(reaction[dofs[is_owned[dofs]]]))
         return mpi.reduce_sum(resultant, self.mesh.comm)
@@ -346,7 +346,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             f"save_iter stores no user arrays ({arrays}): declare them as the simulation's dof fields, internal or external variables"
         )
         state = self.__state
-        saved = state.saved(
+        saved = state.with_saved(
             self.dict_dof_fields, self.time_scheme.roles, self._external_names
         )
         scalars = {**extras, "index_mesh": self.__index_mesh, **state.dict_iter_record}
@@ -380,16 +380,16 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             name: scalars.get(name, v)
             for name, v in self.__state.dict_iter_record.items()
         }
-        self.__state = saved.restored(record)
-        self.need_update()
+        self.__state = saved.with_restored(record)
+        self.request_update()
         return self.__results(saved, scalars)
 
-    def __results(self, saved: SimuState, scalars: dict[str, Any]) -> dict[str, Any]:
+    def __results(self, saved: _SimuState, scalars: dict[str, Any]) -> dict[str, Any]:
         """`saved` and `scalars` under the flat keys of `_get_dict_results`."""
         roles = tuple(saved.dict_dofs_values)
-        return {**saved.results(self.dict_dof_fields, roles), **scalars}
+        return {**saved.get_results(self.dict_dof_fields, roles), **scalars}
 
-    def __read(self, iter: int) -> tuple[SimuState, dict[str, Any]]:
+    def __read(self, iter: int) -> tuple[_SimuState, dict[str, Any]]:
         """A copy of the state saved at `iter`, on the rank's mesh of its index, and its scalars; assembled from every rank's when saved over the ranks and read serially."""
         entries = self.__list_results
         scalars = _iterations.get_scalars(entries, iter, self.mesh.comm)
@@ -406,7 +406,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         else:
             states = _iterations.get_rank_states(entries, iter, self.folder)
             rank_meshes = self.__get_rank_meshes(iter, index)
-            saved = SimuState.assembled(
+            saved = _SimuState.with_assembled(
                 list(zip(states, rank_meshes)),
                 mesh,
                 self.__get_dict_num_dofs_per_node(),
@@ -485,7 +485,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
     # Results
 
-    def results_available(self) -> list[str]:
+    def get_results_available(self) -> list[str]:
         """Returns a list of available results in the simulation: the dof-field results and ``displacement_matrix``; a subclass extends it."""
         return [*self.__dof_results(), "displacement_matrix"]
 
@@ -507,13 +507,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def result(
         self, result: str, at_nodes: bool = True, iter: int | None = None
     ) -> _types.FloatArray | float:
-        """Returns the result. Use results_available() to know the available results; at ``iter``, read with the simulation put back where it was.
+        """Returns the result. Use get_results_available() to know the available results; at ``iter``, read with the simulation put back where it was.
 
         Examples
         --------
         For elastic simulation.
 
-        >>> simu.results_available()   # list valid option strings
+        >>> simu.get_results_available()   # list valid option strings
 
         Von Mises stress ():
 
@@ -532,7 +532,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 self.set_iter(iter)
                 return self.result(result, at_nodes)
 
-        available = self.results_available()
+        available = self.get_results_available()
         if result not in available:
             raise ValueError(
                 f"'{result}' is not a result of {type(self).__name__}: {available}."
@@ -544,7 +544,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """The available `result` of the current state, at nodes or elements: here the dof-field results and ``displacement_matrix``, a subclass handling its own first."""
         dof_results = self.__dof_results()
         if result == "displacement_matrix":
-            values = self.results_displacement_matrix()
+            values = self.get_results_displacement_matrix()
         elif result in dof_results:
             problem_type, role, unknown = dof_results[result]
             unknowns = self.get_unknowns(problem_type)
@@ -564,23 +564,23 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             )
         return self._results_from_nodes(values, at_nodes)
 
-    def results_iter_summary(
+    def get_results_iter_summary(
         self,
     ) -> tuple[list[int], list[tuple[str, _types.FloatArray]]]:
         """Returns the values to be displayed in plot_iter_summary, none by default."""
         return [], []
 
-    def results_dict_energy(self) -> dict[str, float]:
+    def get_results_dict_energy(self) -> dict[str, float]:
         """Returns a dictionary containing the names and values of the calculated energies, none by default."""
         return {}
 
-    def results_displacement_matrix(self) -> _types.FloatArray:
+    def get_results_displacement_matrix(self) -> _types.FloatArray:
         """Returns displacements as a matrix [dx, dy, dz] (nn,3), zero by default."""
         nn = self.mesh.num_nodes
         return np.zeros((nn, 3))
 
     @abstractmethod
-    def results_node_fields_element_fields(
+    def get_results_node_fields_element_fields(
         self, details=False
     ) -> tuple[list[str], list[str]]:
         """Returns lists of nodesFields and elementsFields displayed in paraview."""
@@ -636,14 +636,14 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         else:
             text += str(self.solver)
 
-        results = self.results_get_iteration_summary()
+        results = self.get_results_iteration_summary()
         if results and not self.is_gathered:
             warning = "Warning: values of rank 0's partition, ghosts included. For the whole mesh: simu._gather() or Save(..., gather=True)."
             results = warning + "\n" + textwrap.dedent(results)
 
         # a section left unspecified by the simulation is dropped
         for title, summary in (
-            ("Boundary Conditions", self.results_get_bc_summary()),
+            ("Boundary Conditions", self.get_results_bc_summary()),
             ("Results", results),
         ):
             if summary:
@@ -652,8 +652,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         text += terminal.section("TicTac", False)
 
-        if Tic.n_tic() > 0:
-            text += Tic.resume(False)
+        if Tic.get_n_tic() > 0:
+            text += Tic.get_summary(False)
 
         return text
 
@@ -691,7 +691,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         self.__list_results = []
         """Saved iterations, see :data:`_iterations.Entry`."""
-        self.__state = SimuState.initial({}, {})
+        self.__state = _SimuState.create_initial({}, {})
         self.__dict_rank_meshes = {}
 
         self.mesh = mesh
@@ -864,7 +864,9 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 problem_type: _field_size(self, problem_type)
                 for problem_type in self.problem_types
             }
-            self.__state = SimuState.initial(sizes, self.__state.dict_iter_record)
+            self.__state = _SimuState.create_initial(
+                sizes, self.__state.dict_iter_record
+            )
             self.__write_mesh()
 
     @property
@@ -918,16 +920,16 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             self.__forget_mesh()
 
             rank_meshes = self.__dict_rank_meshes[self.__index_mesh]
-            placed = SimuState.assembled(
+            placed = _SimuState.with_assembled(
                 list(zip(states, rank_meshes)),
                 self.mesh,
                 self.__get_dict_num_dofs_per_node(),
             )
             self.__state = replace(
-                placed.restored(self.__state.dict_iter_record),
+                placed.with_restored(self.__state.dict_iter_record),
                 dict_next_externals=placed.dict_next_externals,
             )
-            self.need_update()
+            self.request_update()
 
             for p, (owner, name) in enumerate(self.__parameters()):
                 values = [rank_values[p] for rank_values in parameters]
@@ -944,7 +946,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             if states is not None:
                 index_mesh = _iterations.get_scalars(entries, index, None)["index_mesh"]
                 rank_meshes = self.__dict_rank_meshes[index_mesh]
-                whole = SimuState.assembled(
+                whole = _SimuState.with_assembled(
                     list(zip(states, rank_meshes)),
                     self.__get_mesh(index_mesh),
                     self.__get_dict_num_dofs_per_node(),
@@ -1021,7 +1023,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
     def _update(self, observable: Observable, event: str) -> None:
         if isinstance(observable, _IModel):
-            self.need_update()
+            self.request_update()
         elif isinstance(observable, Mesh):
             self._check_dim_mesh_material()
             self.__forget_mesh()
@@ -1055,12 +1057,12 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 problem.free()
 
     def __forget_mesh(self) -> None:
-        """Forgets what the mesh's connectivity built: the cached values and every `Problem`, its solver freed. Never in `need_update`, which fires on every Newton iteration. Collective."""
+        """Forgets what the mesh's connectivity built: the cached values and every `Problem`, its solver freed. Never in `request_update`, which fires on every Newton iteration. Collective."""
         clear_cached_computed_values(self)
         self.__free_solvers()
         self.__dict_problem = {}
 
-    def need_update(
+    def request_update(
         self, problem_type: ProblemType | tuple[ProblemType, ...] | None = None
     ) -> None:
         """Drops the contributions of every problem sharing a field with `problem_type`, of every problem by default: its next reader rebuilds them."""
@@ -1071,7 +1073,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             if problem_types is None or not problem_types.isdisjoint(
                 problem.problem_types
             ):
-                problem.need_update()
+                problem.request_update()
 
     @property
     def needs_update(self) -> bool:
@@ -1161,7 +1163,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 ]
             )
 
-    def _solver_set(
+    def _set_solver(
         self,
         solver_type: SolverType | None,
         problem_type: ProblemType | tuple[ProblemType, ...],
@@ -1215,7 +1217,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 }
         self.__dict__.update(state)
 
-    def _solver_set_time_scheme(self, time_scheme: _TimeScheme) -> None:
+    def _set_solver_time_scheme(self, time_scheme: _TimeScheme) -> None:
         """Sets the time scheme of the next solves, any `_TimeScheme`."""
         if not isinstance(time_scheme, _TimeScheme):
             raise TypeError(f"{time_scheme!r} is not a _TimeScheme.")
@@ -1230,19 +1232,19 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             f"{type(time_scheme).__name__} solves for {time_scheme.unknown}: only for linear simulations."
         )
 
-    def solver_set_elliptic_algorithm(self) -> None:
+    def set_solver_elliptic_algorithm(self) -> None:
         r"""Sets the algorithm's resolution properties for an elliptic problem.
 
         Used to solve :math:`\Krm \, \mathrm{u} = \Frm`.
 
         Examples
         --------
-        >>> simu.solver_set_elliptic_algorithm()
+        >>> simu.set_solver_elliptic_algorithm()
         >>> u = simu.solve()
         """
-        self._solver_set_time_scheme(Elliptic())
+        self._set_solver_time_scheme(Elliptic())
 
-    def solver_set_parabolic_algorithm(self, dt: float, alpha=1 / 2) -> None:
+    def set_solver_parabolic_algorithm(self, dt: float, alpha=1 / 2) -> None:
         r"""Sets the algorithm's resolution properties for a parabolic problem.
 
         Used to solve :math:`\Krm \, u^{n+1} + \Crm \, \vrm^{n+1} = F^{n+1}` with:
@@ -1263,15 +1265,15 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         --------
         Transient heat equation with Crank-Nicolson (α=0.5):
 
-        >>> simu.solver_set_parabolic_algorithm(dt=0.01, alpha=0.5)
+        >>> simu.set_solver_parabolic_algorithm(dt=0.01, alpha=0.5)
         >>> simu.add_dirichlet(nodes, [100.0], ["t"])
         >>> for t in times:
         ...     simu.solve()
         ...     simu.save_iter()
         """
-        self._solver_set_time_scheme(Parabolic(dt, alpha))
+        self._set_solver_time_scheme(Parabolic(dt, alpha))
 
-    def solver_set_hyperbolic_algorithm(
+    def set_solver_hyperbolic_algorithm(
         self,
         dt: float,
         scheme: type[hyperbolic._Hyperbolic] = hyperbolic.Newmark,
@@ -1294,17 +1296,17 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         --------
         Newmark average acceleration (unconditionally stable, default):
 
-        >>> simu.solver_set_hyperbolic_algorithm(dt=0.001)  # beta=0.25, gamma=0.5
+        >>> simu.set_solver_hyperbolic_algorithm(dt=0.001)  # beta=0.25, gamma=0.5
         >>> simu.solve()
 
         HHT-α (Hilber-Hughes-Taylor, numerical damping with α=1/6, β and γ derived from α):
 
         >>> from easyfea import time_schemes
-        >>> simu.solver_set_hyperbolic_algorithm(0.001, time_schemes.hyperbolic.HHT, alpha=1 / 6)
+        >>> simu.set_solver_hyperbolic_algorithm(0.001, time_schemes.hyperbolic.HHT, alpha=1 / 6)
 
         Midpoint rule (second-order, unconditionally stable):
 
-        >>> simu.solver_set_hyperbolic_algorithm(0.001, time_schemes.hyperbolic.Midpoint)
+        >>> simu.set_solver_hyperbolic_algorithm(0.001, time_schemes.hyperbolic.Midpoint)
         """
         if not (
             isinstance(scheme, type) and issubclass(scheme, hyperbolic._Hyperbolic)
@@ -1312,7 +1314,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             raise TypeError(
                 f"scheme must be a time_schemes.hyperbolic one, not {scheme}."
             )
-        self._solver_set_time_scheme(scheme(dt, **params))
+        self._set_solver_time_scheme(scheme(dt, **params))
 
     def _get_trial_fields_at_t(
         self, problem_type: ProblemType | None = None, x: UnknownValues | None = None
@@ -1344,7 +1346,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             for problem_type in self.problem_types
         }
 
-    def solver_set_nonlinear_strategy(
+    def set_solver_nonlinear_strategy(
         self,
         strategy: NonlinearStrategy | None,
         problem_type: ProblemType | tuple[ProblemType, ...] | None = None,
@@ -1408,7 +1410,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return self._get_u(self.problem_type)
 
     @property
-    def _state(self) -> SimuState:
+    def _state(self) -> _SimuState:
         """The simulation's state on its mesh: dof values, loads, internal and external variables and record."""
         return self.__state
 
@@ -1476,7 +1478,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         solved = set(problem_types)
         for problem in self.__dict_problem.values():
             if solved.isdisjoint(problem.problem_types):
-                problem.need_update()
+                problem.request_update()
 
     def _solver_solve_problem_type(
         self,
@@ -1557,7 +1559,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         nonlinear = problem.is_nonlinear
         if nonlinear and np.size(lb) + np.size(ub) > 0:
             raise NotImplementedError(
-                "The solver's bounds hold the solution, a nonlinear strategy solves for its increment: solve this problem linearly, solver_set_nonlinear_strategy(None, problem_type)."
+                "The solver's bounds hold the solution, a nonlinear strategy solves for its increment: solve this problem linearly, set_solver_nonlinear_strategy(None, problem_type)."
             )
         return get_backend(
             solver_type,
@@ -1834,7 +1836,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         problem_types = _as_problem_types(problem_type)
         dof_layout = DofLayout(self, problem_types)
-        owners, rank = dof_layout.owners()
+        owners, rank = dof_layout.get_owners()
         size = dof_layout.num_dofs
         return np.arange(size)[mpi._owned(owners, rank)]
 
@@ -2788,7 +2790,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
     def _results_check_available(self, result: str) -> bool:
         """Check that the result is available"""
-        available_results = self.results_available()
+        available_results = self.get_results_available()
         if result in available_results:
             return True
         else:
@@ -2797,19 +2799,19 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             )
             return False
 
-    def results_set_iteration_summary(self, text: str, remove: bool = False) -> None:
+    def set_results_iteration_summary(self, text: str, remove: bool = False) -> None:
         """Sets and print the iteration's summary."""
         end = "\r" if remove else "\n"
         terminal.print_color(text, end=end)
 
-    def results_get_iteration_summary(self) -> str:
+    def get_results_iteration_summary(self) -> str:
         """Returns the iteration's summary, empty when the simulation specifies none."""
         return ""
 
-    def results_set_bc_summary(self) -> None:
+    def set_results_bc_summary(self) -> None:
         """Sets the simulation loading summary."""
 
-    def results_get_bc_summary(self) -> str:
+    def get_results_bc_summary(self) -> str:
         """Returns the simulation loading summary, empty when the simulation specifies none."""
         return ""
 

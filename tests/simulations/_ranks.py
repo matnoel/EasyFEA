@@ -31,7 +31,7 @@ def _cracked_plate(elem_type: ElemType):
     # a handful of elements, 8 of TRI3
     domain = Domain((0, 0), (2, 1), 1.5)
     crack = Line((0.7, 0), (0.7, 0.5), 1.5, is_open=True)
-    return domain.mesh_2d([], elem_type, cracks=[crack])
+    return domain.create_mesh_2d([], elem_type, cracks=[crack])
 
 
 def order_mesh(order: int) -> Mesh:
@@ -52,8 +52,8 @@ def _clamped_and_pulled(simu, pull: list[float], unknowns: list[str]):
     """Replaces the BCs: clamped at x = 0, `unknowns` set to `pull` at x = 2."""
     simu.reset_bc()
     mesh = simu.mesh
-    nodes_clamped = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-    nodes_pulled = mesh.get_nodes_conditions(lambda x, y, z: x == 2)
+    nodes_clamped = mesh.get_nodes_where(lambda x, y, z: x == 0)
+    nodes_pulled = mesh.get_nodes_where(lambda x, y, z: x == 2)
     simu.add_dirichlet(nodes_clamped, [0, 0], ["x", "y"])
     simu.add_dirichlet(nodes_pulled, pull, unknowns)
 
@@ -72,7 +72,7 @@ def elastic() -> simulations.Elastic:
 def _newmark() -> simulations.Elastic:
     simu = simulations.Elastic(_cracked_plate(ElemType.TRI3), _steel())
     simu.rho = 7.8e-9
-    simu.solver_set_hyperbolic_algorithm(1e-6)
+    simu.set_solver_hyperbolic_algorithm(1e-6)
     _clamped_and_pulled(simu, [1e-3], ["y"])
     simu.solve()
     return simu
@@ -109,7 +109,7 @@ def _pinned() -> simulations.IncompressibleHyperelastic:
     """u prescribed on the whole boundary, so that p is free up to a constant, pinned at one node."""
     mesh = _cracked_plate(ElemType.TRI6)
     simu = incompressible(mesh)
-    nodes_boundary = mesh.get_nodes_conditions(
+    nodes_boundary = mesh.get_nodes_where(
         lambda x, y, z: (x == 0) | (x == 2) | (y == 0) | (y == 1)
     )
     simu.add_dirichlet(
@@ -152,9 +152,9 @@ def _thermal(folder: str = "") -> simulations.Thermal:
     simu = simulations.Thermal(mesh, models.Thermal(1.0, 2.0), folder)
     _exact(simu)
     simu.rho = 1.5
-    simu.solver_set_parabolic_algorithm(0.05)
-    nodes_cooled = mesh.get_nodes_conditions(lambda x, y, z: x == 2)
-    nodes_heated = mesh.get_nodes_conditions(lambda x, y, z: x < 1.1)
+    simu.set_solver_parabolic_algorithm(0.05)
+    nodes_cooled = mesh.get_nodes_where(lambda x, y, z: x == 2)
+    nodes_heated = mesh.get_nodes_where(lambda x, y, z: x < 1.1)
     simu.reset_bc()
     simu.add_dirichlet(nodes_cooled, [0], ["t"])
     simu.add_volume_load(nodes_heated, [lambda x, y, z: 10 * y], ["t"])
@@ -183,7 +183,7 @@ def _weakforms(folder: str = "") -> simulations.WeakForms:
     )
     simu = simulations.WeakForms(mesh, weak_forms, folder)
     _exact(simu)
-    nodes_clamped = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_clamped = mesh.get_nodes_where(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes_clamped, [0], ["u"])
     simu.solve()
     simu.save_iter()
@@ -291,18 +291,18 @@ def scalars_of(simu) -> np.ndarray:
     """Every scalar a script reads, the same on every rank."""
     if isinstance(simu, simulations.Inelastic):
         return np.empty(0)
-    scalars = list(simu.results_dict_energy().values())
+    scalars = list(simu.get_results_dict_energy().values())
     if isinstance(
         simu, (simulations.Hyperelastic, simulations.IncompressibleHyperelastic)
     ):
         return np.array([*scalars, simu.result("strain_energy")])
     mesh = simu.mesh
-    nodes_clamped = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_clamped = mesh.get_nodes_where(lambda x, y, z: x == 0)
     scalars += _resultants(simu, nodes_clamped)
     if isinstance(simu, simulations.PhaseField):
         scalars.append(simu._get_dict_results()["damage_max"])
     if isinstance(simu, simulations.Elastic):
-        nodes_pulled = mesh.get_nodes_conditions(lambda x, y, z: x == 2)
+        nodes_pulled = mesh.get_nodes_where(lambda x, y, z: x == 2)
         scalars += _resultants(simu, nodes_pulled)
         scalars.append(simu.compute_energy("K", simu.displacement))
         scalars.append(simu.result("strain_energy"))

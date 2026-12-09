@@ -92,7 +92,7 @@ def test_is_building_gallery_reads_the_environment_at_call_time(monkeypatch, sub
 
 
 def test_results_dir_is_the_script_results_folder():
-    assert paths.results_dir() == os.path.join(HERE, "results", "paths_test")
+    assert paths.get_results_dir() == os.path.join(HERE, "results", "paths_test")
 
 
 def test_exists_finds_files_and_directories(tmp_path):
@@ -110,9 +110,11 @@ def test_exists_is_false_for_a_broken_symlink(tmp_path):
 
 
 def test_rank_dir_is_the_path_in_serial():
-    assert paths.rank_dir("/some/path") == "/some/path"
+    assert paths._get_rank_dir("/some/path") == "/some/path"
 
 
 @pytest.mark.mpi
 def test_rank_dir_adds_the_rank_folder():
-    assert paths.rank_dir("/some/path") == os.path.join("/some/path", f"Rank{mpi.RANK}")
+    assert paths._get_rank_dir("/some/path") == os.path.join(
+        "/some/path", f"Rank{mpi.RANK}"
+    )

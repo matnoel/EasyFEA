@@ -61,7 +61,7 @@ def test_form_integrate_e_sums_to_the_area(meshes: list[Mesh], subtests):
             with subtests.test(elem_type=str(mesh.elem_type), form=form_name):
                 field = Field(mesh.group_elem, 1)
 
-                values_e = form.integrate_e(field)
+                values_e = form.integrate_over_elements(field)
 
                 assert (
                     values_e.shape

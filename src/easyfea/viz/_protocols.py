@@ -153,7 +153,7 @@ class Viewer(Protocol):
         """Draws geoms, or lists of them; `label` replaces each geom's name."""
         ...
 
-    def movie_simu(
+    def create_movie_simu(
         self,
         simu: Any,
         result: str,
@@ -170,7 +170,7 @@ class Viewer(Protocol):
         """Movie of `result` over at most `N` saved iterations."""
         ...
 
-    def movie_func(
+    def create_movie_func(
         self,
         func: Callable[[Any, int], None],
         num_frames: int,

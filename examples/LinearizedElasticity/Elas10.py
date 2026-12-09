@@ -33,7 +33,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # outputs
-    folder = paths.results_dir()
+    folder = paths.get_results_dir()
     plot_model = False
     plot_iter = False
     make_movie = True
@@ -64,7 +64,7 @@ if __name__ == "__main__":
     domain = Domain((-a / 2, -a / 2), (a / 2, a / 2), mesh_size)
     circle = Circle((0, 0), diam, mesh_size, is_filled=True)
     line = Line((0, 0), (diam / 4, 0))
-    mesh = domain.mesh_2d([circle], ElemType.TRI6, cracks=[line])
+    mesh = domain.create_mesh_2d([circle], ElemType.TRI6, cracks=[line])
 
     # Plot the model if specified
     if plot_model:
@@ -89,7 +89,7 @@ if __name__ == "__main__":
     # Create the simulation object
     simu = simulations.Elastic(mesh, material)
     simu.set_rayleigh_damping_coefs(1e-10, 1e-10)
-    simu.solver_set_hyperbolic_algorithm(beta=1 / 4, gamma=1 / 2, dt=dt)
+    simu.set_solver_hyperbolic_algorithm(beta=1 / 4, gamma=1 / 2, dt=dt)
 
     # Plot the result at the initial iteration if specified
     if plot_iter:
@@ -131,7 +131,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     if make_movie:
-        viz.pyvista.movie_simu(
+        viz.pyvista.create_movie_simu(
             simu,
             f"{result}",
             folder,

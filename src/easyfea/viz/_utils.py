@@ -39,7 +39,7 @@ tab20_colors = [
 
 
 class PlotOptions(TypedDict, total=False):
-    """The options a `movie_simu` forwards to `plot`."""
+    """The options a `create_movie_simu` forwards to `plot`."""
 
     cmap: str
     num_colors: int

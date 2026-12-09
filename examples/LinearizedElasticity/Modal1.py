@@ -39,13 +39,13 @@ if __name__ == "__main__":
     thickness = 1 / 10
 
     if dim == 2:
-        mesh = contour.mesh_2d([], ElemType.QUAD9, is_organised=True)
+        mesh = contour.create_mesh_2d([], ElemType.QUAD9, is_organised=True)
     else:
-        mesh = contour.mesh_extrude(
+        mesh = contour.create_mesh_extrusion(
             [], [0, 0, -thickness], [2], ElemType.HEXA27, is_organised=True
         )
-    nodes_y0 = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
-    nodes_sup_y0 = mesh.get_nodes_conditions(lambda x, y, z: y > 0)
+    nodes_y0 = mesh.get_nodes_where(lambda x, y, z: y == 0)
+    nodes_sup_y0 = mesh.get_nodes_where(lambda x, y, z: y > 0)
 
     viz.pyvista.plot_mesh(mesh).show()
 
@@ -56,7 +56,7 @@ if __name__ == "__main__":
 
     simu = simulations.Elastic(mesh, material)
 
-    simu.solver_set_hyperbolic_algorithm(0.1)
+    simu.set_solver_hyperbolic_algorithm(0.1)
 
     K, C, M, F = simu.assemble()
 

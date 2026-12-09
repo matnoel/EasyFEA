@@ -47,7 +47,7 @@ class Maxwell(_Behavior):
         self.g = g_arr
         self.tau = tau_arr
 
-    def virgin_internals(self) -> "Maxwell.Internals":
+    def create_virgin_internals(self) -> "Maxwell.Internals":
         return Maxwell.Internals(eps_v=np.zeros((self.g.size, 6)))  # type: ignore[arg-type]
 
     def update(

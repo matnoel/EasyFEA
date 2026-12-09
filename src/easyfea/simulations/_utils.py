@@ -107,17 +107,17 @@ def __names(prefix: str, dim: int, tensor: str, has_zz: bool) -> list[str]:
     return [*(prefix + c for c in components), f"{prefix}vm", tensor]
 
 
-def stress_names(model: _HasZz, tensor: str = "stress") -> list[str]:
+def get_stress_names(model: _HasZz, tensor: str = "stress") -> list[str]:
     """Stress results of ``model``: the components ``Sxx``…, ``Svm`` and the whole 6-component ``tensor``; in 2D without ``has_sigma3d``, only ``Sxx``, ``Syy``, ``Sxy``."""
     return __names("S", model.dim, tensor, model.has_sigma3d)
 
 
-def strain_names(model: _HasZz, tensor: str = "strain") -> list[str]:
+def get_strain_names(model: _HasZz, tensor: str = "strain") -> list[str]:
     """Strain results of ``model``, as `stress_names`; ``Evm`` is the von Mises formula on ε, √(3/2 e:e), not the equivalent strain √(2/3 e:e)."""
     return __names("E", model.dim, tensor, model.has_epsilon3d)
 
 
-def result_strain_or_stress_field_e(
+def get_result_strain_or_stress_field(
     field: dict,
     result: str,
 ) -> _types.FloatArray:

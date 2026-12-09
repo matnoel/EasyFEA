@@ -143,8 +143,8 @@ def _fibers_from_vtu(
     sheet_file = paths.join(path, "sheet.vtu")
     sheets_n = meshio.vtu.read(sheet_file).point_data["s0"][nodes]
 
-    fibers_e_q = mesh.group_elem.interpolate_e_q(fibers_n, matrix_type)
-    sheets_e_q = mesh.group_elem.interpolate_e_q(sheets_n, matrix_type)
+    fibers_e_q = mesh.group_elem.interpolate_at_quadrature_points(fibers_n, matrix_type)
+    sheets_e_q = mesh.group_elem.interpolate_at_quadrature_points(sheets_n, matrix_type)
 
     # re-normalise the interpolated fibre (needed for higher-order elements where N_q bends its magnitude), then project it out of the sheet
     fibers_e_q = fibers_e_q / norm(fibers_e_q, axis=-1)
@@ -167,7 +167,9 @@ def _fibers_analytic(
     coord_e_q = np.asarray(
         mesh.group_elem.get_quadrature_coordinates(matrix_type)
     )  # (ne, nq, 3)
-    td_e_q = np.asarray(mesh.group_elem.interpolate_e_q(td_n, matrix_type))  # (ne, nq)
+    td_e_q = np.asarray(
+        mesh.group_elem.interpolate_at_quadrature_points(td_n, matrix_type)
+    )  # (ne, nq)
 
     fibers_e_q, sheets_e_q, _ = __compute_fiber_directions(coord_e_q, td_e_q)
 
@@ -187,7 +189,7 @@ def get_config_ellipsoid(
 
     # Mesh -------------------------
 
-    mesh = Mesher().mesh_import_mesh(paths.join(path, "mesh.msh"))
+    mesh = Mesher().create_mesh_from_file(paths.join(path, "mesh.msh"))
 
     if plot_mesh:
         viz.pyvista.plot_mesh(mesh).show()
@@ -322,7 +324,7 @@ def get_biventricular(
     if SIZE > 1:
         COMM.Barrier()
 
-    mesh = Mesher().mesh_import_mesh(gmsh_file)
+    mesh = Mesher().create_mesh_from_file(gmsh_file)
 
     if plot_mesh:
         viz.pyvista.plot_mesh(mesh).show()
@@ -363,8 +365,8 @@ def get_biventricular(
     fiber_n = simulations.load_pickle(save_folder, "fiber_n")[nodes]
     sheet_n = simulations.load_pickle(save_folder, "sheet_n")[nodes]
 
-    fibers_e_q = mesh.group_elem.interpolate_e_q(fiber_n, matrix_type)
-    sheets_e_q = mesh.group_elem.interpolate_e_q(sheet_n, matrix_type)
+    fibers_e_q = mesh.group_elem.interpolate_at_quadrature_points(fiber_n, matrix_type)
+    sheets_e_q = mesh.group_elem.interpolate_at_quadrature_points(sheet_n, matrix_type)
 
     # re-normalise the interpolated fibre (needed for higher-order elements where N_q bends its magnitude), then project it out of the sheet
     fibers_e_q = fibers_e_q / norm(fibers_e_q, axis=-1)
@@ -596,7 +598,7 @@ class _Ventricle(simulations.Hyperelastic):
     ):
         super().__init__(mesh, material, folder=folder)
         self.matrix_type = _get_rule(mesh, matrix_type)
-        self.solver_set_hyperbolic_algorithm(dt, time_schemes.hyperbolic.Midpoint)
+        self.set_solver_hyperbolic_algorithm(dt, time_schemes.hyperbolic.Midpoint)
         self.rho = 1000
         self.alpha_top, self.alpha_epi = alpha_top, alpha_epi
         self.beta_top, self.beta_epi = beta_top, beta_epi
@@ -620,10 +622,10 @@ class _Ventricle(simulations.Hyperelastic):
             constant=True,
         )
         return super().get_terms(x, problem_type) + [
-            top.scaled(self.alpha_top),
-            top.scaled(self.beta_top, "C"),
-            epi.scaled(self.alpha_epi),
-            epi.scaled(self.beta_epi, "C"),
+            top.with_scale(self.alpha_top),
+            top.with_scale(self.beta_top, "C"),
+            epi.with_scale(self.alpha_epi),
+            epi.with_scale(self.beta_epi, "C"),
         ]
 
     def _pressure(

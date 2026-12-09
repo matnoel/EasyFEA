@@ -248,7 +248,7 @@ This one matches {py:class}`~easyfea.models.inelastic.Plasticity` with
   mesh and no solver:
   `MaterialPoint(LinearHardening(Isotropic(3, E=210e3, v=0.3), 250.0, 1e3)).run(strain={"xx": path})`,
   with a 3D elastic model.
-- **Parameters** are plain attributes: after changing one, call `need_update()` to
+- **Parameters** are plain attributes: after changing one, call `request_update()` to
   rebuild the kernel; modifying the elastic model does it for you.
 - **External variables**, such as a temperature, are declared like the internal ones, as
   the fields of a `NamedTuple` `Externals`, and read as keywords by `update` and
@@ -257,7 +257,7 @@ This one matches {py:class}`~easyfea.models.inelastic.Plasticity` with
   {py:func}`~easyfea.simulations._Simu.set_external` (see
   {ref}`sphx_glr_examples_Inelasticity_ThermoElasticity.py`).
 - **An internal state sized by the instance**, such as one strain per Maxwell branch:
-  override {py:func}`~easyfea.models.inelastic._Behavior.virgin_internals`.
+  override {py:func}`~easyfea.models.inelastic._Behavior.create_virgin_internals`.
 
 ```{seealso}
 - {ref}`simulations-inelastic` — how the simulation drives a behavior
@@ -281,7 +281,7 @@ from easyfea import Mesher, models, simulations
 from easyfea.geoms import Domain, Line
 
 contour = Domain((0, 0), (13, 13))
-section = contour.mesh_2d()
+section = contour.create_mesh_2d()
 line = Line((0, 0), (120, 0), 12)
 
 beam = models.beam.Isotropic(
@@ -294,7 +294,7 @@ beam = models.beam.Isotropic(
 )
 
 list_beam = [beam]
-mesh = Mesher().mesh_beams(list_beam)
+mesh = Mesher().create_mesh_beams(list_beam)
 simu = simulations.Beam(mesh, list_beam)
 ```
 
@@ -386,7 +386,7 @@ group. Both shapes plot as element values with `at_nodes=False`.
 
     domain = Domain((0, 0), (1, 1), 1 / 20)
     inclusion = Circle((0.5, 0.5), 0.4, 1 / 20, is_filled=True)
-    mesh = domain.mesh_2d([inclusion], ElemType.TRI6)  # tags S0 (matrix), S1 (inclusion)
+    mesh = domain.create_mesh_2d([inclusion], ElemType.TRI6)  # tags S0 (matrix), S1 (inclusion)
 
     E = np.full(mesh.num_elements, 1.0)
     E[mesh.get_elements_tags(["S1"])] = 50.0
@@ -441,7 +441,7 @@ triangles (`(ne,)` values here; `(ne, nq)` values work the same):
 
     h = 180
     contour = Points([(0, 0), (h, 0), (0, h)], h / 10)
-    mesh = contour.mesh_2d([], ElemType.QUAD8)  # QUAD8 + TRI6
+    mesh = contour.create_mesh_2d([], ElemType.QUAD8)  # QUAD8 + TRI6
 
     materials: dict[_GroupElem, models.elastic.Isotropic] = {}
     for group_elem in mesh.get_list_group_elem():
@@ -475,8 +475,8 @@ triangles (`(ne,)` values here; `(ne, nq)` values work the same):
             ]
 
 
-    nodes_clamped = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
-    nodes_water = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_clamped = mesh.get_nodes_where(lambda x, y, z: y == 0)
+    nodes_water = mesh.get_nodes_where(lambda x, y, z: x == 0)
 
     simu = MixedElastic(mesh, materials)
     simu.add_dirichlet(nodes_clamped, [0, 0], ["x", "y"])

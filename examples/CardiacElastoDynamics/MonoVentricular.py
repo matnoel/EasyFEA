@@ -64,7 +64,7 @@ if __name__ == "__main__":
     order = 1
     # order = 2  # P2 displacement on the TETRA4 geometry
 
-    results_dir = paths.join(RESULTS_DIR, config.name, mesh_name)
+    get_results_dir = paths.join(RESULTS_DIR, config.name, mesh_name)
 
     do_simu = True
     plot_graph = False
@@ -83,7 +83,7 @@ if __name__ == "__main__":
     stresses = get_stresses(times)
     pressures = get_pressures(times)
 
-    results_dir += f"_dt{dt}_{fiber_source}_{matrix_type}_P{order}"
+    get_results_dir += f"_dt{dt}_{fiber_source}_{matrix_type}_P{order}"
 
     if plot_graph:
         ax = viz.matplotlib.init_axes()
@@ -92,7 +92,7 @@ if __name__ == "__main__":
         ax.set_ylabel(r"$\tau(t)$ [Pa]")
         ax.plot(times, stresses)
         name = "active_pressure"
-        viz.matplotlib.save_fig(results_dir, name)
+        viz.matplotlib.save_fig(get_results_dir, name)
 
         ax = viz.matplotlib.init_axes()
         ax.grid()
@@ -100,7 +100,7 @@ if __name__ == "__main__":
         ax.set_ylabel(r"$p(t)$ [Pa]")
         ax.plot(times, pressures)
         name = "pressure"
-        viz.matplotlib.save_fig(results_dir, name)
+        viz.matplotlib.save_fig(get_results_dir, name)
 
     if config is Config.step_0b:
         stresses *= 0
@@ -148,7 +148,7 @@ if __name__ == "__main__":
             material,
             dt,
             matrix_type=matrix_type,
-            folder=results_dir,
+            folder=get_results_dir,
         )
 
         for t in times:
@@ -158,10 +158,10 @@ if __name__ == "__main__":
             simu.solve()
             simu.save_iter()
 
-        simu.save(results_dir)
+        simu.save(get_results_dir)
 
     else:
-        simu = simulations.load_simu(results_dir)
+        simu = simulations.load_simu(get_results_dir)
 
     simu._gather()
 
@@ -197,7 +197,7 @@ if __name__ == "__main__":
 
         width, height = ax.figure.get_size_inches()
         ax.figure.set_size_inches(width * 1.5, height * 2.5)
-        viz.matplotlib.save_fig(results_dir, "particles")
+        viz.matplotlib.save_fig(get_results_dir, "particles")
 
     if save_particles and simu.is_gathered:
         # per-iteration deformed volume, on the displacement's own elements (TETRA10 cells for P2)
@@ -227,15 +227,15 @@ if __name__ == "__main__":
             },
             "volume": volumes,
         }
-        simulations.save_pickle(dict_particles, results_dir, "particles")
+        simulations.save_pickle(dict_particles, get_results_dir, "particles")
 
     if make_movie:
         values = [simu.result("ux", iter=i) for i in range(simu.num_iterations)]
         clim = (np.min(values), np.max(values))
-        viz.pyvista.movie_simu(
+        viz.pyvista.create_movie_simu(
             simu,
             "ux",
-            results_dir,
+            get_results_dir,
             "ux.gif",
             num_samples=20,
             deform_factor=1.0,

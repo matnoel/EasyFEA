@@ -43,7 +43,7 @@ def add_bar_supports(simu) -> None:
     """Rollers on the x=0, y=0 (and z=0) planes: the bar expands freely, so any homogeneous state is exact."""
     mesh = simu.mesh
     for unknown in ("x", "y", "z")[: mesh.dim]:
-        nodes_symmetry = mesh.get_nodes_conditions(SYMMETRY_PLANES[unknown])
+        nodes_symmetry = mesh.get_nodes_where(SYMMETRY_PLANES[unknown])
         simu.add_dirichlet(nodes_symmetry, [0], [unknown])
 
 
@@ -52,7 +52,7 @@ def pull_bar(simu, ud: float) -> None:
     mesh = simu.mesh
     L = mesh.coord[:, 0].max()
     add_bar_supports(simu)
-    nodes_pulled = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+    nodes_pulled = mesh.get_nodes_where(lambda x, y, z: x == L)
     simu.add_dirichlet(nodes_pulled, [ud], ["x"])
 
 

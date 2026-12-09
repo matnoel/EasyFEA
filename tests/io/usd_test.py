@@ -180,7 +180,7 @@ def test_save_simu_writes_one_usdz_per_component_and_the_norm(
             assert stage.GetEndTimeCode() == len(LOADS) - 1
             for i in range(len(LOADS)):
                 simu.set_iter(i)
-                expected = simu.mesh.coord + simu.results_displacement_matrix()
+                expected = simu.mesh.coord + simu.get_results_displacement_matrix()
                 np.testing.assert_allclose(
                     points_at(stage, "/Mesh", i), expected, rtol=1e-6, atol=1e-9
                 )

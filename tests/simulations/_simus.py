@@ -25,8 +25,8 @@ def pulled_bar(mesh: Mesh, loads=LOADS, with_bcs: bool = False) -> simulations.E
     material = models.elastic.Isotropic(mesh.dim)
     simu = simulations.Elastic(mesh, material)
     length = mesh.coord[:, 0].max()
-    nodes_clamped = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-    nodes_pulled = mesh.get_nodes_conditions(lambda x, y, z: x == length)
+    nodes_clamped = mesh.get_nodes_where(lambda x, y, z: x == 0)
+    nodes_pulled = mesh.get_nodes_where(lambda x, y, z: x == length)
     for load in loads:
         if with_bcs:
             simu.reset_bc()
@@ -84,7 +84,7 @@ def coupled_phasefield(
 
     if mesh is None:
         domain = Domain((0, 0), (1, 1), 0.5)
-        mesh = domain.mesh_2d([], ElemType.TRI3)
+        mesh = domain.create_mesh_2d([], ElemType.TRI3)
     return Coupled(mesh, he_at1_model())
 
 
@@ -115,9 +115,9 @@ def incompressible_square(
 def stretch_square(simu: simulations._Simu, stretch: float) -> None:
     """Rollers on the left and bottom, the right side pulled to x = `stretch`, the top free."""
     mesh = simu.mesh
-    nodes_left = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-    nodes_bottom = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
-    nodes_right = mesh.get_nodes_conditions(lambda x, y, z: x == 1)
+    nodes_left = mesh.get_nodes_where(lambda x, y, z: x == 0)
+    nodes_bottom = mesh.get_nodes_where(lambda x, y, z: y == 0)
+    nodes_right = mesh.get_nodes_where(lambda x, y, z: x == 1)
     simu.add_dirichlet(nodes_left, [0], ["x"])
     simu.add_dirichlet(nodes_bottom, [0], ["y"])
     simu.add_dirichlet(nodes_right, [stretch - 1], ["x"])
@@ -164,7 +164,7 @@ def every_result(simu: simulations._Simu) -> dict[tuple[str, bool], np.ndarray]:
     """Every available result, at nodes and elements."""
     return {
         (result, node_values): np.asarray(simu.result(result, node_values))
-        for result in simu.results_available()
+        for result in simu.get_results_available()
         for node_values in (True, False)
     }
 

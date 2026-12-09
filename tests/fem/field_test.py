@@ -21,7 +21,7 @@ G = np.array([[0.1, 0.2], [-0.3, 0.4]])
 def mesh() -> Mesh:
     """2 × 1 TRI6 rectangle."""
     contour = Domain((0, 0), (2, 1), 0.5)
-    return contour.mesh_2d([], ElemType.TRI6, is_organised=True)
+    return contour.create_mesh_2d([], ElemType.TRI6, is_organised=True)
 
 
 def _shape_function(field: Field) -> np.ndarray:
@@ -201,7 +201,7 @@ def test_field_grad_of_the_shape_functions_reproduces_the_coordinates(
 def test_field_grad_while_evaluated_is_the_field_gradient(mesh: Mesh):
     field = Field(mesh.group_elem, 2)
 
-    grad_e = field.evaluate_e(lambda u: u.grad, affine(mesh.coord, G))
+    grad_e = field.evaluate_at_elements(lambda u: u.grad, affine(mesh.coord, G))
 
     assert rel_error(grad_e, np.broadcast_to(G, grad_e.shape)) < 1e-10
 
@@ -210,8 +210,10 @@ def test_field_evaluate_e_gives_element_means_or_quadrature_values(mesh: Mesh):
     field = Field(mesh.group_elem, 2)
     x_e_q = np.asarray(field.get_coords(concatenate=True))[..., :2]
 
-    values_e = field.evaluate_e(lambda u: u() * 1.0, affine(mesh.coord, G))
-    values_e_q = field.evaluate_e(lambda u: u() * 1.0, affine(mesh.coord, G), False)
+    values_e = field.evaluate_at_elements(lambda u: u() * 1.0, affine(mesh.coord, G))
+    values_e_q = field.evaluate_at_elements(
+        lambda u: u() * 1.0, affine(mesh.coord, G), False
+    )
 
     assert rel_error(values_e_q, x_e_q @ G.T) < 1e-12
     assert rel_error(values_e, (x_e_q @ G.T).mean(1)) < 1e-12
@@ -221,13 +223,13 @@ def test_field_evaluate_e_needs_a_fe_array(mesh: Mesh):
     field = Field(mesh.group_elem, 1)
 
     with pytest.raises(AssertionError):
-        field.evaluate_e(lambda u: 1.0, np.zeros(mesh.num_nodes))  # type: ignore [arg-type, return-value]
+        field.evaluate_at_elements(lambda u: 1.0, np.zeros(mesh.num_nodes))  # type: ignore [arg-type, return-value]
 
 
 def test_field_evaluate_n_gives_nodal_values(mesh: Mesh):
     field = Field(mesh.group_elem, 2)
 
-    values_n = field.evaluate_n(lambda u: trace(u.grad), affine(mesh.coord, G))
+    values_n = field.evaluate_at_nodes(lambda u: trace(u.grad), affine(mesh.coord, G))
 
     assert values_n.shape == (mesh.num_nodes,)
     assert rel_error(values_n, np.trace(G)) < 1e-10
@@ -248,7 +250,7 @@ def test_field_interpolate_is_exact_on_an_affine_field(mesh: Mesh, dpn: int):
 def test_sym_grad_is_the_symmetric_gradient(mesh: Mesh):
     field = Field(mesh.group_elem, 2)
 
-    strain_e = field.evaluate_e(sym_grad, affine(mesh.coord, G))
+    strain_e = field.evaluate_at_elements(sym_grad, affine(mesh.coord, G))
 
     expected = (G + G.T) / 2
     assert rel_error(strain_e, np.broadcast_to(expected, strain_e.shape)) < 1e-10

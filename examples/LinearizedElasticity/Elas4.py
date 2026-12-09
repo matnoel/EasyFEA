@@ -51,9 +51,9 @@ if __name__ == "__main__":
         inclusions = [Circle(Point(), 2 * a, mesh_size)]
 
     if dim == 2:
-        mesh = contour.mesh_2d(inclusions, elem_type=ElemType.TRI10)
+        mesh = contour.create_mesh_2d(inclusions, elem_type=ElemType.TRI10)
     else:
-        mesh = contour.mesh_extrude(
+        mesh = contour.create_mesh_extrusion(
             inclusions, [0, 0, thickness], [1], ElemType.PRISM18
         )
 
@@ -66,16 +66,16 @@ if __name__ == "__main__":
     simu = simulations.Elastic(mesh, material)
 
     if is_symmetric:
-        nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-        nodes_y0 = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
-        nodes_x_max = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+        nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
+        nodes_y0 = mesh.get_nodes_where(lambda x, y, z: y == 0)
+        nodes_x_max = mesh.get_nodes_where(lambda x, y, z: x == L)
         simu.add_dirichlet(nodes_x0, [0], ["x"])
         simu.add_dirichlet(nodes_y0, [0], ["y"])
         simu.add_surface_load(nodes_x_max, [800 / 20], ["x"])
     else:
-        nodes_x_max = mesh.get_nodes_conditions(lambda x, y, z: x == L)
-        nodes_x_min = mesh.get_nodes_conditions(lambda x, y, z: x == -L)
-        nodes_y0 = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
+        nodes_x_max = mesh.get_nodes_where(lambda x, y, z: x == L)
+        nodes_x_min = mesh.get_nodes_where(lambda x, y, z: x == -L)
+        nodes_y0 = mesh.get_nodes_where(lambda x, y, z: y == 0)
         simu.add_dirichlet(nodes_y0, [0], ["y"])
         simu.add_surface_load(nodes_x_max, [800 / 20], ["x"])
         simu.add_surface_load(nodes_x_min, [-800 / 20], ["x"])

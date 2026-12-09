@@ -51,14 +51,14 @@ if __name__ == "__main__":
     domain = Domain((0, 0), (L, h), mesh_size)
 
     if dim == 2:
-        mesh = domain.mesh_2d([], ElemType.QUAD9, is_organised=True)
+        mesh = domain.create_mesh_2d([], ElemType.QUAD9, is_organised=True)
     else:
-        mesh = domain.mesh_extrude(
+        mesh = domain.create_mesh_extrusion(
             [], [0, 0, -h], [N], ElemType.HEXA27, is_organised=True
         )
 
-    nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-    nodes_x_l = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+    nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
+    nodes_x_l = mesh.get_nodes_where(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Simulation

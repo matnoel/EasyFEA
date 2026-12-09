@@ -40,7 +40,7 @@ def test_save_mesh_keeps_a_named_tag(mesh_of, tmp_path, subtests):
     ):
         with subtests.test(elem_type=str(elem_type)):
             mesh = mesh_of(elem_type).copy()  # session-scoped mesh
-            nodes = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+            nodes = mesh.get_nodes_where(lambda x, y, z: x == 0)
             for group_elem in mesh.get_list_group_elem(max(mesh.dim - 1, 0)):
                 group_elem.set_tag(nodes, "endocardium")
 

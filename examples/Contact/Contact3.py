@@ -37,7 +37,7 @@ if __name__ == "__main__":
     delta = 2 * t
     penalty = 1e6  # contact stiffness
 
-    folder = paths.results_dir()
+    folder = paths.get_results_dir()
 
     # ----------------------------------------------
     # Mesh
@@ -58,25 +58,27 @@ if __name__ == "__main__":
     contour = Points(list(lower.points) + list(upper.points[::-1]), mesh_size)
 
     if dim == 2:
-        mesh = contour.mesh_2d([], ElemType.TRI3)
+        mesh = contour.create_mesh_2d([], ElemType.TRI3)
     else:
         nz = max(1, round(thickness / mesh_size))
-        mesh = contour.mesh_extrude([], [0, 0, thickness], [nz], ElemType.TETRA4)
+        mesh = contour.create_mesh_extrusion(
+            [], [0, 0, thickness], [nz], ElemType.TETRA4
+        )
 
     # block
     # -----
     domain = Domain((-L / 2 - 2 * e, -5 * t), (L / 2 + 2 * e, 0))
 
     if dim == 2:
-        block = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
+        block = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     else:
-        block = domain.mesh_extrude(
+        block = domain.create_mesh_extrusion(
             [], [0, 0, thickness * 2], [1], ElemType.HEXA8, is_organised=True
         )
         block.translate(dz=-block.center[2] / 2)
 
-    nodes_top = mesh.get_nodes_conditions(lambda x, y, z: y == h)
-    nodes_contact = block.get_nodes_conditions(lambda x, y, z: y == 0)
+    nodes_top = mesh.get_nodes_where(lambda x, y, z: y == h)
+    nodes_contact = block.get_nodes_where(lambda x, y, z: y == 0)
     block.set_tag(nodes_contact, "contact")
 
     # ----------------------------------------------
@@ -120,7 +122,7 @@ if __name__ == "__main__":
             block, color="k", dim_elem=1, linewidth=2, plotter=plotter
         )
 
-    viz.pyvista.movie_func(plot_iter, N, folder=folder, filename="contact.gif")
+    viz.pyvista.create_movie_func(plot_iter, N, folder=folder, filename="contact.gif")
 
     plotter = viz.pyvista._plotter()
     result = "uy"

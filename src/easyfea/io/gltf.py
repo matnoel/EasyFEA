@@ -351,7 +351,7 @@ def save_simu(
                         else simu.mesh
                     )
                 list_displacement_matrix.append(
-                    deform_factor * simu.results_displacement_matrix()
+                    deform_factor * simu.get_results_displacement_matrix()
                 )
                 list_nodes_values_n.append(
                     simu.result(result).reshape(simu.mesh.num_nodes, -1)

@@ -35,7 +35,7 @@ class Beam:
         angle: float = 0.0,
     ):
         contour = Domain((-0.05, -0.1), (0.05, 0.1))
-        section = contour.mesh_2d([], ElemType.QUAD4, is_organised=True)
+        section = contour.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
         axis = np.array([np.cos(np.radians(angle)), np.sin(np.radians(angle))])
         line = Line((0, 0), tuple(L * axis), L / 4)
         self.beam = models.beam.Isotropic(
@@ -47,7 +47,7 @@ class Beam:
             formulation=formulation,
         )
         self.beam.ky = self.beam.kz = 5 / 6
-        mesh = Mesher().mesh_beams([self.beam], elem_type=elem_type)
+        mesh = Mesher().create_mesh_beams([self.beam], elem_type=elem_type)
         self.dim = dim
         self.groupElem = mesh.group_elem
         self.x = mesh.coord[:, :2] @ axis
@@ -103,7 +103,7 @@ def _forces(
     group_elem = beam.groupElem
     nq = group_elem.get_quadrature(matrix_type).num_quadrature_points
     u_e_q = FeArray.from_e(
-        group_elem.locates_sol_e(u, len(BeamFormulation.UNKNOWNS[beam.dim])), nq
+        group_elem.locate_sol(u, len(BeamFormulation.UNKNOWNS[beam.dim])), nq
     )
     forces = beam.beam.formulation.compute_internal_forces(
         group_elem, beam.beam.get_stiffness_matrix(), beam.frame_e, u_e_q, matrix_type
@@ -294,10 +294,10 @@ def _fields(dim: int) -> list[tuple[str, int | None, dict]]:
 def _two_elements(elem_type: ElemType):
     """(group_elem, x): two elements along x, of lengths 1 and 2.5, so that a hard-coded length shows."""
     contour = Domain((-0.05, -0.1), (0.05, 0.1))
-    section = contour.mesh_2d([], ElemType.QUAD4, is_organised=True)
+    section = contour.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     lines = [Line((0, 0), (1, 0), 1.0), Line((1, 0), (3.5, 0), 2.5)]
     list_beam = [models.beam.Isotropic(1, line, section, E, v) for line in lines]
-    mesh = Mesher().mesh_beams(list_beam, elem_type=elem_type)
+    mesh = Mesher().create_mesh_beams(list_beam, elem_type=elem_type)
     assert mesh.num_elements == 2
     return mesh.group_elem, mesh.coord[:, 0]
 
@@ -323,7 +323,7 @@ def test_b_is_zero_on_rigid_motions_and_one_on_a_constant_strain(subtests):
                             u_n = np.zeros((x.size, len(unknowns)))
                             for unknown, func in field.items():
                                 u_n[:, unknowns.index(unknown)] = func(x)
-                            u_e = group_elem.locates_sol_e(u_n.ravel(), len(unknowns))
+                            u_e = group_elem.locate_sol(u_n.ravel(), len(unknowns))
                             u_e_q = FeArray.from_e(u_e, B_e_q.shape[1])
 
                             strains = np.asarray(B_e_q @ u_e_q)

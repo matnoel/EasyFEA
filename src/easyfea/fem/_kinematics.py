@@ -73,7 +73,7 @@ class Kinematics:
         """Element displacements of shape (ne, nq, npe*dpn), recomputed on each access."""
         group_elem = self.__group_elem
         dpn = self.__displacement.size // group_elem.num_nodes
-        u_e = group_elem.locates_sol_e(self.__displacement, dpn)
+        u_e = group_elem.locate_sol(self.__displacement, dpn)
         nq = group_elem.get_quadrature(self.__matrix_type).num_quadrature_points
         return FeArray.from_e(u_e, nq)
 

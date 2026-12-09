@@ -43,7 +43,7 @@ if __name__ == "__main__":
 
     def do_sym(p: Point, n: np.ndarray) -> Point:
         pc = p.copy()
-        pc.symmetry(n=n)
+        pc.mirror(n=n)
         return pc
 
     p1 = Point(-b / 2, -h / 2)
@@ -59,7 +59,7 @@ if __name__ == "__main__":
     p11 = do_sym(p4, (1, 0))
     p12 = do_sym(p3, (1, 0))
     contour = Points([p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12], e / 3)
-    section = Mesher().mesh_2d(contour, elem_type=ElemType.TRI3)
+    section = Mesher().create_mesh_2d(contour, elem_type=ElemType.TRI3)
 
     # ----------------------------------------------
     # Mesh
@@ -72,7 +72,7 @@ if __name__ == "__main__":
     beam = models.beam.Isotropic(beam_dim, line, section, E, v)
 
     list_beam = [beam]
-    mesh = Mesher().mesh_beams(list_beam, additional_points=[p_load])
+    mesh = Mesher().create_mesh_beams(list_beam, additional_points=[p_load])
 
     # ----------------------------------------------
     # Simulation

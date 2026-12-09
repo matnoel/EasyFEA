@@ -241,7 +241,7 @@ def mixed_incompressibility(
     d2JdE_e_q = (
         2 * kinematics.compute_d2I3dC() - tensor_prod(dJdE_e_q, dJdE_e_q)
     ) / J_e_q
-    p_e_q = p_group_elem.interpolate_e_q(p_n, matrix_type)
+    p_e_q = p_group_elem.interpolate_at_quadrature_points(p_n, matrix_type)
 
     K_uu, R_u = __second_piola_block(
         wj_e_q, kinematics, -p_e_q * dJdE_e_q, -p_e_q * d2JdE_e_q

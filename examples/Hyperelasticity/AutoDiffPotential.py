@@ -120,7 +120,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # A kinematics to evaluate them on
     # ----------------------------------------------
-    mesh = Domain(Point(0, 0, 0), Point(1, 1, 0), mesh_size=0.5).mesh_extrude(
+    mesh = Domain(Point(0, 0, 0), Point(1, 1, 0), mesh_size=0.5).create_mesh_extrusion(
         [], [0, 0, 1], [2], ElemType.HEXA8
     )
     u = np.random.default_rng(0).normal(0.0, 0.02, mesh.num_nodes * 3)

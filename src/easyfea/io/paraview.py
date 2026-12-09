@@ -62,7 +62,7 @@ def save_simu(
 
     simu = _init_obj(simu)[0]  # type: ignore
 
-    available_results = simu.results_available()
+    available_results = simu.get_results_available()
     unavailable = [f for f in (*results, *element_fields) if f not in available_results]
     if unavailable:
         raise ValueError(
@@ -90,7 +90,7 @@ def save_simu(
         mpi.barrier(mpi.COMM)  # ensure folder exists before all ranks proceed
 
     default_node_fields, default_element_fields = (
-        simu.results_node_fields_element_fields(details)
+        simu.get_results_node_fields_element_fields(details)
     )
     saved_node_fields = list(dict.fromkeys([*default_node_fields, *results]))
     saved_element_fields = list(
@@ -241,7 +241,7 @@ def __make_vtu(
     """Generates the .vtu file for this rank and, when mpi.SIZE > 1, the .pvtu
     descriptor (rank 0 only). Returns the path to reference in the .pvd."""
 
-    rank_folder = paths.rank_dir(folder)
+    rank_folder = paths._get_rank_dir(folder)
 
     os.makedirs(rank_folder, exist_ok=True)
 

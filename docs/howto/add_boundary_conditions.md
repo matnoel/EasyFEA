@@ -48,7 +48,7 @@ ______________________________________________________________________
 Prescribes the value of one or more DOFs on a set of nodes.
 
 On a non-isoparametric space (P2 on TETRA4: a quadratic field on a linear mesh), select
-with `problem_type=`: `mesh.get_nodes_conditions(func, problem_type=U)`. Without it the
+with `problem_type=`: `mesh.get_nodes_where(func, problem_type=U)`. Without it the
 selection holds the geometry's nodes only, and the nodes the space adds stay free. See
 {ref}`howto-function-spaces`.
 
@@ -66,12 +66,12 @@ points out of the material, and ends there otherwise. A zero value is a marker:
 
     L, H = 2.0, 1.0
     domain = Domain((0, 0), (L, H), mesh_size=0.25)
-    mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
+    mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     material = models.elastic.Isotropic(2)
     simu = simulations.Elastic(mesh, material)
 
-    nodes_left = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-    nodes_right = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+    nodes_left = mesh.get_nodes_where(lambda x, y, z: x == 0)
+    nodes_right = mesh.get_nodes_where(lambda x, y, z: x == L)
     simu.add_dirichlet(nodes_left, [0, 0], ["x", "y"])
     simu.add_dirichlet(nodes_right, [0.1], ["y"])
     viz.matplotlib.plot_boundary_conditions(simu, title="add_dirichlet")
@@ -83,7 +83,7 @@ on the top of a thermal simulation:
 ```{eval-rst}
 .. jupyter-execute::
 
-    nodes_top = mesh.get_nodes_conditions(lambda x, y, z: y == H)
+    nodes_top = mesh.get_nodes_where(lambda x, y, z: y == H)
     simu_thermal = simulations.Thermal(mesh, models.Thermal(k=1.0, c=1.0))
     simu_thermal.add_dirichlet(nodes_top, [100.0], ["t"])
     viz.matplotlib.plot_boundary_conditions(simu_thermal, title="temperature")
@@ -171,7 +171,7 @@ On a hole in the plate, where a negative magnitude pushes into the material:
 .. jupyter-execute::
 
     hole = Circle(Point(L / 2, H / 2), H / 2, mesh_size=0.1)
-    mesh_hole = domain.mesh_2d([hole], ElemType.TRI3)
+    mesh_hole = domain.create_mesh_2d([hole], ElemType.TRI3)
     simu_hole = simulations.Elastic(mesh_hole, material)
     nodes_hole = mesh_hole.get_nodes_circle(hole)
     simu_hole.add_pressure_load(nodes_hole, magnitude=-1e6)
@@ -228,17 +228,17 @@ the mid-edge nodes of the end sides, whose two vertices are selected (see
 
     U = simulations.Elastic.U
     domain = Domain((0, 0), (3, 1), mesh_size=1.0)
-    mesh = domain.mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
+    mesh = domain.create_mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
     material = models.elastic.Isotropic(2)
 
     simu = simulations.Elastic(mesh, material)
-    nodes = mesh.get_nodes_conditions(lambda x, y, z: (y == 0) | (y == 1), problem_type=U)
+    nodes = mesh.get_nodes_where(lambda x, y, z: (y == 0) | (y == 1), problem_type=U)
     simu.add_dirichlet(nodes, [0, 0], ["x", "y"])
     viz.matplotlib.plot_boundary_conditions(simu, title="one call", plot_legend=False)
 
     simu = simulations.Elastic(mesh, material)
-    nodes_bottom = mesh.get_nodes_conditions(lambda x, y, z: y == 0, problem_type=U)
-    nodes_top = mesh.get_nodes_conditions(lambda x, y, z: y == 1, problem_type=U)
+    nodes_bottom = mesh.get_nodes_where(lambda x, y, z: y == 0, problem_type=U)
+    nodes_top = mesh.get_nodes_where(lambda x, y, z: y == 1, problem_type=U)
     simu.add_dirichlet(nodes_bottom, [0, 0], ["x", "y"])
     simu.add_dirichlet(nodes_top, [0, 0], ["x", "y"])
     viz.matplotlib.plot_boundary_conditions(simu, title="two calls", plot_legend=False)
@@ -274,7 +274,7 @@ others, and the lines are always drawn. In 3D everything is see-through.
 
     circle = Circle(Point(L / 2, H / 2), 0.3, mesh_size=0.1, is_filled=True)
     domain = Domain((0, 0), (L, H), mesh_size=0.1)
-    mesh = domain.mesh_2d([circle], ElemType.TRI3)
+    mesh = domain.create_mesh_2d([circle], ElemType.TRI3)
 
     viz.matplotlib.plot_tags(mesh, title="by default")
     viz.matplotlib.plot_tags(mesh, use_color_cycler=True, title="use_color_cycler=True")
@@ -335,7 +335,7 @@ it:
 ```{eval-rst}
 .. jupyter-execute::
 
-    nodes = mesh.get_nodes_conditions(lambda x, y, z: (x == 0) & (y >= H / 2))
+    nodes = mesh.get_nodes_where(lambda x, y, z: (x == 0) & (y >= H / 2))
     mesh.set_tag(nodes, "clamped")
     viz.matplotlib.plot_tags(mesh, title="Set_Tag")
 

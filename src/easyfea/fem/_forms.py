@@ -36,7 +36,7 @@ class _Form(ABC):
         return super().__reduce_ex__(protocol)
 
     @abstractmethod
-    def integrate_e(self, field: "Field") -> np.ndarray:
+    def integrate_over_elements(self, field: "Field") -> np.ndarray:
         """Integrates de form with the field on elements.
 
         Parameters
@@ -63,7 +63,7 @@ def _named(module: str, name: str) -> _Form:
 class BiLinearForm(_Form):
     """Bilinear form."""
 
-    def integrate_e(self, field):
+    def integrate_over_elements(self, field):
 
         # get field data
         dpn = field.num_dofs_per_node
@@ -129,7 +129,7 @@ class BiLinearForm(_Form):
         group_elem = field.group_elem
 
         # get values
-        values = self.integrate_e(field=field).ravel()
+        values = self.integrate_over_elements(field=field).ravel()
         rows = group_elem.get_rows(dpn).ravel()
         columns = group_elem.get_columns(dpn).ravel()
 
@@ -146,7 +146,7 @@ class BiLinearForm(_Form):
 class LinearForm(_Form):
     """Linear form."""
 
-    def integrate_e(self, field):
+    def integrate_over_elements(self, field):
 
         # get field data
         dpn = field.num_dofs_per_node
@@ -204,7 +204,7 @@ class LinearForm(_Form):
         group_elem = field.group_elem
 
         # get values
-        values = self.integrate_e(field=field).ravel()
+        values = self.integrate_over_elements(field=field).ravel()
         rows = group_elem.get_assembly(dpn).ravel()
         columns = np.zeros_like(rows)
 

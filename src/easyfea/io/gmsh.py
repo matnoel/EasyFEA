@@ -71,7 +71,7 @@ def save_mesh(
     # gmsh resolves a physical group through the geometrical entities it holds, so leaving
     # gmsh:geometrical unset puts every element in entity 0 and each group then covers the whole
     # mesh. Giving each tag its own entity keeps the groups apart, which is what
-    # Mesher.mesh_import_mesh reads back through getNodesForPhysicalGroup.
+    # Mesher.create_mesh_from_file reads back through getNodesForPhysicalGroup.
     meshio_mesh.cell_data["gmsh:geometrical"] = [
         data.copy() for data in meshio_mesh.cell_data["gmsh:physical"]
     ]
@@ -209,7 +209,7 @@ def save_simu(
         gmsh.option.setColor(f"Mesh.{elements}", *color_elems)
 
     # get nodes and elements field to plot
-    nodes_field, elements_field = simu.results_node_fields_element_fields(details)
+    nodes_field, elements_field = simu.get_results_node_fields_element_fields(details)
     [
         results.append(result)  # type: ignore [func-returns-value]
         for result in (nodes_field + elements_field)

@@ -139,7 +139,7 @@ class _Beam(_IModel):
         section.translate(*-section.center)
         Iyz = _section.get_product_moment_yz(section)
         assert np.abs(Iyz) <= 1e-9, "The section must have at least 1 symetry axis."
-        self.need_update()
+        self.request_update()
         self.__section: Mesh = section
         self.__area = _section.get_area(section)
         self.__Iy = _section.get_second_moment_y(section)
@@ -177,7 +177,7 @@ class _Beam(_IModel):
             # make sure that x,y,z are orthogonal
             y_axis = normalize(np.cross(z_axis, x_axis))
 
-        self.need_update()
+        self.request_update()
 
         self.__y_axis = y_axis
 
@@ -190,7 +190,7 @@ class _Beam(_IModel):
     def formulation(self, value: formulations.BeamFormulation) -> None:
         if not isinstance(value, formulations.BeamFormulation):
             raise TypeError("formulation must be a BeamFormulation.")
-        self.need_update()
+        self.request_update()
         self.__formulation = value
 
     @property

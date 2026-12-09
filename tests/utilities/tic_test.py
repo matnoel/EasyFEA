@@ -81,18 +81,18 @@ def test_tic_n_tic_counts_the_categories():
     tic.tac("Solve", "K")
     tic.tac("Solve", "F")
     tic.tac("Mesh", "gmsh")
-    assert Tic.n_tic() == 2
+    assert Tic.get_n_tic() == 2
 
 
 def test_tic_resume_is_empty_without_history():
-    assert Tic.resume() == ""
+    assert Tic.get_summary() == ""
 
 
 def test_tic_resume_lists_one_line_per_category(capsys):
     tic = Tic()
     tic.tac("Solve", "K")
     tic.tac("Mesh", "gmsh")
-    resume = Tic.resume(verbosity=True)
+    resume = Tic.get_summary(verbosity=True)
     lines = resume.split("\n")[1:]
     assert [line.split(":")[0] for line in lines] == ["Solve", "Mesh"]
     assert capsys.readouterr().out.split("\n")[:-1] == lines

@@ -22,7 +22,7 @@ E, v = 210.0, 0.3
 def _rectangle(x0: float = 0.0):
     """B along x, H along y, offset by `x0` to check the centering."""
     rectangle = Domain((x0, 0), (x0 + B, H), B / 4)
-    return rectangle.mesh_2d([], ElemType.QUAD4, is_organised=True)
+    return rectangle.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
 
 
 def _beam(dim: int = 3, line: Line | None = None, section=None, **kwargs) -> Isotropic:
@@ -55,7 +55,7 @@ def _structure(dim: int, formulation=EulerBernoulli, list_beam=None):
     list_beam = [_beam(dim)] if list_beam is None else list_beam
     for beam in list_beam:
         beam.formulation = formulation
-    mesh = Mesher().mesh_beams(list_beam, elem_type=ElemType.SEG3)
+    mesh = Mesher().create_mesh_beams(list_beam, elem_type=ElemType.SEG3)
     structure = _BeamStructure(list_beam)
     return structure, mesh.group_elem, mesh.coord[:, 0]
 
@@ -119,7 +119,7 @@ def test_beam_section_is_centered_on_its_centroid():
 
 def test_beam_section_must_lie_in_the_xy_plane():
     rectangle = Domain((0, 0), (B, H), B / 2)
-    section = rectangle.mesh_extrude([], [0, 0, B], [1], ElemType.HEXA8)
+    section = rectangle.create_mesh_extrusion([], [0, 0, B], [1], ElemType.HEXA8)
     with pytest.raises(AssertionError, match="plane"):
         _beam(section=section)
 
@@ -217,7 +217,7 @@ def test_beam_structure_get_frame_has_the_beam_axes_as_columns():
     diagonal = Line((0, 0), (1, 1), 0.5)
     beam = _beam(line=diagonal, y_axis=(0, 0, 1))
     list_beam = [beam]
-    mesh = Mesher().mesh_beams(list_beam, elem_type=ElemType.SEG2)
+    mesh = Mesher().create_mesh_beams(list_beam, elem_type=ElemType.SEG2)
     for P in _BeamStructure(list_beam).get_frame(mesh.group_elem):
         assert rel_error(P.T @ P, np.eye(3)) < TOL
         assert np.allclose(P[:, 0], beam.x_axis) and np.allclose(P[:, 1], beam.y_axis)
@@ -226,12 +226,12 @@ def test_beam_structure_get_frame_has_the_beam_axes_as_columns():
 
 def _circle():
     circle = Circle((0, 0), 0.2, 0.02, is_filled=True)
-    return circle.mesh_2d([], ElemType.TRI6)
+    return circle.create_mesh_2d([], ElemType.TRI6)
 
 
 def test_beam_ky_kz_of_a_rectangle_are_5_6(subtests):
     rectangle = Domain((0, 0), (B, H), B / 10)
-    section = rectangle.mesh_2d([], ElemType.QUAD8, is_organised=True)
+    section = rectangle.create_mesh_2d([], ElemType.QUAD8, is_organised=True)
     beam = _beam(section=section)
     for name in ("ky", "kz"):
         with subtests.test(factor=name):
@@ -260,8 +260,8 @@ def test_beam_ky_kz_of_a_section_of_two_element_types_are_5_6(subtests):
     left = Domain((0, 0), (B / 2, H), B / 10)
     right = Domain((B / 2, 0), (B, H), B / 10)
     halves = [
-        left.mesh_2d([], ElemType.TRI6, is_organised=True),
-        right.mesh_2d([], ElemType.QUAD8, is_organised=True),
+        left.create_mesh_2d([], ElemType.TRI6, is_organised=True),
+        right.create_mesh_2d([], ElemType.QUAD8, is_organised=True),
     ]
     beam = _beam(section=Mesh.merge(halves))
     for name in ("ky", "kz"):
@@ -316,7 +316,7 @@ def test_isotropic_rejects_heterogeneous_moduli(subtests):
 def _two_beams(dim: int) -> list[Isotropic]:
     """Two beams in a row along x, the second twice as wide."""
     wide_rectangle = Domain((0, 0), (2 * B, H), B / 4)
-    wide = wide_rectangle.mesh_2d([], ElemType.QUAD4, is_organised=True)
+    wide = wide_rectangle.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     first_line = Line((0, 0), (L, 0), L / 4)
     second_line = Line((L, 0), (2 * L, 0), L / 4)
     return [_beam(dim, line=first_line), _beam(dim, line=second_line, section=wide)]
@@ -407,7 +407,7 @@ def test_beam_structure_get_axis_gives_each_element_its_beam_axes(subtests):
     horizontal = Line((0, 0), (L, 0), L / 4)
     vertical = Line((L, 0), (L, L), L / 4)
     list_beam = [_beam(3, line=horizontal), _beam(3, line=vertical, y_axis=(-1, 0, 0))]
-    mesh = Mesher().mesh_beams(list_beam, elem_type=ElemType.SEG2)
+    mesh = Mesher().create_mesh_beams(list_beam, elem_type=ElemType.SEG2)
     x_axis_e, y_axis_e = _BeamStructure(list_beam).get_axis(mesh.group_elem)
     for index, beam in enumerate(list_beam):
         with subtests.test(beam=index):

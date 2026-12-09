@@ -35,7 +35,7 @@ if __name__ == "__main__":
     optim_mesh = True
 
     # outputs
-    folder = paths.results_dir()
+    folder = paths.get_results_dir()
     plot_mesh = False
     plot_iter = False
     plot_energy = False
@@ -79,7 +79,7 @@ if __name__ == "__main__":
     v = 0.3
     Gc = 1.4  # J/m2
 
-    folder_save = simulations.PhaseField.folder(
+    folder_save = simulations.PhaseField.get_folder(
         folder, "", split, regu, "", tol_conv, solver, mesh_test, optim_mesh
     )
     terminal.print_color(folder_save, "green", end="\n")
@@ -109,12 +109,14 @@ if __name__ == "__main__":
 
         domain = Domain((0, 0), (L, h), cl2)
         circle = Circle((L / 2, h / 2), diam, cl2)
-        mesh = domain.mesh_2d([circle], ElemType.TRI3, refine_geoms=[refine_geom])
+        mesh = domain.create_mesh_2d(
+            [circle], ElemType.TRI3, refine_geoms=[refine_geom]
+        )
 
         # Nodes
-        nodes_lower = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
-        nodes_upper = mesh.get_nodes_conditions(lambda x, y, z: y == h)
-        nodes_x0y0 = mesh.get_nodes_conditions(lambda x, y, z: (x == 0) & (y == 0))
+        nodes_lower = mesh.get_nodes_where(lambda x, y, z: y == 0)
+        nodes_upper = mesh.get_nodes_where(lambda x, y, z: y == h)
+        nodes_x0y0 = mesh.get_nodes_where(lambda x, y, z: (x == 0) & (y == 0))
         nodes_edges = mesh.get_nodes_tags(["L0", "L1", "L2", "L3"])
 
         # ----------------------------------------------
@@ -149,7 +151,7 @@ if __name__ == "__main__":
         # Simulation
         # ----------------------------------------------
         simu = simulations.PhaseField(mesh, pfm, folder=folder_save)
-        simu.results_set_bc_summary(config)
+        simu.set_results_bc_summary(config)
 
         dofs_y_upper = simu.get_nodes_dofs(nodes_upper, ["y"])
 
@@ -185,7 +187,7 @@ if __name__ == "__main__":
                 break
 
             f = simu.compute_resultant(dofs_y_upper)
-            simu.results_set_iteration_summary(
+            simu.set_results_iteration_summary(
                 iter, ud * unit, unit_u, ud / u_max, True
             )
 
@@ -269,7 +271,7 @@ if __name__ == "__main__":
                 thresh, "damage", plot_mesh=True, plotter=plotter, clim=(0, 1)
             )
 
-        viz.pyvista.movie_func(func, iterations.size, folder_save, "damage.gif")
+        viz.pyvista.create_movie_func(func, iterations.size, folder_save, "damage.gif")
 
     if do_simu:
         viz.matplotlib.plot_tic_history(folder_save, details=False)

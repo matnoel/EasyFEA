@@ -32,8 +32,8 @@ class _IModel(Observable, Updatable, ABC):
     def thickness(self) -> float:
         """thickness used in the model"""
 
-    def need_update(self, value=True):
-        super().need_update(value)
+    def request_update(self, value=True):
+        super().request_update(value)
         if value:
             for cls in type(self).__mro__:
                 for name, attr in vars(cls).items():

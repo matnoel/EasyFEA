@@ -57,7 +57,7 @@ if __name__ == "__main__":
     lines = [line1, line2, line3, line4, line5, line6]
 
     contour = Domain((-4 / 2, -8 / 2), (4 / 2, 8 / 2))
-    section = Mesher().mesh_2d(contour)
+    section = Mesher().create_mesh_2d(contour)
 
     list_beam = [
         models.beam.Isotropic(
@@ -70,7 +70,7 @@ if __name__ == "__main__":
         for line in lines
     ]
 
-    mesh = Mesher().mesh_beams(list_beam, ElemType.SEG2)
+    mesh = Mesher().create_mesh_beams(list_beam, ElemType.SEG2)
     # viz.matplotlib.plot_mesh(mesh)
     # viz.matplotlib.plot_tags(mesh)
 
@@ -98,7 +98,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Results
     # ----------------------------------------------
-    matrix_dep = simu.results_displacement_matrix()
+    matrix_dep = simu.get_results_displacement_matrix()
     dep_max = np.max(np.linalg.norm(matrix_dep, axis=1))
 
     viz.matplotlib.plot_mesh(simu, deform_factor=10 / dep_max)

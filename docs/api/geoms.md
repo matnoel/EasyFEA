@@ -28,7 +28,7 @@ With this module, you can construct:
 
 Once the geometric objects are created, you can manipulate them using
 {py:meth}`~easyfea.geoms._Geom.copy`, {py:meth}`~easyfea.geoms.translate`,
-{py:meth}`~easyfea.geoms.rotate`, or {py:meth}`~easyfea.geoms.symmetry` (see the
+{py:meth}`~easyfea.geoms.rotate`, or {py:meth}`~easyfea.geoms.mirror` (see the
 {ref}`examples <manipulate-example-section>` for details).
 
 ## Geoms API

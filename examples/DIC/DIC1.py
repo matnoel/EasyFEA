@@ -74,7 +74,7 @@ if __name__ == "__main__":
     circle = Circle((x_c, y_c), 2 * radius, mesh_size)
     viz.matplotlib.plot_geoms(circle, ax=ax)
 
-    mesh = contour.mesh_2d([circle])
+    mesh = contour.create_mesh_2d([circle])
 
     viz.matplotlib.plot_mesh(mesh, alpha=0, edgecolor="black", ax=ax)
     ax.legend()

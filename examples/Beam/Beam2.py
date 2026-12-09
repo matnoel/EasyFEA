@@ -44,7 +44,7 @@ if __name__ == "__main__":
 
     # Create a section object for the beam mesh
     mesher = Mesher()
-    section = mesher.mesh_2d(Domain((0, 0), (b, h)), elem_type=ElemType.TRI6)
+    section = mesher.create_mesh_2d(Domain((0, 0), (b, h)), elem_type=ElemType.TRI6)
 
     p1 = (0, 0)
     p2 = (L, 0)
@@ -59,7 +59,7 @@ if __name__ == "__main__":
     )
 
     list_beam = [beam]
-    mesh = mesher.mesh_beams(list_beam)
+    mesh = mesher.create_mesh_beams(list_beam)
 
     # ----------------------------------------------
     # Simulation

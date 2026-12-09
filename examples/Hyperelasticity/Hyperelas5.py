@@ -41,7 +41,7 @@ if __name__ == "__main__":
     contour = Domain((0, 0), (L, h), mesh_size)
 
     # u on the HEXA27 nodes, p on their HEXA8 vertices
-    mesh = contour.mesh_extrude(
+    mesh = contour.create_mesh_extrusion(
         [],
         [0, 0, h],
         [h / mesh_size],
@@ -49,8 +49,8 @@ if __name__ == "__main__":
         is_organised=True,
     )
 
-    nodes_left = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-    nodes_right = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+    nodes_left = mesh.get_nodes_where(lambda x, y, z: x == 0)
+    nodes_right = mesh.get_nodes_where(lambda x, y, z: x == L)
 
     # ----------------------------------------------
     # Simulation

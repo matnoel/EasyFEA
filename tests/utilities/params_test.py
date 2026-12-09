@@ -81,8 +81,8 @@ def test_check_is_in_intervalcc_rejects_a_non_numeric_type():
 
 
 class Model(_params.Updatable):
-    def need_update(self, value=True) -> None:
-        super().need_update(value)
+    def request_update(self, value=True) -> None:
+        super().request_update(value)
 
 
 def test_updatable_cannot_be_instantiated_without_need_update():
@@ -92,9 +92,9 @@ def test_updatable_cannot_be_instantiated_without_need_update():
 
 def test_updatable_need_update_sets_need_update():
     model = Model()
-    model.need_update(False)
+    model.request_update(False)
     assert model.needs_update is False
-    model.need_update()
+    model.request_update()
     assert model.needs_update is True
 
 

@@ -78,11 +78,11 @@ class Tic:
     """history = { category: { text: [total_time, count] } }"""
 
     @staticmethod
-    def n_tic() -> int:
+    def get_n_tic() -> int:
         return len(Tic.__History)
 
     @staticmethod
-    def resume(verbosity=True) -> str:
+    def get_summary(verbosity=True) -> str:
         """Returns the TicTac summary"""
 
         if Tic.__History == {}:

@@ -133,8 +133,8 @@ class Ventricle(simulations.Hyperelastic):
         # the iterate, by node, at the time scheme's evaluation point
         u_t, _, _ = self._get_trial_fields_at_t(problem_type, x)
         return super().get_terms(x, problem_type) + [
-            epi.scaled(1e8),          # stiffness
-            epi.scaled(5e3, "C"),     # damping, from the same integration
+            epi.with_scale(1e8),          # stiffness
+            epi.with_scale(5e3, "C"),     # damping, from the same integration
             # `group_elem` and, since `tag` is set, `elements` come from the integration
             Term(
                 "KR",
@@ -167,7 +167,7 @@ class RigidContact(simulations.Elastic):
     def __init__(self, mesh, model, penalty):
         super().__init__(mesh, model)
         # contact makes the problem nonlinear: Newton-Raphson, so the `R` slot is used
-        self.solver_set_nonlinear_strategy(Newton(abs_tol=1e-5, max_iter=50))
+        self.set_solver_nonlinear_strategy(Newton(abs_tol=1e-5, max_iter=50))
         self.penalty = penalty
 
     def get_terms(
@@ -230,13 +230,13 @@ class MySimulation(_Simu):
 
     # --- post-processing ---
 
-    def results_node_fields_element_fields(self, details=False):
+    def get_results_node_fields_element_fields(self, details=False):
         ...
 
     # --- optional: the dof-field results of `dict_dof_fields` by default, extend them ---
 
-    def results_available(self) -> list[str]:
-        return [*super().results_available(), "my_result"]
+    def get_results_available(self) -> list[str]:
+        return [*super().get_results_available(), "my_result"]
 
     def _result(self, result: str, at_nodes=True):
         if result == "my_result":
@@ -245,13 +245,13 @@ class MySimulation(_Simu):
 
     # --- optional: no summary, no energy, zero displacement by default ---
 
-    def results_iter_summary(self):
+    def get_results_iter_summary(self):
         ...
 
-    def results_dict_energy(self) -> dict[str, float]:
+    def get_results_dict_energy(self) -> dict[str, float]:
         ...
 
-    def results_displacement_matrix(self):
+    def get_results_displacement_matrix(self):
         ...
 ```
 
@@ -313,8 +313,8 @@ with `_iter_record(...)`, stored by the next `save_iter` and restored by `set_it
 calls `_commit_internal_and_external_states()` once converged.
 
 The scalars of a saved iteration (the record, `index_mesh`) are written with it and kept
-in memory too: `results_iter_summary` reads them with `_get_results_scalars(i)`, which
-opens no result file; PhaseField records `damage_max` for its summary.
+in memory too: `get_results_iter_summary` reads them with `_get_results_scalars(i)`,
+which opens no result file; PhaseField records `damage_max` for its summary.
 
 ### Reading a past iteration
 

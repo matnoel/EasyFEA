@@ -45,7 +45,7 @@ if __name__ == "__main__":
 
     def do_sym(p: Point, n: np.ndarray) -> Point:
         pc = p.copy()
-        pc.symmetry(n=n)
+        pc.mirror(n=n)
         return pc
 
     p1 = Point(-hx / 2, -hy / 2)
@@ -61,7 +61,7 @@ if __name__ == "__main__":
     p11 = do_sym(p4, (1, 0))
     p12 = do_sym(p3, (1, 0))
     section = Points([p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12], e / 1)
-    mesh_section = section.mesh_2d()
+    mesh_section = section.create_mesh_2d()
 
     viz.matplotlib.plot_geoms(section.get_contour())
 
@@ -70,14 +70,12 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    mesh1 = section.mesh_extrude([], [L / 2, 0, 0], [50], elem_type)
+    mesh1 = section.create_mesh_extrusion([], [L / 2, 0, 0], [50], elem_type)
     mesh2 = mesh1.copy()
     mesh2.translate(-L / 2)
     mesh = mesh1.merge([mesh1, mesh2])
 
-    nodes_fixed = mesh.get_nodes_conditions(
-        lambda x, y, z: (x == -L / 2) | (x == L / 2)
-    )
+    nodes_fixed = mesh.get_nodes_where(lambda x, y, z: (x == -L / 2) | (x == L / 2))
     nodes_load = mesh.get_nodes_line(Line(p7, p8))
 
     # ----------------------------------------------
@@ -89,17 +87,17 @@ if __name__ == "__main__":
     )
 
     list_beam = [beam]
-    mesh_beam = Mesher().mesh_beams(list_beam, ElemType.SEG3)
+    mesh_beam = Mesher().create_mesh_beams(list_beam, ElemType.SEG3)
 
     simu_beam = simulations.Beam(mesh_beam, list_beam)
 
     simu_beam.add_dirichlet(
-        mesh_beam.get_nodes_conditions(lambda x, y, z: (x == -L / 2) | (x == L / 2)),
+        mesh_beam.get_nodes_where(lambda x, y, z: (x == -L / 2) | (x == L / 2)),
         [0] * simu_beam.get_num_dofs_per_node(),
         simu_beam.get_unknowns(),
     )
     simu_beam.add_neumann(
-        mesh_beam.get_nodes_conditions(lambda x, y, z: x == 0), [-load], ["y"]
+        mesh_beam.get_nodes_where(lambda x, y, z: x == 0), [-load], ["y"]
     )
     simu_beam.solve()
 

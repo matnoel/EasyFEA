@@ -79,10 +79,10 @@ if __name__ == "__main__":
     points = geoms.Points([pt1, pt2, pt3, pt4], mesh_size)
 
     # mesh with inclusions
-    mesh_inclusions = points.mesh_2d(inclusions, elem_type)
+    mesh_inclusions = points.create_mesh_2d(inclusions, elem_type)
 
     # mesh without inclusions
-    mesh = points.mesh_2d([], elem_type)
+    mesh = points.create_mesh_2d([], elem_type)
 
     pt_i1 = geoms.Point(-c_l, -c_h)
     pt_i2 = geoms.Point(c_l, -c_h)
@@ -91,7 +91,7 @@ if __name__ == "__main__":
 
     points_i = geoms.Points([pt_i1, pt_i2, pt_i3, pt_i4], mesh_size / 4)
 
-    mesh_rve = points_i.mesh_2d(
+    mesh_rve = points_i.create_mesh_2d(
         [
             geoms.Domain(
                 geoms.Point(-c_l / 2, -c_h / 2),
@@ -149,7 +149,7 @@ if __name__ == "__main__":
 
     matrix_type = MatrixType.MASS
     u_e = np.stack(
-        [mesh_rve.locates_sol_e(u) for u in (u11, u22, u12)], axis=-1
+        [mesh_rve.locate_sol(u) for u in (u11, u22, u12)], axis=-1
     )  # (ne, npe·dim, 3)
 
     group_elem = mesh_rve.group_elem

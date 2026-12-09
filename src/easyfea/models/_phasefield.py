@@ -281,7 +281,7 @@ class PhaseField(_IModel):
         group_elem = kinematics.group_elem
         matrix_type = kinematics.matrix_type
 
-        d_e_q = group_elem.interpolate_e_q(d_n, matrix_type)
+        d_e_q = group_elem.interpolate_at_quadrature_points(d_n, matrix_type)
 
         if self.regularization in self.get_regularizations():
             g_e_q: _types.FloatArray = (1 - d_e_q) ** 2 + k_res

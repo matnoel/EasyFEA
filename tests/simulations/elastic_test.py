@@ -94,7 +94,7 @@ def _dynamic(make_mesh_2d) -> tuple[simulations.Elastic, np.ndarray]:
     """A Newmark simulation with u, 2u and 3u injected; returns it and u."""
     mesh = _quad4_bar(make_mesh_2d)
     simu = simulations.Elastic(mesh, models.elastic.Isotropic(2, E, v))
-    simu.solver_set_hyperbolic_algorithm(0.1)
+    simu.set_solver_hyperbolic_algorithm(0.1)
     u = np.linspace(0, 1, mesh.num_nodes * 2)
     simu._set_dofs_values(simu.problem_type, u, 2 * u, 3 * u)
     return simu, u
@@ -275,7 +275,7 @@ def test_elastic_results_get_iteration_summary_reports_the_energy_and_extremes(
 ):
     simu = _pulled_bar(make_mesh_3d(elem_type=ElemType.HEXA8, is_organised=True))
 
-    summary = simu.results_get_iteration_summary()
+    summary = simu.get_results_iteration_summary()
 
     assert f"W def = {simu.result('strain_energy'):.2f}" in summary
     assert f"Ux max = {UD:.2e}" in summary
@@ -286,12 +286,12 @@ def test_elastic_results_node_fields_element_fields_adds_speed_and_accel_when_dy
     make_mesh_2d,
 ):
     simu = simulations.Elastic(make_mesh_2d(), models.elastic.Isotropic(2))
-    static = simu.results_node_fields_element_fields(details=True)
+    static = simu.get_results_node_fields_element_fields(details=True)
 
-    simu.solver_set_hyperbolic_algorithm(0.1, time_schemes.hyperbolic.Midpoint)
+    simu.set_solver_hyperbolic_algorithm(0.1, time_schemes.hyperbolic.Midpoint)
 
     assert static == (["displacement"], ["Svm", "stress", "strain"])
-    assert simu.results_node_fields_element_fields()[0] == [
+    assert simu.get_results_node_fields_element_fields()[0] == [
         "displacement",
         "speed",
         "accel",
@@ -310,7 +310,7 @@ G = np.array([[1e-3, 2e-3, 0.0], [0.0, -1e-3, 3e-3], [1e-3, 0.0, 2e-3]])
 def _cylinder(elem_type: ElemType) -> Mesh:
     """Unit radius, height 0.5: curved sides on a quadratic geometry."""
     circle = Circle((0, 0), 2.0, 0.6)
-    return circle.mesh_extrude([], (0, 0, 0.5), [2], elem_type)
+    return circle.create_mesh_extrusion([], (0, 0, 0.5), [2], elem_type)
 
 
 def _stretched(mesh: Mesh) -> simulations.Elastic:
@@ -324,7 +324,7 @@ def _patch_error(mesh: Mesh, is_boundary: Callable) -> float:
     """Relative residual of u = G x on the DOFs off the nodes `is_boundary` selects."""
     simu = simulations.Elastic(mesh, models.elastic.Isotropic(3, E=1.0, v=0.3))
     space = mesh._get_function_space(ELASTIC)
-    nodes_boundary = mesh.get_nodes_conditions(is_boundary, problem_type=ELASTIC)
+    nodes_boundary = mesh.get_nodes_where(is_boundary, problem_type=ELASTIC)
     dofs_boundary = simu.get_nodes_dofs(nodes_boundary, ["x", "y", "z"], ELASTIC)
     u = (space.get_mesh().coord @ G.T).ravel()
     K = simu.assemble()[0]
@@ -458,8 +458,8 @@ def test_elastic_2d_only_c_offers_no_out_of_plane_stress():
     C = _rotated_transversely_isotropic(2).C
     simu = _affine_elastic(unit_square(), models.elastic.Anisotropic(2, C, False))
 
-    available = simu.results_available()
-    summary = simu.results_get_iteration_summary()
+    available = simu.get_results_available()
+    summary = simu.get_results_iteration_summary()
 
     assert {"Svm", "Szz", "stress"}.isdisjoint(available)
     assert {"Sxx", "Syy", "Sxy", "Ezz", "Evm", "strain"} <= set(available)
@@ -469,7 +469,7 @@ def test_elastic_2d_only_c_offers_no_out_of_plane_stress():
         result_e(simu, "Sxx"),
         C[0] @ mandel(GRAD),
     )
-    assert simu.results_node_fields_element_fields(True)[1] == ["strain"]
+    assert simu.get_results_node_fields_element_fields(True)[1] == ["strain"]
     assert "Svm" not in summary and "Evm max" in summary
 
 

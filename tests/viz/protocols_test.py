@@ -79,13 +79,13 @@ def test_viewer_plot_geoms_is_spelled_alike_by_both_viewers(subtests):
 def test_viewer_movie_simu_is_spelled_alike_by_both_viewers(subtests):
     for module in VIEWERS:
         with subtests.test(module=module.__name__):
-            assert_spelled_as(Viewer.movie_simu, module.movie_simu)
+            assert_spelled_as(Viewer.create_movie_simu, module.create_movie_simu)
 
 
 def test_viewer_movie_func_is_spelled_alike_by_both_viewers(subtests):
     for module in VIEWERS:
         with subtests.test(module=module.__name__):
-            assert_spelled_as(Viewer.movie_func, module.movie_func)
+            assert_spelled_as(Viewer.create_movie_func, module.create_movie_func)
 
 
 @pytest.mark.filterwarnings("ignore:FigureCanvasAgg is non-interactive")
@@ -96,6 +96,6 @@ def test_viewer_movie_simu_leaves_the_simulation_where_it_is(
     live = live_state(simu)
     for module in VIEWERS:
         with subtests.test(module=module.__name__):
-            module.movie_simu(simu, "ux", str(tmp_path / module.__name__))
+            module.create_movie_simu(simu, "ux", str(tmp_path / module.__name__))
 
             assert_same_state(live_state(simu), live)

@@ -24,10 +24,10 @@ ______________________________________________________________________
 ## Query available results
 
 Each simulation exposes the list of computable result fields via
-{py:meth}`~easyfea.simulations._Simu.results_available`:
+{py:meth}`~easyfea.simulations._Simu.get_results_available`:
 
 ```python
-print(simu.results_available())
+print(simu.get_results_available())
 # e.g. ['ux', 'uy', 'uz', 'displacement_norm', 'Exx', 'Eyy', 'Sxx', 'Syy', 'Svm', ...]
 ```
 
@@ -125,15 +125,15 @@ viz.matplotlib.save_fig(folder_save, "my_figure")
 
 ### Create an animation
 
-{py:func}`~easyfea.viz.matplotlib.movie_simu` generates an animation directly from a
-named result field:
+{py:func}`~easyfea.viz.matplotlib.create_movie_simu` generates an animation directly
+from a named result field:
 
 ```python
-viz.matplotlib.movie_simu(simu, "uy", folder=folder_save, filename="animation.gif")
+viz.matplotlib.create_movie_simu(simu, "uy", folder=folder_save, filename="animation.gif")
 ```
 
-For custom frame content, use {py:func}`~easyfea.viz.matplotlib.movie_func` with a
-user-defined function. The function receives the matplotlib figure and the frame index
+For custom frame content, use {py:func}`~easyfea.viz.matplotlib.create_movie_func` with
+a user-defined function. The function receives the matplotlib figure and the frame index
 `i`:
 
 ```python
@@ -147,7 +147,7 @@ def func(fig, i):
     simu.set_iter(iterations[i])
     viz.matplotlib.plot(simu, "uy", ax=ax)
 
-viz.matplotlib.movie_func(func, iterations.size, folder_save, "animation.gif")
+viz.matplotlib.create_movie_func(func, iterations.size, folder_save, "animation.gif")
 ```
 
 ______________________________________________________________________
@@ -171,14 +171,14 @@ viz.pyvista.plot_tags(simu)
 
 ### Create an animation
 
-{py:func}`~easyfea.viz.pyvista.movie_simu` generates an animation directly from a named
-result field:
+{py:func}`~easyfea.viz.pyvista.create_movie_simu` generates an animation directly from a
+named result field:
 
 ```python
-viz.pyvista.movie_simu(simu, "uy", folder=folder_save, filename="animation.gif")
+viz.pyvista.create_movie_simu(simu, "uy", folder=folder_save, filename="animation.gif")
 ```
 
-For custom frame content, use {py:func}`~easyfea.viz.pyvista.movie_func` with a
+For custom frame content, use {py:func}`~easyfea.viz.pyvista.create_movie_func` with a
 user-defined function. The function receives the PyVista plotter and the frame index
 `i`:
 
@@ -191,7 +191,7 @@ def func(plotter, i):
     simu.set_iter(iterations[i])
     viz.pyvista.plot(simu, "damage", plotter=plotter, clim=(0, 1))
 
-viz.pyvista.movie_func(func, iterations.size, folder_save, "damage.gif")
+viz.pyvista.create_movie_func(func, iterations.size, folder_save, "damage.gif")
 ```
 
 ______________________________________________________________________

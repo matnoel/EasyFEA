@@ -32,7 +32,7 @@ if __name__ == "__main__":
     dim = 2
 
     # outputs
-    folder = paths.results_dir()
+    folder = paths.get_results_dir()
     make_paraview = False
     make_movie = True
     result = "uy"
@@ -59,22 +59,22 @@ if __name__ == "__main__":
 
     if dim == 2:
         domain = Domain((0, -h / 2), (L, h / 2), mesh_size)
-        mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
+        mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
 
         area = mesh.area - L * h
 
     elif dim == 3:
         domain = Domain((0, -h / 2, -b / 2), (L, h / 2, -b / 2), mesh_size=mesh_size)
-        mesh = domain.mesh_extrude(
+        mesh = domain.create_mesh_extrusion(
             [], [0, 0, b], [3], ElemType.HEXA8, is_organised=True
         )
 
         volume = mesh.volume - L * b * h
         area = mesh.area - (L * h * 4 + 2 * b * h)
 
-    nodes_0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-    nodes_l = mesh.get_nodes_conditions(lambda x, y, z: x == L)
-    nodes_h = mesh.get_nodes_conditions(lambda x, y, z: y == h / 2)
+    nodes_0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
+    nodes_l = mesh.get_nodes_where(lambda x, y, z: x == L)
+    nodes_h = mesh.get_nodes_where(lambda x, y, z: y == h / 2)
 
     # ----------------------------------------------
     # Simulation
@@ -93,7 +93,7 @@ if __name__ == "__main__":
     viz.matplotlib.plot_mesh(simu, deform_factor=1)
 
     # dynamic simulation
-    simu.solver_set_hyperbolic_algorithm(dt)
+    simu.set_solver_hyperbolic_algorithm(dt)
     simu.set_rayleigh_damping_coefs(coef_m=coef_m, coef_k=coef_k)
 
     simu.reset_bc()
@@ -117,7 +117,7 @@ if __name__ == "__main__":
         io.paraview.save_simu(simu, folder)
 
     if make_movie:
-        viz.pyvista.movie_simu(
+        viz.pyvista.create_movie_simu(
             simu,
             f"{result}",
             folder,

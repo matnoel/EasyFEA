@@ -213,7 +213,7 @@ def test_plot_colors_each_segment_of_a_1d_mesh(subtests, mesh_of):
 
 def test_plot_marks_the_nodes_of_a_1d_mesh_lying_in_3d():
     line = Line((0, 0), (1, 1, 1), 0.25)
-    mesh = line.mesh_1d(ElemType.SEG2)
+    mesh = line.create_mesh_1d(ElemType.SEG2)
 
     ax = viz.matplotlib.plot(mesh, plot_mesh=True)
 
@@ -363,7 +363,7 @@ def test_plot_mesh_titles_the_figure_with_the_mesh(bar_simu):
 
 def test_plot_mesh_marks_the_nodes_of_a_1d_mesh():
     line = Line((0, 0), (1, 0), 0.25)
-    mesh = line.mesh_1d(ElemType.SEG2)
+    mesh = line.create_mesh_1d(ElemType.SEG2)
 
     ax = viz.matplotlib.plot_mesh(mesh)
 
@@ -437,7 +437,7 @@ def test_plot_obj_draws_transparent_gray_faces(bar_simu):
 # ----------------------------------------------
 def test_plot_nodes_marks_each_given_node_once(bar_simu):
     mesh = bar_simu.mesh
-    nodes = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes = mesh.get_nodes_where(lambda x, y, z: x == 0)
 
     ax = viz.matplotlib.plot_nodes(mesh, np.concatenate([nodes, nodes]))
 
@@ -493,7 +493,7 @@ def test_plot_nodes_3d_view_covers_every_mesh_drawn():
 # ----------------------------------------------
 def test_plot_elements_draws_the_elements_made_of_the_nodes(bar_simu):
     mesh = bar_simu.mesh
-    nodes = mesh.get_nodes_conditions(lambda x, y, z: x < L / 4)
+    nodes = mesh.get_nodes_where(lambda x, y, z: x < L / 4)
 
     ax = viz.matplotlib.plot_elements(mesh, nodes, show_id=True, plot_nodes=True)
 
@@ -519,7 +519,7 @@ def test_plot_elements_returns_none_without_elements_of_that_dimension(bar_simu)
 
 def test_plot_elements_draws_nothing_when_no_element_is_made_of_the_nodes(bar_simu):
     mesh = bar_simu.mesh
-    nodes_right = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+    nodes_right = mesh.get_nodes_where(lambda x, y, z: x == L)
 
     ax = viz.matplotlib.plot_elements(mesh, nodes_right)
 
@@ -548,12 +548,12 @@ def _arrow_ends(ax) -> list[np.ndarray]:
 def test_plot_boundary_conditions_draws_the_nodes_a_space_adds():
     U = simulations.Elastic.U
     domain = Domain((0, 0), (1, 1), 1.0)
-    mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)._with_function_space(
-        U, 2
-    )
+    mesh = domain.create_mesh_2d(
+        [], ElemType.QUAD4, is_organised=True
+    )._with_function_space(U, 2)
     simu = simulations.Elastic(mesh, models.elastic.Isotropic(2))
-    nodes_left = mesh.get_nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
-    nodes_right = mesh.get_nodes_conditions(lambda x, y, z: x == 1, problem_type=U)
+    nodes_left = mesh.get_nodes_where(lambda x, y, z: x == 0, problem_type=U)
+    nodes_right = mesh.get_nodes_where(lambda x, y, z: x == 1, problem_type=U)
     simu.add_dirichlet(nodes_left, [0.1, 0], ["x", "y"])
     simu.add_dirichlet(nodes_right, [0, 0], ["x", "y"])
     space = mesh._get_function_space(U)
@@ -575,10 +575,10 @@ def test_plot_boundary_conditions_draws_the_nodes_a_space_adds():
 
 def test_plot_boundary_conditions_marks_each_condition_by_its_direction(bar_simu):
     mesh = bar_simu.mesh
-    nodes_left = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-    nodes_right = mesh.get_nodes_conditions(lambda x, y, z: x == L)
-    nodes_top = mesh.get_nodes_conditions(lambda x, y, z: y == H)
-    nodes_bottom = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
+    nodes_left = mesh.get_nodes_where(lambda x, y, z: x == 0)
+    nodes_right = mesh.get_nodes_where(lambda x, y, z: x == L)
+    nodes_top = mesh.get_nodes_where(lambda x, y, z: y == H)
+    nodes_bottom = mesh.get_nodes_where(lambda x, y, z: y == 0)
     bar_simu.reset_bc()
     bar_simu.add_dirichlet(nodes_left, [0, 0], ["x", "y"], description="clamp")
     bar_simu.add_neumann(nodes_right, [-1], ["x"], description="left")
@@ -600,8 +600,8 @@ def test_plot_boundary_conditions_marks_each_condition_by_its_direction(bar_simu
 
 def test_plot_boundary_conditions_marks_z_and_3d_conditions(bar_simu_3d):
     mesh = bar_simu_3d.mesh
-    nodes_left = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-    nodes_right = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+    nodes_left = mesh.get_nodes_where(lambda x, y, z: x == 0)
+    nodes_right = mesh.get_nodes_where(lambda x, y, z: x == L)
     bar_simu_3d.reset_bc()
     bar_simu_3d.add_dirichlet(nodes_left, [0, 0, 0], ["x", "y", "z"], description="a")
     bar_simu_3d.add_neumann(nodes_right, [1], ["z"], description="b")
@@ -628,7 +628,7 @@ def test_plot_boundary_conditions_draws_one_arrow_for_a_load_on_every_node(
 def test_plot_boundary_conditions_marks_a_temperature_with_a_dot(bar_simu):
     mesh = bar_simu.mesh
     simu = simulations.Thermal(mesh, models.Thermal(1.0))
-    nodes_left = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_left = mesh.get_nodes_where(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes_left, [1.0], ["t"], description="hot")
 
     ax = viz.matplotlib.plot_boundary_conditions(simu)
@@ -646,10 +646,10 @@ def test_plot_boundary_conditions_marks_a_beam_connection_with_a_dot(frame_simu)
 def test_plot_boundary_conditions_draws_the_z_load_of_a_3d_beam_in_a_plane():
     # planar geometry, 3D axes
     domain = Domain((-0.1, -0.1), (0.1, 0.1))
-    section = domain.mesh_2d([], ElemType.TRI3)
+    section = domain.create_mesh_2d([], ElemType.TRI3)
     beam = models.beam.Isotropic(3, Line((0, 0), (0, L), L), section, 210e3, 0.3)
     list_beam = [beam]
-    mesh = Mesher().mesh_beams(list_beam)
+    mesh = Mesher().create_mesh_beams(list_beam)
     simu = simulations.Beam(mesh, list_beam)
     simu.add_neumann(mesh.get_nodes_point((0, L)), [-1.0, 1.0], ["y", "z"])
 
@@ -747,7 +747,7 @@ def _energies(simu) -> list[float]:
     values = []
     for i in range(simu.num_iterations):
         simu.set_iter(i)
-        values.extend(simu.results_dict_energy().values())
+        values.extend(simu.get_results_dict_energy().values())
     simu.set_iter(-1)
     return values
 
@@ -802,7 +802,7 @@ def test_plot_energy_draws_nothing_for_a_simulation_without_energy(bar_simu):
 # plot_iter_summary
 # ----------------------------------------------
 def test_plot_iter_summary_draws_one_graph_per_summary_value(phasefield_simu, tmp_path):
-    iterations, list_label_values = phasefield_simu.results_iter_summary()
+    iterations, list_label_values = phasefield_simu.get_results_iter_summary()
 
     viz.matplotlib.plot_iter_summary(phasefield_simu, folder=str(tmp_path))
 
@@ -882,11 +882,11 @@ def test_plot_bar_writes_each_time_in_or_beside_its_bar():
 
 
 # ----------------------------------------------
-# movie_simu / movie_func
+# create_movie_simu / create_movie_func
 # ----------------------------------------------
 @pytest.mark.filterwarnings("ignore:FigureCanvasAgg is non-interactive")
 def test_movie_simu_writes_one_frame_per_iteration_up_to_n(bar_simu, tmp_path):
-    viz.matplotlib.movie_simu(
+    viz.matplotlib.create_movie_simu(
         bar_simu, "ux", str(tmp_path), "ux.gif", num_samples=2, plot_mesh=True
     )
 
@@ -896,7 +896,7 @@ def test_movie_simu_writes_one_frame_per_iteration_up_to_n(bar_simu, tmp_path):
 
 
 def test_movie_simu_needs_a_simulation(bar_simu, tmp_path):
-    viz.matplotlib.movie_simu(bar_simu.mesh, "ux", str(tmp_path))
+    viz.matplotlib.create_movie_simu(bar_simu.mesh, "ux", str(tmp_path))
 
     assert list(tmp_path.iterdir()) == []
 
@@ -906,7 +906,7 @@ def test_movie_simu_needs_the_gathered_simulation(bar_simu, monkeypatch, tmp_pat
     monkeypatch.setattr(type(bar_simu), "is_gathered", property(lambda self: False))
 
     with pytest.raises(ValueError, match="_gather"):
-        viz.matplotlib.movie_simu(bar_simu, "Svm", str(tmp_path))
+        viz.matplotlib.create_movie_simu(bar_simu, "Svm", str(tmp_path))
 
 
 def test_movie_func_calls_func_once_per_frame(tmp_path):
@@ -916,7 +916,7 @@ def test_movie_func_calls_func_once_per_frame(tmp_path):
         calls.append(i)
         fig.gca().plot([0, i])
 
-    viz.matplotlib.movie_func(func, 3, str(tmp_path), "f.gif", fps=5, show=False)
+    viz.matplotlib.create_movie_func(func, 3, str(tmp_path), "f.gif", fps=5, show=False)
 
     assert calls == [0, 1, 2]
     with Image.open(tmp_path / "f.gif") as gif:

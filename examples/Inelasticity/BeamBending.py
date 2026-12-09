@@ -40,7 +40,7 @@ from easyfea.geoms import Domain, Line
 # ----------------------------------------------
 # Configuration
 # ----------------------------------------------
-folder = paths.results_dir()
+folder = paths.get_results_dir()
 
 L, h, w = 80.0, 20.0, 5.0  # mm — length, depth, thickness
 E, v = 210000.0, 0.3  # MPa
@@ -62,18 +62,18 @@ def exact_moment(ratio):
 # Mesh
 # ----------------------------------------------
 domain = Domain((0, -h / 2), (L, h / 2), h / 8)
-mesh = domain.mesh_2d(
+mesh = domain.create_mesh_2d(
     [],
     ElemType.QUAD9,
     additional_lines=[Line((0, 0), (L, 0))],
     is_organised=True,
 )
-# mesh = domain.mesh_2d([], ElemType.QUAD8, is_organised=True)
+# mesh = domain.create_mesh_2d([], ElemType.QUAD8, is_organised=True)
 
-nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-nodes_xl = mesh.get_nodes_conditions(lambda x, y, z: x == L)
-nodes_mid = mesh.get_nodes_conditions(lambda x, y, z: np.isclose(x, L / 2))
-origin = mesh.get_nodes_conditions(lambda x, y, z: (x == 0) & (np.abs(y) < 1e-9))
+nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
+nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L)
+nodes_mid = mesh.get_nodes_where(lambda x, y, z: np.isclose(x, L / 2))
+origin = mesh.get_nodes_where(lambda x, y, z: (x == 0) & (np.abs(y) < 1e-9))
 
 y_mid = mesh.coord[nodes_mid, 1]
 order = np.argsort(y_mid)
@@ -181,6 +181,6 @@ ax.set_title("Stress through the section: the elastic core shrinks")
 ax.legend()
 ax.grid(alpha=0.3)
 
-viz.pyvista.movie_simu(simu, "p", folder, "p.gif", deform_factor=2)
+viz.pyvista.create_movie_simu(simu, "p", folder, "p.gif", deform_factor=2)
 
 viz.matplotlib.plt.show()

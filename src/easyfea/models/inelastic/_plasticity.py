@@ -254,7 +254,7 @@ class Chaboche(_Plastic):
         self.C_X = C_arr
         self.gamma = gamma_arr
 
-    def virgin_internals(self) -> "Chaboche.Internals":
+    def create_virgin_internals(self) -> "Chaboche.Internals":
         return Chaboche.Internals(alpha=np.zeros((self.C_X.size, 6)))  # type: ignore[arg-type]
 
     def _surface_stress(

@@ -27,7 +27,7 @@ from easyfea import (
     MatrixType,
 )
 from easyfea.geoms import Point, Points
-from easyfea.fem import assemble_projector, Kinematics, mesh_optim
+from easyfea.fem import assemble_projector, Kinematics, optimize_mesh
 
 
 def zz1_error(simu: simulations.Elastic) -> tuple[float, np.ndarray]:
@@ -48,7 +48,7 @@ def zz1_error(simu: simulations.Elastic) -> tuple[float, np.ndarray]:
         group_elem = kinematics.group_elem
         wJ = thickness * group_elem.get_weighted_jacobian(MatrixType.RIGI)
         epsilon = kinematics.compute_epsilon()
-        sigma_s = group_elem.interpolate_e_q(sigma_n)
+        sigma_s = group_elem.interpolate_at_quadrature_points(sigma_n)
         list_W_e.append((wJ * (0.5 * sigma @ epsilon)).integrate())
         list_Ws_e.append((wJ * (0.5 * sigma_s @ epsilon)).integrate())
     W_e, Ws_e = np.concatenate(list_W_e), np.concatenate(list_Ws_e)
@@ -65,7 +65,7 @@ if __name__ == "__main__":
     dim = 2
 
     # outputs
-    folder = paths.results_dir()
+    folder = paths.get_results_dir()
     plot_proj = False
     make_movie = True
     make_paraview = False
@@ -111,9 +111,11 @@ if __name__ == "__main__":
     def do_mesh(refine_geom=None) -> Mesh:
         """Function used to generate the mesh."""
         if dim == 2:
-            return points.mesh_2d([], elem_type, [], [refine_geom])
+            return points.create_mesh_2d([], elem_type, [], [refine_geom])
         else:
-            return points.mesh_extrude([], [0, 0, b], [], elem_type, [], [refine_geom])
+            return points.create_mesh_extrusion(
+                [], [0, 0, b], [], elem_type, [], [refine_geom]
+            )
 
     # Construct the initial mesh
     mesh = do_mesh()
@@ -131,8 +133,8 @@ if __name__ == "__main__":
         simu.mesh = mesh
 
         # get the nodes
-        nodes_Fixed = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-        nodes_Load = mesh.get_nodes_conditions(lambda x, y, z: x == L)
+        nodes_Fixed = mesh.get_nodes_where(lambda x, y, z: x == 0)
+        nodes_Load = mesh.get_nodes_where(lambda x, y, z: x == L)
 
         # do the simulation
         simu.reset_bc()
@@ -149,7 +151,7 @@ if __name__ == "__main__":
         print(f"error = {error * 100:.3f} %")
         return error < threshold, error_e
 
-    mesh = mesh_optim(do_mesh, solve_on, iter_max, coef)
+    mesh = optimize_mesh(do_mesh, solve_on, iter_max, coef)
     viz.pyvista.plot_boundary_conditions(simu).show()
 
     # ----------------------------------------------
@@ -194,7 +196,7 @@ if __name__ == "__main__":
 
             plotter.add_title(f"ZZ1 = {zz1 * 100:.2f} %")
 
-        viz.pyvista.movie_func(func, simu.num_iterations, folder, "bracket.gif")
+        viz.pyvista.create_movie_func(func, simu.num_iterations, folder, "bracket.gif")
 
     viz.matplotlib.plot_tic_history()
     plt.show()

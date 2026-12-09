@@ -38,6 +38,22 @@ This document describes the changes made to the project.
 - **Breaking:** simulation record keys are snake_case (`index_mesh`,
   `dict_dofs_values`), so a pickle or results folder saved before this change no longer
   loads. v8 saves stay readable with EasyFEA 8.
+- **Breaking:** every public function starts with a verb. `Mesh.get_nodes_conditions` is
+  `get_nodes_where`; `need_update()` is `request_update()`; `Mesher.mesh_1d`, `mesh_2d`,
+  `mesh_beams` are `create_mesh_1d`, `create_mesh_2d`, `create_mesh_beams`,
+  `mesh_extrude` is `create_mesh_extrusion`, `mesh_revolve` is `create_mesh_revolution`,
+  `mesh_import_mesh` is `create_mesh_from_file`, `mesh_import_part` is
+  `create_mesh_from_part` (likewise on `Geom`), `mesh_optim` is `optimize_mesh`;
+  `symmetry` is `mirror`; `results_*` are `get_results_*` and `set_results_*`;
+  `solver_set_*` are `set_solver_*`; `movie_simu` and `movie_func` are
+  `create_movie_simu` and `create_movie_func`; `Field.evaluate_e` and `evaluate_n` are
+  `evaluate_at_elements` and `evaluate_at_nodes`; `locates_sol_e` is `locate_sol`;
+  `Term.scaled(coef)` is `with_scale`; `PhaseField.folder` is `get_folder`;
+  `walpole_decomposition` is `compute_walpole_decomposition`; `Tic.n_tic` and
+  `Tic.resume` are `get_n_tic` and `get_summary`; `results_dir` and `rank_dir` are
+  `get_results_dir` and `get_rank_dir`; `integrate_e` is `integrate_over_elements`;
+  `interpolate_e_q` is `interpolate_at_quadrature_points`; `Behavior.virgin_internals`
+  is `create_virgin_internals`.
 - **Breaking:** classes spell "hyperelastic" and "inelastic" as one word, like the
   modules: `HyperElastic` is `Hyperelastic`, `IncompressibleHyperElastic` is
   `IncompressibleHyperelastic`, `InElastic` is `Inelastic`, `hyper_elastic_potential` is

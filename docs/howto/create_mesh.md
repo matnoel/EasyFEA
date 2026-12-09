@@ -44,7 +44,7 @@ For interactive 3D visualization, replace `viz.matplotlib.plot_mesh(mesh)` with
 
 ## 2D mesh
 
-{py:meth}`~easyfea.geoms._Geom.mesh_2d` meshes the surface of the geometry, with
+{py:meth}`~easyfea.geoms._Geom.create_mesh_2d` meshes the surface of the geometry, with
 optional inclusions (holes, filled regions), cracks, and local refinement.
 
 ### Simple rectangle
@@ -56,7 +56,7 @@ optional inclusions (holes, filled regions), cracks, and local refinement.
     from easyfea.geoms import Domain
 
     domain = Domain((0, 0), (100, 20), mesh_size=5.0)
-    mesh = domain.mesh_2d([], ElemType.TRI3)
+    mesh = domain.create_mesh_2d([], ElemType.TRI3)
     viz.matplotlib.plot_mesh(mesh)
     viz.matplotlib.plot_tags(mesh, use_color_cycler=True)
 ```
@@ -79,11 +79,11 @@ defines a filled region.
     domain = Domain((0, 0), (100, 50), mesh_size=5.0)
     hole   = Circle(center=(50, 25), diam=20, mesh_size=1.0)
 
-    mesh = domain.mesh_2d([hole], ElemType.TRI6)
+    mesh = domain.create_mesh_2d([hole], ElemType.TRI6)
     viz.matplotlib.plot_mesh(mesh, title="hole.is_filled=False by default")
 
     hole.is_filled=True
-    mesh = domain.mesh_2d([hole], ElemType.TRI6)
+    mesh = domain.create_mesh_2d([hole], ElemType.TRI6)
     viz.matplotlib.plot_mesh(mesh, title="hole.is_filled=True")
 ```
 
@@ -99,7 +99,7 @@ structurable polygon consisting of four or three segments:
     from easyfea.geoms import Domain
 
     domain = Domain((0, 0), (100, 20), mesh_size=5.0)
-    mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
+    mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     viz.matplotlib.plot_mesh(mesh)
 ```
 
@@ -107,8 +107,8 @@ ______________________________________________________________________
 
 ## 3D mesh by extrusion
 
-{py:meth}`~easyfea.geoms._Geom.mesh_extrude` creates a 3D volume by extruding a 2D
-surface along a direction vector.
+{py:meth}`~easyfea.geoms._Geom.create_mesh_extrusion` creates a 3D volume by extruding a
+2D surface along a direction vector.
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -117,7 +117,7 @@ surface along a direction vector.
     from easyfea.geoms import Domain
 
     domain = Domain((0, 0), (100, 20), mesh_size=5.0)
-    mesh = domain.mesh_extrude(
+    mesh = domain.create_mesh_extrusion(
         extrude=(0, 0, 10),   # extrusion direction and length
         layers=[3],            # number of layers along the extrusion
         elem_type=ElemType.HEXA8,
@@ -130,8 +130,8 @@ ______________________________________________________________________
 
 ## 3D mesh by revolution
 
-{py:meth}`~easyfea.geoms._Geom.mesh_revolve` sweeps a 2D cross-section around an axis to
-create an axisymmetric volume.
+{py:meth}`~easyfea.geoms._Geom.create_mesh_revolution` sweeps a 2D cross-section around
+an axis to create an axisymmetric volume.
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -141,7 +141,7 @@ create an axisymmetric volume.
 
     cross_section = Domain((5, 0), (8, 8), mesh_size=2.0)
 
-    mesh = cross_section.mesh_revolve(
+    mesh = cross_section.create_mesh_revolution(
         [],
         (0, 0),
         (0, 1),
@@ -173,7 +173,7 @@ from easyfea import ElemType, models, simulations
 from easyfea.geoms import Domain
 
 contour = Domain((0, 0), (1, 1), 0.1)
-mesh = contour.mesh_2d([], ElemType.TRI3)
+mesh = contour.create_mesh_2d([], ElemType.TRI3)
 # u on TRI6, the geometry on TRI3
 mesh_p2 = mesh._with_function_space(simulations.Elastic.U, 2)
 
@@ -192,7 +192,7 @@ On a non-isoparametric space, pass `problem_type=` to the `nodes_*` functions:
 
 ```python
 U = simulations.Elastic.U
-nodes_clamped = mesh_p2.get_nodes_conditions(lambda x, y, z: x == 0, problem_type=U)
+nodes_clamped = mesh_p2.get_nodes_where(lambda x, y, z: x == 0, problem_type=U)
 simu.add_dirichlet(nodes_clamped, [0, 0], ["x", "y"])
 ```
 
@@ -208,14 +208,14 @@ prints a warning. The figures select `x <= 0.5` both ways:
 
     U = simulations.Elastic.U
     domain = Domain((0, 0), (1, 1), mesh_size=0.25)
-    mesh = domain.mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
+    mesh = domain.create_mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
     mesh_u = mesh._get_function_space(U).get_mesh()
 
-    nodes = mesh.get_nodes_conditions(lambda x, y, z: x <= 0.5)
+    nodes = mesh.get_nodes_where(lambda x, y, z: x <= 0.5)
     ax = viz.matplotlib.plot_mesh(mesh, alpha=0)
     viz.matplotlib.plot_nodes(mesh_u, nodes, title="without problem_type", ax=ax)
 
-    nodes = mesh.get_nodes_conditions(lambda x, y, z: x <= 0.5, problem_type=U)
+    nodes = mesh.get_nodes_where(lambda x, y, z: x <= 0.5, problem_type=U)
     ax = viz.matplotlib.plot_mesh(mesh, alpha=0)
     viz.matplotlib.plot_nodes(mesh_u, nodes, title="with problem_type", ax=ax)
 ```
@@ -231,9 +231,9 @@ Two things to know about a selection made with `problem_type=`:
 
 With P2 on TRI3 an edge stays straight, so its mid-edge node lies on the chord, not on
 the circle, and a test on the radius misses it. So when a space adds nodes,
-`nodes_conditions`, `nodes_circle` and `nodes_cylinder` with `problem_type=` also take
-every node of a boundary edge or face whose vertices are all selected. On a partitioned
-mesh these calls are then collective under MPI: make them on every rank.
+`get_nodes_where`, `get_nodes_circle` and `get_nodes_cylinder` with `problem_type=` also
+take every node of a boundary edge or face whose vertices are all selected. On a
+partitioned mesh these calls are then collective under MPI: make them on every rank.
 
 The figure selects the outer radius of a thick cylinder, mid-edge nodes included:
 
@@ -258,10 +258,10 @@ The figure selects the outer radius of a thick cylinder, mid-edge nodes included
     ).get_contour()
 
     U = simulations.Elastic.U
-    mesh = contour.mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
+    mesh = contour.create_mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
 
     mesh_u = mesh._get_function_space(U).get_mesh()
-    nodes = mesh.get_nodes_conditions(
+    nodes = mesh.get_nodes_where(
         lambda x, y, z: np.isclose(np.hypot(x, y), b), problem_type=U
     )
     ax = viz.matplotlib.plot_mesh(mesh, alpha=0)

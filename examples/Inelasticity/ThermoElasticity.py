@@ -50,11 +50,11 @@ contour = Contour(
         Line(p3, p0, H / 5),
     ]
 )
-mesh = contour.mesh_2d([], ElemType.QUAD9, is_organised=True)
+mesh = contour.create_mesh_2d([], ElemType.QUAD9, is_organised=True)
 
-nodes_sides = mesh.get_nodes_conditions(lambda x, y, z: (x == 0) | (x == L))
-nodes_cold = mesh.get_nodes_conditions(lambda x, y, z: (x == 0) | (x == L) | (y == 0))
-nodes_hot = mesh.get_nodes_conditions(lambda x, y, z: (y == H) & (0 < x) & (x < L))
+nodes_sides = mesh.get_nodes_where(lambda x, y, z: (x == 0) | (x == L))
+nodes_cold = mesh.get_nodes_where(lambda x, y, z: (x == 0) | (x == L) | (y == 0))
+nodes_hot = mesh.get_nodes_where(lambda x, y, z: (y == H) & (0 < x) & (x < L))
 
 
 # ----------------------------------------------

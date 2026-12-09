@@ -241,9 +241,7 @@ def faces():
     """Surface group of a unit cube, its displacement, and its z = 1 face elements."""
     mesh = element_mesh(3, ElemType.TETRA4, layers=2)
     group_elem = mesh.get_list_group_elem(2)[0]
-    top = group_elem.get_elements_nodes(
-        mesh.get_nodes_conditions(lambda x, y, z: z == 1)
-    )
+    top = group_elem.get_elements_nodes(mesh.get_nodes_where(lambda x, y, z: z == 1))
     u = np.random.default_rng(4).standard_normal(mesh.num_nodes * 3) * 0.02
     return group_elem, u, top
 
@@ -299,7 +297,7 @@ def test_following_pressure_with_p2_u_on_tri3_tangent_matches_finite_differences
 
 def test_following_pressure_on_a_curved_tri6_tangent_matches_finite_differences():
     circle = Circle((0, 0), 2.0, 0.6)
-    mesh = circle.mesh_extrude([], (0, 0, 0.5), [2], ElemType.TETRA10)
+    mesh = circle.create_mesh_extrusion([], (0, 0, 0.5), [2], ElemType.TETRA10)
     group_elem = mesh.get_list_group_elem(2)[0]
     u = np.random.default_rng(4).standard_normal(mesh.num_nodes * 3) * 0.02
 
@@ -352,7 +350,7 @@ def edges():
 def _gap(group_elem, u) -> tuple[FeArray, FeArray]:
     """Signed distance of the displaced quadrature points to the plane, and its normal."""
     x_e_q = np.asarray(group_elem.get_quadrature_coordinates(MatrixType.MASS))
-    u_e_q = np.asarray(group_elem.interpolate_e_q(u, MatrixType.MASS))
+    u_e_q = np.asarray(group_elem.interpolate_at_quadrature_points(u, MatrixType.MASS))
     x_e_q[..., :2] += u_e_q
     gap_e_q = (x_e_q - OBSTACLE) @ NORMAL
     normal_e_q = np.broadcast_to(NORMAL, x_e_q.shape)

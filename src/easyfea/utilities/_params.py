@@ -138,7 +138,7 @@ def _check_is_vector(value) -> None:
 
 class Updatable(ABC):
     @abstractmethod
-    def need_update(self, value=True) -> None:
+    def request_update(self, value=True) -> None:
         """Indicates whether the object needs to be updated."""
         self.__needs_update = value
 
@@ -163,7 +163,7 @@ class _Parameter:
         self._checker(value)
         instance.__dict__[self.__name] = value
         if isinstance(instance, Updatable):
-            instance.need_update()
+            instance.request_update()
 
     def _checker(self, value):
         raise NotImplementedError(f"Checker not implemented on {type(self)}")

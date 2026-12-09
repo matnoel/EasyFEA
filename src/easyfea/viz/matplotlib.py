@@ -255,7 +255,7 @@ def plot(
     obj : _Simu | Mesh | _GroupElem
         object to plot
     result : str | _types.FloatArray | dict, optional
-        Result used to color the object. Must be included in simu.results_available(), be a numpy array of size (nn,), (ne,) or (ne, nq), or a per-group parameter ``{_GroupElem: scalar | (num_elements_g,) | (num_elements_g, nq)}`` (quadrature points averaged). When None, the object is drawn with ``color``, by default None
+        Result used to color the object. Must be included in simu.get_results_available(), be a numpy array of size (nn,), (ne,) or (ne, nq), or a per-group parameter ``{_GroupElem: scalar | (num_elements_g,) | (num_elements_g, nq)}`` (quadrature points averaged). When None, the object is drawn with ``color``, by default None
     deform_factor : float, optional
         factor used to display the deformed solution (0 means no deformations), default 0.0
     coef : float, optional
@@ -1563,7 +1563,7 @@ def plot_energy(
     _check_gathered(simu, "plot_energy")
 
     # First we check whether the simulation can calculate energies
-    if len(simu.results_dict_energy()) == 0:
+    if len(simu.get_results_dict_energy()) == 0:
         print("This simulation don't calculate energies.")
         return
 
@@ -1594,7 +1594,7 @@ def plot_energy(
             if plot_sol_max:
                 list_sol_max.append(simu._get_u(simu.problem_type).max())  # type: ignore
 
-            list_dict_energy.append(simu.results_dict_energy())
+            list_dict_energy.append(simu.get_results_dict_energy())
 
             time = tic.tac("PostProcessing", "Calc Energy", False)
             times.append(time)
@@ -1672,7 +1672,7 @@ def plot_iter_summary(simu, folder="", iter_min=None, iter_max=None) -> None:
     simu = _init_obj(simu)[0]
 
     # Recover simulation results
-    iterations, list_label_values = simu.results_iter_summary()
+    iterations, list_label_values = simu.get_results_iter_summary()
 
     if len(list_label_values) == 0:
         print("This simulation has no iteration summary.")
@@ -1825,7 +1825,7 @@ def _plot_bar(
 # ----------------------------------------------
 @mpi.rank0_only
 @requires_matplotlib
-def movie_simu(
+def create_movie_simu(
     simu,
     result: str,
     folder: str,
@@ -1870,7 +1870,7 @@ def movie_simu(
         terminal.print_error("Must give a simulation.")
         return
 
-    _check_gathered(simu, "movie_simu")
+    _check_gathered(simu, "create_movie_simu")
 
     num_iterations = simu.num_iterations
     iterations = _sampled_iterations(num_iterations, num_samples)
@@ -1895,7 +1895,7 @@ def movie_simu(
         ax.set_title(f"{result} {iterations[i]:d}/{num_iterations - 1:d}")
 
     with simu._iter_visit():
-        movie_func(
+        create_movie_func(
             do_anim,
             iterations.size,
             folder,
@@ -1907,7 +1907,7 @@ def movie_simu(
 
 @mpi.rank0_only
 @requires_matplotlib
-def movie_func(
+def create_movie_func(
     func: Callable[[plt.Figure], None] | Callable[[plt.Figure, int], None],
     num_frames: int,
     folder: str,
@@ -1964,7 +1964,7 @@ def movie_func(
 
             writer.grab_frame()
 
-            time = tic.tac("Matplotlib", "movie_func", False)
+            time = tic.tac("Matplotlib", "create_movie_func", False)
 
             iteration = i + 1
             rm_time = Tic.get_remaining_time(iteration, num_frames, time)

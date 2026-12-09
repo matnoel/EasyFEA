@@ -23,7 +23,7 @@ class RigidContact(simulations.Elastic):
 
     def __init__(self, mesh, model, penalty, **kwargs):
         super().__init__(mesh, model, **kwargs)
-        self.solver_set_nonlinear_strategy(Newton(abs_tol=1e-5, max_iter=50))
+        self.set_solver_nonlinear_strategy(Newton(abs_tol=1e-5, max_iter=50))
         self.penalty = penalty
         self._contactMesh: Mesh = None
 

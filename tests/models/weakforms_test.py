@@ -18,7 +18,7 @@ LOAD = LinearForm(lambda v: v)
 @pytest.fixture(scope="module")
 def field() -> Field:
     domain = Domain((0, 0), (1, 1), 0.5)
-    return Field(domain.mesh_2d([], ElemType.TRI3).group_elem, 2)
+    return Field(domain.create_mesh_2d([], ElemType.TRI3).group_elem, 2)
 
 
 def test_weak_forms_thickness_is_the_given_one(field: Field):

@@ -43,7 +43,9 @@ class DofLayout:
         self.num_dofs = offset
         """number of dofs"""
 
-    def dofs_e(self, problem_type: ProblemType, group: "_GroupElem") -> _types.IntArray:
+    def get_dofs(
+        self, problem_type: ProblemType, group: "_GroupElem"
+    ) -> _types.IntArray:
         """`problem_type`'s dofs on each element of `group`, in the system's vector."""
         space, dpn, offset = self.blocks[problem_type]
         return space.get_assembly(group, dpn) + offset
@@ -65,7 +67,7 @@ class DofLayout:
             ]
         )
 
-    def owners(self) -> tuple[_types.IntArray | None, int]:
+    def get_owners(self) -> tuple[_types.IntArray | None, int]:
         """Owner rank of each dof, None when never partitioned, and this rank."""
         spaces = [space for space, *_ in self.blocks.values()]
         rank = spaces[0].rank
@@ -76,14 +78,14 @@ class DofLayout:
         ]
         return np.concatenate(owners), rank
 
-    def owned_mask(self) -> _types.BoolArray:
+    def get_owned_mask(self) -> _types.BoolArray:
         """Whether this rank owns each dof."""
-        owners, rank = self.owners()
+        owners, rank = self.get_owners()
         is_owned = np.zeros(self.num_dofs, dtype=bool)
         is_owned[mpi._owned(owners, rank)] = True
         return is_owned
 
-    def global_ids(self) -> _types.IntArray:
+    def get_global_ids(self) -> _types.IntArray:
         """Global id of each dof, unique over the ranks."""
         global_ids = []
         for f, (space, dpn, _) in enumerate(self.blocks.values()):

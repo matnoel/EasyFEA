@@ -522,7 +522,7 @@ class _GroupElem:
         # return as FeArrays sharing the same (ne, nq) element/quadrature structure
         return FeArray.asfearray(gap_e_q), FeArray.asfearray(normal_e_q)
 
-    def integrate_e(
+    def integrate_over_elements(
         self, func=lambda x, y, z: 1, matrix_type=MatrixType.MASS
     ) -> _types.FloatArray:
         """Integrates the function over elements.
@@ -560,7 +560,7 @@ class _GroupElem:
     @property
     def measure_e(self) -> _types.FloatArray:
         """length, area or volume covered by each element"""
-        return self.integrate_e(lambda x, y, z: 1, MatrixType.RIGI)
+        return self.integrate_over_elements(lambda x, y, z: 1, MatrixType.RIGI)
 
     @property
     def length_e(self) -> _types.FloatArray:
@@ -680,7 +680,7 @@ class _GroupElem:
             matrix_type, elements, displacement_matrix
         )
 
-    def interpolate_e_q(
+    def interpolate_at_quadrature_points(
         self, sol: _types.FloatArray, matrix_type=MatrixType.RIGI
     ) -> FeArray:
         """Nodal ``sol`` at the quadrature points, ``(ne, nq)``, or ``(ne, nq, dpn)`` with ``dpn > 1`` values per node."""
@@ -1051,7 +1051,7 @@ class _GroupElem:
             dzN_e_q = dN_e_q[:, :, 2, :]
 
         # u for each elements as (ne, npe*dim) array
-        u_e = self.locates_sol_e(u, dpn)
+        u_e = self.locate_sol(u, dpn)
         # u for each elements reshaped as (ne, npe, dpn) array
         u_e_n = np.reshape(u_e, (ne, npe, dpn))
 
@@ -1118,7 +1118,7 @@ class _GroupElem:
 
         return np.asarray(elements, dtype=int)
 
-    def get_nodes_conditions(self, func: Callable) -> _types.IntArray:  # type: ignore
+    def get_nodes_where(self, func: Callable) -> _types.IntArray:  # type: ignore
         """Returns nodes that meet the specified conditions.
 
         Parameters
@@ -1352,7 +1352,7 @@ class _GroupElem:
             raise KeyError(f"The {tag} tag is unknown.")
         return self.__dict_nodes_tags[tag]
 
-    def locates_sol_e(
+    def locate_sol(
         self, sol: _types.FloatArray, num_dofs_per_node: int | None = None
     ) -> _types.FloatArray:
         """Locates sol on elements, ``(ne, ...)``."""

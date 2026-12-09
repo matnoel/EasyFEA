@@ -102,7 +102,7 @@ up. Partitioning overhead dominates on coarse meshes.
 ```{note}
 Each rank prints timing and progress output independently. To avoid cluttered
 terminal output, set `verbosity=False` at simulation construction time (the
-default) and use `simu.results_set_iteration_summary(...)` to control progress
+default) and use `simu.set_results_iteration_summary(...)` to control progress
 reporting.
 ```
 
@@ -298,7 +298,7 @@ Rank 0 receives the current state placed by global id: u, v, a of each problem, 
 internal and nodal external variables, the heterogeneous parameters (one value per
 element) and the iterations kept in memory; it then runs as a serial simulation.
 `set_iter` reads every saved iteration whole, assembled from the `Rank{r}/Meshes/` and
-`Rank{r}/Results/` files, so `movie_simu` works after `_Gather`.
+`Rank{r}/Results/` files, so `create_movie_simu` works after `_Gather`.
 
 Explicit calls to {py:meth}`~easyfea.simulations._Simu._gather` are only necessary for
 in-memory post-processing within the script, and to avoid spawning multiple figures or

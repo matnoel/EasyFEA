@@ -46,7 +46,7 @@ from easyfea.geoms import CircleArc, Contour, Line, Circle
 # ----------------------------------------------
 # Configuration
 # ----------------------------------------------
-folder = paths.results_dir()
+folder = paths.get_results_dir()
 
 a, b = 100.0, 200.0  # mm, inner and outer radius
 E, v = 210000.0, 0.3  # MPa
@@ -98,10 +98,10 @@ contour = Contour(
         CircleArc(p4, p1, center=origin, mesh_size=mesh_size),
     ]
 )
-mesh = contour.mesh_2d([], ElemType.TRI6)
+mesh = contour.create_mesh_2d([], ElemType.TRI6)
 
-nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-nodes_y0 = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
+nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
+nodes_y0 = mesh.get_nodes_where(lambda x, y, z: y == 0)
 bore = mesh.get_nodes_circle(Circle((0, 0), diam=2 * a))
 
 # perfectly plastic, as Hill assumes
@@ -119,7 +119,7 @@ steps = np.sort(np.append(p_lim * 0.998 * np.linspace(0, 1, 26)[1:] ** 0.5, pres
 i_pressure = int(np.flatnonzero(steps == pressure)[0])
 
 simu = simulations.Inelastic(mesh, material)
-node_a = mesh.get_nodes_conditions(lambda x, y, z: (y == 0) & (x <= a * 1.001))
+node_a = mesh.get_nodes_where(lambda x, y, z: (y == 0) & (x <= a * 1.001))
 
 u_bore = []
 for p in steps:
@@ -197,6 +197,6 @@ ax.grid(alpha=0.3)
 
 viz.pyvista.plot(simu, "Svm", plot_mesh=True, num_colors=11).show()
 
-viz.pyvista.movie_simu(simu, "p", folder, "p.gif", deform_factor=10)
+viz.pyvista.create_movie_simu(simu, "p", folder, "p.gif", deform_factor=10)
 
 viz.matplotlib.plt.show()

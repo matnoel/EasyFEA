@@ -31,12 +31,12 @@ if __name__ == "__main__":
     circle = Circle(Point(a / 2, a / 2), diam=a / 3, mesh_size=a / 4)
 
     if dim == 2:
-        mesh = domain.mesh_2d([circle], ElemType.TRI6)
+        mesh = domain.create_mesh_2d([circle], ElemType.TRI6)
     else:
-        mesh = domain.mesh_extrude([circle], [0, 0, -a], [4], ElemType.PRISM18)
+        mesh = domain.create_mesh_extrusion([circle], [0, 0, -a], [4], ElemType.PRISM18)
 
-    nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-    nodes_xa = mesh.get_nodes_conditions(lambda x, y, z: x == a)
+    nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
+    nodes_xa = mesh.get_nodes_where(lambda x, y, z: x == a)
     nodes_circle = mesh.get_nodes_cylinder(circle, direction=[0, 0, -1])
 
     if dim == 3:

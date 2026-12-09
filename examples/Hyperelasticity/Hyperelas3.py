@@ -48,12 +48,14 @@ if __name__ == "__main__":
     contour = Points([p1, p2, p3, p4, p5, p6, p7, p8], mesh_size)
 
     if dim == 2:
-        mesh = contour.mesh_2d([], ElemType.TRI3)
+        mesh = contour.create_mesh_2d([], ElemType.TRI3)
     else:
-        mesh = contour.mesh_extrude([], [0, 0, -thickness], [3], ElemType.PRISM6)
+        mesh = contour.create_mesh_extrusion(
+            [], [0, 0, -thickness], [3], ElemType.PRISM6
+        )
 
-    nodes_y0 = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
-    nodes_load = mesh.get_nodes_conditions(lambda x, y, z: x == 2 * L)
+    nodes_y0 = mesh.get_nodes_where(lambda x, y, z: y == 0)
+    nodes_load = mesh.get_nodes_where(lambda x, y, z: x == 2 * L)
 
     # ----------------------------------------------
     # Simulation

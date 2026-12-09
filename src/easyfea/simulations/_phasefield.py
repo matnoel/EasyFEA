@@ -17,9 +17,9 @@ from ..fem._kelvin_mandel import expand_vector
 # models
 from .. import models
 from ._utils import (
-    result_strain_or_stress_field_e,
-    stress_names,
-    strain_names,
+    get_result_strain_or_stress_field,
+    get_stress_names,
+    get_strain_names,
 )
 
 # simu
@@ -108,7 +108,7 @@ class PhaseField(_Simu):
         assert isinstance(model, models.PhaseField), "model must be a phase field model"
         super().__init__(mesh, model, folder, verbosity)
 
-        self.need_update()
+        self.request_update()
 
         self.phase_field_model.material._add_observer(self)
 
@@ -125,7 +125,7 @@ class PhaseField(_Simu):
             self.U,
         )
 
-    def results_node_fields_element_fields(
+    def get_results_node_fields_element_fields(
         self, details=False
     ) -> tuple[list[str], list[str]]:
         nodes_field = ["displacement", "damage"]
@@ -133,7 +133,7 @@ class PhaseField(_Simu):
             elements_field = ["Svm", "stress", "strain", "psip"]
         else:
             elements_field = ["Svm", "stress"]
-        available = self.results_available()
+        available = self.get_results_available()
         elements_field = [f for f in elements_field if f in available]
         return nodes_field, elements_field
 
@@ -228,9 +228,9 @@ class PhaseField(_Simu):
                 raise NotImplementedError(
                     "BOUND_CONSTRAIN bounds the damage with lsq_linear, which is serial: use HISTORY or HISTORY_DAMAGE under MPI."
                 )
-            self._solver_set(SolverType.LSQ_LINEAR, self.D)
+            self._set_solver(SolverType.LSQ_LINEAR, self.D)
         else:
-            self._solver_set(None, self.D)
+            self._set_solver(None, self.D)
 
         if conv_option == 2:
             fu = self._solver_get_load(self.U)
@@ -501,11 +501,11 @@ class PhaseField(_Simu):
         detected = int(d_nodes.size > 0 and np.any(d_nodes >= threshold))
         return bool(mpi.reduce_sum(detected, self.mesh.comm))
 
-    def results_available(self) -> list[str]:
+    def get_results_available(self) -> list[str]:
         return [
-            *super().results_available(),
-            *stress_names(self.phase_field_model),
-            *strain_names(self.phase_field_model),
+            *super().get_results_available(),
+            *get_stress_names(self.phase_field_model),
+            *get_strain_names(self.phase_field_model),
             "psip",
             "psi_crack",
             "strain_energy",
@@ -531,13 +531,15 @@ class PhaseField(_Simu):
             )
             return self._results_from_elements(values_e, at_nodes)
 
-        elif result in stress_names(self.phase_field_model):
+        elif result in get_stress_names(self.phase_field_model):
             # damaged stress, group by group
-            values_e = result_strain_or_stress_field_e(self._compute_sigma(), result)
+            values_e = get_result_strain_or_stress_field(self._compute_sigma(), result)
             return self._results_from_elements(values_e, at_nodes)
 
-        elif result in strain_names(self.phase_field_model):
-            values_e = result_strain_or_stress_field_e(self._compute_epsilon(), result)
+        elif result in get_strain_names(self.phase_field_model):
+            values_e = get_result_strain_or_stress_field(
+                self._compute_epsilon(), result
+            )
             return self._results_from_elements(values_e, at_nodes)
 
         else:
@@ -618,15 +620,15 @@ class PhaseField(_Simu):
             for group_elem in self._get_list_group_elem(self.U)
         }
 
-    def results_set_bc_summary(self, config: str):
+    def set_results_bc_summary(self, config: str):
         assert isinstance(config, str)
         self.__resume_loading = config
         return self.__resume_loading
 
-    def results_get_bc_summary(self) -> str:
+    def get_results_bc_summary(self) -> str:
         return self.__resume_loading
 
-    def results_set_iteration_summary(
+    def set_results_iteration_summary(
         self, iter: int, load: float, unit_load: str, percentage=0.0, remove=False
     ) -> None:
         """Creates the iteration summary for the damage problem.
@@ -666,9 +668,9 @@ class PhaseField(_Simu):
 
         self.__resume_iter = summary_iter
 
-        super().results_set_iteration_summary(text=summary_iter, remove=remove)
+        super().set_results_iteration_summary(text=summary_iter, remove=remove)
 
-    def results_get_iteration_summary(self) -> str:
+    def get_results_iteration_summary(self) -> str:
         try:
             resume_iter = f"""
             tol_conv = {self.__tol_conv:.1e}
@@ -682,7 +684,7 @@ class PhaseField(_Simu):
 
         return resume_iter
 
-    def results_dict_energy(self) -> dict[str, float]:
+    def get_results_dict_energy(self) -> dict[str, float]:
         psi_elas = self._compute_psi_elas()
         psi_crack = self._compute_psi_crack()
         dict_energy = {
@@ -692,7 +694,7 @@ class PhaseField(_Simu):
         }
         return dict_energy
 
-    def results_iter_summary(
+    def get_results_iter_summary(
         self,
     ) -> tuple[list[int], list[tuple[str, _types.FloatArray]]]:
         list_label_values = []
@@ -721,7 +723,7 @@ class PhaseField(_Simu):
 
         return iterations, list_label_values
 
-    def results_displacement_matrix(self) -> _types.FloatArray:
+    def get_results_displacement_matrix(self) -> _types.FloatArray:
         nn = self.mesh.num_nodes
         space = self._get_function_space(self.U)
         coord = space.get_mesh_values(self.displacement, self.dim)
@@ -738,7 +740,7 @@ class PhaseField(_Simu):
         return coord
 
     @staticmethod
-    def folder(
+    def get_folder(
         folder: str,
         material: str,
         split: str,

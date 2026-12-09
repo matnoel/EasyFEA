@@ -32,7 +32,7 @@ if __name__ == "__main__":
     plot_pbc = False
     plot_surfaces = False
 
-    folder_results = paths.results_dir()
+    folder_results = paths.get_results_dir()
     meshes_dir = paths.join(paths.dirname(n=2), "_meshes")
 
     # ----------------------------------------------
@@ -124,7 +124,7 @@ if __name__ == "__main__":
 
     matrix_type = MatrixType.MASS
     u_e = np.stack(
-        [mesh.locates_sol_e(u) for u in (u11, u22, u33, u23, u13, u12)],
+        [mesh.locate_sol(u) for u in (u11, u22, u33, u23, u13, u12)],
         axis=-1,
     )  # (ne, npe·dim, 6)
 

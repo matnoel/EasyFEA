@@ -15,8 +15,8 @@ def far_meshes() -> tuple[Mesh, Mesh]:
     """A 10-wide cube at the origin and a 1-wide one at 20."""
     big = Domain((0, 0), (10, 10), 2.0)
     small = Domain((20, 20), (21, 21), 1.0)
-    mesh_big = big.mesh_extrude([], [0, 0, 10], [2], ElemType.TETRA4)
-    mesh_small = small.mesh_extrude([], [0, 0, 1], [1], ElemType.TETRA4)
+    mesh_big = big.create_mesh_extrusion([], [0, 0, 10], [2], ElemType.TETRA4)
+    mesh_small = small.create_mesh_extrusion([], [0, 0, 1], [1], ElemType.TETRA4)
     return mesh_big, mesh_small
 
 

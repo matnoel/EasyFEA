@@ -24,7 +24,7 @@ if __name__ == "__main__":
     dim = 3  # Set the simulation dimension (2D or 3D)
 
     # outputs
-    folder = paths.results_dir() + f"{dim}D"
+    folder = paths.get_results_dir() + f"{dim}D"
     make_movie = True
     result = "thermal"
 
@@ -43,12 +43,12 @@ if __name__ == "__main__":
     circle = Circle(Point(a / 2, a / 2), diam=a / 3, mesh_size=a / 4)
 
     if dim == 2:
-        mesh = domain.mesh_2d([circle], ElemType.TRI6)
+        mesh = domain.create_mesh_2d([circle], ElemType.TRI6)
     else:
-        mesh = domain.mesh_extrude([circle], [0, 0, -a], [4], ElemType.PRISM18)
+        mesh = domain.create_mesh_extrusion([circle], [0, 0, -a], [4], ElemType.PRISM18)
 
-    nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-    nodes_xa = mesh.get_nodes_conditions(lambda x, y, z: x == a)
+    nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
+    nodes_xa = mesh.get_nodes_where(lambda x, y, z: x == a)
     nodes_circle = mesh.get_nodes_cylinder(circle, direction=[0, 0, -1])
 
     if dim == 3:
@@ -65,7 +65,7 @@ if __name__ == "__main__":
     simu.add_dirichlet(nodes_xa, [40], ["t"])
 
     # Set the parabolic algorithm for the solver
-    simu.solver_set_parabolic_algorithm(alpha=0.5, dt=dt)
+    simu.set_solver_parabolic_algorithm(alpha=0.5, dt=dt)
 
     t = -dt  # init time
     while t < tmax:
@@ -84,4 +84,6 @@ if __name__ == "__main__":
     viz.pyvista.plot(simu, result, plot_mesh=True, at_nodes=True).show()
 
     if make_movie:
-        viz.pyvista.movie_simu(simu, result, folder, f"{result}.gif", plot_mesh=True)
+        viz.pyvista.create_movie_simu(
+            simu, result, folder, f"{result}.gif", plot_mesh=True
+        )

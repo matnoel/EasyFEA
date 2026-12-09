@@ -38,8 +38,8 @@ STRAIN = 1e-4
 def _clamped_block(material=None) -> simulations.Hyperelastic:
     """4 QUAD4 in a row, clamped at x=0."""
     domain = Domain((0, 0), (20.0, 5.0), 5.0)
-    mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
-    nodes_clamped = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
+    nodes_clamped = mesh.get_nodes_where(lambda x, y, z: x == 0)
     if material is None:
         material = models.hyperelastic.NeoHookean(2, K=5.0e4)
     simu = simulations.Hyperelastic(mesh, material, abs_tol=1e-4)
@@ -80,7 +80,7 @@ def test_hyperelastic_autodiff_law_assembles_like_the_shipped_one():
         return K1 * (J1 - 3) + K2 * (J2 - 3) + K * (J - 1 - jnp.log(J))
 
     domain = Domain((0, 0), (1, 1), mesh_size=0.5)
-    mesh = domain.mesh_extrude([], [0, 0, 1], [2], ElemType.HEXA8)
+    mesh = domain.create_mesh_extrusion([], [0, 0, 1], [2], ElemType.HEXA8)
     u = 0.05 * np.sin(mesh.coord).ravel()
 
     def assembled(material) -> tuple[np.ndarray, np.ndarray]:
@@ -123,11 +123,11 @@ def test_hyperelastic_material_eta_enters_the_residual_once():
     eta = 100.0
     rng = np.random.default_rng(4)
     domain = Domain((0, 0), (60.0, 10.0), 10.0)
-    mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
+    mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     material = models.hyperelastic.NeoHookean(2, K=5.0e4)
     material.eta = eta
     simu = simulations.Hyperelastic(mesh, material)
-    simu.solver_set_hyperbolic_algorithm(0.05, time_schemes.hyperbolic.Midpoint)
+    simu.set_solver_hyperbolic_algorithm(0.05, time_schemes.hyperbolic.Midpoint)
 
     # any configuration with a non-zero velocity will do; equilibrium is not needed
     problem_type = simu.problem_type
@@ -147,7 +147,7 @@ def test_hyperelastic_material_eta_enters_the_residual_once():
             simu, simu.get_terms(x, problem_type), problem_type
         )
         return sum(
-            contribution.scaled()
+            contribution.get_scaled()
             for contribution in list_contribution
             if contribution.slot in "FR" and contribution.group is group_elem
         )
@@ -168,7 +168,7 @@ def test_hyperelastic_material_eta_enters_the_residual_once():
 def _dynamic() -> tuple[simulations.Hyperelastic, np.ndarray]:
     """A Newmark simulation with u, 2u and 3u injected; returns it and u."""
     simu = _clamped_block()
-    simu.solver_set_hyperbolic_algorithm(0.1)
+    simu.set_solver_hyperbolic_algorithm(0.1)
     u = np.linspace(0, 1, simu.mesh.num_nodes * 2)
     simu._set_dofs_values(simu.problem_type, u, 2 * u, 3 * u)
     return simu, u
@@ -320,7 +320,7 @@ def test_hyperelastic_p2_on_tetra4_is_the_straight_tetra10():
 
 def test_hyperelastic_k_per_element_reaches_the_assembly(subtests):
     domain = Domain((0, 0), (2, 1), 1)
-    mesh = domain.mesh_2d([], ElemType.QUAD4, is_organised=True)
+    mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     u = 0.1 * mesh.coord[:, :2].ravel() ** 2
 
     def tangent(K: float | np.ndarray) -> np.ndarray:

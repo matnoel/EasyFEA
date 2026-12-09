@@ -24,7 +24,7 @@ from easyfea.geoms import Point, Points
 # ----------------------------------------------
 # Configuration
 # ----------------------------------------------
-folder = paths.results_dir()
+folder = paths.get_results_dir()
 
 L, h, r = 120.0, 60.0, 12.0  # mm
 thickness = 5.0
@@ -48,11 +48,11 @@ contour = Points(
     ],
     mesh_size=h / 15,
 )
-mesh = contour.mesh_2d([], ElemType.TRI6)
+mesh = contour.create_mesh_2d([], ElemType.TRI6)
 
-nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
-nodes_y0 = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
-nodes_xl = mesh.get_nodes_conditions(lambda x, y, z: x == L / 2)
+nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
+nodes_y0 = mesh.get_nodes_where(lambda x, y, z: y == 0)
+nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L / 2)
 
 # ----------------------------------------------
 # Simulation
@@ -87,4 +87,4 @@ plotter = viz.pyvista.plot(simu, "p", plot_mesh=True, num_colors=11)
 plotter.add_title("accumulated plastic strain")
 plotter.show()
 
-viz.pyvista.movie_simu(simu, "p", folder, "p.gif", deform_factor=10)
+viz.pyvista.create_movie_simu(simu, "p", folder, "p.gif", deform_factor=10)

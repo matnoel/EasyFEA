@@ -27,7 +27,7 @@ if __name__ == "__main__":
 
     contour = Domain((0, 0), (1, 1), 1 / 2**6)
 
-    mesh = contour.mesh_2d([], ElemType.TRI3, is_organised=True)
+    mesh = contour.create_mesh_2d([], ElemType.TRI3, is_organised=True)
 
     nodes = mesh.get_nodes_tags(["L0", "L1", "L2", "L3"])
 

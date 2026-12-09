@@ -29,7 +29,7 @@ from easyfea.geoms import Point, Line, CircleArc, Contour, Domain
 # ----------------------------------------------
 # Configuration
 # ----------------------------------------------
-folder = paths.results_dir()
+folder = paths.get_results_dir()
 
 L, H = 1.0, 3.0  # mm, width and gauge length
 e = L * 0.5  # waist width, and the extruded thickness
@@ -57,7 +57,7 @@ contour = Contour(
 grip1 = Domain(p1 - [0, L], p2, is_filled=True, mesh_size=mesh_size)
 grip2 = grip1.translate(dy=H + L, copy=True)
 
-mesh = contour.mesh_extrude(
+mesh = contour.create_mesh_extrusion(
     [],
     [0, 0, e],
     [3],
@@ -100,4 +100,4 @@ print(f"yielded elements: {np.count_nonzero(p_e > 0)} / {mesh.num_elements}")
 
 viz.pyvista.plot_boundary_conditions(simu).show()
 viz.pyvista.plot(simu, "p", deform_factor=2, plot_mesh=True).show()
-viz.pyvista.movie_simu(simu, "p", folder, "p.gif", deform_factor=2)
+viz.pyvista.create_movie_simu(simu, "p", folder, "p.gif", deform_factor=2)

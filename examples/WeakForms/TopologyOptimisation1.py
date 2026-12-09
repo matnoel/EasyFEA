@@ -40,7 +40,7 @@ if __name__ == "__main__":
 
     # outputs
     generate_movie = True
-    folder = paths.results_dir()
+    folder = paths.get_results_dir()
 
     # ----------------------------------------------
     # Mesh
@@ -51,17 +51,17 @@ if __name__ == "__main__":
     assert H / mesh_size % 2 == 0
 
     if dim == 2:
-        mesh = contour.mesh_2d([], ElemType.QUAD4, is_organised=True)
+        mesh = contour.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     else:
-        mesh = contour.mesh_extrude(
+        mesh = contour.create_mesh_extrusion(
             [], [0, 0, H], [H / mesh_size], ElemType.HEXA8, is_organised=True
         )
 
-    nodes_x0 = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
 
     z_mean = 0 if dim == 2 else H / 2
     nodes_load = mesh.get_nodes_point((L, H / 2, z_mean))
-    # nodes_load = mesh.get_nodes_conditions(lambda x, y, z: y == H)
+    # nodes_load = mesh.get_nodes_where(lambda x, y, z: y == H)
 
     # ----------------------------------------------
     # Mesh-Independence Sensitivity Filter (Sigmund, 1998)
@@ -138,13 +138,13 @@ if __name__ == "__main__":
         p_old_e = p_e.copy()
 
         # solve u
-        simu.need_update()
+        simu.request_update()
         u = simu.solve()
         simu.save_iter()
 
         # compute compliance for elements
-        u_e = field.group_elem.locates_sol_e(u, dim)
-        K_e = compute_k.integrate_e(field)
+        u_e = field.group_elem.locate_sol(u, dim)
+        K_e = compute_k.integrate_over_elements(field)
         uku_e = np.einsum("ei,eij,ej->e", u_e, K_e, u_e, optimize="optimal")
         c = (p_e**penal * uku_e).sum()
 
@@ -206,7 +206,7 @@ if __name__ == "__main__":
 
     def get_thresh(p_e: np.ndarray, min=0.5, max=1.0):
         grid = viz.pyvista._pv_mesh(mesh, p_e, at_nodes=False)
-        for result in simu.results_available():
+        for result in simu.get_results_available():
             grid[result] = simu.result(result).reshape(mesh.num_nodes, -1)
         thresh = grid.threshold((min, max))
         return thresh
@@ -225,4 +225,4 @@ if __name__ == "__main__":
             )
             viz.pyvista.plot(thresh, color="k", plotter=plotter)
 
-        viz.pyvista.movie_func(func, len(list_compliance), folder, "optim.gif")
+        viz.pyvista.create_movie_func(func, len(list_compliance), folder, "optim.gif")

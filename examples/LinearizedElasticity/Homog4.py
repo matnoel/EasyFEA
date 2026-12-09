@@ -102,12 +102,12 @@ def get_nodes(mesh: Mesh, tol=1e-6, plot_surfaces=False):
 
     # viz.pyvista.plot_tags(mesh).show()
     coord = mesh.coord
-    nodes_xm = mesh.get_nodes_conditions(lambda x, y, z: x <= coord[:, 0].min() + tol)
-    nodes_xp = mesh.get_nodes_conditions(lambda x, y, z: x >= coord[:, 0].max() - tol)
-    nodes_ym = mesh.get_nodes_conditions(lambda x, y, z: y <= coord[:, 1].min() + tol)
-    nodes_yp = mesh.get_nodes_conditions(lambda x, y, z: y >= coord[:, 1].max() - tol)
-    nodes_zm = mesh.get_nodes_conditions(lambda x, y, z: z <= coord[:, 2].min() + tol)
-    nodes_zp = mesh.get_nodes_conditions(lambda x, y, z: z >= coord[:, 2].max() - tol)
+    nodes_xm = mesh.get_nodes_where(lambda x, y, z: x <= coord[:, 0].min() + tol)
+    nodes_xp = mesh.get_nodes_where(lambda x, y, z: x >= coord[:, 0].max() - tol)
+    nodes_ym = mesh.get_nodes_where(lambda x, y, z: y <= coord[:, 1].min() + tol)
+    nodes_yp = mesh.get_nodes_where(lambda x, y, z: y >= coord[:, 1].max() - tol)
+    nodes_zm = mesh.get_nodes_where(lambda x, y, z: z <= coord[:, 2].min() + tol)
+    nodes_zp = mesh.get_nodes_where(lambda x, y, z: z >= coord[:, 2].max() - tol)
 
     if plot_surfaces:
         plotter = viz.pyvista.plot(mesh, alpha=0.1)
@@ -221,7 +221,9 @@ if __name__ == "__main__":
     # contour.plot_geoms([contour, inclusion])
 
     elem_type = ElemType.PRISM18
-    mesh = contour.mesh_extrude([inclusion], [0, 0, 1], [1 / mesh_size], elem_type)
+    mesh = contour.create_mesh_extrusion(
+        [inclusion], [0, 0, 1], [1 / mesh_size], elem_type
+    )
     mesh.translate(*-mesh.center)  # center mesh on 0,0,0
 
     plotter = viz.pyvista.plot_mesh(mesh)
@@ -323,7 +325,7 @@ if __name__ == "__main__":
 
     matrix_type = MatrixType.MASS
     u_e = np.stack(
-        [mesh.locates_sol_e(u) for u in (u11, u22, u33, u23, u13, u12)],
+        [mesh.locate_sol(u) for u in (u11, u22, u33, u23, u13, u12)],
         axis=-1,
     )  # (ne, npe·dim, 6)
 

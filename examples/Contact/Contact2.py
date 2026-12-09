@@ -33,7 +33,7 @@ if __name__ == "__main__":
     delta = 0.1
     penalty = 1e7  # contact stiffness (larger -> less penetration)
 
-    folder = paths.results_dir()
+    folder = paths.get_results_dir()
 
     # ----------------------------------------------
     # Body
@@ -44,21 +44,21 @@ if __name__ == "__main__":
         mesh_size,
     )
     if dim == 2:
-        mesh = body.mesh_2d(
+        mesh = body.create_mesh_2d(
             [],
             ElemType.QUAD4,
             is_organised=True,
         )
     else:
         nz = max(1, round(thickness / mesh_size))
-        mesh = body.mesh_extrude(
+        mesh = body.create_mesh_extrusion(
             [],
             [0, 0, thickness],
             [nz],
             ElemType.HEXA8,
             is_organised=True,
         )
-    nodes_y0 = mesh.get_nodes_conditions(lambda x, y, z: y == 0)
+    nodes_y0 = mesh.get_nodes_where(lambda x, y, z: y == 0)
 
     # ----------------------------------------------
     # Indenter
@@ -73,11 +73,13 @@ if __name__ == "__main__":
         ]
     )
     if dim == 2:
-        indenter = contour.mesh_2d([], ElemType.TRI3)
+        indenter = contour.create_mesh_2d([], ElemType.TRI3)
     else:
-        indenter = contour.mesh_extrude([], [0, 0, thickness], [nz], ElemType.TETRA4)
+        indenter = contour.create_mesh_extrusion(
+            [], [0, 0, thickness], [nz], ElemType.TETRA4
+        )
     # lower (contact) surface of the punch: below the end of the fillets
-    nodes_contact = indenter.get_nodes_conditions(lambda x, y, z: y <= R + r + 1e-6)
+    nodes_contact = indenter.get_nodes_where(lambda x, y, z: y <= R + r + 1e-6)
 
     indenter.set_tag(nodes_contact, "contact")
 
@@ -125,7 +127,7 @@ if __name__ == "__main__":
         )
         viz.pyvista._set_camera_position(plotter, mesh.in_dim)
 
-    viz.pyvista.movie_func(plot_iter, N, folder=folder, filename=f"{result}.gif")
+    viz.pyvista.create_movie_func(plot_iter, N, folder=folder, filename=f"{result}.gif")
 
     plotter = viz.pyvista._plotter()
     result = "uy"

@@ -14,7 +14,7 @@ from easyfea.geoms import (
     distance_to_polyline,
     translate,
     rotate,
-    symmetry,
+    mirror,
     Circle,
     circle_triangle,
     circle_coords,
@@ -173,7 +173,7 @@ def test_point_rotate_about_an_axis(start, theta: float, center, direction, expe
 @pytest.mark.parametrize("start, plane, n, expected", SYMMETRIES)
 def test_point_symmetry_through_a_plane(start, plane, n, expected):
     point = Point(*start)
-    point.symmetry(plane, n)
+    point.mirror(plane, n)
 
     assert point.check(expected)
 
@@ -307,7 +307,7 @@ def test_rotate_about_an_axis(start, theta: float, center, direction, expected):
 
 @pytest.mark.parametrize("start, plane, n, expected", SYMMETRIES)
 def test_symmetry_through_a_plane(start, plane, n, expected):
-    reflected = symmetry(np.array(start, dtype=float), plane, n)
+    reflected = mirror(np.array(start, dtype=float), plane, n)
 
     assert np.allclose(reflected, [expected])
 

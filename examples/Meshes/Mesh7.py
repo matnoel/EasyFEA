@@ -51,7 +51,7 @@ if __name__ == "__main__":
 
     layers = [perimeter // mesh_size]
 
-    mesh = contour.mesh_revolve(
+    mesh = contour.create_mesh_revolution(
         inclusions,
         axis.pt1,
         axis.pt2 - axis.pt1,

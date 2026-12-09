@@ -40,7 +40,7 @@ one system $[\urm \mid p \mid \dots]$ (a single field by default, `[u | p]` for
 
 A **linear** problem keeps its contributions and $\Arm$ until something marks them
 stale, so steps 1–2 are skipped on the next solve. A **non-linear** one (a strategy set
-with `simu.solver_set_nonlinear_strategy(Newton())`, then `simu.is_nonlinear` is `True`)
+with `simu.set_solver_nonlinear_strategy(Newton())`, then `simu.is_nonlinear` is `True`)
 integrates again at each iterate: the strategy repeats steps 1–3 until the residual
 converges, see {ref}`howto-pipeline-newton`.
 
@@ -143,7 +143,7 @@ ______________________________________________________________________
 {py:meth}`~easyfea.simulations._Simu._solver_solve_problem_type` solves a linear problem
 with one {py:meth}`~easyfea.solvers.System.solve` of $\Arm \, \mathrm{x} = \brm$, its
 known dofs at the Dirichlet values. A nonlinear one goes through its strategy, set by
-`solver_set_nonlinear_strategy`, e.g. {py:class}`~easyfea.solvers.Newton`, given the
+`set_solver_nonlinear_strategy`, e.g. {py:class}`~easyfea.solvers.Newton`, given the
 problem (`problem.assemble_system(x)`, `problem.get_constraints(x)`); it iterates from
 the last converged solution, or from `simu.solve(x0=...)`, repeating three moves —
 reassemble at the current iterate, solve for the correction, add it:

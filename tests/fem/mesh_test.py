@@ -17,7 +17,7 @@ from easyfea.fem import (
     GroupElemFactory,
     load_mesh,
     assemble_projector,
-    mesh_optim,
+    optimize_mesh,
 )
 from easyfea.geoms import Points, Circle, Domain, Line, rotate
 from easyfea.utilities import _IObserver, Observable
@@ -189,7 +189,7 @@ def test_mesh_symmetry_mirrors_the_center_and_keeps_the_measures(
         with subtests.test(elem_type=str(mesh.elem_type)):
             mirrored = mesh.copy()
 
-            mirrored.symmetry((1, 0, 0), (1, 0, 0))
+            mirrored.mirror((1, 0, 0), (1, 0, 0))
 
             expected = mesh.center * [-1, 1, 1] + [2, 0, 0]
             assert rel_error(mirrored.center, expected) < 1e-12
@@ -301,7 +301,7 @@ def test_mesh_center_weighs_the_main_groups(grid: Mesh, mixed: Mesh):
 
 
 def test_mesh_get_normals_point_out_of_the_boundary(grid: Mesh):
-    nodes = grid.get_nodes_conditions(lambda x, y, z: (x == 4) & (y > 0) & (y < 3))
+    nodes = grid.get_nodes_where(lambda x, y, z: (x == 4) & (y > 0) & (y < 3))
 
     normals, used = grid.get_normals(nodes)
 
@@ -323,8 +323,8 @@ def test_mesh_get_normals_rejects_an_out_of_range_node(grid: Mesh):
 
 
 def test_mesh_nodes_conditions_selects_by_coordinates(grid: Mesh, mixed: Mesh):
-    assert grid.get_nodes_conditions(lambda x, y, z: x == 0).size == 4
-    nodes = mixed.get_nodes_conditions(lambda x, y, z: y == 0)
+    assert grid.get_nodes_where(lambda x, y, z: x == 0).size == 4
+    nodes = mixed.get_nodes_where(lambda x, y, z: y == 0)
     assert np.array_equal(np.sort(mixed.coord[nodes, 0]), np.linspace(0, 2, 5))
 
 
@@ -342,7 +342,7 @@ def test_mesh_nodes_line_selects_the_nodes_on_the_segments(grid: Mesh):
 
 def test_mesh_nodes_domain_selects_the_nodes_in_the_box():
     contour = Domain((0, 0), (4, 3), mesh_size=1.0)
-    mesh = contour.mesh_2d([], ElemType.QUAD4, is_organised=True)
+    mesh = contour.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     corner = Domain((0, 0), (1, 1))
     nodes = mesh.get_nodes_domain(corner)
 
@@ -387,7 +387,7 @@ def test_mesh_elements_nodes_grows_by_neighbor_layers(grid: Mesh, mixed: Mesh, c
             : [group_elem.elem_type for group_elem in groups].index(ElemType.TRI3)
         ]
     )
-    right = mixed.get_elements_nodes(mixed.get_nodes_conditions(lambda x, y, z: x >= 1))
+    right = mixed.get_elements_nodes(mixed.get_nodes_where(lambda x, y, z: x >= 1))
     assert np.array_equal(np.sort(right), offset + np.arange(8))
 
 
@@ -421,7 +421,7 @@ def test_mesh_elements_tags_gives_the_tagged_main_elements(grid: Mesh, capsys):
 
 def test_mesh_set_tag_tags_every_group_but_the_points(grid: Mesh):
     mesh = grid.copy()
-    nodes = mesh.get_nodes_conditions(lambda x, y, z: x <= 1)
+    nodes = mesh.get_nodes_where(lambda x, y, z: x <= 1)
 
     mesh.set_tag(nodes, "left")
 
@@ -433,7 +433,7 @@ def test_mesh_set_tag_tags_every_group_but_the_points(grid: Mesh):
 def test_mesh_locates_sol_e_reads_the_main_group(grid: Mesh):
     sol = np.arange(grid.num_nodes * 2, dtype=float)
 
-    assert np.array_equal(grid.locates_sol_e(sol), sol[grid.get_assembly(2)])
+    assert np.array_equal(grid.locate_sol(sol), sol[grid.get_assembly(2)])
 
 
 def test_mesh_get_node_values_averages_the_element_values(grid: Mesh):
@@ -574,7 +574,7 @@ def test_load_mesh_rejects_a_missing_file(tmp_path):
 
 def test_assemble_projector_carries_affine_fields_exactly(subtests):
     finer = Domain((0, 0), (4, 3), 0.4)
-    new = finer.mesh_2d([], ElemType.TRI3)
+    new = finer.create_mesh_2d([], ElemType.TRI3)
     a = np.array([1.0, -2.0, 0])
     for elem_type in [ElemType.TRI3, ElemType.QUAD4, ElemType.TRI6]:
         with subtests.test(elem_type=str(elem_type)):
@@ -609,7 +609,7 @@ def test_assemble_projector_carries_affine_fields_through_distorted_elements(
 def _long_box(elem_type: ElemType, mesh_size: float) -> Mesh:
     """120 × 13 × 13: gmsh leaves prisms in its HEXA8 extrusion."""
     domain = Domain((0, 0), (120.0, 13.0), mesh_size)
-    return domain.mesh_extrude([], [0, 0, 13.0], [3], elem_type)
+    return domain.create_mesh_extrusion([], [0, 0, 13.0], [3], elem_type)
 
 
 def _affine_3d(coord: np.ndarray) -> np.ndarray:
@@ -653,9 +653,9 @@ def test_assemble_projector_extrapolates_nodes_outside_the_old_mesh_on_request()
 def test_assemble_projector_raises_when_extrapolation_finds_no_xi():
     """Around a coarse curved QUAD9 disk, Newton finds no ξ for some outside nodes."""
     old_disk = Circle((0, 0), 2.0, 2.0)
-    old = old_disk.mesh_2d([], ElemType.QUAD9)
+    old = old_disk.create_mesh_2d([], ElemType.QUAD9)
     new_disk = Circle((0, 0), 2.2, 0.5)
-    new = new_disk.mesh_2d([], ElemType.TRI3)
+    new = new_disk.create_mesh_2d([], ElemType.TRI3)
 
     with pytest.raises(ValueError, match="Newton did not converge"):
         assemble_projector(old, new)
@@ -663,7 +663,9 @@ def test_assemble_projector_raises_when_extrapolation_finds_no_xi():
 
 def _do_mesh(refine: str | None) -> Mesh:
     contour = Domain((0, 0), (1, 1), 0.3)
-    return contour.mesh_2d([], ElemType.TRI3, refine_geoms=[refine] if refine else [])
+    return contour.create_mesh_2d(
+        [], ElemType.TRI3, refine_geoms=[refine] if refine else []
+    )
 
 
 def _quality(quality: float):
@@ -675,7 +677,7 @@ def _quality(quality: float):
 
 
 def test_mesh_optim_returns_at_once_when_every_element_meets_the_quality():
-    mesh = mesh_optim(_do_mesh, _quality(0.1))
+    mesh = optimize_mesh(_do_mesh, _quality(0.1))
 
     assert np.all(mesh.get_quality("aspect") >= 0.1)
 
@@ -687,7 +689,7 @@ def test_mesh_optim_refines_and_cleans_its_pos_files():
         refines.append(refine)
         return _do_mesh(refine)
 
-    mesh_optim(do_mesh, _quality(0.99), iter_max=1)
+    optimize_mesh(do_mesh, _quality(0.99), iter_max=1)
 
     assert refines[0] is None and len(refines) == 2
     assert refines[1] is not None and not paths.exists(refines[1])
@@ -723,11 +725,11 @@ def test_mesh_merge_adjacent_3d_volume_and_nodes(subtests):
     for elem_type in ElemType.get_list_elem_type(3):
         with subtests.test(elem_type=str(elem_type)):
             left_contour = Points([(0, 0), (1, 0), (1, 1), (0, 1)], h)
-            left = left_contour.mesh_extrude(
+            left = left_contour.create_mesh_extrusion(
                 [], [0, 0, 1], [2], elem_type, is_organised=True
             )
             right_contour = Points([(1, 0), (2, 0), (2, 1), (1, 1)], h)
-            right = right_contour.mesh_extrude(
+            right = right_contour.create_mesh_extrusion(
                 [], [0, 0, 1], [2], elem_type, is_organised=True
             )
 
@@ -901,7 +903,7 @@ def test_mesh__with_function_space_returns_a_new_mesh_leaving_the_original(unit_
         mesh._get_function_space(ELASTIC) is space and space.num_nodes == mesh.num_nodes
     )
     assert np.array_equal(mesh.coord, unit_box(ElemType.TETRA4).coord)
-    simu.need_update()
+    simu.request_update()
     assert simu.mesh is mesh and (simu.assemble()[0] != K).nnz == 0
 
 
@@ -1065,7 +1067,7 @@ def test_mesh_coordinate_changes_leave_the_numbering(unit_box, subtests):
     changes = {
         "Translate": lambda mesh: mesh.translate(1.0, 2.0),
         "Rotate": lambda mesh: mesh.rotate(30.0),
-        "Symmetry": lambda mesh: mesh.symmetry(),
+        "Symmetry": lambda mesh: mesh.mirror(),
         "coord": lambda mesh: setattr(mesh, "coord", mesh.coord * 2),
     }
     for name, change in changes.items():
@@ -1119,7 +1121,7 @@ def test_mesh__get_function_space_rule_samples_the_geometry_where_the_field_inte
 def test_mesh__get_function_space_get_dof_nodes_skips_the_nodes_without_a_dof(subtests):
     """P1 on a QUAD9 numbers its vertices first, so no row table holds the mid nodes."""
     contour = Domain((0, 0), (1, 1), 1.0)
-    mesh = contour.mesh_2d([], ElemType.QUAD9, is_organised=True)
+    mesh = contour.create_mesh_2d([], ElemType.QUAD9, is_organised=True)
     mesh_p1 = mesh._with_function_space(ELASTIC, 1)
     space = mesh_p1._get_function_space(ELASTIC)
     vertices = mesh.group_elem.connect[:, : mesh.group_elem.num_vertices].ravel()
@@ -1130,7 +1132,7 @@ def test_mesh__get_function_space_get_dof_nodes_skips_the_nodes_without_a_dof(su
         with subtests.test(name):
             assert np.array_equal(space.get_dof_nodes(ids), expected)
     simu = simulations.Elastic(mesh_p1, models.elastic.Isotropic(2))
-    nodes_left = mesh_p1.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_left = mesh_p1.get_nodes_where(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes_left, [0, 0], ["x", "y"])
     assert simu.bc_dofs_dirichlet(ELASTIC).size == 4
 
@@ -1151,7 +1153,7 @@ def test_mesh_simulations_on_one_mesh_share_its_space(unit_box):
 
 def _space_square(elem_type: ElemType, order: int) -> Mesh:
     domain = Domain((0, 0), (1, 1), 0.25)
-    return domain.mesh_2d([], elem_type)._with_function_space(ELASTIC, order)
+    return domain.create_mesh_2d([], elem_type)._with_function_space(ELASTIC, order)
 
 
 def _space_ring() -> tuple[Mesh, Circle, Circle]:
@@ -1159,7 +1161,7 @@ def _space_ring() -> tuple[Mesh, Circle, Circle]:
     outer = Circle((0, 0), 2.0, 0.25)
     inner = Circle((0, 0), 1.5, 0.25)
     return (
-        outer.mesh_2d([inner], ElemType.TRI3)._with_function_space(ELASTIC, 2),
+        outer.create_mesh_2d([inner], ElemType.TRI3)._with_function_space(ELASTIC, 2),
         outer,
         inner,
     )
@@ -1167,7 +1169,7 @@ def _space_ring() -> tuple[Mesh, Circle, Circle]:
 
 def _space_cylinder() -> tuple[Mesh, Circle]:
     base = Circle((0, 0), 1.0, 0.2)
-    mesh = base.mesh_extrude([], (0, 0, 1), [4], ElemType.TETRA4)
+    mesh = base.create_mesh_extrusion([], (0, 0, 1), [4], ElemType.TETRA4)
     return mesh._with_function_space(ELASTIC, 2), base
 
 
@@ -1190,8 +1192,8 @@ def test_mesh_nodes_conditions_problem_type_selects_a_region_with_its_mid_nodes(
     mesh = _space_square(ElemType.TRI3, 2)
     coord = mesh._get_function_space(ELASTIC).coord
 
-    nodes = mesh.get_nodes_conditions(lambda x, y, z: x <= 0.5, problem_type=ELASTIC)
-    vertices = mesh.get_nodes_conditions(lambda x, y, z: x <= 0.5)
+    nodes = mesh.get_nodes_where(lambda x, y, z: x <= 0.5, problem_type=ELASTIC)
+    vertices = mesh.get_nodes_where(lambda x, y, z: x <= 0.5)
 
     assert set(nodes.tolist()) == set(np.flatnonzero(coord[:, 0] <= 0.5).tolist())
     assert vertices.max() < mesh.num_nodes < nodes.max()
@@ -1208,7 +1210,7 @@ def test_mesh_nodes_conditions_circle_and_cylinder_problem_type_close_a_curved_b
         (
             "Conditions, bore and rim in one call",
             ring,
-            ring.get_nodes_conditions(on_ring, problem_type=ELASTIC),
+            ring.get_nodes_where(on_ring, problem_type=ELASTIC),
             on_ring,
         ),
         (
@@ -1220,7 +1222,7 @@ def test_mesh_nodes_conditions_circle_and_cylinder_problem_type_close_a_curved_b
         (
             "Conditions, cylinder",
             cylinder,
-            cylinder.get_nodes_conditions(lateral, problem_type=ELASTIC),
+            cylinder.get_nodes_where(lateral, problem_type=ELASTIC),
             lateral,
         ),
         (
@@ -1237,13 +1239,13 @@ def test_mesh_nodes_conditions_circle_and_cylinder_problem_type_close_a_curved_b
 
 def test_mesh_nodes_conditions_problem_type_takes_a_side_a_call_spans_two_faces_over():
     domain = Domain((0, 0), (3, 1), 1.0)
-    mesh = domain.mesh_2d([], ElemType.TRI3)._with_function_space(ELASTIC, 2)
+    mesh = domain.create_mesh_2d([], ElemType.TRI3)._with_function_space(ELASTIC, 2)
     coord = mesh._get_function_space(ELASTIC).coord
-    on_both = mesh.get_nodes_conditions(
+    on_both = mesh.get_nodes_where(
         lambda x, y, z: (y == 0) | (y == 1), problem_type=ELASTIC
     )
-    on_bottom = mesh.get_nodes_conditions(lambda x, y, z: y == 0, problem_type=ELASTIC)
-    on_top = mesh.get_nodes_conditions(lambda x, y, z: y == 1, problem_type=ELASTIC)
+    on_bottom = mesh.get_nodes_where(lambda x, y, z: y == 0, problem_type=ELASTIC)
+    on_top = mesh.get_nodes_where(lambda x, y, z: y == 1, problem_type=ELASTIC)
 
     assert np.count_nonzero(coord[on_both, 1] == 0.5) == 2
     assert np.count_nonzero(coord[on_bottom, 1] == 0.5) == 0
@@ -1254,13 +1256,13 @@ def test_mesh_nodes_conditions_problem_type_does_not_close_a_space_adding_no_nod
     subtests,
 ):
     domain = Domain((0, 0), (3, 1), 1.0)
-    iso = domain.mesh_2d([], ElemType.TRI6)
+    iso = domain.create_mesh_2d([], ElemType.TRI6)
     for name, mesh in (
         ("iso", iso),
         ("P1 on TRI6", iso._with_function_space(ELASTIC, 1)),
     ):
         with subtests.test(name):
-            nodes = mesh.get_nodes_conditions(
+            nodes = mesh.get_nodes_where(
                 lambda x, y, z: (y == 0) | (y == 1), problem_type=ELASTIC
             )
             coord = mesh._get_function_space(ELASTIC).coord
@@ -1276,11 +1278,11 @@ def test_mesh_nodes_conditions_and_tags_warn_once_on_the_geometry_of_a_space_add
     def warned() -> bool:
         return "problem_type=" in capsys.readouterr().out
 
-    with subtests.test("nodes_conditions, once"):
+    with subtests.test("get_nodes_where, once"):
         mesh = _space_square(ElemType.TRI3, 2)
-        mesh.get_nodes_conditions(is_left)
+        mesh.get_nodes_where(is_left)
         assert warned()
-        mesh.get_nodes_conditions(is_left)
+        mesh.get_nodes_where(is_left)
         assert not warned()
     with subtests.test("Nodes_Tags"):
         mesh = _space_square(ElemType.TRI3, 2)
@@ -1288,11 +1290,11 @@ def test_mesh_nodes_conditions_and_tags_warn_once_on_the_geometry_of_a_space_add
         assert warned()
     with subtests.test("with problem_type, none"):
         mesh = _space_square(ElemType.TRI3, 2)
-        mesh.get_nodes_conditions(is_left, problem_type=ELASTIC)
+        mesh.get_nodes_where(is_left, problem_type=ELASTIC)
         mesh.get_nodes_tags("L0", problem_type=ELASTIC)
         assert not warned()
     with subtests.test("a space adding no node, none"):
-        _space_square(ElemType.TRI6, 1).get_nodes_conditions(is_left)
+        _space_square(ElemType.TRI6, 1).get_nodes_where(is_left)
         assert not warned()
 
 
@@ -1313,7 +1315,7 @@ def test_mesh_nodes_tags_problem_type_holds_every_node_of_the_tagged_elements(su
 def test_mesh_set_tag_on_a_space_reaches_its_mid_nodes():
     mesh = _space_square(ElemType.TRI3, 2)
     coord = mesh._get_function_space(ELASTIC).coord
-    nodes_left = mesh.get_nodes_conditions(lambda x, y, z: x == 0)
+    nodes_left = mesh.get_nodes_where(lambda x, y, z: x == 0)
 
     mesh.set_tag(nodes_left, "left")
 
@@ -1344,7 +1346,7 @@ def _assert_all_ranks_hold(
 def test_mesh_nodes_tags_problem_type_under_mpi_holds_the_nodes_of_this_rank():
     """A rank can hold a mid node through a cell without the tagged face it sits on."""
     domain = Domain((0, 0), (1, 1), 0.25)
-    mesh = domain.mesh_extrude([], (0, 0, 1), [4], ElemType.TETRA4)
+    mesh = domain.create_mesh_extrusion([], (0, 0, 1), [4], ElemType.TETRA4)
     mesh = mesh._with_function_space(ELASTIC, 2)
     space = mesh._get_function_space(ELASTIC)
     local = space.coord[held_nodes(space)]
@@ -1364,7 +1366,7 @@ def test_mesh_nodes_conditions_problem_type_under_mpi_closes_the_nodes_of_this_r
     space = mesh._get_function_space(ELASTIC)
     local = space.coord[held_nodes(space)]
 
-    nodes = mesh.get_nodes_conditions(_on_radius(0.5), problem_type=ELASTIC)
+    nodes = mesh.get_nodes_where(_on_radius(0.5), problem_type=ELASTIC)
 
     # on the circle or its chords, whose sagitta is below this
     expected = local[np.hypot(local[:, 0], local[:, 1]) > 0.5 - 0.02]
@@ -1378,7 +1380,7 @@ def test_mesh_nodes_conditions_problem_type_under_mpi_closes_the_nodes_of_this_r
 
 def _square() -> Mesh:
     domain = Domain((0, 0), (1, 1), 0.1)
-    return domain.mesh_2d([], ElemType.TRI3)
+    return domain.create_mesh_2d([], ElemType.TRI3)
 
 
 def _all_ranks(array: np.ndarray, mesh: Mesh) -> np.ndarray:
@@ -1485,7 +1487,7 @@ def test_mesh_optim_refuses_a_criterion_that_is_not_callable_before_meshing():
     calls: list[str | None] = []
 
     with pytest.raises(TypeError, match="criterion"):
-        mesh_optim(lambda refine: calls.append(refine) or _do_mesh(refine), "aspect")  # type: ignore [arg-type]
+        optimize_mesh(lambda refine: calls.append(refine) or _do_mesh(refine), "aspect")  # type: ignore [arg-type]
 
     assert calls == []
 

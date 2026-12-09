@@ -32,7 +32,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # outputs
-    folder = paths.results_dir()
+    folder = paths.get_results_dir()
     make_paraview = False
     make_movie = True
     result = "uy"
@@ -61,7 +61,7 @@ if __name__ == "__main__":
 
     # Create a section object for the beam mesh
     mesher = Mesher()
-    section = mesher.mesh_2d(Circle((0, 0), h), elem_type=ElemType.TRI6)
+    section = mesher.create_mesh_2d(Circle((0, 0), h), elem_type=ElemType.TRI6)
 
     p1 = (0, 0)
     p2 = (0, L)
@@ -72,7 +72,7 @@ if __name__ == "__main__":
     beam2 = models.beam.Isotropic(3, line2, section, E, v)
     list_beam = [beam1, beam2]
 
-    mesh = mesher.mesh_beams(list_beam)
+    mesh = mesher.create_mesh_beams(list_beam)
 
     # ----------------------------------------------
     # Simulation
@@ -93,7 +93,7 @@ if __name__ == "__main__":
     sol = simu.solve()
     simu.save_iter()
 
-    simu.solver_set_hyperbolic_algorithm(dt)
+    simu.set_solver_hyperbolic_algorithm(dt)
     simu.reset_bc()
     simu.add_dirichlet(mesh.get_nodes_point(p1), [0] * dof_n, simu.get_unknowns())
     if len(list_beam) > 1:
@@ -114,7 +114,7 @@ if __name__ == "__main__":
 
     deform = 10
     if make_movie:
-        viz.pyvista.movie_simu(
+        viz.pyvista.create_movie_simu(
             simu,
             f"{result}",
             folder,

@@ -57,7 +57,7 @@ if __name__ == "__main__":
 
     viz.pyvista.plot_geoms([contour, *surfaces]).show()
 
-    mesh = contour.mesh_extrude(
+    mesh = contour.create_mesh_extrusion(
         [],
         [0, 0, e],
         [3],

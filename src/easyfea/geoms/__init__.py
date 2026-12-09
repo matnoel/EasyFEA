@@ -20,7 +20,7 @@ from ._utils import (
     distance_to_polyline,
     translate,
     rotate,
-    symmetry,
+    mirror,
     circle_triangle,
     circle_coords,
     points_intersect_circles,

@@ -26,7 +26,7 @@ if __name__ == "__main__":
 
     # "TRI3", "TRI6", "TRI10", "TRI15", "QUAD4", "QUAD8", "QUAD9"
     elem_type = ElemType.QUAD4
-    mesh = contour.mesh_2d([], elem_type)
+    mesh = contour.create_mesh_2d([], elem_type)
     plotter = viz.pyvista.plot_mesh(mesh)
     plotter.add_title(str(mesh))
     plotter.show()

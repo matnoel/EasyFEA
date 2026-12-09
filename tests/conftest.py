@@ -72,7 +72,7 @@ def _make_mesh_2d(
 ) -> Mesh:
     mesh_size = mesh_size or H / 3
     contour = Points([(0, 0), (L, 0), (L, H), (0, H)], mesh_size)
-    return contour.mesh_2d([], elem_type, is_organised=is_organised)
+    return contour.create_mesh_2d([], elem_type, is_organised=is_organised)
 
 
 def _make_mesh_3d(
@@ -83,7 +83,7 @@ def _make_mesh_3d(
     is_organised: bool = False,
 ) -> Mesh:
     contour = Points([(0, 0), (L, 0), (L, H), (0, H)], H / 3)
-    return contour.mesh_extrude(
+    return contour.create_mesh_extrusion(
         [],
         [0, 0, -B],
         [3],
@@ -105,7 +105,7 @@ def _unit_square(
     x0: float = 0.0,
 ) -> Mesh:
     contour = Points([(x0, 0), (x0 + 1, 0), (x0 + 1, 1), (x0, 1)], mesh_size)
-    return contour.mesh_2d([], elem_type, is_organised=is_organised)
+    return contour.create_mesh_2d([], elem_type, is_organised=is_organised)
 
 
 @pytest.fixture(scope="session")
@@ -116,7 +116,7 @@ def unit_square() -> MakeMesh2D:
 
 def _unit_box(elem_type: ElemType, z0: float = 0.0) -> Mesh:
     contour = Domain((0, 0, z0), (1, 1, z0), 0.5)
-    return contour.mesh_extrude(
+    return contour.create_mesh_extrusion(
         [],
         (0, 0, 1),
         [2],
@@ -141,7 +141,7 @@ def elem_type_mesh_of(elem_type: ElemType) -> Mesh:
     """Organised unit line, L×H rectangle or L×H×L box of `elem_type`."""
     if elem_type in ElemType.get_list_elem_type(1):
         line = Line((0, 0), (1, 0), H / 3)
-        return line.mesh_1d(elem_type)
+        return line.create_mesh_1d(elem_type)
     if elem_type in ElemType.get_list_elem_type(2):
         return _make_mesh_2d(elem_type=elem_type, is_organised=True)
     return _make_mesh_3d(elem_type=elem_type, B=L, is_organised=True)

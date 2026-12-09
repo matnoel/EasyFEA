@@ -74,7 +74,7 @@ def _init_obj(
 def _(obj: _Simu, deform_factor: float = 0.0):
     simu = obj
     mesh = simu.mesh
-    u = simu.results_displacement_matrix()
+    u = simu.get_results_displacement_matrix()
     coord: _types.FloatArray = mesh.coord + u * np.abs(deform_factor)
     return simu, mesh, coord, simu.in_dim
 
@@ -113,7 +113,7 @@ def _get_values(
         Mesh used to display the result.
     result : str | _types.AnyArray
         Result you want to display.
-        Must be included in simu.results_available() or be a numpy array of size (nn, ne).
+        Must be included in simu.get_results_available() or be a numpy array of size (nn, ne).
     at_nodes : bool, optional
         Displays result on nodes; otherwise, displays it on elements. Default is True.
 
@@ -148,7 +148,7 @@ def _get_values(
                 # several element groups can share the main dimension (e.g. QUAD4 + TRI3); the per-group mean over npe collapses the ragged element axis so the result concatenates in get_list_group_elem(dim) order (matching mesh.num_elements)
                 values = np.concatenate(
                     [
-                        np.mean(group_elem.locates_sol_e(result), 1)
+                        np.mean(group_elem.locate_sol(result), 1)
                         for group_elem in mesh.get_list_group_elem(mesh.dim)
                     ]
                 )
