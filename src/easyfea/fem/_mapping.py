@@ -400,7 +400,7 @@ class _Mapping:
                 return self.__broadcast_q(self.__get_shape_gradients(), matrix_type)
             invJ_e_q = self.get_inverse_jacobian_matrix(matrix_type)
             dN_q = group_elem.get_shape_derivatives_ref(matrix_type, 1)
-            return invJ_e_q @ FeArray.from_q(dN_q, invJ_e_q.shape[0])
+            return invJ_e_q @ FeArray.repeat_over_elements(dN_q, invJ_e_q.shape[0])
 
         invJ_e_q = self.get_inverse_jacobian_matrix(matrix_type)  # (ne, nq, dim, dim)
         dN_e_q = self.get_shape_derivatives(matrix_type, 1)  # (ne, nq, dim, npe)
@@ -414,7 +414,7 @@ class _Mapping:
         coord_e = self.__get_frame_coord_e()
         ddx_e_q = FeArray.asfearray(hessian_q @ coord_e[:, None])
         # N,kl - ∂²x_m/∂ξ_k∂ξ_l N,m (ne, nq, dim², npe)
-        hessian_e_q = FeArray.from_q(hessian_q, ne) - ddx_e_q @ dN_e_q
+        hessian_e_q = FeArray.repeat_over_elements(hessian_q, ne) - ddx_e_q @ dN_e_q
         # invJ_ak invJ_al (ne, nq, dim, dim²)
         invJ2_e_q = (invJ_e_q[..., None] * invJ_e_q[..., None, :]).reshape(
             ne, nq, dim, dim * dim

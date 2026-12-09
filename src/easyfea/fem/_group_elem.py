@@ -527,6 +527,8 @@ class _GroupElem:
     ) -> _types.FloatArray:
         """Integrates the function over elements.
 
+        ``func`` is evaluated at the quadrature points of ``matrix_type``, weighted by the Jacobian there, and summed per element.
+
         Parameters
         ----------
         func : lambda
@@ -718,7 +720,7 @@ class _GroupElem:
         jacobian_e_q = self.get_jacobian(matrix_type)
         weight_q = self.get_quadrature_weights(matrix_type)
 
-        return jacobian_e_q * FeArray.from_q(weight_q, self.num_elements)
+        return jacobian_e_q * FeArray.repeat_over_elements(weight_q, self.num_elements)
 
     def _get_inverse_jacobian_matrix(self, matrix_type: MatrixType) -> FeArray:
         """Inverse jacobian matrix: ``dN_e_q = invJ_e_q @ dN_q``."""
@@ -934,7 +936,7 @@ class _GroupElem:
 
         weighted_jacobian = self.get_weighted_jacobian(matrix_type)
         N_q = self.get_shape_functions_rep(matrix_type, num_dofs_per_node)
-        N_e_q = FeArray.from_q(N_q, weighted_jacobian.shape[0])
+        N_e_q = FeArray.repeat_over_elements(N_q, weighted_jacobian.shape[0])
 
         reaction_part_e_q = weighted_jacobian * N_e_q.T @ N_e_q
 
@@ -982,7 +984,7 @@ class _GroupElem:
 
         wj_e_q = self.get_weighted_jacobian(matrix_type)
         N_q = self.get_shape_functions_rep(matrix_type, num_dofs_per_node)
-        N_e_q = FeArray.from_q(N_q, wj_e_q.shape[0])
+        N_e_q = FeArray.repeat_over_elements(N_q, wj_e_q.shape[0])
 
         source_part_e_q = wj_e_q * N_e_q.T
 

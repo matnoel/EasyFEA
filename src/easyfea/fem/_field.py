@@ -157,7 +157,9 @@ class Field:
 
         node = self._get_current_active_node()
         N_q = self.group_elem.get_shape_functions_ref(self.__matrix_type)
-        N_e_q = FeArray.from_q(N_q[..., node], self.group_elem.num_elements)
+        N_e_q = FeArray.repeat_over_elements(
+            N_q[..., node], self.group_elem.num_elements
+        )
 
         if self.__num_dofs_per_node == 1:
             return N_e_q

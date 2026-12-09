@@ -84,7 +84,7 @@ class BeamFormulation:
         if dim == 1:
             return N_e_q
         Rn_e = get_rotation(frame_e, len(self.UNKNOWNS[dim]) // 3)
-        return FeArray.from_e(Rn_e, N_e_q.shape[1]).T @ N_e_q
+        return FeArray.repeat_over_quadrature_points(Rn_e, N_e_q.shape[1]).T @ N_e_q
 
     def get_strain_matrix(
         self,
@@ -215,7 +215,7 @@ def _on_global_dofs(
     if dim == 1:
         return local_e_q
     r_e = get_rotation(frame_e, local_e_q.shape[-1] // 3)
-    return local_e_q @ FeArray.from_e(r_e, local_e_q.shape[1])
+    return local_e_q @ FeArray.repeat_over_quadrature_points(r_e, local_e_q.shape[1])
 
 
 def _integrate(
@@ -332,9 +332,9 @@ def __get_hermite_shape_functions(
         (group_elem.num_elements, 1, 2 * group_elem.num_nodes_per_element)
     )
     scale_e[:, 0, 1::2] = group_elem.length_e[:, np.newaxis]
-    H_e_q = FeArray.from_q(H_q, group_elem.num_elements) * FeArray.from_e(
-        scale_e, len(H_q)
-    )
+    H_e_q = FeArray.repeat_over_elements(
+        H_q, group_elem.num_elements
+    ) * FeArray.repeat_over_quadrature_points(scale_e, len(H_q))
     if derivative > 0:
         invJ_e_q = group_elem._get_inverse_jacobian_matrix(matrix_type)[:, :, 0, 0]
         H_e_q = invJ_e_q**derivative * H_e_q
@@ -421,9 +421,9 @@ def __interpolate_tying(
     ne, nq = group_elem.num_elements, len(L_q)
     values_e_q = FeArray.zeros(ne, nq, *tying_e_q.shape[2:])
     for t in range(L_q.shape[1]):
-        values_e_q += FeArray.from_q(L_q[:, t], ne) * FeArray.from_e(
-            tying_e_q[:, t], nq
-        )
+        values_e_q += FeArray.repeat_over_elements(
+            L_q[:, t], ne
+        ) * FeArray.repeat_over_quadrature_points(tying_e_q[:, t], nq)
     return values_e_q
 
 
@@ -461,7 +461,7 @@ def __get_timoshenko_shape_functions(
     """Timoshenko N: every unknown Lagrange."""
     dpn = len(BeamFormulation.UNKNOWNS[dim])
     N_q = group_elem.get_shape_functions_rep(matrix_type, dpn)
-    return FeArray.from_q(N_q, group_elem.num_elements)
+    return FeArray.repeat_over_elements(N_q, group_elem.num_elements)
 
 
 def __get_timoshenko_strain_matrix(

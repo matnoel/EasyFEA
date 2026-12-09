@@ -37,7 +37,7 @@ class _Form(ABC):
 
     @abstractmethod
     def integrate_over_elements(self, field: "Field") -> np.ndarray:
-        """Integrates de form with the field on elements.
+        """Integrates the form with the field on elements: its integrand is weighted by the Jacobian at the quadrature points and summed per element.
 
         Parameters
         ----------

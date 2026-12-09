@@ -462,7 +462,7 @@ def test_fe_array_asfearray_rejects_an_array_without_fe_axes():
 def test_fe_array_from_q_repeats_the_reference_values_over_the_elements():
     value_q = np.arange(6.0).reshape(3, 2)
 
-    res = FeArray.from_q(value_q, 4)
+    res = FeArray.repeat_over_elements(value_q, 4)
 
     assert res.shape == (4, 3, 2) and not res.flags.writeable
     assert all(np.array_equal(res[e], value_q) for e in range(4))
@@ -471,7 +471,7 @@ def test_fe_array_from_q_repeats_the_reference_values_over_the_elements():
 def test_fe_array_from_e_repeats_the_element_values_over_the_points():
     value_e = np.arange(6.0).reshape(3, 2)
 
-    res = FeArray.from_e(value_e, 4)
+    res = FeArray.repeat_over_quadrature_points(value_e, 4)
 
     assert res.shape == (3, 4, 2) and not res.flags.writeable
     assert all(np.array_equal(np.asarray(res)[:, p], value_e) for p in range(4))
