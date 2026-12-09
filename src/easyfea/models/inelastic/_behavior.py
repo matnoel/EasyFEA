@@ -80,11 +80,11 @@ def newton(
     def solve(F, u0):
         # F evaluated once per iteration: nested in another Newton, every extra call multiplies
         def jacobian_and_residual(u):
-            def F_twice(u):
+            def f_twice(u):
                 r = F(u)
                 return r, r
 
-            return jax.jacfwd(F_twice, has_aux=True)(u)
+            return jax.jacfwd(f_twice, has_aux=True)(u)
 
         # carry: (flat iterate, iterates checked, converged)
         def should_continue(carry: tuple["Array", "Array", "Array"]) -> "Array":

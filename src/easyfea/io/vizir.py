@@ -365,7 +365,7 @@ def __open_solution_file(
         if warp_vector_n is not None:
             # write SolAtVertices
             assert warp_vector_n.shape[0] == nn and warp_vector_n.ndim == 2, (
-                "nodesValues must be a (nn, ...) array"
+                "warp_vector_n must be a (nn, ...) array"
             )
             assert warp_vector_n.shape[1] <= 3
             nodes_values_type = 1 if warp_vector_n.shape[1] == 1 else 2

@@ -15,5 +15,5 @@ def test_point_has_no_shape_functions():
 
     assert group_elem.dim == 0
     assert group_elem._get_shape_functions() is None
-    assert group_elem.get_shape_functions_ref(MatrixType.RIGI) is None
-    assert group_elem.get_shape_derivatives_ref(MatrixType.RIGI, 1) is None
+    assert group_elem.get_shape_functions(MatrixType.RIGI) is None
+    assert group_elem.get_reference_shape_derivatives(MatrixType.RIGI, 1) is None

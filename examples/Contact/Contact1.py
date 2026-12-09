@@ -88,7 +88,7 @@ def contact_pressure(simu: RigidContact, indenter: Mesh):
     list_x = []
 
     for group1d in simu.mesh.get_list_group_elem(1):
-        N_q = group1d.get_shape_functions_ref(matrix_type)[:, 0, :]
+        N_q = group1d.get_shape_functions(matrix_type)[:, 0, :]
         # x = X + u
         elements = group1d.get_elements_tag("top")
         X_e_q = group1d.get_quadrature_coordinates(matrix_type)[elements]

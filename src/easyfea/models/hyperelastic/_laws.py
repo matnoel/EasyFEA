@@ -989,16 +989,16 @@ def create_hyperelastic_potential(
     from .._autodiff import vmap_e_q, kelvin_to_tensor
 
     # differentiated w.r.t. the 6 independent components of C, not its 9 entries
-    def W_kelvin(vec, *aux):
+    def w_kelvin(vec, *aux):
         return W(kelvin_to_tensor(vec), *aux)
 
     # called first: it is guarded, so a missing jax is reported before jax is used
-    W_field = vmap_e_q(W_kelvin, in_axes)
+    W_field = vmap_e_q(w_kelvin, in_axes)
 
     import jax
 
-    dW_field = vmap_e_q(jax.grad(W_kelvin), in_axes)
-    d2W_field = vmap_e_q(jax.hessian(W_kelvin), in_axes)
+    dW_field = vmap_e_q(jax.grad(w_kelvin), in_axes)
+    d2W_field = vmap_e_q(jax.hessian(w_kelvin), in_axes)
 
     def kelvin_c(kinematics: Kinematics) -> FeArray.FeArrayALike:
         return matrix_to_vector(kinematics.compute_c())

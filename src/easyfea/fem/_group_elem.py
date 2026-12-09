@@ -505,7 +505,7 @@ class _GroupElem:
         else:
             _params._check_is_vector(coord)
         outward = samples_e_q.mean(axis=1) - coord  # (ne, 3)
-        sign_e = np.sign(np.einsum("ei,ei->e", normals_e_q.mean(axis=1), outward))
+        sign_e = np.sign((normals_e_q.mean(axis=1) * outward).sum(axis=-1))
         sign_e[sign_e == 0] = 1.0
         normals_e_q = normals_e_q * FeArray(sign_e[:, None])
 
@@ -517,7 +517,7 @@ class _GroupElem:
         nearest_e_q = spatial.cKDTree(samples).query(x_e_q)[1]  # (ne, nq)
         closest_e_q = samples[nearest_e_q]  # (ne, nq, 3)
         normal_e_q = normals[nearest_e_q]  # (ne, nq, 3)
-        gap_e_q = np.einsum("eqi,eqi->eq", x_e_q - closest_e_q, normal_e_q)
+        gap_e_q = ((x_e_q - closest_e_q) * normal_e_q).sum(axis=-1)
 
         # return as FeArrays sharing the same (ne, nq) element/quadrature structure
         return FeArray.asfearray(gap_e_q), FeArray.asfearray(normal_e_q)
@@ -686,7 +686,7 @@ class _GroupElem:
         self, sol: _types.FloatArray, matrix_type=MatrixType.RIGI
     ) -> FeArray:
         """Nodal ``sol`` at the quadrature points, ``(ne, nq)``, or ``(ne, nq, dpn)`` with ``dpn > 1`` values per node."""
-        N_q = self.get_shape_functions_ref(matrix_type)[:, 0]  # (nq, npe)
+        N_q = self.get_shape_functions(matrix_type)[:, 0]  # (nq, npe)
         sol_e = sol.reshape(self.__num_nodes, -1)[self.connect]  # (ne, npe, dpn)
         sol_e_q = N_q @ sol_e
         return FeArray.asfearray(sol_e_q[..., 0] if sol_e.shape[-1] == 1 else sol_e_q)
@@ -744,7 +744,7 @@ class _GroupElem:
         """Shape functions in (ξ, η, ζ) reference coordinates, ``(npe, 1)``."""
         return self.__reference_element._get_shape_functions()
 
-    def get_shape_functions_ref(self, matrix_type: MatrixType) -> _types.FloatArray:
+    def get_shape_functions(self, matrix_type: MatrixType) -> _types.FloatArray:
         """Shape functions evaluated at quadrature points in (ξ, η, ζ).
 
         ```
@@ -752,9 +752,9 @@ class _GroupElem:
         ```
         Shape: ``(nq, 1, npe)``.
         """
-        return self.__reference_element.get_shape_functions_ref(matrix_type)
+        return self.__reference_element.get_shape_functions(matrix_type)
 
-    def get_shape_functions_rep(
+    def get_shape_functions_matrix(
         self, matrix_type: MatrixType, repeat=1
     ) -> _types.FloatArray:
         """Shape functions arranged in a block-diagonal matrix of width ``repeat``.
@@ -781,7 +781,7 @@ class _GroupElem:
         assert isinstance(repeat, int)
         assert repeat >= 1
 
-        N_q = self.get_shape_functions_ref(matrix_type)
+        N_q = self.get_shape_functions(matrix_type)
 
         if not isinstance(N_q, np.ndarray):
             return None  # type: ignore [return-value]
@@ -803,7 +803,7 @@ class _GroupElem:
         """Derivatives of ``order`` (1 to 4) of the shape functions in (ξ, η, ζ), ``(npe, dim)``."""
         return self.__reference_element._get_shape_derivatives(order)
 
-    def get_shape_derivatives_ref(
+    def get_reference_shape_derivatives(
         self, matrix_type: MatrixType, order: int
     ) -> _types.FloatArray:
         """Derivatives of ``order`` (1 to 4) of the shape functions, evaluated at quadrature points in (ξ, η, ζ), pure ones only.
@@ -815,7 +815,9 @@ class _GroupElem:
         ```
         Shape: ``(nq, dim, npe)``, None on a point.
         """
-        return self.__reference_element.get_shape_derivatives_ref(matrix_type, order)
+        return self.__reference_element.get_reference_shape_derivatives(
+            matrix_type, order
+        )
 
     def get_shape_derivatives(self, matrix_type: MatrixType, order: int) -> FeArray:
         """Derivatives of ``order`` (1 or 2) of the shape functions in physical (x, y, z) coordinates, pure ones only.
@@ -827,7 +829,7 @@ class _GroupElem:
         [ N₁,z  ⋯  Nₙ,z ]  [ N₁,zz  ⋯  Nₙ,zz ]
         ```
 
-        Order 1 from :meth:`get_shape_derivatives_ref` (order 1) via the inverse Jacobian; order 2 by the chain rule on the full reference Hessian, mixed derivatives and curvature ∂²x/∂ξ² included.
+        Order 1 from :meth:`get_reference_shape_derivatives` (order 1) via the inverse Jacobian; order 2 by the chain rule on the full reference Hessian, mixed derivatives and curvature ∂²x/∂ξ² included.
 
         Shape: ``(ne, nq, dim, npe)``.
         """
@@ -926,7 +928,7 @@ class _GroupElem:
 
         ``num_dofs_per_node=1`` (default) — scalar fields (thermal, phase-field).
         ``num_dofs_per_node=dim``         — vector fields (elastic dynamics); uses the
-        block-diagonal shape functions from :meth:`get_shape_functions_rep`.
+        block-diagonal shape functions from :meth:`get_shape_functions_matrix`.
 
         ```
         reactionPart_e_q = wJ · Nᵀ · N
@@ -937,7 +939,7 @@ class _GroupElem:
         """
 
         weighted_jacobian = self.get_weighted_jacobian(matrix_type)
-        N_q = self.get_shape_functions_rep(matrix_type, num_dofs_per_node)
+        N_q = self.get_shape_functions_matrix(matrix_type, num_dofs_per_node)
         N_e_q = FeArray.from_quadrature_values(N_q, weighted_jacobian.shape[0])
 
         reaction_part_e_q = weighted_jacobian * N_e_q.T @ N_e_q
@@ -972,7 +974,7 @@ class _GroupElem:
 
         ``num_dofs_per_node=1`` (default) — scalar fields (thermal heat source, phase-field).
         ``num_dofs_per_node=dim``         — vector body forces (elastic, hyperelastic);
-        uses the block-diagonal shape functions from :meth:`get_shape_functions_rep`.
+        uses the block-diagonal shape functions from :meth:`get_shape_functions_matrix`.
 
         ```
         sourcePart_e_q = wJ · Nᵀ
@@ -985,7 +987,7 @@ class _GroupElem:
         """
 
         wj_e_q = self.get_weighted_jacobian(matrix_type)
-        N_q = self.get_shape_functions_rep(matrix_type, num_dofs_per_node)
+        N_q = self.get_shape_functions_matrix(matrix_type, num_dofs_per_node)
         N_e_q = FeArray.from_quadrature_values(N_q, wj_e_q.shape[0])
 
         source_part_e_q = wj_e_q * N_e_q.T
@@ -1045,37 +1047,17 @@ class _GroupElem:
         npe = self.num_nodes_per_element
         dim = self.dim
 
+        # dN/dx_j of every shape function, (ne, nq, dim, npe)
         dN_e_q = self.get_shape_derivatives(matrix_type, 1)
         nq = dN_e_q.shape[1]
-        # Shape functions (ne, nq, npe)
-        dxN_e_q = dN_e_q[:, :, 0, :]
-        if dim > 1:
-            dyN_e_q = dN_e_q[:, :, 1, :]
-        if dim > 2:
-            dzN_e_q = dN_e_q[:, :, 2, :]
 
-        # u for each elements as (ne, npe*dim) array
-        u_e = self.locate_sol(u, dpn)
-        # u for each elements reshaped as (ne, npe, dpn) array
-        u_e_n = np.reshape(u_e, (ne, npe, dpn))
+        # u of each element as (ne, npe, dpn), repeated at each quadrature point (a view)
+        u_e_n = np.reshape(self.locate_sol(u, dpn), (ne, npe, dpn))
+        u_e_q = FeArray.broadcast(u_e_n[..., :dim], ne, nq, tensor_shape=(npe, dim))
 
+        # grad[i, j] = sum_n u_i(n) dN_n/dx_j, i.e. (dN @ u) transposed; the rest stays 0
         grad_e_q = FeArray.zeros(ne, nq, 3, 3)
-        for p in range(nq):
-            grad_e_q[:, p, :dim, 0] = np.einsum(
-                "en,end->ed", dxN_e_q[:, p], u_e_n[..., :dim]
-            )
-            if dim > 1:
-                grad_e_q[:, p, :dim, 1] = np.einsum(
-                    "en,end->ed",
-                    dyN_e_q[:, p],
-                    u_e_n[..., :dim],  # type: ignore
-                )
-            if dim > 2:
-                grad_e_q[:, p, :dim, 2] = np.einsum(
-                    "en,end->ed",
-                    dzN_e_q[:, p],
-                    u_e_n[..., :dim],  # type: ignore
-                )
+        grad_e_q[:, :, :dim, :dim] = (dN_e_q[:, :, :dim, :] @ u_e_q).T
 
         return grad_e_q
 
@@ -1221,17 +1203,13 @@ class _GroupElem:
             # (rot_axis, j, direction)
             R = circle.diam / 2
             J = compute_jacobian_matrix(rot_axis, direction)
-            coord_n = np.einsum(
-                "ij,nj->ni", np.linalg.inv(J), circle.coord - circle.center.coord
-            )
+            coord_n = (circle.coord - circle.center.coord) @ np.linalg.inv(J).T
             # (rot_axis, j*cj, direction)
             cj = (R - coord_n[:, 1].max()) / R
             J[:, 1] *= cj
 
         eps = 1e-12
-        coord = np.einsum(
-            "ij,nj->ni", np.linalg.inv(J), self.coord - circle.center.coord
-        )
+        coord = (self.coord - circle.center.coord) @ np.linalg.inv(J).T
 
         vals = np.linalg.norm(coord[:, :2], axis=1)
         if only_on_edge:

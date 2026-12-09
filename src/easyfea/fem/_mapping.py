@@ -145,16 +145,16 @@ class _Mapping:
         coord_e = self.__get_coord_e(displacement_matrix)
 
         # get the first derivatives of the shape functions as a (nq, dim, npe) array
-        dN_q = group_elem.get_shape_derivatives_ref(matrix_type, 1)
+        dN_q = group_elem.get_reference_shape_derivatives(matrix_type, 1)
         dNdr_q = dN_q[:, 0]
 
-        dxdr_e_q = np.einsum("qn,end->eqd", dNdr_q, coord_e, optimize="optimal")
+        dxdr_e_q = dNdr_q @ coord_e  # (nq, npe) @ (ne, npe, d)
 
         if dim == 1:
             normals_e_q = np.cross((0, 0, 1), dxdr_e_q)
         else:
             dNds_q = dN_q[:, 1]
-            dxds_e_q = np.einsum("qn,end->eqd", dNds_q, coord_e, optimize="optimal")
+            dxds_e_q = dNds_q @ coord_e
             normals_e_q = np.cross(dxdr_e_q, dxds_e_q)
 
         if normalize:
@@ -174,13 +174,13 @@ class _Mapping:
     ) -> FeArray:
         """x(ξ) at the integration points (ne, nq, 3)."""
 
-        N_q = self.__group_elem.get_shape_functions_ref(matrix_type)
+        N_q = self.__group_elem.get_shape_functions(matrix_type)
 
         coord_e = self.__get_coord_e(displacement_matrix)
         if elements is not None and elements.size != 0:
             coord_e = coord_e[elements]
 
-        x_e_q = np.einsum("qin,end->eqd", N_q, coord_e, optimize="optimal")
+        x_e_q = N_q[:, 0, :] @ coord_e  # (nq, npe) @ (ne, npe, d)
 
         return FeArray.asfearray(x_e_q)
 
@@ -195,7 +195,7 @@ class _Mapping:
         N_n = group_elem._eval_functions(group_elem._get_shape_functions(), xi_n)[
             :, 0
         ]  # (nn, npe)
-        return np.einsum("np,npd->nd", N_n, coord_n)
+        return (N_n[:, None, :] @ coord_n)[:, 0]
 
     def __get_physical_node_tangents(
         self, xi_n: _types.FloatArray, elements_n: _types.IntArray
@@ -206,7 +206,7 @@ class _Mapping:
         dN_n = group_elem._eval_functions(
             group_elem._get_shape_derivatives(1), xi_n
         )  # (nn, dim, npe)
-        return np.einsum("nkp,npd->nkd", dN_n, coord_n)
+        return dN_n @ coord_n
 
     # --------------------------------------------------------------------------------------------
     # Jacobians
@@ -257,7 +257,7 @@ class _Mapping:
         self, matrix_type: MatrixType, coord_e: _types.FloatArray
     ) -> _types.FloatArray:
         """∂(coord_e)/∂ξ at the integration points (ne, nq, dim, ncols), once per affine element."""
-        dN_q = self.__group_elem.get_shape_derivatives_ref(
+        dN_q = self.__group_elem.get_reference_shape_derivatives(
             matrix_type, 1
         )  # (nq, dim, npe)
         affine_e = self.__is_affine()
@@ -293,7 +293,9 @@ class _Mapping:
     def __get_simplex_jacobian_matrix(self) -> _types.FloatArray:
         """Jacobian matrix of each linear simplex (ne, dim, ncols), plain."""
         group_elem = self.__group_elem
-        dN = group_elem.get_shape_derivatives_ref(MatrixType.RIGI, 1)[0]  # (dim, npe)
+        dN = group_elem.get_reference_shape_derivatives(MatrixType.RIGI, 1)[
+            0
+        ]  # (dim, npe)
         if group_elem.dim == group_elem.in_dim:
             # nodes first, so the product needs no transposed copy
             coord_p = group_elem.coord[group_elem._nodes_idx[group_elem.connect.T]][
@@ -323,7 +325,7 @@ class _Mapping:
     @cache_computed_values
     def __get_shape_gradients(self) -> FeArray:
         """∂N/∂x of each linear simplex (ne, 1, dim, npe)."""
-        dN = self.__group_elem.get_shape_derivatives_ref(MatrixType.RIGI, 1)[
+        dN = self.__group_elem.get_reference_shape_derivatives(MatrixType.RIGI, 1)[
             0
         ]  # (dim, npe)
         invJ = self.__get_inverse_jacobian_plain()  # (ne, dim, dim)
@@ -399,7 +401,7 @@ class _Mapping:
             if self.__is_simplex() and group_elem.dim > 0:
                 return self.__broadcast_q(self.__get_shape_gradients(), matrix_type)
             invJ_e_q = self.get_inverse_jacobian_matrix(matrix_type)
-            dN_q = group_elem.get_shape_derivatives_ref(matrix_type, 1)
+            dN_q = group_elem.get_reference_shape_derivatives(matrix_type, 1)
             return invJ_e_q @ FeArray.from_quadrature_values(dN_q, invJ_e_q.shape[0])
 
         invJ_e_q = self.get_inverse_jacobian_matrix(matrix_type)  # (ne, nq, dim, dim)
@@ -428,7 +430,9 @@ class _Mapping:
         group_elem = self.__group_elem
         dim = group_elem.dim
         xi_q = group_elem.get_quadrature(matrix_type).coord
-        ddN_q = group_elem.get_shape_derivatives_ref(matrix_type, 2)  # (nq, dim, npe)
+        ddN_q = group_elem.get_reference_shape_derivatives(
+            matrix_type, 2
+        )  # (nq, dim, npe)
 
         hessian_q = np.zeros((ddN_q.shape[0], dim, dim, ddN_q.shape[2]))
         dN = group_elem._get_shape_derivatives(1)
@@ -467,11 +471,10 @@ class _Mapping:
 
         # affine: ξ = (x - b) J⁻¹
         xi_n = np.empty((nn, dim))
-        xi_n[affine_n] = np.einsum(
-            "nd,ndk->nk",
-            x_n[affine_n] - b_e[elements_n[affine_n]],
-            invJ_e[elements_n[affine_n]],
-        )
+        xi_n[affine_n] = (
+            (x_n[affine_n] - b_e[elements_n[affine_n]])[:, None, :]
+            @ invJ_e[elements_n[affine_n]]
+        )[:, 0]
         if not iterative_n.any():
             return xi_n
 

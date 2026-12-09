@@ -47,7 +47,7 @@ class RigidContact(simulations.Elastic):
         matrix_type = MatrixType.MASS
 
         # deformed contact-surface quadrature coordinates x = X + u
-        N_q = group_elem.get_shape_functions_ref(matrix_type)[:, 0, :]
+        N_q = group_elem.get_shape_functions(matrix_type)[:, 0, :]
         x_e_q = group_elem.get_quadrature_coordinates(matrix_type).copy()
         u_e = u.reshape(-1, self.dim)[group_elem.connect]
         x_e_q[..., : self.dim] += FeArray.asfearray(np.einsum("pn,enc->epc", N_q, u_e))

@@ -197,7 +197,7 @@ class Beam(_Simu):
         coord_e_q = group_elem.get_quadrature_coordinates(matrix_type, elements)
         wj_e_q = group_elem.get_weighted_jacobian(matrix_type)[elements]
         N_e_q = self.__get_shape_functions()[elements]
-        N_lag_q = group_elem.get_shape_functions_ref(matrix_type)[:, 0, :]
+        N_lag_q = group_elem.get_shape_functions(matrix_type)[:, 0, :]
         space = self._get_function_space(problem_type)
 
         dofs_values_u = np.zeros((ne * dpn * npe, len(unknowns)))
@@ -470,15 +470,15 @@ class Beam(_Simu):
         dpn = self._structure.num_dofs_per_node
         space = self._get_function_space()
         dofs = space.num_nodes * dpn
-        norms = {
+        dict_norms = {
             f"{name}_norm": role
             for name, role in zip(self.dict_dof_fields[self.U], ROLES)
         }
 
-        if result in norms:
+        if result in dict_norms:
             # the translations' norm, rotations left out
             values_n = space.get_mesh_values(
-                self._state.get_dofs_values(norms[result], self.U), dpn
+                self._state.get_dofs_values(dict_norms[result], self.U), dpn
             )
             values = np.linalg.norm(values_n[:, : {1: 1, 3: 2, 6: 3}[dpn]], axis=1)
 

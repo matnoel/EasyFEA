@@ -53,14 +53,14 @@ def test_shape_functions_are_one_on_their_node_and_a_partition_of_unity(elem_typ
     ref = reference(elem_type)
     N = ref._eval_functions(ref._get_shape_functions(), ref.get_local_coords())[:, 0]
     assert np.allclose(N, np.eye(ref.num_nodes_per_element), atol=1e-10)
-    N_q = ref.get_shape_functions_ref(MatrixType.RIGI)
+    N_q = ref.get_shape_functions(MatrixType.RIGI)
     assert np.allclose(N_q.sum(-1), 1)
 
 
 @pytest.mark.parametrize("elem_type", [ElemType.TRI3, ElemType.QUAD4, ElemType.HEXA8])
 def test_shape_derivatives_sum_to_zero_over_the_nodes(elem_type):
     ref = reference(elem_type)
-    dN = ref.get_shape_derivatives_ref(MatrixType.RIGI, 1)
+    dN = ref.get_reference_shape_derivatives(MatrixType.RIGI, 1)
     assert dN.shape[1] == ref.dim and np.allclose(dN.sum(-1), 0)
 
 

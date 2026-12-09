@@ -740,9 +740,7 @@ class Mesh(Observable):
             # get the number of elements per nodes
             sum = np.ravel(connect_n_e.sum(axis=1))
             # get the normal vector on normal
-            normal_n = np.einsum(
-                "ni,n->ni", connect_n_e @ normal_e, 1 / sum, optimize="optimal"
-            )
+            normal_n = (connect_n_e @ normal_e) / sum[:, None]
 
             # normalize vector
             normal_n = normalize(normal_n)
@@ -1131,12 +1129,9 @@ class Mesh(Observable):
                 partner._get_shape_functions(), coord_in_elem_n[mask]
             )[:, 0]
 
-            interpolated_values_n[mask_idx] = np.einsum(
-                "ni,nid->nd",
-                evaluated_shape_functions,
-                dofs_values_n,
-                optimize=True,
-            )
+            interpolated_values_n[mask_idx] = (
+                evaluated_shape_functions[:, None, :] @ dofs_values_n
+            )[:, 0]
             remaining[mask_idx] = False
 
         return interpolated_values_n
@@ -1184,7 +1179,7 @@ class Mesh(Observable):
             vect_i = (
                 coordo - corner
             )  # vector coordinates from the first corner of the edge
-            scalar_product = np.einsum("ni,i", vect_i, vect, optimize="optimal")
+            scalar_product = vect_i @ vect
             cross_product = np.cross(vect_i, vect)
             norm = np.linalg.norm(cross_product, axis=1)
 

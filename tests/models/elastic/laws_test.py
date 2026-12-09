@@ -28,9 +28,9 @@ def _voigt_scale(dim: int) -> np.ndarray:
     return np.array([1.0] * dim + [np.sqrt(2)] * (n - dim))
 
 
-def _kelvin_of(C_voigt: np.ndarray) -> np.ndarray:
-    w = _voigt_scale(2 if C_voigt.shape[-1] == 3 else 3)
-    return C_voigt * np.outer(w, w)
+def _kelvin_of(c_voigt: np.ndarray) -> np.ndarray:
+    w = _voigt_scale(2 if c_voigt.shape[-1] == 3 else 3)
+    return c_voigt * np.outer(w, w)
 
 
 NE = 4
@@ -173,9 +173,9 @@ def test_anisotropic_from_voigt_is_the_kelvin_c(subtests):
             C_kelvin = Isotropic(dim, E=210e3, v=0.3).C
             kelvin_scale = np.ones(C_kelvin.shape[0])
             kelvin_scale[dim:] = np.sqrt(2)
-            C_voigt = C_kelvin / np.outer(kelvin_scale, kelvin_scale)
+            c_voigt = C_kelvin / np.outer(kelvin_scale, kelvin_scale)
 
-            aniso = Anisotropic(dim, C_voigt, True)
+            aniso = Anisotropic(dim, c_voigt, True)
 
             np.testing.assert_allclose(aniso.C, C_kelvin, atol=1e-6)
 

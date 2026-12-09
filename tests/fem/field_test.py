@@ -26,7 +26,7 @@ def mesh() -> Mesh:
 
 def _shape_function(field: Field) -> np.ndarray:
     """N of the active node at the quadrature points, (ne, nq)."""
-    N_q = field.group_elem.get_shape_functions_ref(field.matrix_type)[
+    N_q = field.group_elem.get_shape_functions(field.matrix_type)[
         :, 0, field._get_current_active_node()
     ]
     return np.broadcast_to(N_q, (field.group_elem.num_elements, N_q.size))

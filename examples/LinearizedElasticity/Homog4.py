@@ -22,7 +22,7 @@ from easyfea.fem import LagrangeCondition, FeArray, MatrixType
 
 def compute_ukl(
     simu: simulations.Elastic,
-    Ekl: np.ndarray,
+    e_kl: np.ndarray,
     nodes_kubc: np.ndarray | None = None,
     paired_nodes: np.ndarray | None = None,
     plt_sol=False,
@@ -36,13 +36,13 @@ def compute_ukl(
     if nodes_kubc is not None:
 
         def func_ux(x, y, z):
-            return Ekl.dot([x, y, z])[0]
+            return e_kl.dot([x, y, z])[0]
 
         def func_uy(x, y, z):
-            return Ekl.dot([x, y, z])[1]
+            return e_kl.dot([x, y, z])[1]
 
         def func_uz(x, y, z):
-            return Ekl.dot([x, y, z])[2]
+            return e_kl.dot([x, y, z])[2]
 
         simu.add_dirichlet(nodes_kubc, [func_ux, func_uy, func_uz], directions)
 
@@ -51,7 +51,7 @@ def compute_ukl(
             nodes = np.array([n0, n1])
 
             delta = coord[n0] - coord[n1]
-            values = Ekl @ delta
+            values = e_kl @ delta
 
             for d, direction in enumerate(directions):
                 dofs = simu.get_nodes_dofs(nodes, [direction])

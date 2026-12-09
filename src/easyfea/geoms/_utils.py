@@ -242,7 +242,7 @@ def normalize(array: _types.Coords) -> _types.FloatArray:
     elif array.ndim == 2:
         norms = np.linalg.norm(array, axis=1)
         norms[norms == 0] = 1
-        return np.einsum("ij,i->ij", array, 1 / norms, optimize="optimal")
+        return array / norms[:, None]
     else:
         raise Exception("The array is the wrong size")
 
@@ -359,9 +359,7 @@ def rotate(
 
     old_coord = np.reshape(coord, (-1, 3))
 
-    new_coord: _types.AnyArray = (
-        np.einsum("ij,nj->ni", rot_mat, old_coord - center, optimize="optimal") + center
-    )
+    new_coord: _types.AnyArray = (old_coord - center) @ rot_mat.T + center
 
     return new_coord
 
@@ -391,7 +389,7 @@ def mirror(coord: _types.AnyArray, point=(0, 0, 0), n=(1, 0, 0)) -> _types.Float
 
     d = (old_coord - point) @ n
 
-    new_coord = old_coord - np.einsum("n,i->ni", 2 * d, n, optimize="optimal")
+    new_coord = old_coord - np.outer(2 * d, n)
 
     return new_coord
 
@@ -511,7 +509,9 @@ def find_circles_intersections(circle1, circle2) -> _types.AnyArray:
 # others
 
 
-def compute_angle_between(a: _types.AnyArray, b: _types.AnyArray) -> float:
+def compute_angle_between(
+    a: _types.AnyArray, b: _types.AnyArray
+) -> _types.FloatArray | float:
     """Computes the angle between vectors a and b (rad).
     https://math.stackexchange.com/questions/878785/how-to-find-an-angle-in-range0-360-between-2-vectors
     """
@@ -519,13 +519,7 @@ def compute_angle_between(a: _types.AnyArray, b: _types.AnyArray) -> float:
     a = as_coords(a)
     b = as_coords(b)
 
-    ida = "ni" if len(a.shape) == 2 else "i"
-    idb = "ni" if len(b.shape) == 2 else "i"
-    id = "n" if (len(a.shape) == 2 or len(b.shape) == 2) else ""
-
-    proj = np.einsum(
-        f"{ida},{idb}->{id}", normalize(a), normalize(b), optimize="optimal"
-    )
+    proj = (normalize(a) * normalize(b)).sum(axis=-1)
 
     # clipped: round-off can push a colinear projection past 1
     angle = np.arccos(np.clip(proj, -1, 1))

@@ -794,7 +794,7 @@ def plot_boundary_conditions(
 
         else:
             # will try to display as an arrow
-            # if dofsValues are null, will display as points
+            # if dofs_values are null, will display as points
 
             # two display vectors (translation and rotation)
             start = bc_coord[nodes]

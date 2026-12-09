@@ -97,7 +97,7 @@ class Circle(_Geom):
 
         mat = compute_jacobian_matrix(i, n)
 
-        coord = np.einsum("ij,nj->ni", mat, self.coord - center.coord) + center.coord
+        coord = (self.coord - center.coord) @ mat.T + center.coord
 
         for p, point in enumerate(self.points):
             point.coord = coord[p]
@@ -181,7 +181,7 @@ class Circle(_Geom):
         mat = compute_jacobian_matrix(i, n)
 
         # change base
-        lines = np.einsum("ij,nj->ni", mat, lines) + p_c.coord
+        lines = lines @ mat.T + p_c.coord
 
         return lines, points[1:]
 
@@ -423,6 +423,6 @@ class CircleArc(_Geom):
         mat = compute_jacobian_matrix(i, n)
 
         # transform coordinates
-        lines = np.einsum("ij,nj->ni", mat, lines) + p_c.coord
+        lines = lines @ mat.T + p_c.coord
 
         return lines, points[[0, -1]]

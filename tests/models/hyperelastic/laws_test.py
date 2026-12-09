@@ -110,11 +110,13 @@ def test_hyperelastic_starts_undamped_and_passive():
 def _laws_of_k() -> dict:
     """Each law that has a `K`, as a function of it."""
     return {
-        "NeoHookean": lambda K_: NeoHookean(3, K_),
-        "MooneyRivlin": lambda K_: MooneyRivlin(3, K1, K2, K_),
-        "CiarletGeymonat": lambda K_: CiarletGeymonat(3, K1, K2, K_),
-        "SaintVenantKirchhoff": lambda K_: SaintVenantKirchhoff(3, LMBDA, MU, K_),
-        "HolzapfelOgden": lambda K_: HolzapfelOgden(3, **{**HO, "K": K_}, T1=T1, T2=T2),
+        "NeoHookean": lambda k_arg: NeoHookean(3, k_arg),
+        "MooneyRivlin": lambda k_arg: MooneyRivlin(3, K1, K2, k_arg),
+        "CiarletGeymonat": lambda k_arg: CiarletGeymonat(3, K1, K2, k_arg),
+        "SaintVenantKirchhoff": lambda k_arg: SaintVenantKirchhoff(3, LMBDA, MU, k_arg),
+        "HolzapfelOgden": lambda k_arg: HolzapfelOgden(
+            3, **{**HO, "K": k_arg}, T1=T1, T2=T2
+        ),
     }
 
 
@@ -129,13 +131,13 @@ def test_hyperelastic_k_held_as_a_field_is_each_point_own_law(
     K_e = 100.0 * np.arange(1, ne + 1)
     K_e_q = K_e[:, None] + np.arange(nq)
     for name, law in _laws_of_k().items():
-        for shape, K_ in (("(Ne,)", K_e), ("(Ne, Nq)", K_e_q)):
-            field = law(K_)
+        for shape, k_arg in (("(Ne,)", K_e), ("(Ne, Nq)", K_e_q)):
+            field = law(k_arg)
             for compute in ("compute_strain_energy", "compute_dWde", "compute_d2Wde"):
                 with subtests.test(f"{name} {shape} {compute}"):
                     actual = getattr(field, compute)(at_points)
                     for e, q in ((0, 0), (0, nq - 1), (ne - 1, 0)):
-                        K_point = float(K_e_q[e, q] if K_ is K_e_q else K_e[e])
+                        K_point = float(K_e_q[e, q] if k_arg is K_e_q else K_e[e])
                         expected = getattr(law(K_point), compute)(at_points)
                         assert np.array_equal(actual[e, q], expected[e, q])
 

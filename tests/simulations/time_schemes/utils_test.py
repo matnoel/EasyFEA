@@ -66,9 +66,9 @@ LOAD_SHARES = {
 def test_time_schemes_evaluate_load_blends_the_step_loads_like_the_evaluation_point(
     subtests,
 ):
-    F_tn, F_tnp1 = np.array([1.0, 2.0]), np.array([5.0, -3.0])
+    f_tn, f_tnp1 = np.array([1.0, 2.0]), np.array([5.0, -3.0])
     for name, (scheme, share) in LOAD_SHARES.items():
         with subtests.test(scheme=name):
-            load = scheme.evaluate_load(F_tn, F_tnp1)
+            load = scheme.evaluate_load(f_tn, f_tnp1)
 
-            assert np.allclose(load, share * F_tnp1 + (1 - share) * F_tn, rtol=1e-14)
+            assert np.allclose(load, share * f_tnp1 + (1 - share) * f_tn, rtol=1e-14)

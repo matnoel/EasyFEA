@@ -156,7 +156,7 @@ class Field:
             return self.interpolate(self._get_dofs_values())
 
         node = self._get_current_active_node()
-        N_q = self.group_elem.get_shape_functions_ref(self.__matrix_type)
+        N_q = self.group_elem.get_shape_functions(self.__matrix_type)
         N_e_q = FeArray.from_quadrature_values(
             N_q[..., node], self.group_elem.num_elements
         )
@@ -287,8 +287,8 @@ class Field:
         dofs_values_e = group_elem.locate_sol(dofs_values, dpn).reshape(ne, npe, dpn)
 
         # get (ne, nq, dpn) interpolated values
-        N_q = group_elem.get_shape_functions_ref(self.matrix_type)
-        values_e_q = np.einsum("end,qin->eqd", dofs_values_e, N_q, optimize="optimal")
+        N_q = group_elem.get_shape_functions(self.matrix_type)
+        values_e_q = N_q[:, 0, :] @ dofs_values_e  # (nq, npe) @ (ne, npe, dpn)
 
         return FeArray.asfearray(values_e_q)
 

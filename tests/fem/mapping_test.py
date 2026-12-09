@@ -59,7 +59,7 @@ def test_get_inverse_jacobian_matrix_inverts_the_jacobian_matrix(rectangle):
 
 def test_get_shape_derivatives_of_a_rectangle_scale_by_its_sides(rectangle):
     dN = np.asarray(_Mapping(rectangle).get_shape_derivatives(RIGI, 1))
-    ref = np.asarray(rectangle.get_shape_derivatives_ref(RIGI, 1))
+    ref = np.asarray(rectangle.get_reference_shape_derivatives(RIGI, 1))
     assert dN.shape == (1, ref.shape[0], 2, 4)
     assert np.allclose(dN[0, :, 0], ref[:, 0] / 1.0)  # dx/dξ = 1
     assert np.allclose(dN[0, :, 1], ref[:, 1] / 0.5)  # dy/dη = 1/2

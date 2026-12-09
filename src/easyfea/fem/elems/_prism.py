@@ -133,27 +133,8 @@ class _PRISM6(_ReferenceElement):
         return super()._get_shape_derivatives_4()
 
 
-class _PRISM15(_ReferenceElement):
-    #            w
-    #            ^
-    #            |
-    #            3
-    #          ,/|`\
-    #        12  |  13
-    #      ,/    |    `\
-    #     4------14-----5
-    #     |      8      |
-    #     |    ,/|`\    |
-    #     |  ,/  |  `\  |
-    #     |,/    |    `\|
-    #    ,10      |     11
-    #  ,/ |      0      | \
-    # u   |    ,/ `\    |   v
-    #     |  ,6     `7  |
-    #     |,/         `\|
-    #     1------9------2
-
-    _reduced_orders = {MatrixType.RIGI: 2, MatrixType.MASS: 2}
+class _QuadraticPrism(_ReferenceElement):
+    """The numbering PRISM15 and PRISM18 share (corners, mid-edge nodes); PRISM18 only adds the face-centre nodes."""
 
     @property
     def origin(self) -> list[int]:
@@ -177,6 +158,46 @@ class _PRISM15(_ReferenceElement):
         )
 
     @property
+    def segments(self) -> _types.IntArray:
+        return np.array(
+            [
+                [0, 6, 1],
+                [2, 7, 0],
+                [0, 8, 3],
+                [1, 9, 2],
+                [1, 10, 4],
+                [2, 11, 5],
+                [3, 12, 4],
+                [5, 13, 3],
+                [4, 14, 5],
+            ],
+            dtype=int,
+        )
+
+
+class _PRISM15(_QuadraticPrism):
+    #            w
+    #            ^
+    #            |
+    #            3
+    #          ,/|`\
+    #        12  |  13
+    #      ,/    |    `\
+    #     4------14-----5
+    #     |      8      |
+    #     |    ,/|`\    |
+    #     |  ,/  |  `\  |
+    #     |,/    |    `\|
+    #    ,10      |     11
+    #  ,/ |      0      | \
+    # u   |    ,/ `\    |   v
+    #     |  ,6     `7  |
+    #     |,/         `\|
+    #     1------9------2
+
+    _reduced_orders = {MatrixType.RIGI: 2, MatrixType.MASS: 2}
+
+    @property
     def faces(self) -> _types.IntArray:
         return np.array(
             [
@@ -195,23 +216,6 @@ class _PRISM15(_ReferenceElement):
         list_z = [-1, -1, -1, 1, 1, 1, -1, -1, 0, -1, 0, 0, 1, 1, 1]
         local_coords = np.array([list_x, list_y, list_z]).T
         return local_coords
-
-    @property
-    def segments(self) -> _types.IntArray:
-        return np.array(
-            [
-                [0, 6, 1],
-                [2, 7, 0],
-                [0, 8, 3],
-                [1, 9, 2],
-                [1, 10, 4],
-                [2, 11, 5],
-                [3, 12, 4],
-                [5, 13, 3],
-                [4, 14, 5],
-            ],
-            dtype=int,
-        )
 
     def _get_shape_functions(self) -> _types.FloatArray:
         N1 = lambda r, s, t: -(t - 1) * (r + s - 1) * (2 * r + 2 * s + t) / 2
@@ -376,7 +380,7 @@ class _PRISM15(_ReferenceElement):
         return super()._get_shape_derivatives_4()
 
 
-class _PRISM18(_ReferenceElement):
+class _PRISM18(_QuadraticPrism):
     #            w
     #            ^
     #            |
@@ -397,27 +401,6 @@ class _PRISM18(_ReferenceElement):
     #     1------9------2
 
     @property
-    def origin(self) -> list[int]:
-        return [0, 0, -1]
-
-    @property
-    def triangles(self) -> list[int]:
-        return super().triangles
-
-    @property
-    def surfaces(self) -> _types.IntArray:
-        return np.array(
-            [
-                [0, 6, 1, 10, 4, 12, 3, 8],  # 15
-                [0, 8, 3, 13, 5, 11, 2, 7],  # 16
-                [1, 9, 2, 11, 5, 14, 4, 10],  # 17
-                [3, 12, 4, 14, 5, 13, 3, 3],  # tri z=1
-                [0, 7, 2, 9, 1, 6, 0, 0],  # tri z=-1
-            ],
-            dtype=int,
-        )
-
-    @property
     def faces(self) -> _types.IntArray:
         return np.array(
             [
@@ -436,22 +419,6 @@ class _PRISM18(_ReferenceElement):
         list_z = [-1, -1, -1, 1, 1, 1, -1, -1, 0, -1, 0, 0, 1, 1, 1, 0, 0, 0]
         local_coords = np.array([list_x, list_y, list_z]).T
         return local_coords
-
-    @property
-    def segments(self) -> _types.IntArray:
-        return np.array(
-            [
-                [0, 6, 1],
-                [2, 7, 0],
-                [0, 8, 3],
-                [1, 9, 2],
-                [1, 10, 4],
-                [2, 11, 5],
-                [3, 12, 4],
-                [5, 13, 3],
-                [4, 14, 5],
-            ]
-        )
 
     def _get_shape_functions(self) -> _types.FloatArray:
         N1 = lambda r, s, t: t * (t - 1) * (r + s - 1) * (2 * r + 2 * s - 1) / 2

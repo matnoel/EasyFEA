@@ -73,11 +73,11 @@ def assert_spans(elem_type: ElemType, space: list[tuple]) -> None:
     xi_q = group_elem.get_quadrature(matrix_type).coord
     # k-th pure derivatives of the shape functions at the quadrature points, (nq, dim, npe); k = 0 has dim 1
     derivatives = [
-        group_elem.get_shape_functions_ref(matrix_type),
-        group_elem.get_shape_derivatives_ref(matrix_type, 1),
-        group_elem.get_shape_derivatives_ref(matrix_type, 2),
-        group_elem.get_shape_derivatives_ref(matrix_type, 3),
-        group_elem.get_shape_derivatives_ref(matrix_type, 4),
+        group_elem.get_shape_functions(matrix_type),
+        group_elem.get_reference_shape_derivatives(matrix_type, 1),
+        group_elem.get_reference_shape_derivatives(matrix_type, 2),
+        group_elem.get_reference_shape_derivatives(matrix_type, 3),
+        group_elem.get_reference_shape_derivatives(matrix_type, 4),
     ]
 
     for powers in space:

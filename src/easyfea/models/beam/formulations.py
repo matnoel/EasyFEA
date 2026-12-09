@@ -353,7 +353,7 @@ def __get_euler_bernoulli_shape_functions(
 ) -> FeArray:
     """Euler-Bernoulli N: u, rx Lagrange, v, w Hermite and the rotations their slopes."""
     dofs = __get_dofs(dim, group_elem.num_nodes_per_element)
-    N_q = group_elem.get_shape_functions_ref(matrix_type)[:, 0]
+    N_q = group_elem.get_shape_functions(matrix_type)[:, 0]
     N_e_q = np.zeros((group_elem.num_elements, len(N_q), dofs.shape[1], dofs.size))
     for unknown, _ in __LAGRANGE[dim]:
         N_e_q[:, :, unknown, dofs[:, unknown]] = N_q
@@ -432,7 +432,7 @@ def __get_lagrange_strain_matrix(
 ) -> FeArray:
     """Every Timoshenko strain row at `matrix_type`, straight from N: 1D [ux'], 2D [ux', rz', v'-rz], 3D [ux', rx', -ry', rz', v'-rz, w'+ry]."""
     dofs = __get_dofs(dim, group_elem.num_nodes_per_element)
-    N_q = group_elem.get_shape_functions_ref(matrix_type)[:, 0]
+    N_q = group_elem.get_shape_functions(matrix_type)[:, 0]
     dN_e_q = group_elem.get_shape_derivatives(matrix_type, 1)[:, :, 0]
     ne, nq = dN_e_q.shape[:2]
     # one strain per unknown
@@ -460,7 +460,7 @@ def __get_timoshenko_shape_functions(
 ) -> FeArray:
     """Timoshenko N: every unknown Lagrange."""
     dpn = len(BeamFormulation.UNKNOWNS[dim])
-    N_q = group_elem.get_shape_functions_rep(matrix_type, dpn)
+    N_q = group_elem.get_shape_functions_matrix(matrix_type, dpn)
     return FeArray.from_quadrature_values(N_q, group_elem.num_elements)
 
 

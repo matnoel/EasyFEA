@@ -227,7 +227,7 @@ def mixed_incompressibility(
     group_elem = kinematics.group_elem
     matrix_type = kinematics.matrix_type
     wj_e_q = group_elem.get_weighted_jacobian(matrix_type)
-    N_q = p_group_elem.get_shape_functions_ref(matrix_type)[:, 0]
+    N_q = p_group_elem.get_shape_functions(matrix_type)[:, 0]
     if N_q.shape[0] != wj_e_q.shape[1]:
         raise ValueError(
             f"p's {p_group_elem.elem_type} has {N_q.shape[0]} points at "
@@ -387,8 +387,8 @@ def following_pressure(
     weights = quadrature.weights
 
     # Reference-frame shape functions and r-/s-derivatives
-    N_q = group_elem.get_shape_functions_ref(matrix_type)[:, 0, :]  # (nq, npe)
-    dN_q = group_elem.get_shape_derivatives_ref(matrix_type, 1)  # (nq, 2, npe)
+    N_q = group_elem.get_shape_functions(matrix_type)[:, 0, :]  # (nq, npe)
+    dN_q = group_elem.get_reference_shape_derivatives(matrix_type, 1)  # (nq, 2, npe)
     dNr_q = dN_q[:, 0, :]
     dNs_q = dN_q[:, 1, :]
 
@@ -511,7 +511,7 @@ def penalty_contact(
     wj_e_q = group_elem.get_weighted_jacobian(matrix_type)[
         active
     ]  # (num_active_elements, nq)
-    N_q = group_elem.get_shape_functions_ref(matrix_type)[:, 0, :]  # (nq, npe)
+    N_q = group_elem.get_shape_functions(matrix_type)[:, 0, :]  # (nq, npe)
     assert gap_e_q.shape[1] == wj_e_q.shape[1], (
         "gap_e_q / normal_e_q must be sampled at the `matrix_type` quadrature points."
     )

@@ -83,7 +83,7 @@ class Kinematics:
         """return ne, nq, dim"""
         ne = self.__group_elem.num_elements
         dim = self.__displacement.size // self.__group_elem.num_nodes
-        nq = self.__group_elem.get_shape_functions_ref(self.__matrix_type).shape[0]
+        nq = self.__group_elem.get_shape_functions(self.__matrix_type).shape[0]
         return (ne, nq, dim)
 
     def get_parameter(

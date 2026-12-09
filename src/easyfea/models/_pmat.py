@@ -8,6 +8,7 @@
 import numpy as np
 
 from ..fem._kelvin_mandel import R2
+from ..fem.operators._utils import compute_einsum
 from ..utilities import _types
 
 
@@ -154,6 +155,6 @@ def apply_pmat(
         raise Exception("The matrix must be of dimension (ij) or (eij) or (epij).")
 
     ii = mi if mat_dim > p_dim else pi
-    new_m = np.einsum(f"{pi}{i1},{mi}jk,{pi}{id2}->{ii}il", P, M, P, optimize="optimal")
+    new_m = compute_einsum(f"{pi}{i1},{mi}jk,{pi}{id2}->{ii}il", P, M, P)
 
     return new_m

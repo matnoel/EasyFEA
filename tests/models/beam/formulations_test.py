@@ -189,7 +189,7 @@ def _get_selective_reduced_k_e(group_elem, D: np.ndarray, dim: int) -> np.ndarra
         if not rows:
             continue
         values = {
-            "N": group_elem.get_shape_functions_ref(matrix_type)[np.newaxis, :, 0],
+            "N": group_elem.get_shape_functions(matrix_type)[np.newaxis, :, 0],
             "dN": np.asarray(group_elem.get_shape_derivatives(matrix_type, 1))[:, :, 0],
         }
         nq = values["dN"].shape[1]

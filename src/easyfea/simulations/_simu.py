@@ -39,6 +39,7 @@ from ..fem import (
     MatrixType,
 )
 from ..fem._function_space import _FunctionSpace
+from ..fem.operators._utils import compute_einsum
 
 # materials
 from ..models import _IModel
@@ -388,8 +389,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self, saved: _SimuState, scalars: dict[str, Any]
     ) -> dict[str, Any]:
         """`saved` and `scalars` under the flat keys of `_get_dict_results`."""
-        roles = tuple(saved.dict_dofs_values)
-        return {**saved.get_results(self.dict_dof_fields, roles), **scalars}
+        tuple_roles = tuple(saved.dict_dofs_values)
+        return {**saved.get_results(self.dict_dof_fields, tuple_roles), **scalars}
 
     def __read(self, iter: int) -> tuple[_SimuState, dict[str, Any]]:
         """A copy of the state saved at `iter`, on the rank's mesh of its index, and its scalars; assembled from every rank's when saved over the ranks and read serially."""
@@ -1956,11 +1957,11 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         tic = Tic()
 
         problem = self.__get_problem(problem_type)
-        unknown = problem.get_unknown_mask()
+        is_unknown = problem.get_unknown_mask()
         if problem_type in problem.problem_types and len(problem.problem_types) > 1:
-            unknown = unknown[problem.dof_layout.slices[problem_type]]
-        dofs_known = np.flatnonzero(~unknown)
-        dofs_unknown = np.flatnonzero(unknown)
+            is_unknown = is_unknown[problem.dof_layout.slices[problem_type]]
+        dofs_known = np.flatnonzero(~is_unknown)
+        dofs_unknown = np.flatnonzero(is_unknown)
 
         tic.tac("Solver", f"Get dofs ({problem_type})", self._verbosity)
 
@@ -2497,7 +2498,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             matrix_type = MatrixType.MASS
             coord_e_q = space_group.get_quadrature_coordinates(matrix_type, elements)
 
-            N_q = space_group.get_shape_functions_ref(matrix_type)
+            N_q = space_group.get_shape_functions(matrix_type)
             wj_e_q = space_group.get_weighted_jacobian(matrix_type)[elements]
 
             # initialize the matrix of values for each point used by the elements and each quadrature point (ne*npe, dir)
@@ -2515,9 +2516,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                         coord_e_q, values[u], option="quadrature"
                     )
                     # integrate the elements (ne, nq, npe)
-                    values_e_q = np.einsum(
-                        "ep,ep,pin->epn", wj_e_q, eval_e_q, N_q, optimize="optimal"
-                    )
+                    values_e_q = compute_einsum("ep,ep,pin->epn", wj_e_q, eval_e_q, N_q)
 
                 else:
                     # evaluate on nodes
@@ -2536,9 +2535,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                         )[:, 0]
                         eval_e = eval_e @ N.T
                     # integrate the elements (ne, nq, npe)
-                    values_e_q = np.einsum(
-                        "ep,en,pin->epn", wj_e_q, eval_e, N_q, optimize="optimal"
-                    )
+                    values_e_q = compute_einsum("ep,en,pin->epn", wj_e_q, eval_e, N_q)
 
                 # set calculated (sum on integration points) values and dofs
                 dofs_values_u[:, u] = np.sum(values_e_q, axis=1).ravel()
@@ -2695,7 +2692,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         #     Nodes = np.append(Nodes, np.reshape(connect, -1))
 
         #     matrix_type = MatrixType.MASS
-        #     N_q = group_elem.get_shape_functions_ref(matrix_type)
+        #     N_q = group_elem.get_shape_functions(matrix_type)
         #     wj_e_q = group_elem.get_weighted_jacobian(matrix_type)[elements]
 
         #     # evaluate normals on quadrature points (ne, nq, in_dim)

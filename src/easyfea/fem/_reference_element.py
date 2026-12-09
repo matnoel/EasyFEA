@@ -275,7 +275,7 @@ class _ReferenceElement(ABC):
         """
 
     @cache_computed_values
-    def get_shape_functions_ref(self, matrix_type: MatrixType) -> _types.FloatArray:
+    def get_shape_functions(self, matrix_type: MatrixType) -> _types.FloatArray:
         """`_get_shape_functions` at the quadrature points (nq, 1, npe), read-only."""
         return self.__eval_at_quadrature(self._get_shape_functions(), matrix_type)
 
@@ -319,7 +319,7 @@ class _ReferenceElement(ABC):
             raise ValueError(f"order must be 1, 2, 3 or 4, not {order!r}.")
         return derivatives[order]()
 
-    def get_shape_derivatives_ref(
+    def get_reference_shape_derivatives(
         self, matrix_type: MatrixType, order: int
     ) -> _types.FloatArray:
         """`_get_shape_derivatives(order)` at the quadrature points (nq, dim, npe), read-only; ``order`` from 1 to 4."""

@@ -61,7 +61,7 @@ def uv(
     ``elements`` restricts the integral to those elements of ``group_elem``; the result stays full-group, exact zero outside.
     """
     wj_e_q = group_elem.get_weighted_jacobian(matrix_type)
-    N_q = group_elem.get_shape_functions_ref(matrix_type)
+    N_q = group_elem.get_shape_functions(matrix_type)
     ne, nq = wj_e_q.shape[:2]
     coef = FeArray.broadcast_coef(coef, ne, nq)
     coef, wj_e_q = restrict(elements, coef, wj_e_q)
@@ -106,7 +106,7 @@ def mass_along_normal(
     The per-quadrature-point integrand is ``Nᵀ · (n̂ ⊗ n̂) · N`` where ``n̂`` is
     the reference-configuration unit normal supplied by
     :meth:`_GroupElem.get_normals` and ``N`` is the block-diagonal
-    shape-function matrix from :meth:`_GroupElem.get_shape_functions_rep`. Typically
+    shape-function matrix from :meth:`_GroupElem.get_shape_functions_matrix`. Typically
     used to penalise / enforce the normal component on a surface (Robin-style
     ``k · u·n̂ · v·n̂`` boundary conditions).
 
@@ -121,7 +121,7 @@ def mass_along_normal(
     dim = 3
     wj_e_q = group_elem.get_weighted_jacobian(matrix_type)  # (ne, nq)
     ne, nq = wj_e_q.shape
-    N_q = group_elem.get_shape_functions_rep(matrix_type, dim)  # (nq, dim, dim·npe)
+    N_q = group_elem.get_shape_functions_matrix(matrix_type, dim)  # (nq, dim, dim·npe)
     n_e_q = group_elem.get_normals(matrix_type)  # (ne, nq, dim) unit normal
     nn_e_q = tensor_prod(n_e_q, n_e_q)  # (ne, nq, dim, dim)
 

@@ -1064,18 +1064,18 @@ def test_group_elem__n_is_the_kronecker_delta_at_the_nodes():
     assert rel_error(values[:, 0], np.eye(group_elem.num_nodes_per_element)) < 1e-12
 
 
-def test_group_elem_get_shape_functions_ref_is_a_partition_of_unity():
-    N_q = reference_element(ElemType.QUAD9).get_shape_functions_ref(MatrixType.MASS)
+def test_group_elem_get_shape_functions_is_a_partition_of_unity():
+    N_q = reference_element(ElemType.QUAD9).get_shape_functions(MatrixType.MASS)
 
     assert rel_error(N_q.sum(-1), 1.0) < 1e-12
 
 
-def test_group_elem_get_shape_functions_rep_is_block_diagonal(subtests):
+def test_group_elem_get_shape_functions_matrix_is_block_diagonal(subtests):
     group_elem = reference_element(ElemType.TRI6)
-    N_q = group_elem.get_shape_functions_ref(MatrixType.MASS)
+    N_q = group_elem.get_shape_functions(MatrixType.MASS)
     for repeat in [1, 2, 3]:
         with subtests.test(repeat=repeat):
-            N_rep = group_elem.get_shape_functions_rep(MatrixType.MASS, repeat)
+            N_rep = group_elem.get_shape_functions_matrix(MatrixType.MASS, repeat)
 
             assert N_rep.shape == (
                 N_q.shape[0],
@@ -1090,10 +1090,10 @@ def test_group_elem_get_shape_functions_rep_is_block_diagonal(subtests):
                 assert not np.any(others)
 
 
-def test_group_elem_get_shape_functions_rep_of_a_point_is_none():
+def test_group_elem_get_shape_functions_matrix_of_a_point_is_none():
     group_elem = _point()
 
-    assert group_elem.get_shape_functions_rep(MatrixType.MASS, 2) is None
+    assert group_elem.get_shape_functions_matrix(MatrixType.MASS, 2) is None
 
 
 def test_group_elem__shape_gradients_sums_to_zero_at_the_nodes():
@@ -1106,8 +1106,8 @@ def test_group_elem__shape_gradients_sums_to_zero_at_the_nodes():
     assert np.abs(dN_n.sum(-1)).max() < 1e-12
 
 
-def test_group_elem_get_shape_derivatives_ref_of_order_1_sums_to_zero():
-    dN_q = reference_element(ElemType.QUAD9).get_shape_derivatives_ref(
+def test_group_elem_get_reference_shape_derivatives_of_order_1_sums_to_zero():
+    dN_q = reference_element(ElemType.QUAD9).get_reference_shape_derivatives(
         MatrixType.MASS, 1
     )
 
@@ -1141,8 +1141,8 @@ def test_group_elem__shape_hessians_sums_to_zero_at_the_nodes():
     assert np.abs(ddN_n.sum(-1)).max() < 1e-10
 
 
-def test_group_elem_get_shape_derivatives_ref_of_order_2_sums_to_zero():
-    ddN_q = reference_element(ElemType.QUAD9).get_shape_derivatives_ref(
+def test_group_elem_get_reference_shape_derivatives_of_order_2_sums_to_zero():
+    ddN_q = reference_element(ElemType.QUAD9).get_reference_shape_derivatives(
         MatrixType.MASS, 2
     )
 
@@ -1223,8 +1223,8 @@ def test_group_elem__shape_derivatives_of_order_3_sum_to_zero_at_the_nodes():
     assert np.abs(dddN_n.sum(-1)).max() < 1e-9
 
 
-def test_group_elem_get_shape_derivatives_ref_of_order_3_sums_to_zero():
-    dddN_q = reference_element(ElemType.QUAD9).get_shape_derivatives_ref(
+def test_group_elem_get_reference_shape_derivatives_of_order_3_sums_to_zero():
+    dddN_q = reference_element(ElemType.QUAD9).get_reference_shape_derivatives(
         MatrixType.MASS, 3
     )
 
@@ -1241,24 +1241,27 @@ def test_group_elem__shape_derivatives_of_order_4_sum_to_zero_at_the_nodes():
     assert np.abs(ddddN_n.sum(-1)).max() < 1e-9
 
 
-def test_group_elem_get_shape_derivatives_ref_of_order_4_sums_to_zero():
-    ddddN_q = reference_element(ElemType.QUAD9).get_shape_derivatives_ref(
+def test_group_elem_get_reference_shape_derivatives_of_order_4_sums_to_zero():
+    ddddN_q = reference_element(ElemType.QUAD9).get_reference_shape_derivatives(
         MatrixType.MASS, 4
     )
 
     assert np.abs(ddddN_q.sum(-1)).max() < 1e-9
 
 
-def test_group_elem_get_shape_functions_ref_and_derivatives_of_a_point_are_none(
+def test_group_elem_get_shape_functions_and_derivatives_of_a_point_are_none(
     subtests,
 ):
     group_elem = GroupElemFactory.create(
         ElemType.POINT, np.array([[0], [1]]), np.array([[0.0, 0, 0], [1, 0, 0]])
     )
-    assert group_elem.get_shape_functions_ref(MatrixType.RIGI) is None
+    assert group_elem.get_shape_functions(MatrixType.RIGI) is None
     for order in [1, 2, 3, 4]:
         with subtests.test(order=order):
-            assert group_elem.get_shape_derivatives_ref(MatrixType.RIGI, order) is None
+            assert (
+                group_elem.get_reference_shape_derivatives(MatrixType.RIGI, order)
+                is None
+            )
 
 
 def test_group_elem_get_shape_derivatives_rejects_an_order_outside_1_to_2(subtests):
@@ -1269,12 +1272,14 @@ def test_group_elem_get_shape_derivatives_rejects_an_order_outside_1_to_2(subtes
                 group_elem.get_shape_derivatives(MatrixType.MASS, order)
 
 
-def test_group_elem_get_shape_derivatives_ref_rejects_an_order_outside_1_to_4(subtests):
+def test_group_elem_get_reference_shape_derivatives_rejects_an_order_outside_1_to_4(
+    subtests,
+):
     group_elem = reference_element(ElemType.QUAD9)
     for order in [0, 5, -1]:
         with subtests.test(order=order):
             with pytest.raises(ValueError, match="order must be 1, 2, 3 or 4"):
-                group_elem.get_shape_derivatives_ref(MatrixType.MASS, order)
+                group_elem.get_reference_shape_derivatives(MatrixType.MASS, order)
             with pytest.raises(ValueError, match="order must be 1, 2, 3 or 4"):
                 group_elem._get_shape_derivatives(order)
 
