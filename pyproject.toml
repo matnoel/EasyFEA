@@ -79,7 +79,7 @@ testpaths = ["tests"]
 addopts = '-n auto -m "not structure"'
 markers = [
     "mpi: runs under `make test-mpi`, skipped otherwise",
-    "structure: checks the source tree (naming, test layout), run by `make structure`, not while iterating",
+    "structure: checks the source tree (naming, test layout), run by `make test-structure`, not while iterating",
 ]
 filterwarnings = [
     "ignore::DeprecationWarning:vtkmodules.util.numpy_support",
