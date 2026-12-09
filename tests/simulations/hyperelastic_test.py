@@ -369,7 +369,7 @@ def test_hyperelastic_2d_plane_strain_results_are_the_3d_ones(subtests):
 
 
 # ----------------------------------------------
-# Over the ranks, `make test-mpi`
+# Over the ranks (`mpi` marker)
 # ----------------------------------------------
 
 

@@ -474,7 +474,7 @@ def test_elastic_2d_only_c_offers_no_out_of_plane_stress():
 
 
 # ----------------------------------------------
-# Over the ranks, `make test-mpi`
+# Over the ranks (`mpi` marker)
 # ----------------------------------------------
 
 

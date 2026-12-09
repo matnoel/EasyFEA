@@ -63,12 +63,33 @@ io = [
     "usd-core",
 ]
 jax = ["jax"]
+# parallel runs; petsc4py has no wheel: take both from conda-forge (pixi.toml, docs/howto/use_mpi.md)
+mpi = ["mpi4py", "petsc4py"]
+
+[dependency-groups]
+# Read the Docs builds with these, plus the viz, io and jax extras (.readthedocs.yaml)
+docs = [
+    "sphinx",
+    "sphinx-autodoc-typehints",
+    "pydata_sphinx_theme",
+    "sphinx-gallery==0.20.0",
+    "jupyter_sphinx",
+    "sphinx-design",
+    "sphinx-copybutton",
+    "myst-parser",
+    "scikit-learn",
+    "sympy",
+    "pyvista[all]>=0.49",  # interactive scenes come from the trame-pyvista plugin, checked in conf.py
+    "trame-vtk>=2.11.15",  # trame-pyvista refuses older trame-vtk with VTK 9.7, and the docs silently lose their interactive scenes
+    "meshio @ git+https://github.com/matnoel/meshio.git@medit_higher_order_elements",  # also in pixi.toml
+    "h5py",
+]
 
 [project.urls]
 Documentation = "https://easyfea.readthedocs.io/en/latest/"
-Repository = "https://github.com/matnoel/EasyFEA"
-Issues = "https://github.com/matnoel/EasyFEA/issues"
-Changelog = "https://github.com/matnoel/EasyFEA/blob/main/CHANGELOG.md"
+Repository = "https://github.com/matnoel/easyfea"
+Issues = "https://github.com/matnoel/easyfea/issues"
+Changelog = "https://github.com/matnoel/easyfea/blob/main/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -78,8 +99,8 @@ include = ["easyfea", "easyfea.*"]
 testpaths = ["tests"]
 addopts = "-n auto"
 markers = [
-    "mpi: runs under `make test-mpi`, skipped otherwise",
-    "structure: checks the source tree (naming, test layout), run by `make test-structure` or `pytest tests/structure`, not while iterating",
+    "mpi: runs under `pixi run test-mpi`, skipped otherwise",
+    "structure: checks the source tree (naming, test layout), run by `pixi run test-structure` or `pytest tests/structure`, not while iterating",
 ]
 filterwarnings = [
     "ignore::DeprecationWarning:vtkmodules.util.numpy_support",

@@ -2694,7 +2694,7 @@ def test_simu_add_dirichlet_skips_the_nodes_another_field_s_space_adds():
 
 
 # ----------------------------------------------
-# Over the ranks, `make test-mpi`
+# Over the ranks (`mpi` marker)
 # ----------------------------------------------
 
 _memory_or_folder = pytest.mark.parametrize(

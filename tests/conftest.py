@@ -35,10 +35,10 @@ def pytest_collection_modifyitems(
             items=[item for item in items if item not in kept]
         )
         items[:] = kept
-    """`mpi` tests run only under `mpirun` (`make test-mpi`)."""
+    """`mpi` tests run only under `mpirun` (`pixi run test-mpi`)."""
     if mpi.SIZE > 1:
         return
-    skip = pytest.mark.skip(reason="needs make test-mpi")
+    skip = pytest.mark.skip(reason="needs pixi run test-mpi")
     for item in items:
         if "mpi" in item.keywords:
             item.add_marker(skip)

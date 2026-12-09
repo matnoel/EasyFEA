@@ -15,18 +15,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v4
-        with:
-          python-version: "3.13"
-
-      - name: Install linters
-        run: uv pip install --system ".[lint]"
+      - name: Install pixi and the environment
+        uses: prefix-dev/setup-pixi@v0.11.3
 
       - name: Check formatting
-        run: make lint
+        run: pixi run lint

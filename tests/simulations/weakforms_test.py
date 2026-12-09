@@ -237,7 +237,7 @@ def test_weak_forms_nonlinear_solve_of_a_linear_form_is_the_linear_solve():
 
 
 # ----------------------------------------------
-# Over the ranks, `make test-mpi`
+# Over the ranks (`mpi` marker)
 # ----------------------------------------------
 
 

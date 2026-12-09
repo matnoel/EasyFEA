@@ -124,7 +124,7 @@ def test_residual_norm_raises_on_nan():
 
 
 # ----------------------------------------------
-# Over the ranks, `make test-mpi`
+# Over the ranks (`mpi` marker)
 # ----------------------------------------------
 
 

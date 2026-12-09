@@ -163,7 +163,7 @@ def test_thermal_every_solver_gives_the_slab_temperature(subtests):
 
 
 # ----------------------------------------------
-# Over the ranks, `make test-mpi`
+# Over the ranks (`mpi` marker)
 # ----------------------------------------------
 
 

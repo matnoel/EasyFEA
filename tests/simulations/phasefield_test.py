@@ -520,7 +520,7 @@ def test_phase_field_offers_zz_only_where_the_split_defines_it(subtests):
 
 
 # ----------------------------------------------
-# Over the ranks, `make test-mpi`
+# Over the ranks (`mpi` marker)
 # ----------------------------------------------
 
 

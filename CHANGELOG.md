@@ -45,9 +45,9 @@ This document describes the changes made to the project.
   argument, `Bilinear.Beam*` is replaced by the formulation's `Compute_K_e` and
   `Compute_M_e`, and the `EULER_BERNOULLI*` and `TIMOSHENKO*` element groups are gone.
 - A formulation is two local functions, `N` and `B`, wrapped in `BeamFormulation(N, B)`;
-  the Hermite shape functions are generated.
-  The `"Strain"` result has every generalized strain, `gy` and `gz` included; the shear
-  factors `ky` and `kz` are public; Euler-Bernoulli `Ty` and `Tz` come from equilibrium.
+  the Hermite shape functions are generated. The `"Strain"` result has every generalized
+  strain, `gy` and `gz` included; the shear factors `ky` and `kz` are public;
+  Euler-Bernoulli `Ty` and `Tz` come from equilibrium.
 - Beams are serial-only: run with `EASYFEA_MPI=off` under `mpirun`.
 - Fix: a beam inclined at an angle other than a multiple of 90° in 2D, or skew in 3D,
   was rotated by its frame transposed; its results change.

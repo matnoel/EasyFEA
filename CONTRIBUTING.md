@@ -1,63 +1,46 @@
-Contributors are welcome! To contribute, please follow these steps.
+Contributors are welcome! **easyfea** is an emerging project and your ideas are
+invaluable. Please keep our exchanges respectful and kind.
 
-1. Fork the **EasyFEA** Repository on GitHub via “Fork” on
-   https://github.com/matnoel/EasyFEA.
+# Set up
 
-2. On your machine, clone the repository and install EasyFEA in editable mode with:
+1. Fork https://github.com/matnoel/easyfea on GitHub, then clone your fork.
 
-   ```bash
-   git clone https://github.com/YOURNAME/EasyFEA.git
-   cd EasyFEA
-   python -m pip install -e ".[dev,lint,io,viz]"
-   ```
-
-   In editable mode (`-e`), code completion functionality may be compromised in your
-   integrated development environment
-   ([IDE](https://en.wikipedia.org/wiki/Integrated_development_environment)). To enable
-   code completion, it is necessary to include the **EasyFEA/src** directory path in the
-   additional resolution paths for the import search. The package lives in
-   `src/easyfea/` and is importable only once installed: reinstall with
-   `pip install -e .` after switching to a branch that moves files.
-
-   For example, in Visual Studio Code (VS Code), you can achieve this by adding
-   `<folder>/EasyFEA/src/` to "Python > Analysis: **Extra Paths**" in the Pylance
-   extension settings. Or you can add `<folder>/EasyFEA/src/` to your PYTHONPATH. Here,
-   `<folder>` indicates the path to the directory containing `EasyFEA/`.
-
-3. To develop a **new feature**, start working in a new branch via the
-   `git checkout -b my_new_feature` command.
-
-4. Format, then add new and changed files with `git add ...` and commit the changes with
-   `git commit -m "Update ..."`. The **Lint** check fails on unformatted code:
+2. Install [pixi](https://pixi.sh) and open the development environment:
 
    ```bash
-   make format
+   cd easyfea
+   pixi shell
    ```
 
-5. After implementing and validating your changes with **tests** (see
-   [Running tests](#running-tests) and [Writing tests](#writing-tests)) you can push the
-   branch to your fork for the first time with `git push -u origin my_new_feature`, then
-   just use `git push`.
+   The first time, this installs easyfea in editable mode with every tool needed to
+   test, format and lint. Leave the shell with `exit`.
 
-6. Carry out some additional work, then repeat steps **4** and **5.**
+   In your IDE, select `.pixi/envs/default/bin/python` as the interpreter.
 
-7. Use the GitHub interface at https://github.com/YOURNAME/EasyFEA to create a
-   pull-request for your changes.
+# Contribute
 
-**EasyFEA** is an emerging project with a strong commitment to growth and improvement.
-Your input and ideas are invaluable to me. I welcome your comments and advice with open
-arms, encouraging a culture of respect and kindness in our collaborative journey towards
-improvement.
+Inside `pixi shell`:
+
+```bash
+git checkout -b my_new_feature
+# ... edit, then test
+pytest
+pixi run format              # the Lint check fails on unformatted code
+git add ... && git commit -m "Update ..."
+git push -u origin my_new_feature
+```
+
+Then open a pull request at https://github.com/YOURNAME/easyfea.
 
 # Update your copy of the main base of your patch
 
 1. To update the **main** of your fork to the same state as the **main** of the
-   **EasyFEA** repository:
+   **easyfea** repository:
 
    - inform your local git repository once of the existence of the remote repository:
-     `git remote add upstream https://github.com/matnoel/EasyFEA`
+     `git remote add upstream https://github.com/matnoel/easyfea`
    - make sure you're on the right branch: `git checkout main`
-   - **rebase** your current branch on top of the matnoel/EasyFEA **main**:
+   - **rebase** your current branch on top of the matnoel/easyfea **main**:
      `git pull --rebase upstream main`
 
 2. To update a branch with patches onto the updated **main** branch:
@@ -71,14 +54,18 @@ improvement.
 
 # Running tests
 
+Inside `pixi shell`:
+
 ```bash
 pytest                       # whole suite, in parallel
 pytest -n0 tests/fem/...     # one file, serially (e.g. under a debugger)
 pytest --cov                 # with branch coverage; fails below `fail_under` (pyproject.toml)
-make test-mpi                # the `@pytest.mark.mpi` tests, on 3 ranks
+pixi run test-mpi            # the `@pytest.mark.mpi` tests, on 3 ranks (Linux, macOS)
+pixi run lint                # the checks of the Lint job
 ```
 
-Plain `pytest` skips the MPI tests; CI runs them in a job of their own.
+Plain `pytest` skips the MPI tests: `pixi run test-mpi` runs them. The environment
+brings PETSc prebuilt with MPI, except on Windows.
 
 # Writing tests
 
@@ -131,7 +118,7 @@ test of its own: it is tested through the names that use it.
 
    Anywhere else, one element type is enough.
 
-3. **Test through the public API.** A test sees EasyFEA the way a user does: it builds
+3. **Test through the public API.** A test sees easyfea the way a user does: it builds
    its objects and checks its results with the names listed above, never with internal
    ones. Assert on `simu.assemble()` or `mesh.area`, not on a `__private` attribute;
    import from `easyfea.fem`, not from `easyfea.fem._mesh`. Then refactoring the

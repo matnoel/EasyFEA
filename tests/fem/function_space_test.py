@@ -130,7 +130,7 @@ def test_get_dof_nodes_skips_the_nodes_without_a_dof(subtests):
 
 
 # ----------------------------------------------
-# Over the ranks, `make test-mpi`
+# Over the ranks (`mpi` marker)
 # ----------------------------------------------
 
 

@@ -113,7 +113,7 @@ def test_dof_layout_of_one_field_covers_its_dofs():
 
 
 # ----------------------------------------------
-# Over the ranks, `make test-mpi`
+# Over the ranks (`mpi` marker)
 # ----------------------------------------------
 
 

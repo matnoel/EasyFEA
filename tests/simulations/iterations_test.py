@@ -199,7 +199,7 @@ def test_iterations_sizes_hold_the_rows_of_a_state():
 
 
 # ----------------------------------------------
-# Over the ranks, `make test-mpi`
+# Over the ranks (`mpi` marker)
 # ----------------------------------------------
 
 

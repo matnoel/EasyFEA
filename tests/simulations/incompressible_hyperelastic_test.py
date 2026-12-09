@@ -954,7 +954,7 @@ def test_incompressible_hyperelastic_gather_gives_rank_0_the_exact_stretch():
 
 
 # ----------------------------------------------
-# Over the ranks, `make test-mpi`
+# Over the ranks (`mpi` marker)
 # ----------------------------------------------
 
 

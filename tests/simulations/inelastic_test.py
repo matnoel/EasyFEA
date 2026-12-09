@@ -758,7 +758,7 @@ def test_inelastic_plane_stress_plasticity_is_the_3d_one_and_szz_stays_0():
 
 
 # ----------------------------------------------
-# Over the ranks, `make test-mpi`
+# Over the ranks (`mpi` marker)
 # ----------------------------------------------
 
 

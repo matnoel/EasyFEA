@@ -1,0 +1,77 @@
+# Development environment: `pixi shell`, then `pytest`, `pixi run test-mpi`,
+# `pixi run format`, `pixi run lint`. What easyfea needs is in pyproject.toml.
+
+[workspace]
+name = "easyfea"
+channels = ["conda-forge"]
+platforms = ["linux-64", "osx-arm64", "win-64"]
+
+# from conda-forge: fast BLAS and prebuilt PETSc
+[dependencies]
+python = ">=3.10"
+numpy = "*"
+scipy = "*"
+
+[target.unix.dependencies] # no PETSc on Windows
+openmpi = "*"
+mpi4py = "*"
+petsc4py = "*"
+
+[target.osx-arm64.dependencies]
+libblas = { version = "*", build = "*accelerate" } # faster, avoids the gmsh segfault
+
+[target.win-64.dependencies]
+libblas = { version = "*", build = "*openblas" }
+
+# everything else: the pyproject.toml extras, from PyPI
+[pypi-dependencies]
+easyfea = { path = ".", editable = true, extras = ["dev", "viz", "io", "lint"] }
+# the fork is also pinned in pyproject.toml [dependency-groups] docs, for Read the Docs
+meshio = { git = "https://github.com/matnoel/meshio.git", branch = "medit_higher_order_elements" }
+
+[target.unix.pypi-dependencies] # + the mpi extra, satisfied by the conda-forge packages above
+easyfea = { path = ".", editable = true, extras = ["dev", "viz", "io", "lint", "mpi"] }
+
+[tasks]
+format = "ruff check --fix . && ruff format . && mdformat $(git ls-files '*.md')"
+lint = "ruff format --check . && ruff check . && lint-imports && mdformat --check $(git ls-files '*.md')"
+test-structure = "pytest -m structure -n0 -p no:cacheprovider"
+
+[target.unix.tasks] # MPI and PETSc: Linux and macOS only
+test-mpi = "mpirun -n 3 pytest -m mpi -n0 -p no:cacheprovider $(grep -rlF 'mark.mpi' tests --include='*_test.py' | sort)"
+
+# One feature per supported Python: CI runs each (`pixi run -e py310 pytest`)
+[feature.py310.dependencies]
+python = "3.10.*"
+
+[feature.py311.dependencies]
+python = "3.11.*"
+
+[feature.py312.dependencies]
+python = "3.12.*"
+
+[feature.py313.dependencies]
+python = "3.13.*"
+
+[feature.py313.target.unix.dependencies]
+petsc4py = ">=3.26" # otherwise the solver picks 3.22
+
+[feature.py314.dependencies]
+python = "3.14.*"
+
+[feature.core.dependencies]
+python = "3.13.*"
+
+[feature.core.pypi-dependencies]
+easyfea = { path = ".", editable = true }
+
+[environments]
+# `pixi shell`: Python 3.13 and current PETSc, solved together with py313
+default = { features = ["py313"], solve-group = "py313" }
+# what `pip install easyfea` gives: core dependencies only, from PyPI (CI imports easyfea)
+core = { features = ["core"], no-default-feature = true }
+py310 = ["py310"]
+py311 = ["py311"]
+py312 = ["py312"]
+py313 = { features = ["py313"], solve-group = "py313" }
+py314 = ["py314"]

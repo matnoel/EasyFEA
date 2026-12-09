@@ -105,17 +105,17 @@ pip install EasyFEA[viz,io,jax]
 - `jax`:
   - [`jax`](https://pypi.org/project/jax/) - Automatic differentiation, required by
     hyperelastic laws derived from their energy and by inelastic behaviors.
+- `mpi`:
+  - [`mpi4py`](https://pypi.org/project/mpi4py/) and
+    [`petsc4py`](https://pypi.org/project/petsc4py/) - Python bindings for MPI and
+    PETSc, to run in parallel with `mpirun`. `petsc4py` has no wheel: take both from
+    conda-forge, see
+    [how to install them](https://easyfea.readthedocs.io/en/stable/howto/use_mpi.html#install-petsc4py).
 
-The following ones are installed separately, to reduce resolution time, run in parallel,
-or perform DIC:
+The following ones are installed separately, to reduce resolution time or perform DIC:
 
 - [`pypardiso`](https://pypi.org/project/pypardiso/) (Intel MKL, x86 only) - Library for
   solving large systems of sparse linear equations.
-- [`petsc`](https://pypi.org/project/petsc/),
-  [`petsc4py`](https://pypi.org/project/petsc4py/) and
-  [`mpi4py`](https://pypi.org/project/mpi4py/) - Python bindings for PETSc and MPI, to
-  run in parallel with `mpirun`, see
-  [how to install them](https://easyfea.readthedocs.io/en/stable/howto/use_mpi.html#install-petsc4py).
 - [`opencv-python`](https://pypi.org/project/opencv-python/) - Computer Vision package.
 
 ## 🔤 Naming conventions
