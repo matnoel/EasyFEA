@@ -1122,12 +1122,12 @@ def plot_boundary_conditions(
     simu, _, coord, _ = _init_obj(simu, deform_factor)
 
     # get Dirichlet and Neumann boundary conditions
-    dirchlets = simu.bc_dirichlet
+    dirchlets = simu.list_bc_dirichlet
     boundary_conditions = dirchlets
-    neumanns = simu.bc_neumann
+    neumanns = simu.list_bc_neumann
     boundary_conditions.extend(neumanns)
     displays = (
-        simu.bc_display
+        simu.list_bc_display
     )  # boundary conditions for display used for lagrangian boundary conditions
     boundary_conditions.extend(displays)
 

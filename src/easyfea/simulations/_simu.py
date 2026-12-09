@@ -1854,41 +1854,41 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def reset_bc(self) -> None:
         """Initializes Dirichlet, Neumann and Lagrange boundary conditions"""
         # DIRICHLET
-        self.__bc_dirichlet: list[BoundaryCondition] = []
+        self.__list_bc_dirichlet: list[BoundaryCondition] = []
         """Dirichlet conditions list[BoundaryCondition]"""
         # NEUMANN
-        self.__bc_neumann: list[BoundaryCondition] = []
+        self.__list_bc_neumann: list[BoundaryCondition] = []
         """Neumann conditions list[BoundaryCondition]"""
         # LAGRANGE
-        self.__bc_lagrange: list[LagrangeCondition] = []
+        self.__list_bc_lagrange: list[LagrangeCondition] = []
         """Lagrange conditions list[BoundaryCondition]"""
-        self.__bc_display: list[BoundaryCondition | LagrangeCondition] = []
+        self.__list_bc_display: list[BoundaryCondition | LagrangeCondition] = []
         """Boundary conditions for display list[BoundaryCondition]"""
 
     @property
-    def bc_dirichlet(self) -> list[BoundaryCondition]:
+    def list_bc_dirichlet(self) -> list[BoundaryCondition]:
         """Returns a copy of the Dirichlet conditions."""
-        return self.__bc_dirichlet.copy()
+        return self.__list_bc_dirichlet.copy()
 
     @property
-    def bc_neumann(self) -> list[BoundaryCondition]:
+    def list_bc_neumann(self) -> list[BoundaryCondition]:
         """Returns a copy of the Neumann conditions."""
-        return self.__bc_neumann.copy()
+        return self.__list_bc_neumann.copy()
 
     @property
-    def bc_lagrange(self) -> list[LagrangeCondition]:
+    def list_bc_lagrange(self) -> list[LagrangeCondition]:
         """Returns a copy of the Lagrange conditions."""
-        return self.__bc_lagrange.copy()
+        return self.__list_bc_lagrange.copy()
 
     def _add_bc_lagrange(self, new_bc: LagrangeCondition):
         """Adds Lagrange conditions."""
         assert isinstance(new_bc, LagrangeCondition)
-        self.__bc_lagrange.append(new_bc)
+        self.__list_bc_lagrange.append(new_bc)
 
     @property
-    def bc_display(self) -> list[BoundaryCondition | LagrangeCondition]:
+    def list_bc_display(self) -> list[BoundaryCondition | LagrangeCondition]:
         """Returns a copy of the boundary conditions for display."""
-        return self.__bc_display.copy()
+        return self.__list_bc_display.copy()
 
     def get_bc_vector_dirichlet(
         self, problem_type: ProblemType = None
@@ -1926,7 +1926,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Returns dofs related to Dirichlet conditions."""
         if problem_type is None:
             problem_type = self.problem_type
-        return BoundaryCondition.get_dofs(problem_type, self.__bc_dirichlet)
+        return BoundaryCondition.get_dofs(problem_type, self.__list_bc_dirichlet)
 
     def get_bc_values_dirichlet(
         self, problem_type: ProblemType = None
@@ -1934,13 +1934,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Returns dofs values related to Dirichlet conditions."""
         if problem_type is None:
             problem_type = self.problem_type
-        return BoundaryCondition.get_values(problem_type, self.__bc_dirichlet)
+        return BoundaryCondition.get_values(problem_type, self.__list_bc_dirichlet)
 
     def get_bc_dofs_neumann(self, problem_type: ProblemType = None) -> _types.IntArray:
         """Returns dofs related to Neumann conditions."""
         if problem_type is None:
             problem_type = self.problem_type
-        return BoundaryCondition.get_dofs(problem_type, self.__bc_neumann)
+        return BoundaryCondition.get_dofs(problem_type, self.__list_bc_neumann)
 
     def get_bc_values_neumann(
         self, problem_type: ProblemType = None
@@ -1948,7 +1948,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Returns dofs values related to Neumann conditions."""
         if problem_type is None:
             problem_type = self.problem_type
-        return BoundaryCondition.get_values(problem_type, self.__bc_neumann)
+        return BoundaryCondition.get_values(problem_type, self.__list_bc_neumann)
 
     def get_known_and_unknown_dofs(
         self, problem_type: ProblemType | tuple[ProblemType, ...]
@@ -2739,7 +2739,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         new_bc = BoundaryCondition(
             problem_type, nodes, dofs, unknowns, dofs_values, f"Neumann {description}"
         )
-        self.__bc_neumann.append(new_bc)
+        self.__list_bc_neumann.append(new_bc)
 
         tic.tac("Boundary Conditions", "Add Neumann condition ", self._verbosity)
 
@@ -2764,7 +2764,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             problem_type, nodes, dofs, unknowns, dofs_values, f"Dirichlet {description}"
         )
 
-        self.__bc_dirichlet.append(new_bc)
+        self.__list_bc_dirichlet.append(new_bc)
 
         tic.tac("Boundary Conditions", "Add Dirichlet condition", self._verbosity)
 
@@ -2791,7 +2791,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         new_bc = BoundaryCondition(
             problem_type, nodes, dofs, unknowns, dofs_values, description
         )
-        self.__bc_display.append(new_bc)
+        self.__list_bc_display.append(new_bc)
 
     # ----------------------------------------------
     # Results

@@ -94,7 +94,7 @@ def grid_simu(grid):
 def test_get_bc_vectors_scales_the_translation_by_its_largest_norm(grid_simu):
     simu, right = grid_simu
 
-    vector, rotation = _utils._get_bc_vectors(simu, simu.bc_dirichlet[0], right)
+    vector, rotation = _utils._get_bc_vectors(simu, simu.list_bc_dirichlet[0], right)
 
     assert vector.shape == rotation.shape == (right.size, 3)
     assert np.allclose(
@@ -109,7 +109,7 @@ def test_get_bc_vectors_sums_a_distributed_load_per_dof(grid_simu):
     simu, right = grid_simu
     nodes_y = simu.mesh.coord[right, 1]
 
-    vector, _ = _utils._get_bc_vectors(simu, simu.bc_neumann[0], right)
+    vector, _ = _utils._get_bc_vectors(simu, simu.list_bc_neumann[0], right)
 
     corner = (nodes_y == 0) | (nodes_y == 3)
     assert np.allclose(vector[corner, 0], 0.5) and np.allclose(vector[~corner, 0], 1.0)
@@ -121,7 +121,7 @@ def test_get_bc_vectors_leaves_a_null_condition_null(grid):
     right = simu.mesh.get_nodes_where(lambda x, y, z: x == 4)
     simu.add_dirichlet(right, [0.0], ["y"])
 
-    vector, rotation = _utils._get_bc_vectors(simu, simu.bc_dirichlet[0], right)
+    vector, rotation = _utils._get_bc_vectors(simu, simu.list_bc_dirichlet[0], right)
 
     assert not vector.any() and not rotation.any()
 
@@ -220,9 +220,9 @@ def test_get_arrow_tails_end_an_inward_arrow_on_the_point_and_start_an_outward_o
     points = simu.mesh.coord[right, :2]
     pulling_out = np.tile([1.0, 0.0], (right.size, 1))
 
-    out = _utils._get_arrow_tails(simu, simu.bc_neumann[0], right, points, pulling_out)
+    out = _utils._get_arrow_tails(simu, simu.list_bc_neumann[0], right, points, pulling_out)
     into = _utils._get_arrow_tails(
-        simu, simu.bc_neumann[0], right, points, -pulling_out
+        simu, simu.list_bc_neumann[0], right, points, -pulling_out
     )
 
     assert np.allclose(out, points)  # on the surface, pointing out

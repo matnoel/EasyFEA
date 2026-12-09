@@ -94,7 +94,7 @@ class Problem(_Problem):
             raise NotImplementedError(
                 f"({names}) solved as one system supports the elliptic algorithm only, not {self.simu.time_scheme!r}."
             )
-        if len(self.simu.bc_lagrange) > 0:
+        if len(self.simu.list_bc_lagrange) > 0:
             raise NotImplementedError(
                 f"({names}) solved as one system does not support Lagrange boundary conditions."
             )
@@ -260,7 +260,7 @@ class Problem(_Problem):
                 condition.lagrange_coefs.ravel(),
                 float(condition.dofs_values[0]),
             )
-            for condition in simu.bc_lagrange
+            for condition in simu.list_bc_lagrange
             if condition.problem_type in self.problem_types
         )
         return Constraints(
@@ -307,7 +307,7 @@ class Problem(_Problem):
         lagrange = self.dof_layout.concatenate_dofs(
             lambda problem_type: BoundaryCondition.get_dofs(
                 problem_type,
-                self.simu.bc_lagrange,  # type: ignore [arg-type]
+                self.simu.list_bc_lagrange,  # type: ignore [arg-type]
             )
         )
         connected = self.__term_rows.copy()

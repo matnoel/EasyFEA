@@ -1158,7 +1158,7 @@ def test_simu_mesh_change_resets_the_conditions_and_the_solution():
     simu.mesh = _box()
 
     assert simu.needs_update
-    assert simu.bc_dirichlet == []
+    assert simu.list_bc_dirichlet == []
     assert np.all(simu.thermal == 0) and simu.thermal.size == simu.mesh.num_nodes
 
 
@@ -2181,42 +2181,42 @@ def test_simu_bc_init_clears_every_condition():
 
     simu.reset_bc()
 
-    assert simu.bc_dirichlet == simu.bc_neumann == simu.bc_lagrange == []
-    assert simu.bc_display == []
+    assert simu.list_bc_dirichlet == simu.list_bc_neumann == simu.list_bc_lagrange == []
+    assert simu.list_bc_display == []
 
 
 def test_simu_bc_dirichlet_is_a_copy_of_the_conditions():
     simu = _thermal()
 
-    simu.bc_dirichlet.clear()
+    simu.list_bc_dirichlet.clear()
 
-    assert [bc.description for bc in simu.bc_dirichlet] == ["Dirichlet "] * 2
+    assert [bc.description for bc in simu.list_bc_dirichlet] == ["Dirichlet "] * 2
 
 
 def test_simu_bc_neumann_is_a_copy_of_the_conditions():
     simu = _beam(2)
 
-    simu.bc_neumann.clear()
+    simu.list_bc_neumann.clear()
 
-    assert len(simu.bc_neumann) == 1
+    assert len(simu.list_bc_neumann) == 1
 
 
 def test_simu_bc_lagrange_is_a_copy_of_the_conditions():
     simu = _thermal()
     simu._add_bc_lagrange(_tie(simu, _slab_corners(simu), "t"))
 
-    simu.bc_lagrange.clear()
+    simu.list_bc_lagrange.clear()
 
-    assert [bc.description for bc in simu.bc_lagrange] == ["tied"]
+    assert [bc.description for bc in simu.list_bc_lagrange] == ["tied"]
 
 
 def test_simu_bc_display_is_a_copy_of_the_conditions():
     simu = _thermal()
     simu._add_bc_display(simu.mesh.nodes[:2], ["t"], "shown")
 
-    simu.bc_display.clear()
+    simu.list_bc_display.clear()
 
-    assert [bc.description for bc in simu.bc_display] == ["shown"]
+    assert [bc.description for bc in simu.list_bc_display] == ["shown"]
 
 
 def test_simu__bc_add_display_marks_the_nodes():
@@ -2225,7 +2225,7 @@ def test_simu__bc_add_display_marks_the_nodes():
 
     simu._add_bc_display(nodes, ["y"], "shown")
 
-    bc = simu.bc_display[0]
+    bc = simu.list_bc_display[0]
     assert np.array_equal(bc.dofs, simu.get_nodes_dofs(nodes, ["y"]))
 
 
@@ -2370,7 +2370,7 @@ def test_simu_add_dirichlet_ignores_empty_nodes_and_rejects_mismatched_values():
     simu.reset_bc()
 
     simu.add_dirichlet(np.array([], dtype=int), [0], ["x"])
-    assert simu.bc_dirichlet == []
+    assert simu.list_bc_dirichlet == []
     with pytest.raises(AssertionError, match="len"):
         simu.add_dirichlet(_end_face(simu), [0, 0], ["x"])
     with pytest.raises(AssertionError, match="problem"):
@@ -2467,7 +2467,7 @@ def test_simu_add_pressure_load_ignores_a_zero_pressure_and_a_1d_simulation():
     beam.reset_bc()
     beam.add_pressure_load(beam.mesh.nodes, 1.0)
 
-    assert simu.bc_neumann == beam.bc_neumann == []
+    assert simu.list_bc_neumann == beam.list_bc_neumann == []
 
 
 def test_simu_add_volume_load_sums_to_the_force_times_the_volume(subtests):
@@ -2689,7 +2689,7 @@ def test_simu_add_dirichlet_skips_the_nodes_another_field_s_space_adds():
     simu = simulations.Thermal(mesh, models.Thermal(k=1.0, c=0.0))
     simu.add_dirichlet(nodes, [1.0], ["t"])
 
-    held = simu.bc_dirichlet[0].nodes
+    held = simu.list_bc_dirichlet[0].nodes
     assert np.array_equal(np.sort(held), np.sort(nodes_geometry))
 
 

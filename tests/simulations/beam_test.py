@@ -575,7 +575,7 @@ def test_beam_rejects_surface_and_volume_loads():
     simu.add_surface_load(nodes, [1.0], ["y"])
     simu.add_volume_load(nodes, [1.0], ["y"])
 
-    assert simu.bc_neumann == []
+    assert simu.list_bc_neumann == []
 
 
 def test_beam_nodal_forces_are_the_load_and_the_reaction():
@@ -698,7 +698,7 @@ def test_beam_add_connection_hinged_in_1d_adds_nothing():
 
     simu.add_connection_hinged(nodes_joint)
 
-    assert simu.bc_lagrange == []
+    assert simu.list_bc_lagrange == []
 
 
 def test_beam_add_connection_fixed_welds_two_collinear_beams():
@@ -719,8 +719,8 @@ def test_beam_add_connection_ties_only_the_given_unknowns():
     simu.add_connection(nodes_joint, ["x", "y"], "tied")
     _load_the_joint(simu, nodes_joint)
 
-    assert len(simu.bc_lagrange) == 2
-    assert simu.bc_display[-1].description == "tied"
+    assert len(simu.list_bc_lagrange) == 2
+    assert simu.list_bc_display[-1].description == "tied"
     half = _reference.cantilever_tip(A_JOINT, F / 2, EI)
     assert rel_error(simu.get_result("uy")[nodes_joint], half.uy(A_JOINT)) < 1e-9
 
@@ -731,7 +731,7 @@ def test_beam_add_connection_on_one_node_holds_it():
 
     simu.add_connection(nodes_tip, ["y"], "held")
 
-    assert simu.bc_lagrange == []
+    assert simu.list_bc_lagrange == []
     assert np.array_equal(
         simu.get_bc_dofs_dirichlet(), simu.get_nodes_dofs(nodes_tip, ["y"])
     )
