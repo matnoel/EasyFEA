@@ -19,6 +19,8 @@ This document describes the changes made to the project.
   `drillingPenalty` = γ/G, 1 by default); the plate is the discrete-Kirchhoff DKQ (Batoz
   & Ben Tahar, 1982) or the Mindlin-Reissner MITC4 with assumed transverse shear strains
   (Dvorkin & Bathe, 1984; `shearFactor`, 5/6 by default).
+- `Models.Shell.Formulations.ALLMAN`: the triangular membrane with drilling rotations of
+  Allman (1984), its mode of equal normal rotations removed by the same drilling penalty.
 - Results: membrane forces, moments and transverse shear forces `Nxx` … `Qy`, the
   generalized strains `exx` … `gyz`, reactions, rotations.
 - `add_surfLoad` integrates a load per unit area of the mid-surface.

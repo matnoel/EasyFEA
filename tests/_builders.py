@@ -52,9 +52,9 @@ def quads_beside_tris(quad: ElemType, tri: ElemType) -> Mesh:
     return Mesh.Merge([quads, tris])
 
 
-def shell_patch_mesh() -> Mesh:
-    """2 × 2 QUAD4 patch of the square [0, 2]², its centre node moved off the grid, rotated and shifted into 3D: the shell elements are distorted and off every global plane."""
-    mesh = Domain((0, 0), (2, 2), 1.0).Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+def shell_patch_mesh(elemType: ElemType = ElemType.QUAD4) -> Mesh:
+    """2 × 2 QUAD4 (or 8 TRI3) patch of the square [0, 2]², its centre node moved off the grid, rotated and shifted into 3D: the shell elements are distorted and off every global plane."""
+    mesh = Domain((0, 0), (2, 2), 1.0).Mesh_2D([], elemType, isOrganised=True)
     coord = mesh.coord.copy()
     centre = np.argmin(np.linalg.norm(coord - (1, 1, 0), axis=1))
     coord[centre, :2] = (1.2, 0.85)

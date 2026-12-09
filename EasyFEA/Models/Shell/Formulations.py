@@ -5,7 +5,7 @@
 
 r"""Flat-shell formulations: the ``ShellFormulation`` family, a membrane plus a plate, passed as values (``formulation=Formulations.MITC4``).
 
-A formulation works on the first-order group of its ``topology`` (``QUAD4`` for ``"QUAD"``); the node count, the quadrature (a ``MatrixType``) and the shape functions come from that group and its reference element, as for the beams. Each element is flat in its own mid-surface frame :math:`(\mathbf{e}_1, \mathbf{e}_2, \mathbf{e}_3)` and carries the node unknowns ``ShellFormulation.UNKNOWNS``::
+A formulation works on the first-order group of its ``topology`` (``QUAD4`` for ``"QUAD"``, ``TRI3`` for ``"TRI"``); the node count, the quadrature (a ``MatrixType``) and the shape functions come from that group and its reference element, as for the beams. Each element is flat in its own mid-surface frame :math:`(\mathbf{e}_1, \mathbf{e}_2, \mathbf{e}_3)` and carries the node unknowns ``ShellFormulation.UNKNOWNS``::
 
     [u, v, w, θx, θy, θz]
 
@@ -29,6 +29,7 @@ References
 - J.-L. Batoz, M. Ben Tahar, *Evaluation of a new quadrilateral thin plate bending element*, IJNME 18 (1982) 1655-1677.
 - E. N. Dvorkin, K.-J. Bathe, *A continuum mechanics based four-node shell element for general non-linear analysis*, Eng. Comput. 1 (1984) 77-88.
 - K.-J. Bathe, E. N. Dvorkin, *A four-node plate bending element based on Mindlin/Reissner plate theory and a mixed interpolation*, IJNME 21 (1985) 367-383.
+- T. J. R. Hughes, F. Brezzi, *On drilling degrees of freedom*, CMAME 72 (1989) 105-121.
 """
 
 import sys
@@ -564,6 +565,24 @@ ITW = MembraneFormulation(
 """Membrane with drilling rotations of Ibrahimbegović, Taylor & Wilson (1990).
 
 Bilinear in-plane displacements enriched by Allman-type quadratic edge terms driven by the normal rotations θz, plus a bubble mode in each direction condensed statically; 3 × 3 Gauss points, and the skew-symmetric penalty γ t ∫(ω - θz)² sampled at the centre, with γ = G by default (the paper shows the results insensitive to γ over several orders of magnitude). The normal rotation is a genuine dof, so folded plates and shell/beam junctions need no artificial spring.
+"""
+
+
+# --------------------------------------------
+# membrane: Allman (1984) triangle
+# --------------------------------------------
+
+ALLMAN = MembraneFormulation(
+    _Allman_B,
+    _Allman_Omega,
+    nModes=0,
+    topology="TRI",
+    matrixType=MatrixType.mass,
+    drillingMatrixType=None,
+)
+r"""Triangular membrane with drilling rotations of Allman (1984).
+
+Linear in-plane displacements enriched along each edge by the quadratic term :math:`4 L_i L_j \frac{l}{8} (\theta_j - \theta_i) \mathbf{n}` driven by the normal rotations, the field the ITW quadrilateral extends; linear strains, 3 points (exact). Allman's element leaves the mode of equal normal rotations free (no strain); the skew-symmetric penalty γ t ∫(ω - θz)² sampled at the centroid, as in ITW (Hughes & Brezzi, 1989), ties θz to the in-plane rotation and removes it.
 """
 
 

@@ -13,6 +13,7 @@ import pytest
 from EasyFEA.FEM import ElemType, MatrixType
 from EasyFEA.Models.Shell import Formulations
 from EasyFEA.Models.Shell.Formulations import (
+    ALLMAN,
     DKQ,
     DKQ_PLATE,
     ITW,
@@ -20,6 +21,8 @@ from EasyFEA.Models.Shell.Formulations import (
     MITC4_PLATE,
     PlateFormulation,
     ShellFormulation,
+    Get_frame_e,
+    Get_local_coords_e,
 )
 
 from _builders import SHELL_FRAME, element_mesh, shell_patch_mesh
@@ -285,3 +288,48 @@ def test_Compute_InternalForces_of_the_patch_test_fields(subtests):
 
 def test_Formulations_module_exposes_both_shells():
     assert Formulations.DKQ is DKQ and Formulations.MITC4 is MITC4
+
+
+def _Membrane_K_e(membrane, groupElem, gamma):
+    """Membrane stiffness (Ne, 3·nPe, 3·nPe) on ``[u_i, v_i, θz_i]`` of the elements in their frames, and those frames."""
+    coord_e = groupElem.coord[groupElem._nodesIdx[groupElem.connect]]
+    frame_e = Get_frame_e(coord_e)
+    x_e, y_e = Get_local_coords_e(coord_e, frame_e)
+    return membrane.Compute_K_e(groupElem, x_e, y_e, t * _plane_stress(), gamma * t), (
+        x_e,
+        y_e,
+    )
+
+
+def test_ALLMAN_kernel_is_the_rigid_motions_once_the_drilling_is_penalized():
+    """Allman's triangle alone leaves the equal normal rotations free (4 zero modes); the drilling penalty removes them (3)."""
+    groupElem = shell_patch_mesh(ElemType.TRI3).groupElem
+    for gamma, nullity in ((0.0, 4), (G, 3)):
+        K_e, (x_e, y_e) = _Membrane_K_e(ALLMAN, groupElem, gamma)
+        assert K_e.shape == (groupElem.Ne, 9, 9)
+        assert rel_error(K_e, np.swapaxes(K_e, 1, 2)) < 1e-12
+        scale = np.abs(K_e).max()
+        eigenvalues = np.linalg.eigvalsh(K_e) / scale
+        assert np.all(np.sum(np.abs(eigenvalues) < 1e-10, axis=1) == nullity)
+        # rigid rotation u = -y, v = x with θz = 1
+        rotation = np.stack([-y_e, x_e, np.ones_like(x_e)], axis=-1).reshape(-1, 9)
+        assert np.abs(np.einsum("eij,ej->ei", K_e, rotation)).max() < 1e-12 * scale
+
+
+def test_ALLMAN_membrane_patch_test():
+    """An affine in-plane field with θz = ω stores t · εᵀ C ε · area on every distorted triangle, with or without the penalty."""
+    groupElem = shell_patch_mesh(ElemType.TRI3).groupElem
+    a, b, c, d = 0.3, -0.2, 0.5, 0.1
+    eps = np.array([a, d, b + c])
+    for gamma in (0.0, G):
+        K_e, (x_e, y_e) = _Membrane_K_e(ALLMAN, groupElem, gamma)
+        u_e = np.stack(
+            [a * x_e + b * y_e, c * x_e + d * y_e, 0.5 * (c - b) + 0 * x_e], axis=-1
+        ).reshape(-1, 9)
+        energy = np.einsum("ei,eij,ej->e", u_e, K_e, u_e)
+        area = 0.5 * np.abs(
+            (x_e[:, 1] - x_e[:, 0]) * (y_e[:, 2] - y_e[:, 0])
+            - (x_e[:, 2] - x_e[:, 0]) * (y_e[:, 1] - y_e[:, 0])
+        )
+        assert rel_error(energy, t * eps @ _plane_stress() @ eps * area) < 1e-12
+        assert rel_error(area.sum(), AREA) < 1e-12
