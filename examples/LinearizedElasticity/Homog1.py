@@ -212,7 +212,7 @@ if __name__ == "__main__":
     B_e_q = mesh.group_elem.get_strain_matrix(matrix_type)
 
     ne, nq, num_strains, _ = B_e_q.shape
-    u_e_q = FeArray.repeat_over_quadrature_points(u_e, nq)
+    u_e_q = FeArray.from_element_values(u_e, nq)
     C_Mat = FeArray.broadcast(
         material.C, ne, nq, tensor_shape=(num_strains, num_strains)
     )

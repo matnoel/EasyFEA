@@ -75,7 +75,7 @@ class Kinematics:
         dpn = self.__displacement.size // group_elem.num_nodes
         u_e = group_elem.locate_sol(self.__displacement, dpn)
         nq = group_elem.get_quadrature(self.__matrix_type).num_quadrature_points
-        return FeArray.repeat_over_quadrature_points(u_e, nq)
+        return FeArray.from_element_values(u_e, nq)
 
     def _get_dims(
         self,

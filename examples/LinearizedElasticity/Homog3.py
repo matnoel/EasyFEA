@@ -155,7 +155,7 @@ if __name__ == "__main__":
     group_elem = mesh_rve.group_elem
     wj_e_q = group_elem.get_weighted_jacobian(matrix_type)
     B_e_q = group_elem.get_strain_matrix(matrix_type)
-    u_e_q = FeArray.repeat_over_quadrature_points(u_e, B_e_q.shape[1])
+    u_e_q = FeArray.from_element_values(u_e, B_e_q.shape[1])
 
     C_hom = (wj_e_q * CMandel @ B_e_q @ u_e_q).sum((0, 1)) / area
 

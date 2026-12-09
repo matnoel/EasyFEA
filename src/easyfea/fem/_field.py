@@ -157,7 +157,7 @@ class Field:
 
         node = self._get_current_active_node()
         N_q = self.group_elem.get_shape_functions_ref(self.__matrix_type)
-        N_e_q = FeArray.repeat_over_elements(
+        N_e_q = FeArray.from_quadrature_values(
             N_q[..., node], self.group_elem.num_elements
         )
 

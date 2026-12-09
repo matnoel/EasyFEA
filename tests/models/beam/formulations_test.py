@@ -102,7 +102,7 @@ def _forces(
     """The formulation's internal forces (ne, nq, dpn) of the nodal field `u`, at `matrix_type`'s rule."""
     group_elem = beam.groupElem
     nq = group_elem.get_quadrature(matrix_type).num_quadrature_points
-    u_e_q = FeArray.repeat_over_quadrature_points(
+    u_e_q = FeArray.from_element_values(
         group_elem.locate_sol(u, len(BeamFormulation.UNKNOWNS[beam.dim])), nq
     )
     forces = beam.beam.formulation.compute_internal_forces(
@@ -324,9 +324,7 @@ def test_b_is_zero_on_rigid_motions_and_one_on_a_constant_strain(subtests):
                             for unknown, func in field.items():
                                 u_n[:, unknowns.index(unknown)] = func(x)
                             u_e = group_elem.locate_sol(u_n.ravel(), len(unknowns))
-                            u_e_q = FeArray.repeat_over_quadrature_points(
-                                u_e, B_e_q.shape[1]
-                            )
+                            u_e_q = FeArray.from_element_values(u_e, B_e_q.shape[1])
 
                             strains = np.asarray(B_e_q @ u_e_q)
 

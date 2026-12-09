@@ -492,14 +492,14 @@ class FeArray(np.ndarray):
         return array.view(FeArray)
 
     @staticmethod
-    def repeat_over_elements(value_q, num_elements: int) -> "FeArray":
+    def from_quadrature_values(value_q, num_elements: int) -> "FeArray":
         """Reference values ``(nq, ...)`` repeated over ``num_elements`` elements, as a read-only view."""
         return FeArray.asfearray(
             np.broadcast_to(value_q, (num_elements, *np.shape(value_q)))
         )
 
     @staticmethod
-    def repeat_over_quadrature_points(value_e, num_quadrature_points: int) -> "FeArray":
+    def from_element_values(value_e, num_quadrature_points: int) -> "FeArray":
         """Per-element values ``(ne, ...)`` repeated over ``num_quadrature_points`` quadrature points, as a read-only view."""
         value_e = np.asarray(value_e)
         return FeArray.asfearray(

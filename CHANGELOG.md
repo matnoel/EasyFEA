@@ -53,8 +53,8 @@ This document describes the changes made to the project.
   `Tic.resume` are `get_n_tic` and `get_summary`; `results_dir` and `rank_dir` are
   `get_results_dir` and `get_rank_dir`; `integrate_e` is `integrate_over_elements`;
   `interpolate_e_q` is `interpolate_at_quadrature_points`; `Behavior.virgin_internals`
-  is `create_virgin_internals`; `FeArray.from_q` and `from_e` are `repeat_over_elements`
-  and `repeat_over_quadrature_points`.
+  is `create_virgin_internals`; `FeArray.from_q` and `from_e` are
+  `from_quadrature_values` and `from_element_values`.
 - **Breaking:** classes spell "hyperelastic" and "inelastic" as one word, like the
   modules: `HyperElastic` is `Hyperelastic`, `IncompressibleHyperElastic` is
   `IncompressibleHyperelastic`, `InElastic` is `Inelastic`, `hyper_elastic_potential` is

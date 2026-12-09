@@ -475,7 +475,7 @@ def _enclosed_measure(mesh: Mesh, displacement: np.ndarray | None = None) -> flo
         normal_e_q = group_elem.get_normals(
             MatrixType.MASS, displacement, normalize=False
         )
-        weight_e_q = FeArray.repeat_over_elements(
+        weight_e_q = FeArray.from_quadrature_values(
             group_elem.get_quadrature_weights(MatrixType.MASS), group_elem.num_elements
         )
         measure += float((x_e_q.dot(normal_e_q) * weight_e_q).integrate().sum())
