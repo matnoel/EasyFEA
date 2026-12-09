@@ -11,7 +11,9 @@ This document describes the changes made to the project.
   `Models.Shell.Isotropic(E, v, thickness, formulation)` model. Each element is flat in
   its own frame and rotated to the global axes block-diagonally, as the beams.
 - The element is chosen as a `ShellFormulation` value, a membrane plus a plate, built
-  from module-level functions of the reference point: `Models.Shell.Formulations.DKQ`
+  from module-level functions of reference points; as for the beams, the node count,
+  the quadrature (a `MatrixType`) and the shape functions come from the element group of
+  the formulation's topology: `Models.Shell.Formulations.DKQ`
   (default, thin) and `Models.Shell.Formulations.MITC4` (thick and thin). Both share the
   membrane with Allman-type drilling rotations of Ibrahimbegović, Taylor & Wilson (1990,
   `drillingPenalty` = γ/G, 1 by default); the plate is the discrete-Kirchhoff DKQ (Batoz

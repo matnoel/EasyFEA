@@ -5,7 +5,7 @@
 
 r"""Flat-shell formulations: the ``ShellFormulation`` family, a membrane plus a plate, passed as values (``formulation=Formulations.MITC4``).
 
-Every formulation works on a plain ``QUAD4`` group. Each element is flat in its own mid-surface frame :math:`(\mathbf{e}_1, \mathbf{e}_2, \mathbf{e}_3)` and carries the node unknowns ``ShellFormulation.UNKNOWNS``::
+A formulation works on the first-order group of its ``topology`` (``QUAD4`` for ``"QUAD"``); the node count, the quadrature (a ``MatrixType``) and the shape functions come from that group and its reference element, as for the beams. Each element is flat in its own mid-surface frame :math:`(\mathbf{e}_1, \mathbf{e}_2, \mathbf{e}_3)` and carries the node unknowns ``ShellFormulation.UNKNOWNS``::
 
     [u, v, w, θx, θy, θz]
 
@@ -15,10 +15,10 @@ split into a membrane ``[u, v, θz]`` and a plate ``[w, θx, θy]``. Rotations a
 
 with the curvatures :math:`\kappa = [\beta_{x,x}, \beta_{y,y}, \beta_{x,y} + \beta_{y,x}]` of the normal rotations :math:`(\beta_x, \beta_y) = (\theta_y, -\theta_x)` (:math:`u = z \beta_x`, :math:`v = z \beta_y`) and the transverse shear :math:`\gamma = \nabla w + \beta`. On a Kirchhoff plate :math:`\beta = -\nabla w`, so :math:`\kappa = -(w_{,xx}, w_{,yy}, 2 w_{,xy})`, and the moments are :math:`\mathbf{M} = \frac{t^3}{12} \mathbf{C} \kappa`.
 
-A formulation is built from module-level functions of a point ``(r, s)`` of the reference square and of the in-plane node coordinates ``x_e, y_e`` (Ne, 4), so that a simulation pickles:
+A formulation is built from module-level functions ``(groupElem, xi_pg, x_e, y_e)`` of reference points ``xi_pg`` (nPg, 2) and of the in-plane node coordinates ``x_e, y_e`` (Ne, nPe), returning (Ne, nPg, rows, cols), so that a simulation pickles:
 
-- membrane: ``B`` (Ne, 3, 12 + nModes), the membrane strains on ``[u_i, v_i, θz_i]`` and the element's internal modes, condensed statically, and ``Omega`` (Ne, 12 + nModes), the drilling residual :math:`\omega(\mathbf{u}) - \theta_z`, :math:`\omega = \frac{1}{2}(\partial_x v - \partial_y u)`, penalized by :math:`\gamma \, t \int_\Omega (\omega - \theta_z)^2`;
-- plate: ``Bb`` (Ne, 3, 12), the curvatures on ``[w_i, θx_i, θy_i]``, and ``Bs`` (Ne, 2, 12), the transverse shear, or None for a Kirchhoff plate. A locking cure is an assumed strain inside ``Bs``.
+- membrane: ``B`` (…, 3, 3·nPe + nModes), the membrane strains on ``[u_i, v_i, θz_i]`` and the element's internal modes, condensed statically, and ``Omega`` (…, 3·nPe + nModes), the drilling residual :math:`\omega(\mathbf{u}) - \theta_z`, :math:`\omega = \frac{1}{2}(\partial_x v - \partial_y u)`, penalized by :math:`\gamma \, t \int_\Omega (\omega - \theta_z)^2`;
+- plate: ``Bb`` (…, 3, 3·nPe), the curvatures on ``[w_i, θx_i, θy_i]``, and ``Bs`` (…, 2, 3·nPe), the transverse shear, or None for a Kirchhoff plate. A locking cure is an assumed strain inside ``Bs``.
 
 The local matrices are moved to the global axes with the block-diagonal rotation :math:`\mathbf{P}_e = \mathrm{diag}(\mathbf{R}_e, \dots, \mathbf{R}_e)`, one :math:`3 \times 3` frame block per translation and per rotation triplet, as for the beams: :math:`\mathbf{K}_e = \mathbf{P}_e^T \mathbf{K}_e^{loc} \mathbf{P}_e`.
 
@@ -37,7 +37,8 @@ from typing import TYPE_CHECKING, Callable, ClassVar
 
 import numpy as np
 
-from ...FEM import ElemType
+from ...FEM import ElemType, MatrixType
+from ...FEM._group_elem import GroupElemFactory
 from ...FEM._structural import Get_rotation_e
 from ...FEM.Operators._utils import Restrict, Scatter
 from ...Utilities import _types
@@ -46,23 +47,42 @@ if TYPE_CHECKING:
     from ...FEM import _GroupElem
 
 _PointFunction = Callable[..., np.ndarray]
-"""``(r, s, x_e, y_e) -> (Ne, rows, cols)``, in the element frame"""
+"""``(groupElem, xi_pg, x_e, y_e) -> (Ne, nPg, rows, cols)``, in the element frame"""
 
-# QUAD4 reference nodes, counterclockwise
-_R = np.array([-1.0, 1.0, 1.0, -1.0])
-_S = np.array([-1.0, -1.0, 1.0, 1.0])
-_NEXT = np.array([1, 2, 3, 0])
-_PREV = np.array([3, 0, 1, 2])
-
-# element dofs of the membrane [u, v, θz] and of the plate [w, θx, θy], node-major on 24
-_MEMBRANE = (6 * np.arange(4)[:, None] + np.array([0, 1, 5])).ravel()
-_PLATE = (6 * np.arange(4)[:, None] + np.array([2, 3, 4])).ravel()
+_QUADRATIC = {"QUAD": ElemType.QUAD8, "TRI": ElemType.TRI6}
+"""quadratic element of each topology: corners, then the mid-sides of the edges i → i+1"""
 
 
-def _Gauss(n: int) -> list[tuple[float, float, float]]:
-    """``n × n`` Gauss rule on the reference square, as ``(r, s, weight)``."""
-    x, w = np.polynomial.legendre.leggauss(n)
-    return [(x[i], x[j], w[i] * w[j]) for j in range(n) for i in range(n)]
+# ----------------------------------------------
+# reference element and quadrature, from the group
+# ----------------------------------------------
+
+
+def _Eval(elemType: ElemType, xi_pg: _types.FloatArray, derivative: bool = False):
+    """Shape functions (nPg, n) or their natural derivatives (nPg, 2, n) of the reference `elemType` at `xi_pg` (nPg, 2)."""
+    reference = GroupElemFactory._Get_reference_element(elemType)
+    if derivative:
+        return reference._Eval_Functions(reference._dN(), xi_pg)
+    return reference._Eval_Functions(reference._N(), xi_pg)[:, 0]
+
+
+def _Get_rule(
+    groupElem: "_GroupElem", matrixType: MatrixType | None
+) -> tuple[_types.FloatArray, _types.FloatArray]:
+    """Reference points (nPg, 2) and weights (nPg,) of `matrixType` on the group; None is the one-point rule at the reference centroid."""
+    if matrixType is None:
+        xi = np.asarray(groupElem.Get_Local_Coords(), dtype=float).mean(
+            0, keepdims=True
+        )
+        return xi, np.array([groupElem.Get_weight_pg(MatrixType.mass).sum()])
+    gauss = groupElem.Get_gauss(matrixType)
+    return gauss.coord[:, :2], gauss.weights
+
+
+def _Edges(nPe: int) -> tuple[_types.IntArray, _types.IntArray]:
+    """Next and previous corner of each corner, counterclockwise: edge i goes from corner i to corner ``next[i]``."""
+    nodes = np.arange(nPe)
+    return np.roll(nodes, -1), np.roll(nodes, 1)
 
 
 # ----------------------------------------------
@@ -71,11 +91,12 @@ def _Gauss(n: int) -> list[tuple[float, float, float]]:
 
 
 def Get_frame_e(coord_e: _types.FloatArray) -> _types.FloatArray:
-    r"""Mid-surface frames (Ne, 3, 3) of QUAD4 elements of node coordinates `coord_e` (Ne, 4, 3), columns :math:`(\mathbf{e}_1, \mathbf{e}_2, \mathbf{e}_3)` as for the beams.
+    r"""Mid-surface frames (Ne, 3, 3) of flat elements of node coordinates `coord_e` (Ne, nPe, 3), corners counterclockwise, columns :math:`(\mathbf{e}_1, \mathbf{e}_2, \mathbf{e}_3)` as for the beams.
 
-    :math:`\mathbf{e}_3` is the normal :math:`(\mathbf{x}_3 - \mathbf{x}_1) \times (\mathbf{x}_4 - \mathbf{x}_2)` of the diagonals, so that the nodes turn counterclockwise around it, :math:`\mathbf{e}_1` the first edge projected on the mean plane and :math:`\mathbf{e}_2 = \mathbf{e}_3 \times \mathbf{e}_1`.
+    :math:`\mathbf{e}_3` is the normal :math:`\sum_i \mathbf{x}_i \times \mathbf{x}_{i+1}` of the polygon (Newell), so that the nodes turn counterclockwise around it: :math:`(\mathbf{x}_3 - \mathbf{x}_1) \times (\mathbf{x}_4 - \mathbf{x}_2)` on a quadrilateral, :math:`(\mathbf{x}_2 - \mathbf{x}_1) \times (\mathbf{x}_3 - \mathbf{x}_1)` on a triangle. :math:`\mathbf{e}_1` is the first edge projected on the mean plane and :math:`\mathbf{e}_2 = \mathbf{e}_3 \times \mathbf{e}_1`.
     """
-    e3 = np.cross(coord_e[:, 2] - coord_e[:, 0], coord_e[:, 3] - coord_e[:, 1])
+    centred = coord_e - coord_e.mean(1, keepdims=True)
+    e3 = np.cross(centred, np.roll(centred, -1, axis=1)).sum(1)
     e3 /= np.linalg.norm(e3, axis=1, keepdims=True)
     e1 = coord_e[:, 1] - coord_e[:, 0]
     e1 -= np.einsum("ei,ei->e", e1, e3)[:, None] * e3
@@ -87,31 +108,30 @@ def Get_frame_e(coord_e: _types.FloatArray) -> _types.FloatArray:
 def Get_local_coords_e(
     coord_e: _types.FloatArray, frame_e: _types.FloatArray
 ) -> tuple[_types.FloatArray, _types.FloatArray]:
-    """In-plane coordinates ``x_e, y_e`` (Ne, 4) of the nodes in their frame, projected on the mean plane, relative to the centroid."""
+    """In-plane coordinates ``x_e, y_e`` (Ne, nPe) of the nodes in their frame, projected on the mean plane, relative to the centroid."""
     local = np.einsum("eji,enj->eni", frame_e, coord_e - coord_e.mean(1, keepdims=True))
     return local[..., 0], local[..., 1]
 
 
-def _Jacobian(r: float, s: float, x_e, y_e):
-    """Bilinear derivatives ``dN/dr, dN/ds`` (4,), inverse jacobian (Ne, 2, 2) and determinant (Ne,) at ``(r, s)``."""
-    dNr = 0.25 * _R * (1 + _S * s)
-    dNs = 0.25 * _S * (1 + _R * r)
-    J11, J12 = x_e @ dNr, y_e @ dNr
-    J21, J22 = x_e @ dNs, y_e @ dNs
-    detJ = J11 * J22 - J12 * J21
-    invJ = np.stack([np.stack([J22, -J12], -1), np.stack([-J21, J11], -1)], -2)
-    return dNr, dNs, invJ / detJ[:, None, None], detJ
+def _Jacobian(groupElem: "_GroupElem", xi_pg, x_e, y_e):
+    """Natural derivatives of the group's shape functions (nPg, 2, nPe), inverse jacobian (Ne, nPg, 2, 2) and determinant (Ne, nPg) at `xi_pg`, in the element frame."""
+    dN_pg = _Eval(groupElem.elemType, xi_pg, derivative=True)
+    J = np.einsum("pkn,end->epkd", dN_pg, np.stack([x_e, y_e], axis=-1))
+    detJ = J[..., 0, 0] * J[..., 1, 1] - J[..., 0, 1] * J[..., 1, 0]
+    invJ = np.stack(
+        [
+            np.stack([J[..., 1, 1], -J[..., 0, 1]], -1),
+            np.stack([-J[..., 1, 0], J[..., 0, 0]], -1),
+        ],
+        -2,
+    )
+    return dN_pg, invJ / detJ[..., None, None], detJ
 
 
-def _Cartesian(invJ, dr, ds):
-    """``(∂/∂x, ∂/∂y)`` (Ne, n) of functions whose natural derivatives are ``dr, ds`` ((n,) or (Ne, n))."""
-    dx = invJ[:, 0, 0, None] * dr + invJ[:, 0, 1, None] * ds
-    dy = invJ[:, 1, 0, None] * dr + invJ[:, 1, 1, None] * ds
-    return dx, dy
-
-
-def _Bilinear(r: float, s: float) -> _types.FloatArray:
-    return 0.25 * (1 + _R * r) * (1 + _S * s)
+def _Cartesian(invJ, d):
+    """``(∂/∂x, ∂/∂y)`` (Ne, nPg, n) each, of functions of natural derivatives `d` ((nPg, 2, n) or (Ne, nPg, 2, n)); `invJ` (Ne, nPg, 2, 2)."""
+    dxy = invJ @ d
+    return dxy[..., 0, :], dxy[..., 1, :]
 
 
 # ----------------------------------------------
@@ -132,87 +152,95 @@ def _Check_module_level(owner: object, names: tuple[str, ...]) -> None:
             )
 
 
+def _Integrate_BtDB(groupElem, matrixType, function, x_e, y_e, D) -> np.ndarray:
+    r""":math:`\int_\Omega \mathbf{B}^T \mathbf{D} \mathbf{B}` (Ne, n, n) of ``B = function(groupElem, xi_pg, x_e, y_e)``, with `matrixType`'s rule."""
+    xi_pg, w_pg = _Get_rule(groupElem, matrixType)
+    wJ = w_pg * _Jacobian(groupElem, xi_pg, x_e, y_e)[2]
+    B = function(groupElem, xi_pg, x_e, y_e)
+    return np.einsum("ep,epji,jk,epkl->eil", wJ, B, D, B, optimize=True)
+
+
 @dataclass(frozen=True)
 class MembraneFormulation:
-    """An in-plane element on ``[u_i, v_i, θz_i]``: its strains ``B`` and drilling residual ``Omega``, module-level functions ``(r, s, x_e, y_e)``, with `nModes` internal modes condensed per element."""
+    """An in-plane element on ``[u_i, v_i, θz_i]`` of the `topology` group: its strains ``B`` and drilling residual ``Omega``, module-level functions ``(groupElem, xi_pg, x_e, y_e)``, with `nModes` internal modes condensed per element."""
 
     B: _PointFunction
-    """membrane strains [exx, eyy, gxy] (Ne, 3, 12 + nModes)"""
+    """membrane strains [exx, eyy, gxy] (Ne, nPg, 3, 3·nPe + nModes)"""
     Omega: _PointFunction
-    """drilling residual ω(u) - θz (Ne, 12 + nModes)"""
+    """drilling residual ω(u) - θz (Ne, nPg, 1, 3·nPe + nModes)"""
     nModes: int
     """internal modes, statically condensed"""
-    nGauss: int
-    """n × n Gauss points of the strain energy"""
-    nGaussDrilling: int
-    """n × n Gauss points of the drilling penalty"""
+    topology: str
+    """element topology, ``"QUAD"`` or ``"TRI"``"""
+    matrixType: MatrixType
+    """rule of the strain energy"""
+    drillingMatrixType: MatrixType | None
+    """rule of the drilling penalty; None for one point at the centroid"""
 
     def __post_init__(self) -> None:
         _Check_module_level(self, ("B", "Omega"))
 
-    def Compute_K_full(self, x_e, y_e, C, gamma) -> np.ndarray:
-        r""":math:`\int_\Omega \mathbf{B}^T \mathbf{C} \mathbf{B} + \gamma \, \mathbf{b} \mathbf{b}^T` (Ne, 12 + nModes, 12 + nModes), `C` (3, 3) the membrane stiffness (``t`` times plane-stress Hooke), `gamma` the penalty modulus times ``t``; internal modes not condensed."""
-        K = 0.0
-        for r, s, w in _Gauss(self.nGauss):
-            _, _, _, detJ = _Jacobian(r, s, x_e, y_e)
-            B = self.B(r, s, x_e, y_e)
-            K = K + np.einsum("e,eji,jk,ekl->eil", w * detJ, B, C, B)
-        for r, s, w in _Gauss(self.nGaussDrilling):
-            _, _, _, detJ = _Jacobian(r, s, x_e, y_e)
-            b = self.Omega(r, s, x_e, y_e)
-            K = K + np.einsum("e,ei,ej->eij", gamma * w * detJ, b, b)
-        return K
+    def Compute_K_full(self, groupElem, x_e, y_e, C, gamma) -> np.ndarray:
+        r""":math:`\int_\Omega \mathbf{B}^T \mathbf{C} \mathbf{B} + \gamma \, \mathbf{b} \mathbf{b}^T` (Ne, 3·nPe + nModes, 3·nPe + nModes), `C` (3, 3) the membrane stiffness (``t`` times plane-stress Hooke), `gamma` the penalty modulus times ``t``; internal modes not condensed."""
+        K = _Integrate_BtDB(groupElem, self.matrixType, self.B, x_e, y_e, C)
+        return K + _Integrate_BtDB(
+            groupElem,
+            self.drillingMatrixType,
+            self.Omega,
+            x_e,
+            y_e,
+            np.array([[gamma]]),
+        )
 
-    def Compute_K_e(self, x_e, y_e, C, gamma) -> np.ndarray:
-        """Condensed stiffness (Ne, 12, 12) on ``[u_i, v_i, θz_i]``."""
-        K = self.Compute_K_full(x_e, y_e, C, gamma)
+    def Compute_K_e(self, groupElem, x_e, y_e, C, gamma) -> np.ndarray:
+        """Condensed stiffness (Ne, 3·nPe, 3·nPe) on ``[u_i, v_i, θz_i]``."""
+        K = self.Compute_K_full(groupElem, x_e, y_e, C, gamma)
         if self.nModes == 0:
             return K
-        Kuu, Kua, Kaa = K[:, :12, :12], K[:, :12, 12:], K[:, 12:, 12:]
+        n = 3 * x_e.shape[1]
+        Kuu, Kua, Kaa = K[:, :n, :n], K[:, :n, n:], K[:, n:, n:]
         return Kuu - Kua @ np.linalg.solve(Kaa, np.swapaxes(Kua, 1, 2))
 
-    def Compute_strains(self, r, s, x_e, y_e, C, gamma, u_e) -> np.ndarray:
-        """Membrane strains (Ne, 3) at ``(r, s)`` of the dofs `u_e` (Ne, 12), with the internal modes recovered from the condensation."""
-        B = self.B(r, s, x_e, y_e)
-        if self.nModes == 0:
-            return np.einsum("eij,ej->ei", B, u_e)
-        K = self.Compute_K_full(x_e, y_e, C, gamma)
-        modes = -np.linalg.solve(
-            K[:, 12:, 12:], np.einsum("eij,ej->ei", K[:, 12:, :12], u_e)[..., None]
-        )[..., 0]
-        return np.einsum("eij,ej->ei", B, np.concatenate([u_e, modes], axis=1))
+    def Compute_strains(self, groupElem, xi_pg, x_e, y_e, C, gamma, u_e) -> np.ndarray:
+        """Membrane strains (Ne, nPg, 3) at `xi_pg` of the dofs `u_e` (Ne, 3·nPe), with the internal modes recovered from the condensation."""
+        B = self.B(groupElem, xi_pg, x_e, y_e)
+        if self.nModes > 0:
+            K = self.Compute_K_full(groupElem, x_e, y_e, C, gamma)
+            n = 3 * x_e.shape[1]
+            modes = -np.linalg.solve(
+                K[:, n:, n:], np.einsum("eij,ej->ei", K[:, n:, :n], u_e)[..., None]
+            )[..., 0]
+            u_e = np.concatenate([u_e, modes], axis=1)
+        return np.einsum("epij,ej->epi", B, u_e)
 
 
 @dataclass(frozen=True)
 class PlateFormulation:
-    """A bending element on ``[w_i, θx_i, θy_i]``: its curvatures ``Bb`` and transverse shear ``Bs`` (None for Kirchhoff), module-level functions ``(r, s, x_e, y_e)``, integrated at `nGauss` × `nGauss` points."""
+    """A bending element on ``[w_i, θx_i, θy_i]`` of the `topology` group: its curvatures ``Bb`` and transverse shear ``Bs`` (None for Kirchhoff), module-level functions ``(groupElem, xi_pg, x_e, y_e)``, integrated with `matrixType`'s rule."""
 
     Bb: _PointFunction
-    """curvatures [kxx, kyy, kxy] (Ne, 3, 12)"""
+    """curvatures [kxx, kyy, kxy] (Ne, nPg, 3, 3·nPe)"""
     Bs: _PointFunction | None
-    """transverse shear [gxz, gyz] (Ne, 2, 12), None for a Kirchhoff plate"""
-    nGauss: int = 2
-    """n × n Gauss points"""
+    """transverse shear [gxz, gyz] (Ne, nPg, 2, 3·nPe), None for a Kirchhoff plate"""
+    topology: str
+    """element topology, ``"QUAD"`` or ``"TRI"``"""
+    matrixType: MatrixType
+    """rule of the bending and shear energies"""
 
     def __post_init__(self) -> None:
         _Check_module_level(self, ("Bb", "Bs"))
 
-    def Compute_K_e(self, x_e, y_e, Db, Ds) -> np.ndarray:
-        r""":math:`\int_\Omega \mathbf{B}_b^T \mathbf{D}_b \mathbf{B}_b + \mathbf{B}_s^T \mathbf{D}_s \mathbf{B}_s` (Ne, 12, 12)."""
-        K = 0.0
-        for r, s, w in _Gauss(self.nGauss):
-            _, _, _, detJ = _Jacobian(r, s, x_e, y_e)
-            Bb = self.Bb(r, s, x_e, y_e)
-            K = K + np.einsum("e,eji,jk,ekl->eil", w * detJ, Bb, Db, Bb)
-            if self.Bs is not None:
-                Bs = self.Bs(r, s, x_e, y_e)
-                K = K + np.einsum("e,eji,jk,ekl->eil", w * detJ, Bs, Ds, Bs)
+    def Compute_K_e(self, groupElem, x_e, y_e, Db, Ds) -> np.ndarray:
+        r""":math:`\int_\Omega \mathbf{B}_b^T \mathbf{D}_b \mathbf{B}_b + \mathbf{B}_s^T \mathbf{D}_s \mathbf{B}_s` (Ne, 3·nPe, 3·nPe)."""
+        K = _Integrate_BtDB(groupElem, self.matrixType, self.Bb, x_e, y_e, Db)
+        if self.Bs is not None:
+            K = K + _Integrate_BtDB(groupElem, self.matrixType, self.Bs, x_e, y_e, Ds)
         return K
 
 
 @dataclass(frozen=True)
 class ShellFormulation:
-    """A flat-shell element: a membrane plus a plate, superimposed in the element frame. Formulations compare with ``==``."""
+    """A flat-shell element: a membrane plus a plate of the same topology, superimposed in the element frame. Formulations compare with ``==``."""
 
     membrane: MembraneFormulation
     plate: PlateFormulation
@@ -233,16 +261,27 @@ class ShellFormulation:
     FORCES: ClassVar[list[str]] = ["Nxx", "Nyy", "Nxy", "Mxx", "Myy", "Mxy", "Qx", "Qy"]
     """resultants per unit length, element frame"""
 
+    def __post_init__(self) -> None:
+        if self.membrane.topology != self.plate.topology:
+            raise ValueError(
+                f"The membrane works on {self.membrane.topology}, the plate on {self.plate.topology}."
+            )
+
+    @property
+    def topology(self) -> str:
+        """element topology the formulation works on"""
+        return self.plate.topology
+
     @property
     def isThick(self) -> bool:
         """whether the plate carries transverse shear (Mindlin-Reissner)"""
         return self.plate.Bs is not None
 
-    @staticmethod
-    def _Get_geometry(groupElem: "_GroupElem", elements: _types.IntArray | None):
-        if groupElem.elemType != ElemType.QUAD4:
+    def _Get_geometry(self, groupElem: "_GroupElem", elements: _types.IntArray | None):
+        elemType = groupElem.elemType
+        if elemType.topology != self.topology or groupElem.order != 1:
             raise NotImplementedError(
-                f"Shell formulations are only available on QUAD4 groups, not {groupElem.elemType}."
+                f"This shell formulation works on first-order {self.topology} groups, not {elemType}."
             )
         coord_e = groupElem.coord[groupElem._nodesIdx[groupElem.connect]]
         coord_e = Restrict(elements, coord_e)
@@ -251,9 +290,15 @@ class ShellFormulation:
         return frame_e, x_e, y_e
 
     @staticmethod
-    def _Get_P_e(frame_e: _types.FloatArray) -> _types.FloatArray:
-        """Global to local dofs (Ne, 24, 24)."""
-        return Get_rotation_e(frame_e, 8)
+    def _Get_P_e(frame_e: _types.FloatArray, nPe: int) -> _types.FloatArray:
+        """Global to local dofs (Ne, 6·nPe, 6·nPe)."""
+        return Get_rotation_e(frame_e, 2 * nPe)
+
+    @staticmethod
+    def _Get_dofs(nPe: int) -> tuple[_types.IntArray, _types.IntArray]:
+        """Element dofs (3·nPe,) of the membrane ``[u, v, θz]`` and of the plate ``[w, θx, θy]``, node-major on 6·nPe."""
+        nodes = 6 * np.arange(nPe)[:, None]
+        return (nodes + [0, 1, 5]).ravel(), (nodes + [2, 3, 4]).ravel()
 
     @staticmethod
     def _Get_stiffnesses(E, v, thickness, shearFactor):
@@ -263,15 +308,27 @@ class ShellFormulation:
         return thickness * C, thickness**3 / 12 * C, Ds, G
 
     def Compute_K_local(
-        self, x_e, y_e, E, v, thickness, drillingPenalty=1.0, shearFactor=5 / 6
+        self,
+        groupElem: "_GroupElem",
+        x_e,
+        y_e,
+        E,
+        v,
+        thickness,
+        drillingPenalty=1.0,
+        shearFactor=5 / 6,
     ) -> np.ndarray:
-        """Stiffness (Ne, 24, 24) in the element frames, node-major ``[u, v, w, θx, θy, θz]``."""
+        """Stiffness (Ne, 6·nPe, 6·nPe) in the element frames, node-major ``[u, v, w, θx, θy, θz]``."""
         Cm, Db, Ds, G = self._Get_stiffnesses(E, v, thickness, shearFactor)
-        Km = self.membrane.Compute_K_e(x_e, y_e, Cm, drillingPenalty * G * thickness)
-        Kb = self.plate.Compute_K_e(x_e, y_e, Db, Ds)
-        K = np.zeros((x_e.shape[0], 24, 24))
-        K[:, _MEMBRANE[:, None], _MEMBRANE] = Km
-        K[:, _PLATE[:, None], _PLATE] = Kb
+        Km = self.membrane.Compute_K_e(
+            groupElem, x_e, y_e, Cm, drillingPenalty * G * thickness
+        )
+        Kb = self.plate.Compute_K_e(groupElem, x_e, y_e, Db, Ds)
+        nPe = x_e.shape[1]
+        m, p = self._Get_dofs(nPe)
+        K = np.zeros((x_e.shape[0], 6 * nPe, 6 * nPe))
+        K[:, m[:, None], m] = Km
+        K[:, p[:, None], p] = Kb
         return K
 
     def Compute_K_e(
@@ -284,12 +341,12 @@ class ShellFormulation:
         shearFactor: float = 5 / 6,
         elements: _types.IntArray | None = None,
     ) -> np.ndarray:
-        """Stiffness on global dofs (Ne, 24, 24), 0 outside `elements`; `drillingPenalty` is the ratio γ/G of the drilling penalty modulus to the shear modulus, `shearFactor` the transverse shear correction (thick plates only)."""
+        """Stiffness on global dofs (Ne, 6·nPe, 6·nPe), 0 outside `elements`; `drillingPenalty` is the ratio γ/G of the drilling penalty modulus to the shear modulus, `shearFactor` the transverse shear correction (thick plates only)."""
         frame_e, x_e, y_e = self._Get_geometry(groupElem, elements)
         K_loc = self.Compute_K_local(
-            x_e, y_e, E, v, thickness, drillingPenalty, shearFactor
+            groupElem, x_e, y_e, E, v, thickness, drillingPenalty, shearFactor
         )
-        P_e = self._Get_P_e(frame_e)
+        P_e = self._Get_P_e(frame_e, groupElem.nPe)
         values_e = np.einsum("eji,ejk,ekl->eil", P_e, K_loc, P_e, optimize=True)
         return Scatter(values_e, groupElem.Ne, elements)
 
@@ -300,16 +357,18 @@ class ShellFormulation:
         rho: float = 1.0,
         elements: _types.IntArray | None = None,
     ) -> np.ndarray:
-        r"""Consistent mass on global dofs (Ne, 24, 24): :math:`\rho t \int N^T N` on the translations and the rotary inertia :math:`\rho t^3/12 \int N^T N` on the in-plane rotations, bilinear N, 2 × 2 Gauss points."""
+        r"""Consistent mass on global dofs (Ne, 6·nPe, 6·nPe): :math:`\rho t \int N^T N` on the translations and the rotary inertia :math:`\rho t^3/12 \int N^T N` on the in-plane rotations, the group's N at ``MatrixType.mass``."""
         frame_e, x_e, y_e = self._Get_geometry(groupElem, elements)
-        NN = 0.0
-        for r, s, w in _Gauss(2):
-            detJ = _Jacobian(r, s, x_e, y_e)[3]
-            N = _Bilinear(r, s)
-            NN = NN + np.einsum("e,i,j->eij", w * detJ, N, N)
+        nPe = groupElem.nPe
+        xi_pg, w_pg = _Get_rule(groupElem, MatrixType.mass)
+        wJ = w_pg * _Jacobian(groupElem, xi_pg, x_e, y_e)[2]
+        N_pg = groupElem.Get_N_pg(MatrixType.mass)[:, 0]
+        NN = np.einsum("ep,pi,pj->eij", wJ, N_pg, N_pg)
         inertia = rho * np.array([thickness] * 3 + [thickness**3 / 12] * 2 + [0.0])
-        M_loc = np.einsum("eij,a,ab->eiajb", NN, inertia, np.eye(6)).reshape(-1, 24, 24)
-        P_e = self._Get_P_e(frame_e)
+        M_loc = np.einsum("eij,a,ab->eiajb", NN, inertia, np.eye(6)).reshape(
+            -1, 6 * nPe, 6 * nPe
+        )
+        P_e = self._Get_P_e(frame_e, nPe)
         values_e = np.einsum("eji,ejk,ekl->eil", P_e, M_loc, P_e, optimize=True)
         return Scatter(values_e, groupElem.Ne, elements)
 
@@ -321,28 +380,32 @@ class ShellFormulation:
         v: float,
         thickness: float,
         drillingPenalty: float = 1.0,
-        nGauss: int = 2,
+        matrixType: MatrixType = MatrixType.mass,
     ) -> np.ndarray:
-        """Generalized strains (Ne, nGauss², 8) ``STRAINS`` in the element frames, at the n × n Gauss points, of the element dofs `u_e` (Ne, 24) in global components; the transverse shear is 0 on a Kirchhoff plate."""
+        """Generalized strains (Ne, nPg, 8) ``STRAINS`` in the element frames, at the points of `matrixType`'s rule, of the element dofs `u_e` (Ne, 6·nPe) in global components; the transverse shear is 0 on a Kirchhoff plate."""
         frame_e, x_e, y_e = self._Get_geometry(groupElem, None)
-        P_e = self._Get_P_e(frame_e)
-        u_loc = np.einsum("eij,ej->ei", P_e, u_e)
+        u_loc = np.einsum("eij,ej->ei", self._Get_P_e(frame_e, groupElem.nPe), u_e)
+        m, p = self._Get_dofs(groupElem.nPe)
         Cm, _, _, G = self._Get_stiffnesses(E, v, thickness, 5 / 6)
-        values = []
-        for r, s, _ in _Gauss(nGauss):
-            eps = np.zeros((x_e.shape[0], 8))
-            eps[:, :3] = self.membrane.Compute_strains(
-                r, s, x_e, y_e, Cm, drillingPenalty * G * thickness, u_loc[:, _MEMBRANE]
+        xi_pg = _Get_rule(groupElem, matrixType)[0]
+        eps = np.zeros((x_e.shape[0], xi_pg.shape[0], 8))
+        eps[..., :3] = self.membrane.Compute_strains(
+            groupElem,
+            xi_pg,
+            x_e,
+            y_e,
+            Cm,
+            drillingPenalty * G * thickness,
+            u_loc[:, m],
+        )
+        eps[..., 3:6] = np.einsum(
+            "epij,ej->epi", self.plate.Bb(groupElem, xi_pg, x_e, y_e), u_loc[:, p]
+        )
+        if self.plate.Bs is not None:
+            eps[..., 6:] = np.einsum(
+                "epij,ej->epi", self.plate.Bs(groupElem, xi_pg, x_e, y_e), u_loc[:, p]
             )
-            eps[:, 3:6] = np.einsum(
-                "eij,ej->ei", self.plate.Bb(r, s, x_e, y_e), u_loc[:, _PLATE]
-            )
-            if self.plate.Bs is not None:
-                eps[:, 6:] = np.einsum(
-                    "eij,ej->ei", self.plate.Bs(r, s, x_e, y_e), u_loc[:, _PLATE]
-                )
-            values.append(eps)
-        return np.stack(values, axis=1)
+        return eps
 
     def Compute_InternalForces(
         self,
@@ -353,11 +416,11 @@ class ShellFormulation:
         thickness: float,
         drillingPenalty: float = 1.0,
         shearFactor: float = 5 / 6,
-        nGauss: int = 2,
+        matrixType: MatrixType = MatrixType.mass,
     ) -> np.ndarray:
-        """Resultants per unit length (Ne, nGauss², 8) ``FORCES`` in the element frames; ``Qx, Qy`` are 0 on a Kirchhoff plate (no shear strain)."""
+        """Resultants per unit length (Ne, nPg, 8) ``FORCES`` in the element frames; ``Qx, Qy`` are 0 on a Kirchhoff plate (no shear strain)."""
         eps = self.Compute_Epsilon(
-            groupElem, u_e, E, v, thickness, drillingPenalty, nGauss
+            groupElem, u_e, E, v, thickness, drillingPenalty, matrixType
         )
         Cm, Db, Ds, _ = self._Get_stiffnesses(E, v, thickness, shearFactor)
         D = np.zeros((8, 8))
@@ -366,67 +429,138 @@ class ShellFormulation:
 
 
 # --------------------------------------------
+# shared fields
+# --------------------------------------------
+
+
+def _Rotation_fields(groupElem, xi_pg, x_e, y_e):
+    """Cartesian gradients (Ne, nPg, nPe) of the group's shape functions, ``dNx, dNy``."""
+    dN_pg, invJ, _ = _Jacobian(groupElem, xi_pg, x_e, y_e)
+    return _Cartesian(invJ, dN_pg)
+
+
+def _Allman_fields(groupElem, xi_pg, x_e, y_e):
+    r"""Cartesian gradients (Ne, nPg, nPe) at `xi_pg` of the group's shape functions (dNx, dNy) and of the Allman drilling terms on θz (gu_x, gu_y, gv_x, gv_y).
+
+    The in-plane displacement gets, along each edge i → j of length :math:`l` and outward normal :math:`\mathbf{n}`, the quadratic term :math:`M_{ij} \frac{l}{8} (\theta_j - \theta_i) \mathbf{n}`, :math:`M_{ij}` the mid-side function of the topology's quadratic element: ``QUAD8`` (Ibrahimbegović, Taylor & Wilson, 1990, eq. 19) or ``TRI6`` (Allman, 1984).
+    """
+    nPe = x_e.shape[1]
+    next_, prev = _Edges(nPe)
+    cx = (y_e[:, next_] - y_e) / 8  # (l/8) n_x of edge i → i+1, outward normal
+    cy = -(x_e[:, next_] - x_e) / 8  # (l/8) n_y
+    dN_pg, invJ, _ = _Jacobian(groupElem, xi_pg, x_e, y_e)
+    dNx, dNy = _Cartesian(invJ, dN_pg)
+    quadratic = _Eval(_QUADRATIC[groupElem.elemType.topology], xi_pg, derivative=True)
+    dMx, dMy = _Cartesian(invJ, quadratic[..., nPe:])
+    # node i ends edge i-1 (θ_end) and starts edge i (θ_start)
+    cx, cy = cx[:, None], cy[:, None]
+    gu_x = dMx[..., prev] * cx[..., prev] - dMx * cx
+    gu_y = dMy[..., prev] * cx[..., prev] - dMy * cx
+    gv_x = dMx[..., prev] * cy[..., prev] - dMx * cy
+    gv_y = dMy[..., prev] * cy[..., prev] - dMy * cy
+    return dNx, dNy, gu_x, gu_y, gv_x, gv_y
+
+
+def _Allman_B(groupElem, xi_pg, x_e, y_e) -> np.ndarray:
+    """Allman-type membrane strains (Ne, nPg, 3, 3·nPe) on ``[u_i, v_i, θz_i]``."""
+    dNx, dNy, gu_x, gu_y, gv_x, gv_y = _Allman_fields(groupElem, xi_pg, x_e, y_e)
+    B = np.zeros(dNx.shape[:2] + (3, 3 * x_e.shape[1]))
+    B[..., 0, 0::3] = dNx
+    B[..., 1, 1::3] = dNy
+    B[..., 2, 0::3] = dNy
+    B[..., 2, 1::3] = dNx
+    B[..., 0, 2::3] = gu_x
+    B[..., 1, 2::3] = gv_y
+    B[..., 2, 2::3] = gu_y + gv_x
+    return B
+
+
+def _Allman_Omega(groupElem, xi_pg, x_e, y_e) -> np.ndarray:
+    """Allman-type drilling residual ``½(∂v/∂x - ∂u/∂y) - Σ N_i θz_i`` (Ne, nPg, 1, 3·nPe)."""
+    dNx, dNy, gu_x, gu_y, gv_x, gv_y = _Allman_fields(groupElem, xi_pg, x_e, y_e)
+    b = np.zeros(dNx.shape[:2] + (1, 3 * x_e.shape[1]))
+    b[..., 0, 0::3] = -0.5 * dNy
+    b[..., 0, 1::3] = 0.5 * dNx
+    b[..., 0, 2::3] = 0.5 * (gv_x - gu_y) - _Eval(groupElem.elemType, xi_pg)
+    return b
+
+
+def _Linear_rotations_Bb(groupElem, xi_pg, x_e, y_e) -> np.ndarray:
+    """Curvatures (Ne, nPg, 3, 3·nPe) of rotations ``(β_x, β_y) = (θy, -θx)`` interpolated with the group's shape functions."""
+    dNx, dNy = _Rotation_fields(groupElem, xi_pg, x_e, y_e)
+    Bb = np.zeros(dNx.shape[:2] + (3, 3 * x_e.shape[1]))
+    Bb[..., 0, 2::3] = dNx  # β_x,x
+    Bb[..., 1, 1::3] = -dNy  # β_y,y
+    Bb[..., 2, 2::3] = dNy  # β_x,y
+    Bb[..., 2, 1::3] = -dNx  # β_y,x
+    return Bb
+
+
+def _Covariant_shear(groupElem, xi_t, x_e, y_e) -> np.ndarray:
+    """Covariant transverse shear ``[γ_r, γ_s]`` (Ne, nT, 2, 3·nPe) of w and β interpolated with the group's shape functions, at the tying points `xi_t` (nT, 2): ``γ_r = w_,r + x_,r · β``, ``γ_s = w_,s + x_,s · β``."""
+    N_t = _Eval(groupElem.elemType, xi_t)  # (nT, nPe)
+    dN_t = _Eval(groupElem.elemType, xi_t, derivative=True)  # (nT, 2, nPe)
+    x_d = np.einsum("tkn,en->etk", dN_t, x_e)
+    y_d = np.einsum("tkn,en->etk", dN_t, y_e)
+    g = np.zeros((x_e.shape[0], xi_t.shape[0], 2, 3 * x_e.shape[1]))
+    g[..., 0::3] = dN_t
+    g[..., 2::3] = x_d[..., None] * N_t[:, None]  # x_,k β_x, β_x = θy
+    g[..., 1::3] = -y_d[..., None] * N_t[:, None]  # y_,k β_y, β_y = -θx
+    return g
+
+
+def _Covariant_to_cartesian(groupElem, xi_pg, x_e, y_e, g_r, g_s) -> np.ndarray:
+    """Cartesian shear (Ne, nPg, 2, n) of the covariant components ``g_r, g_s`` (Ne, nPg, n): covariant = J · Cartesian, so Cartesian = J⁻¹ · covariant."""
+    invJ = _Jacobian(groupElem, xi_pg, x_e, y_e)[1]
+    return invJ @ np.stack([g_r, g_s], axis=-2)
+
+
+# --------------------------------------------
 # membrane: Ibrahimbegović, Taylor & Wilson (1990)
 # --------------------------------------------
 
 
-def _Allman_dN(r: float, s: float):
-    """Natural derivatives of the mid-side serendipity functions NS₅…NS₈ (edges 1-2, 2-3, 3-4, 4-1), ITW (22)-(23) with the ½ folded in."""
-    dNSr = 0.5 * np.array([-2 * r * (1 - s), 1 - s**2, -2 * r * (1 + s), -(1 - s**2)])
-    dNSs = 0.5 * np.array([-(1 - r**2), -2 * s * (1 + r), 1 - r**2, -2 * s * (1 - r)])
-    return dNSr, dNSs
+def _ITW_bubble(groupElem, xi_pg, x_e, y_e):
+    """Cartesian gradients (Ne, nPg) of the bubble (1 - r²)(1 - s²), the centre function of ``QUAD9``, ITW (24)."""
+    invJ = _Jacobian(groupElem, xi_pg, x_e, y_e)[1]
+    dB = _Eval(ElemType.QUAD9, xi_pg, derivative=True)[..., 8:]
+    dBx, dBy = _Cartesian(invJ, dB)
+    return dBx[..., 0], dBy[..., 0]
 
 
-def _ITW_fields(r: float, s: float, x_e, y_e):
-    """Cartesian gradients at ``(r, s)``: bilinear (dNx, dNy), Allman drilling terms (gu_x, gu_y, gv_x, gv_y) and bubble (dBx, dBy)."""
-    cx = (y_e[:, _NEXT] - y_e) / 8  # (l/8) n_x of edge i → i+1, outward normal
-    cy = -(x_e[:, _NEXT] - x_e) / 8  # (l/8) n_y
-    dNr, dNs, invJ, _ = _Jacobian(r, s, x_e, y_e)
-    dNx, dNy = _Cartesian(invJ, dNr, dNs)
-    dNSx, dNSy = _Cartesian(invJ, *_Allman_dN(r, s))
-    # Allman field, ITW (19): u += Σ NS_k (l_k/8)(θ_end - θ_start) n_k; node i ends edge i-1 and starts edge i
-    gu_x = dNSx[:, _PREV] * cx[:, _PREV] - dNSx * cx
-    gu_y = dNSy[:, _PREV] * cx[:, _PREV] - dNSy * cx
-    gv_x = dNSx[:, _PREV] * cy[:, _PREV] - dNSx * cy
-    gv_y = dNSy[:, _PREV] * cy[:, _PREV] - dNSy * cy
-    # bubble (1 - r²)(1 - s²), ITW (24)
-    dBx, dBy = _Cartesian(
-        invJ, np.array([-2 * r * (1 - s**2)]), np.array([-2 * s * (1 - r**2)])
+def _ITW_B(groupElem, xi_pg, x_e, y_e) -> np.ndarray:
+    """ITW membrane strains (Ne, nPg, 3, 14) on ``[u_i, v_i, θz_i]`` + 2 bubble dofs, ITW (19)-(24)."""
+    dBx, dBy = _ITW_bubble(groupElem, xi_pg, x_e, y_e)
+    B = np.concatenate(
+        [_Allman_B(groupElem, xi_pg, x_e, y_e), np.zeros(dBx.shape + (3, 2))], axis=-1
     )
-    return dNx, dNy, gu_x, gu_y, gv_x, gv_y, dBx[:, 0], dBy[:, 0]
-
-
-def _ITW_B(r: float, s: float, x_e, y_e) -> np.ndarray:
-    """ITW membrane strains (Ne, 3, 14) on ``[u_i, v_i, θz_i]`` + 2 bubble dofs, ITW (19)-(24)."""
-    dNx, dNy, gu_x, gu_y, gv_x, gv_y, dBx, dBy = _ITW_fields(r, s, x_e, y_e)
-    B = np.zeros((x_e.shape[0], 3, 14))
-    B[:, 0, 0:12:3] = dNx
-    B[:, 1, 1:12:3] = dNy
-    B[:, 2, 0:12:3] = dNy
-    B[:, 2, 1:12:3] = dNx
-    B[:, 0, 2:12:3] = gu_x
-    B[:, 1, 2:12:3] = gv_y
-    B[:, 2, 2:12:3] = gu_y + gv_x
-    B[:, 0, 12] = dBx
-    B[:, 2, 12] = dBy
-    B[:, 1, 13] = dBy
-    B[:, 2, 13] = dBx
+    B[..., 0, 12] = dBx
+    B[..., 2, 12] = dBy
+    B[..., 1, 13] = dBy
+    B[..., 2, 13] = dBx
     return B
 
 
-def _ITW_Omega(r: float, s: float, x_e, y_e) -> np.ndarray:
-    """ITW drilling residual ``½(∂v/∂x - ∂u/∂y) - Σ N_i θz_i`` (Ne, 14), ITW (31)-(32)."""
-    dNx, dNy, gu_x, gu_y, gv_x, gv_y, dBx, dBy = _ITW_fields(r, s, x_e, y_e)
-    b = np.zeros((x_e.shape[0], 14))
-    b[:, 0:12:3] = -0.5 * dNy
-    b[:, 1:12:3] = 0.5 * dNx
-    b[:, 2:12:3] = 0.5 * (gv_x - gu_y) - _Bilinear(r, s)
-    b[:, 12] = -0.5 * dBy
-    b[:, 13] = 0.5 * dBx
+def _ITW_Omega(groupElem, xi_pg, x_e, y_e) -> np.ndarray:
+    """ITW drilling residual ``½(∂v/∂x - ∂u/∂y) - Σ N_i θz_i`` (Ne, nPg, 1, 14), ITW (31)-(32)."""
+    dBx, dBy = _ITW_bubble(groupElem, xi_pg, x_e, y_e)
+    b = np.concatenate(
+        [_Allman_Omega(groupElem, xi_pg, x_e, y_e), np.zeros(dBx.shape + (1, 2))],
+        axis=-1,
+    )
+    b[..., 0, 12] = -0.5 * dBy
+    b[..., 0, 13] = 0.5 * dBx
     return b
 
 
-ITW = MembraneFormulation(_ITW_B, _ITW_Omega, nModes=2, nGauss=3, nGaussDrilling=1)
+ITW = MembraneFormulation(
+    _ITW_B,
+    _ITW_Omega,
+    nModes=2,
+    topology="QUAD",
+    matrixType=MatrixType.Order(5),
+    drillingMatrixType=None,
+)
 """Membrane with drilling rotations of Ibrahimbegović, Taylor & Wilson (1990).
 
 Bilinear in-plane displacements enriched by Allman-type quadratic edge terms driven by the normal rotations θz, plus a bubble mode in each direction condensed statically; 3 × 3 Gauss points, and the skew-symmetric penalty γ t ∫(ω - θz)² sampled at the centre, with γ = G by default (the paper shows the results insensitive to γ over several orders of magnitude). The normal rotation is a genuine dof, so folded plates and shell/beam junctions need no artificial spring.
@@ -434,44 +568,15 @@ Bilinear in-plane displacements enriched by Allman-type quadratic edge terms dri
 
 
 # --------------------------------------------
-# plate: DKQ, Batoz & Ben Tahar (1982)
+# plate: discrete Kirchhoff, Batoz & Ben Tahar (1982)
 # --------------------------------------------
 
 
-def _Serendipity8_d(r: float, s: float):
-    """Natural derivatives (8,) of the 8-node serendipity functions: 4 corners then mid-sides 5…8 (edges 1-2, 2-3, 3-4, 4-1)."""
-    dNr = np.zeros(8)
-    dNs = np.zeros(8)
-    dNr[:4] = 0.25 * _R * (1 + _S * s) * (2 * _R * r + _S * s)
-    dNs[:4] = 0.25 * _S * (1 + _R * r) * (_R * r + 2 * _S * s)
-    dNr[4:] = [-r * (1 - s), 0.5 * (1 - s**2), -r * (1 + s), -0.5 * (1 - s**2)]
-    dNs[4:] = [-0.5 * (1 - r**2), -s * (1 + r), 0.5 * (1 - r**2), -s * (1 - r)]
-    return dNr, dNs
-
-
-def _DKQ_H(dN, a, b, c, d, e):
-    """``H_x, H_y`` (Ne, 12): a derivative of the rotations ``β_x, β_y`` on ``[w_i, θx_i, θy_i]``, `dN` the matching derivative (8,) of the serendipity functions, Batoz & Ben Tahar (22)-(23) in the rotation-vector convention."""
-    Ne = a.shape[0]
-    Hx = np.zeros((Ne, 12))
-    Hy = np.zeros((Ne, 12))
-    for i in range(4):
-        k = 4 + i  # edge starting at node i
-        m = 4 + _PREV[i]  # edge ending at node i
-        Nk, Nm = dN[k], dN[m]
-        p = _PREV[i]
-        Hx[:, 3 * i] = 1.5 * (a[:, i] * Nk - a[:, p] * Nm)
-        Hx[:, 3 * i + 1] = b[:, i] * Nk + b[:, p] * Nm
-        Hx[:, 3 * i + 2] = dN[i] - c[:, i] * Nk - c[:, p] * Nm
-        Hy[:, 3 * i] = 1.5 * (d[:, i] * Nk - d[:, p] * Nm)
-        Hy[:, 3 * i + 1] = -dN[i] + e[:, i] * Nk + e[:, p] * Nm
-        Hy[:, 3 * i + 2] = -b[:, i] * Nk - b[:, p] * Nm
-    return Hx, Hy
-
-
-def _DKQ_edges(x_e, y_e):
-    """Edge coefficients ``a, b, c, d, e`` (Ne, 4) of edges i → i+1, Batoz & Ben Tahar (20)."""
-    xij = x_e - x_e[:, _NEXT]
-    yij = y_e - y_e[:, _NEXT]
+def _DK_edges(x_e, y_e):
+    """Edge coefficients ``a, b, c, d, e`` (Ne, nPe) of the edges i → i+1, Batoz & Ben Tahar (20)."""
+    next_ = _Edges(x_e.shape[1])[0]
+    xij = x_e - x_e[:, next_]
+    yij = y_e - y_e[:, next_]
     l2 = xij**2 + yij**2
     a = -xij / l2
     b = 0.75 * xij * yij / l2
@@ -481,19 +586,38 @@ def _DKQ_edges(x_e, y_e):
     return a, b, c, d, e
 
 
-def _DKQ_Bb(r: float, s: float, x_e, y_e) -> np.ndarray:
-    """DKQ curvatures (Ne, 3, 12) on ``[w_i, θx_i, θy_i]``: ``[β_x,x, β_y,y, β_x,y + β_y,x]``."""
-    coefs = _DKQ_edges(x_e, y_e)
-    invJ = _Jacobian(r, s, x_e, y_e)[2]
-    dNr, dNs = _Serendipity8_d(r, s)
-    Hx_r, Hy_r = _DKQ_H(dNr, *coefs)
-    Hx_s, Hy_s = _DKQ_H(dNs, *coefs)
-    Hx_x, Hx_y = _Cartesian(invJ, Hx_r, Hx_s)
-    Hy_x, Hy_y = _Cartesian(invJ, Hy_r, Hy_s)
-    return np.stack([Hx_x, Hy_y, Hx_y + Hy_x], axis=1)
+def _DK_H(dN, a, b, c, d, e):
+    """``H_x, H_y`` (Ne, nPg, 3·nPe): a derivative of the rotations ``β_x, β_y`` on ``[w_i, θx_i, θy_i]``, `dN` (nPg, 2·nPe) the matching derivative of the quadratic functions (corners, then the mid-sides of the edges i → i+1), Batoz & Ben Tahar (22)-(23) in the rotation-vector convention."""
+    nPe = a.shape[1]
+    prev = _Edges(nPe)[1]
+    Nk = dN[None, :, nPe:]  # edge starting at node i
+    Nm = dN[None, :, nPe + prev]  # edge ending at node i
+    Nc = dN[None, :, :nPe]
+    a, b, c, d, e = (x[:, None] for x in (a, b, c, d, e))
+    shape = (a.shape[0], dN.shape[0], 3 * nPe)
+    Hx, Hy = np.zeros(shape), np.zeros(shape)
+    Hx[..., 0::3] = 1.5 * (a * Nk - a[..., prev] * Nm)
+    Hx[..., 1::3] = b * Nk + b[..., prev] * Nm
+    Hx[..., 2::3] = Nc - c * Nk - c[..., prev] * Nm
+    Hy[..., 0::3] = 1.5 * (d * Nk - d[..., prev] * Nm)
+    Hy[..., 1::3] = -Nc + e * Nk + e[..., prev] * Nm
+    Hy[..., 2::3] = -b * Nk - b[..., prev] * Nm
+    return Hx, Hy
 
 
-DKQ_PLATE = PlateFormulation(_DKQ_Bb, None)
+def _DK_Bb(groupElem, xi_pg, x_e, y_e) -> np.ndarray:
+    """Discrete-Kirchhoff curvatures (Ne, nPg, 3, 3·nPe) on ``[w_i, θx_i, θy_i]``: ``[β_x,x, β_y,y, β_x,y + β_y,x]``, the rotations quadratic on the topology's quadratic element."""
+    coefs = _DK_edges(x_e, y_e)
+    invJ = _Jacobian(groupElem, xi_pg, x_e, y_e)[1]
+    dN = _Eval(_QUADRATIC[groupElem.elemType.topology], xi_pg, derivative=True)
+    Hx_r, Hy_r = _DK_H(dN[:, 0], *coefs)
+    Hx_s, Hy_s = _DK_H(dN[:, 1], *coefs)
+    Hx_x, Hx_y = _Cartesian(invJ, np.stack([Hx_r, Hx_s], axis=-2))
+    Hy_x, Hy_y = _Cartesian(invJ, np.stack([Hy_r, Hy_s], axis=-2))
+    return np.stack([Hx_x, Hy_y, Hx_y + Hy_x], axis=-2)
+
+
+DKQ_PLATE = PlateFormulation(_DK_Bb, None, topology="QUAD", matrixType=MatrixType.rigi)
 """Discrete-Kirchhoff quadrilateral of Batoz & Ben Tahar (1982): quadratic rotations on the 8-node serendipity functions, the Kirchhoff constraint enforced at the corners and along the edges, then the mid-side rotations eliminated. No transverse shear, hence no shear locking: a thin-plate (Kirchhoff-Love) element. 2 × 2 Gauss points (exact)."""
 
 
@@ -501,47 +625,22 @@ DKQ_PLATE = PlateFormulation(_DKQ_Bb, None)
 # plate: MITC4, Dvorkin & Bathe (1984), Bathe & Dvorkin (1985)
 # --------------------------------------------
 
-
-def _MITC4_Bb(r: float, s: float, x_e, y_e) -> np.ndarray:
-    """MITC4 curvatures (Ne, 3, 12) of the bilinear rotations ``(β_x, β_y) = (θy, -θx)``."""
-    dNr, dNs, invJ, _ = _Jacobian(r, s, x_e, y_e)
-    dNx, dNy = _Cartesian(invJ, dNr, dNs)
-    Bb = np.zeros((x_e.shape[0], 3, 12))
-    Bb[:, 0, 2::3] = dNx  # β_x,x
-    Bb[:, 1, 1::3] = -dNy  # β_y,y
-    Bb[:, 2, 2::3] = dNy  # β_x,y
-    Bb[:, 2, 1::3] = -dNx  # β_y,x
-    return Bb
+_MITC4_TYING = np.array([[0.0, -1.0], [0.0, 1.0], [-1.0, 0.0], [1.0, 0.0]])
+"""tying points A, C (γ_r) and B, D (γ_s): the edge mid-points"""
 
 
-def _MITC4_covariant(rt: float, st: float, x_e, y_e) -> np.ndarray:
-    """Covariant transverse shear ``[γ_r, γ_s]`` (Ne, 2, 12) of the bilinear w and β at the tying point ``(rt, st)``: ``γ_r = w_,r + x_,r · β``, ``γ_s = w_,s + x_,s · β``."""
-    N = _Bilinear(rt, st)
-    dr = 0.25 * _R * (1 + _S * st)
-    ds = 0.25 * _S * (1 + _R * rt)
-    g = np.zeros((x_e.shape[0], 2, 12))
-    for row, d in enumerate((dr, ds)):
-        x_d, y_d = x_e @ d, y_e @ d
-        g[:, row, 0::3] = d
-        g[:, row, 2::3] = x_d[:, None] * N  # x_,d β_x, β_x = θy
-        g[:, row, 1::3] = -y_d[:, None] * N  # y_,d β_y, β_y = -θx
-    return g
+def _MITC4_Bs(groupElem, xi_pg, x_e, y_e) -> np.ndarray:
+    r"""MITC4 assumed transverse shear (Ne, nPg, 2, 12), Dvorkin & Bathe (1984): the covariant :math:`\gamma_r` is sampled at the mid-points A ``(0, -1)`` and C ``(0, 1)`` of the edges where it is tangential and interpolated linearly in ``s``, :math:`\gamma_s` at B ``(-1, 0)`` and D ``(1, 0)`` and interpolated in ``r``; then :math:`\boldsymbol{\gamma} = \mathbf{J}^{-1} [\gamma_r, \gamma_s]`."""
+    A, C, B, D = np.moveaxis(_Covariant_shear(groupElem, _MITC4_TYING, x_e, y_e), 1, 0)
+    r, s = xi_pg[:, 0, None], xi_pg[:, 1, None]
+    g_r = 0.5 * (1 - s) * A[:, None, 0] + 0.5 * (1 + s) * C[:, None, 0]
+    g_s = 0.5 * (1 - r) * B[:, None, 1] + 0.5 * (1 + r) * D[:, None, 1]
+    return _Covariant_to_cartesian(groupElem, xi_pg, x_e, y_e, g_r, g_s)
 
 
-def _MITC4_Bs(r: float, s: float, x_e, y_e) -> np.ndarray:
-    r"""MITC4 assumed transverse shear (Ne, 2, 12), Dvorkin & Bathe (1984): the covariant :math:`\gamma_r` is sampled at the mid-points A ``(0, -1)`` and C ``(0, 1)`` of the edges where it is tangential and interpolated linearly in ``s``, :math:`\gamma_s` at B ``(-1, 0)`` and D ``(1, 0)`` and interpolated in ``r``; then :math:`\boldsymbol{\gamma} = \mathbf{J}^{-1} [\gamma_r, \gamma_s]`."""
-    A = _MITC4_covariant(0.0, -1.0, x_e, y_e)
-    C = _MITC4_covariant(0.0, 1.0, x_e, y_e)
-    B = _MITC4_covariant(-1.0, 0.0, x_e, y_e)
-    D = _MITC4_covariant(1.0, 0.0, x_e, y_e)
-    g_r = 0.5 * (1 - s) * A[:, 0] + 0.5 * (1 + s) * C[:, 0]
-    g_s = 0.5 * (1 - r) * B[:, 1] + 0.5 * (1 + r) * D[:, 1]
-    invJ = _Jacobian(r, s, x_e, y_e)[2]
-    # covariant = J · Cartesian, so Cartesian = J⁻¹ · covariant
-    return np.einsum("eij,ejk->eik", invJ, np.stack([g_r, g_s], axis=1))
-
-
-MITC4_PLATE = PlateFormulation(_MITC4_Bb, _MITC4_Bs)
+MITC4_PLATE = PlateFormulation(
+    _Linear_rotations_Bb, _MITC4_Bs, topology="QUAD", matrixType=MatrixType.rigi
+)
 """Mindlin-Reissner MITC4 plate of Dvorkin & Bathe (1984): bilinear deflection and rotations, transverse shear strains assumed from the edge mid-points (mixed interpolation of tensorial components). Carries the shear deformation of thick plates and does not lock as the thickness vanishes; 2 × 2 Gauss points."""
 
 

@@ -10,7 +10,7 @@ import pickle
 import numpy as np
 import pytest
 
-from EasyFEA.FEM import ElemType
+from EasyFEA.FEM import ElemType, MatrixType
 from EasyFEA.Models.Shell import Formulations
 from EasyFEA.Models.Shell.Formulations import (
     DKQ,
@@ -60,7 +60,13 @@ def test_Formulations_compare_with_eq_and_pickle():
 
 def test_Formulation_functions_must_be_module_level():
     with pytest.raises(TypeError):
-        PlateFormulation(lambda r, s, x_e, y_e: None, None)
+        PlateFormulation(lambda *args: None, None, "QUAD", MatrixType.rigi)
+
+
+def test_ShellFormulation_membrane_and_plate_share_their_topology():
+    plate = PlateFormulation(MITC4_PLATE.Bb, MITC4_PLATE.Bs, "TRI", MatrixType.mass)
+    with pytest.raises(ValueError):
+        ShellFormulation(ITW, plate)
 
 
 def test_Compute_K_e_rigid_motions_are_its_only_kernel(subtests):
@@ -147,45 +153,19 @@ def test_MITC4_Compute_K_e_energy_of_a_constant_transverse_shear():
 
 def test_MITC4_assumed_shear_is_constant_along_each_edge():
     """Dvorkin-Bathe: γ_r is linear in s only and γ_s in r only, so the covariant shear along an edge is the value tied at its mid-point."""
+    groupElem = element_mesh(2, ElemType.QUAD4).groupElem
     rng = np.random.default_rng(1)
     x_e = np.array([[0.0, 4.0, 3.5, 0.5]]) + 0.1 * rng.normal(size=(1, 4))
     y_e = np.array([[0.0, 0.0, 3.0, 2.5]]) + 0.1 * rng.normal(size=(1, 4))
     u = rng.normal(size=12)
+    R = np.array([-1.0, 1.0, 1.0, -1.0])
+    S = np.array([-1.0, -1.0, 1.0, 1.0])
 
     def covariant(r, s):
-        J = np.array(
-            [
-                [
-                    x_e[0]
-                    @ (
-                        0.25
-                        * np.array([-1, 1, 1, -1])
-                        * (1 + np.array([-1, -1, 1, 1]) * s)
-                    ),
-                    y_e[0]
-                    @ (
-                        0.25
-                        * np.array([-1, 1, 1, -1])
-                        * (1 + np.array([-1, -1, 1, 1]) * s)
-                    ),
-                ],
-                [
-                    x_e[0]
-                    @ (
-                        0.25
-                        * np.array([-1, -1, 1, 1])
-                        * (1 + np.array([-1, 1, 1, -1]) * r)
-                    ),
-                    y_e[0]
-                    @ (
-                        0.25
-                        * np.array([-1, -1, 1, 1])
-                        * (1 + np.array([-1, 1, 1, -1]) * r)
-                    ),
-                ],
-            ]
-        )
-        return J @ (MITC4_PLATE.Bs(r, s, x_e, y_e)[0] @ u)
+        dN = 0.25 * np.array([R * (1 + S * s), S * (1 + R * r)])
+        J = dN @ np.column_stack([x_e[0], y_e[0]])
+        Bs = MITC4_PLATE.Bs(groupElem, np.array([[r, s]]), x_e, y_e)[0, 0]
+        return J @ (Bs @ u)
 
     for r in (-1.0, -0.3, 0.6, 1.0):
         # along s = -1 (edge A), γ_r is the tied value
@@ -225,8 +205,9 @@ def test_Compute_K_e_and_M_e_restricted_to_elements():
         assert np.abs(np.delete(restricted, elements, axis=0)).max() == 0
 
 
-def test_Compute_K_e_only_on_QUAD4():
-    groupElem = element_mesh(2, ElemType.TRI3).groupElem
+@pytest.mark.parametrize("elemType", [ElemType.TRI3, ElemType.QUAD8])
+def test_Compute_K_e_only_on_first_order_groups_of_its_topology(elemType):
+    groupElem = element_mesh(2, elemType).groupElem
     with pytest.raises(NotImplementedError):
         DKQ.Compute_K_e(groupElem, E, v, t)
 

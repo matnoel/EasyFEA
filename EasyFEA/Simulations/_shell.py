@@ -14,7 +14,7 @@ from ..Utilities._mpi import MPI_SIZE
 # fem
 if TYPE_CHECKING:
     from ..FEM import Mesh
-from ..FEM import ElemType, MatrixType
+from ..FEM import MatrixType
 
 # models
 from ..Models.Shell import Isotropic, Formulations
@@ -86,11 +86,12 @@ class Shell(_Simu):
         mesh = self.mesh
         if mesh.dim != 2:
             raise ValueError("A shell simulation needs a 2D (mid-surface) mesh.")
-        types = [groupElem.elemType for groupElem in mesh.Get_list_groupElem(2)]
-        if any(elemType != ElemType.QUAD4 for elemType in types):
-            raise NotImplementedError(
-                f"Shell elements are only available on QUAD4 meshes, not {types}."
-            )
+        topology = self.shell.formulation.topology
+        for groupElem in mesh.Get_list_groupElem(2):
+            if groupElem.elemType.topology != topology or groupElem.order != 1:
+                raise NotImplementedError(
+                    f"The shell's formulation works on first-order {topology} meshes, not {groupElem.elemType}."
+                )
 
     def Get_unknowns(self, problemType=None) -> list[str]:
         return list(Formulations.ShellFormulation.UNKNOWNS)
@@ -256,7 +257,7 @@ class Shell(_Simu):
         return options
 
     def _Calc_Epsilon(self) -> _types.FloatArray:
-        """Generalized strains (Ne, 4, 8) ``STRAINS`` at the 2 × 2 Gauss points, element frames."""
+        """Generalized strains (Ne, nPg, 8) ``STRAINS`` at the ``MatrixType.mass`` points, element frames."""
         groupElem = self.mesh.groupElem
         u_e = self.displacement[groupElem.Get_assembly_e(6)]
         shell = self.shell
@@ -265,7 +266,7 @@ class Shell(_Simu):
         )
 
     def _Calc_InternalForces(self) -> _types.FloatArray:
-        """Resultants per unit length (Ne, 4, 8) ``FORCES`` at the 2 × 2 Gauss points, element frames."""
+        """Resultants per unit length (Ne, nPg, 8) ``FORCES`` at the ``MatrixType.mass`` points, element frames."""
         groupElem = self.mesh.groupElem
         u_e = self.displacement[groupElem.Get_assembly_e(6)]
         shell = self.shell
