@@ -8,7 +8,7 @@ from enum import Enum
 
 
 class ElemType(str, Enum):
-    """Implemented Lagrange isoparametric element types."""
+    """Implemented Lagrange elements."""
 
     POINT = "POINT"
     SEG2 = "SEG2"

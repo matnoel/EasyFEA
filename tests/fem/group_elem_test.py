@@ -611,8 +611,10 @@ def test_group_elem_length_e_sums_to_length(mesh_of: MeshOf, subtests):
             group_elem = mesh.get_list_group_elem(1)[0]
             if mesh.dim == 1:
                 assert rel_error(group_elem.length, 1.0) < 1e-12
-            assert rel_error(group_elem.length_e.sum(), group_elem.length) < 1e-12
-            assert _main(mesh).length_e is None or mesh.dim == 1
+            assert (
+                rel_error(group_elem.element_lengths.sum(), group_elem.length) < 1e-12
+            )
+            assert _main(mesh).element_lengths is None or mesh.dim == 1
 
 
 def test_group_elem_length_is_none_off_lines():
@@ -626,14 +628,14 @@ def test_group_elem_area_e_sums_to_area(mesh_of: MeshOf, subtests):
             group_elem = mesh.get_list_group_elem(2)[0]
             if mesh.dim == 2:
                 assert rel_error(group_elem.area, 2.0) < 1e-12
-            assert rel_error(group_elem.area_e.sum(), group_elem.area) < 1e-12
+            assert rel_error(group_elem.element_areas.sum(), group_elem.area) < 1e-12
 
 
 def test_group_elem_area_is_none_off_surfaces():
     group_elem = reference_element(ElemType.SEG3)
 
     assert group_elem.area is None
-    assert group_elem.area_e is None
+    assert group_elem.element_areas is None
 
 
 def test_group_elem_volume_e_sums_to_volume(mesh_of: MeshOf, subtests):
@@ -641,9 +643,12 @@ def test_group_elem_volume_e_sums_to_volume(mesh_of: MeshOf, subtests):
         with subtests.test(elem_type=str(elem_type)):
             group_elem = _main(mesh_of(elem_type))
             if group_elem.dim != 3:
-                assert group_elem.volume_e is None
+                assert group_elem.element_volumes is None
             else:
-                assert rel_error(group_elem.volume_e.sum(), group_elem.volume) < 1e-12
+                assert (
+                    rel_error(group_elem.element_volumes.sum(), group_elem.volume)
+                    < 1e-12
+                )
 
 
 def test_group_elem_volume_is_the_box_volume(mesh_of: MeshOf, subtests):

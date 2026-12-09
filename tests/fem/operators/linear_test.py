@@ -39,8 +39,8 @@ def test_v_per_element_and_restricted(mesh_of: MeshOf, subtests):
 
             values_e = operators.linear.v(group_elem, f_e, elements=elements)
 
-            volume_e = group_elem.integrate_over_elements()
-            expected = f_e[elements] * volume_e[elements]
+            element_volumes = group_elem.integrate_over_elements()
+            expected = f_e[elements] * element_volumes[elements]
             assert rel_error(values_e.sum(1)[elements], expected) < 1e-12
             assert not np.any(np.delete(values_e, elements, axis=0))
 

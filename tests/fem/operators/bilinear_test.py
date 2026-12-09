@@ -82,8 +82,8 @@ def test_uv_per_element_coefficient_and_restriction(mesh_of: MeshOf, subtests):
 
             M_e = Bilinear.uv(group_elem, coef_e, elements=elements)
 
-            volume_e = group_elem.integrate_over_elements()
-            expected = coef_e[elements] * volume_e[elements]
+            element_volumes = group_elem.integrate_over_elements()
+            expected = coef_e[elements] * element_volumes[elements]
             assert rel_error(M_e.sum((1, 2))[elements], expected) < 1e-12
             assert not np.any(np.delete(M_e, elements, axis=0))
 

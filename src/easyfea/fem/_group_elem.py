@@ -560,51 +560,51 @@ class _GroupElem:
         return values_e
 
     @property
-    def measure_e(self) -> _types.FloatArray:
+    def element_measures(self) -> _types.FloatArray:
         """length, area or volume covered by each element"""
         return self.integrate_over_elements(lambda x, y, z: 1, MatrixType.RIGI)
 
     @property
-    def length_e(self) -> _types.FloatArray:
+    def element_lengths(self) -> _types.FloatArray:
         """length covered by each element"""
         if self.dim != 1:
             return None  # type: ignore [return-value]
-        return self.measure_e
+        return self.element_measures
 
     @property
     def length(self) -> float:
         """length covered by elements"""
         if self.dim != 1:
             return None  # type: ignore [return-value]
-        return float(self.length_e.sum())
+        return float(self.element_lengths.sum())
 
     @property
-    def area_e(self) -> _types.FloatArray:
+    def element_areas(self) -> _types.FloatArray:
         """area covered by each element"""
         if self.dim != 2:
             return None  # type: ignore [return-value]
-        return self.measure_e
+        return self.element_measures
 
     @property
     def area(self) -> float:
         """area covered by elements"""
         if self.dim != 2:
             return None  # type: ignore [return-value]
-        return float(self.area_e.sum())
+        return float(self.element_areas.sum())
 
     @property
-    def volume_e(self) -> _types.FloatArray:
+    def element_volumes(self) -> _types.FloatArray:
         """volume covered by each element"""
         if self.dim != 3:
             return None  # type: ignore [return-value]
-        return self.measure_e
+        return self.element_measures
 
     @property
     def volume(self) -> float:
         """volume covered by elements"""
         if self.dim != 3:
             return None  # type: ignore [return-value]
-        return float(self.volume_e.sum())
+        return float(self.element_volumes.sum())
 
     @property
     def center(self) -> _types.FloatArray:

@@ -662,7 +662,7 @@ class Mesh(Observable):
     def __get_measure(self, dim: int) -> float:
         """Length, area or volume of the groups of dimension `dim`."""
         list_measure_e = [
-            group_elem.measure_e for group_elem in self.get_list_group_elem(dim)
+            group_elem.element_measures for group_elem in self.get_list_group_elem(dim)
         ]
         return float(self._sum_on_owned_elements_e(list_measure_e, dim))
 
@@ -1270,7 +1270,7 @@ class Mesh(Observable):
         p_e = np.sum(h_e_s, -1)
 
         # area
-        area_e = group_elem.area_e
+        element_areas = group_elem.element_areas
 
         if group_elem.dim == 2:
             # calculate the angle in each corners of 2d elements
@@ -1305,7 +1305,7 @@ class Mesh(Observable):
 
             # inscribed circle
             # https://fr.wikipedia.org/wiki/Cercles_inscrit_et_exinscrits_d%27un_triangle
-            rci_e = 2 * area_e / p_e
+            rci_e = 2 * element_areas / p_e
             # circumscribed circle
             # https://fr.wikipedia.org/wiki/Cercle_circonscrit_%C3%A0_un_triangle
             rcc_e = p_e / 2 / np.sum(np.sin(angle_e_s), 1)

@@ -331,7 +331,7 @@ def __get_hermite_shape_functions(
     scale_e = np.ones(
         (group_elem.num_elements, 1, 2 * group_elem.num_nodes_per_element)
     )
-    scale_e[:, 0, 1::2] = group_elem.length_e[:, np.newaxis]
+    scale_e[:, 0, 1::2] = group_elem.element_lengths[:, np.newaxis]
     H_e_q = FeArray.from_quadrature_values(
         H_q, group_elem.num_elements
     ) * FeArray.from_element_values(scale_e, len(H_q))
