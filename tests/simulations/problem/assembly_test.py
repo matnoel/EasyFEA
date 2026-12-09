@@ -6,6 +6,7 @@
 """`Assembly` sums a problem's contributions into A, the load and the products, on its dof layout."""
 
 import dataclasses
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -115,3 +116,61 @@ def test_assembly_rejects_a_complex_array():
 
     with pytest.raises(TypeError):
         problem.assembly.assemble_matrix([complex_contribution], (1.0, 0.0, 0.0))
+
+
+def test_assembly_vector_takes_the_residual_of_a_term_declaring_one_not_its_product():
+    """A term returning an R feeds b with `-coef·R` and its K is left out of `x_e·field`, but still counts in the product."""
+    _, problem, contributions = elastic_problem()
+    assembly = problem.assembly
+    stiffness = contributions[0]
+    residual = np.random.default_rng(2).standard_normal(stiffness.array.shape[:2])
+    with_residual = dataclasses.replace(stiffness, has_residual=True)
+    r_slot = dataclasses.replace(
+        stiffness,
+        slot="R",
+        array=residual,
+        coef=2.0,
+        block=(stiffness.block[0], stiffness.block[0]),
+        has_residual=True,
+    )
+    u = np.random.default_rng(3).standard_normal(assembly.num_dofs)
+    load = np.ones(assembly.num_dofs)
+
+    b = assembly.assemble_vector([with_residual, r_slot], load, (u, None, None))
+
+    expected = load.copy()
+    dofs = assembly.get_dofs(r_slot.block[0], r_slot.group)
+    np.add.at(expected, dofs.ravel(), -2.0 * residual.ravel())
+    assert np.allclose(b, expected)  # no -K·u: the term gave its residual
+    product = assembly.get_product([with_residual, r_slot], (u, None, None))
+    K = assembly.get_operator([with_residual], "K")
+    assert np.allclose(product, K @ u)  # the product skips the R slot, keeps the K
+
+
+def test_assembly_load_ignores_the_residual_slot():
+    _, problem, contributions = elastic_problem()
+    stiffness = contributions[0]
+    r_slot = dataclasses.replace(
+        stiffness,
+        slot="R",
+        array=np.ones(stiffness.array.shape[:2]),
+        block=(stiffness.block[0], stiffness.block[0]),
+    )
+
+    assert not problem.assembly.get_load([r_slot]).any()
+
+
+def test_assembly_refuses_a_map_beyond_the_int32_csr_slots(monkeypatch):
+    """Patching the int32 bound to 1 makes any element entry overflow it."""
+    _, problem, contributions = elastic_problem()
+    real_iinfo = np.iinfo
+    monkeypatch.setattr(
+        np,
+        "iinfo",
+        lambda dtype: (
+            SimpleNamespace(max=1) if dtype is np.int32 else real_iinfo(dtype)
+        ),
+    )
+
+    with pytest.raises(OverflowError, match="int32"):
+        problem.assembly.assemble_matrix(contributions, (1.0, 0.0, 0.0))

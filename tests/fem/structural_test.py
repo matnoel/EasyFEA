@@ -54,3 +54,12 @@ def test_get_rotation_repeats_the_transposed_frame_on_the_diagonal(polyline):
 
 def test_get_rotation_of_one_frame_has_no_element_axis():
     assert np.array_equal(get_rotation(np.eye(3), 3), np.eye(9))
+
+
+def test_get_frame_is_nan_for_an_element_parallel_to_the_y_axis(polyline):
+    """Pins today's behaviour: cross(i, y) = 0 is normalised by 0, so j and k are NaN (with a warning) while i stays valid."""
+    with pytest.warns(RuntimeWarning):
+        frame = get_frame(polyline, (0, 1, 0))
+    assert np.allclose(frame[0, :, 0], [0, 1, 0])  # element 0 runs along y
+    assert np.isnan(frame[0, :, 1:]).all()
+    assert np.isfinite(frame[1]).all()  # element 1 runs along x, unaffected

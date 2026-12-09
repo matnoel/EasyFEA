@@ -6,10 +6,13 @@
 """`DofLayout` puts the dofs of the problem types end to end and tells which rank owns each."""
 
 import numpy as np
+import pytest
 
-from easyfea import models, simulations
+from easyfea import ElemType, models, simulations
+from easyfea.utilities import mpi
 
 from .._fields import unit_square
+from .. import _ranks
 from .._simus import he_at1_model
 from easyfea.simulations.problem._dof_layout import DofLayout, _field_size
 
@@ -105,3 +108,54 @@ def test_dof_layout_of_one_field_covers_its_dofs():
     layout = DofLayout(simu, (simu.problem_type,))
 
     assert layout.num_dofs == 2 * simu.mesh.num_nodes
+
+
+# ----------------------------------------------
+# Over the ranks, `make test-mpi`
+# ----------------------------------------------
+
+
+def _partitioned() -> simulations.PhaseField:
+    return simulations.PhaseField(_ranks._cracked_plate(ElemType.TRI3), he_at1_model())
+
+
+@pytest.mark.mpi
+def test_dof_layout_under_mpi_owners_repeat_each_node_owner_per_dof():
+    simu = _partitioned()
+    layout = DofLayout(simu, (U, D))
+    Nn = simu.mesh.num_nodes
+    node_owners = simu.mesh._get_function_space()._dof_owners
+
+    owners, rank = layout.get_owners()
+
+    assert rank == mpi.RANK and owners is not None
+    assert owners.shape == (3 * Nn,)
+    assert np.array_equal(owners[: 2 * Nn], np.repeat(node_owners, 2))
+    assert np.array_equal(owners[2 * Nn :], node_owners)
+    assert np.array_equal(layout.get_owned_mask(), owners == rank)
+    assert (owners != rank).any(), "no ghost dof on this rank"
+
+
+@pytest.mark.mpi
+def test_dof_layout_under_mpi_global_ids_are_unique_and_owned_once():
+    simu = _partitioned()
+    layout = DofLayout(simu, (U, D))
+    comm = simu.mesh.comm
+
+    ids = layout.get_global_ids()
+    owned = ids[layout.get_owned_mask()]
+
+    assert np.unique(ids).size == ids.size
+    everyone = np.sort(np.concatenate(mpi.allgather(owned, comm)))
+    assert np.array_equal(everyone, np.unique(everyone))
+    # the ids of the whole serial layout: (node * dpn + component) * fields + field
+    nodes = mpi.reduce_max(int(simu.mesh.global_nodes.max()), comm) + 1
+    assert everyone.size == 3 * nodes
+    # a ghost row carries its owner's id
+    gathered = comm.allgather((ids, layout.get_owners()[0]))
+    owner_ids = {
+        int(i): None
+        for r, (other, owners) in enumerate(gathered)
+        for i in other[owners == r]
+    }
+    assert all(int(i) in owner_ids for i in ids)

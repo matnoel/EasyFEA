@@ -8,6 +8,7 @@
 import numpy as np
 import pytest
 
+from easyfea import ElemType, models, simulations
 from easyfea.io._utils import (
     _check_gathered,
     _get_space_coord,
@@ -15,7 +16,9 @@ from easyfea.io._utils import (
     _init_obj,
     _sampled_iterations,
 )
+from easyfea.utilities import mpi
 from tests._builders import grid_mesh
+from tests.simulations import _ranks
 
 
 def test_sampled_iterations_spreads_evenly_with_both_ends():
@@ -57,6 +60,33 @@ def test_get_space_coord_of_an_iso_space_is_the_given_coord(bar_simu):
     assert np.allclose(space_coord[: coord.shape[0]], coord)
 
 
+def test_get_space_coord_moves_the_added_nodes_of_a_super_parametric_space():
+    """P2 displacement on a TRI3 mesh: the mid nodes follow `u` by |deform_factor|, the geometry nodes are the given coord."""
+    problem_type = simulations.Elastic.problem_type
+    mesh = grid_mesh(ElemType.TRI3)._with_function_space(problem_type, 2)
+    simu = simulations.Elastic(mesh, models.elastic.Isotropic(2))
+    space = simu._get_function_space(problem_type)
+    nn = mesh.num_nodes
+    assert space.coord.shape[0] > nn
+    u = np.linspace(0.0, 1.0, 2 * space.num_nodes)
+    simu._set_dofs_values(problem_type, u)
+    u_nodes = u.reshape(-1, 2)
+    coord = mesh.coord + 5.0
+
+    still = _get_space_coord(simu, problem_type, coord, 0.0)
+    assert np.allclose(still[:nn], coord)
+    assert np.allclose(still[nn:], space.coord[nn:])
+
+    for factor in (2.0, -2.0):
+        moved = _get_space_coord(simu, problem_type, coord, factor)
+        assert np.allclose(moved[:nn], coord)
+        assert np.allclose(moved[nn:, :2], space.coord[nn:, :2] + 2.0 * u_nodes[nn:])
+        assert np.array_equal(moved[nn:, 2], space.coord[nn:, 2])
+    assert np.allclose(
+        space.coord[nn:], simu._get_function_space(problem_type).coord[nn:]
+    )
+
+
 def test_get_values_accepts_nodal_and_element_arrays():
     mesh = grid_mesh()
     nodal = np.arange(mesh.num_nodes, dtype=float)
@@ -85,3 +115,19 @@ def test_get_values_reads_a_named_result_from_the_simulation(bar_simu):
 
 def test_check_gathered_passes_on_a_whole_simulation(bar_simu):
     _check_gathered(bar_simu, "export")
+
+
+@pytest.mark.mpi
+def test_check_gathered_under_mpi_refuses_a_partitioned_simulation_until_gathered():
+    simu = _ranks.elastic()
+
+    # rank 0 turns serial on `_gather`, the others keep their partition
+    with pytest.raises(ValueError, match="needs the gathered simulation"):
+        _check_gathered(simu, "export")
+
+    simu._gather()
+    if mpi.RANK == 0:
+        _check_gathered(simu, "export")
+    else:
+        with pytest.raises(ValueError, match="export"):
+            _check_gathered(simu, "export")

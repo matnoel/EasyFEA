@@ -11,7 +11,10 @@ import pytest
 from easyfea import ElemType, models, simulations
 from easyfea.fem._function_space import _FunctionSpace
 from easyfea.geoms import Domain
+from easyfea.utilities import mpi
 from tests._builders import grid_mesh
+from tests._owned import owned_nodes
+from tests.simulations import _ranks
 
 ELASTIC = simulations.Elastic.problem_type
 
@@ -124,3 +127,67 @@ def test_get_dof_nodes_skips_the_nodes_without_a_dof(subtests):
     nodes_left = mesh_p1.get_nodes_where(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes_left, [0, 0], ["x", "y"])
     assert simu.bc_dofs_dirichlet(ELASTIC).size == 4
+
+
+# ----------------------------------------------
+# Over the ranks, `make test-mpi`
+# ----------------------------------------------
+
+
+def _p2_space():
+    """The cracked TRI3 plate with a P2 space, partitioned over the ranks."""
+    mesh = _ranks.order_mesh(2)
+    return mesh, mesh._get_function_space(ELASTIC)
+
+
+@pytest.mark.mpi
+def test_space_under_mpi_dof_owners_partition_the_dof_nodes():
+    mesh, space = _p2_space()
+    owners = space._dof_owners
+
+    assert owners is not None and owners.shape == (space.num_nodes,)
+    assert space.rank == mpi.RANK
+    assert (owners >= 0).all() and (owners < mpi.SIZE).all()
+    assert (owners != mpi.RANK).any(), "no ghost DOF on this rank"
+    owned = space.global_nodes[owned_nodes(space)]
+    ids = np.sort(np.concatenate(mpi.allgather(owned, mesh.comm)))
+    assert np.array_equal(ids, np.arange(ids.size))
+
+
+@pytest.mark.mpi
+def test_space_under_mpi_global_nodes_are_unique_and_read_only():
+    _, space = _p2_space()
+
+    global_nodes = space.global_nodes
+
+    assert not global_nodes.flags.writeable
+    assert global_nodes.shape == (space.num_coords,)
+    assert np.unique(global_nodes).size == global_nodes.size
+
+
+@pytest.mark.mpi
+def test_space_under_mpi_exchange_copies_the_owners_rows_onto_the_ghosts():
+    mesh, space = _p2_space()
+    exchange = space._get_exchange()
+    assert exchange is not None and exchange.size == space._dof_nodes.size
+
+    owners = space._dof_owners
+    ids = space.global_nodes[space._dof_nodes].astype(float)
+    values = np.where(owners == mpi.RANK, ids, -1.0)
+    mpi._scatter_forward(values, exchange)
+
+    is_ghost = (owners != mpi.RANK) & (owners >= 0)
+    assert is_ghost.any()
+    assert np.array_equal(values[owners >= 0], ids[owners >= 0])
+    # built once
+    assert space._get_exchange() is exchange
+
+
+@pytest.mark.mpi
+def test_space_under_mpi_pickled_rebuilds_its_exchange():
+    _, space = _p2_space()
+    space._get_exchange()
+
+    state = space.__getstate__()
+
+    assert state["_FunctionSpace__exchange"] is None

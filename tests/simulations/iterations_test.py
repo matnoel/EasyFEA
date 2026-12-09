@@ -5,12 +5,17 @@
 
 """The iteration store: saved states in memory or pickled in a folder, their scalars, sizes checked on read."""
 
+import os
+
 import numpy as np
 import pytest
 
 from easyfea import ElemType, simulations
 from easyfea.simulations import _iterations
 from easyfea.simulations._state import _SimuState
+from easyfea.utilities import mpi
+
+from . import _ranks
 
 U = simulations.Elastic.problem_type
 SIZES = _iterations.Sizes({U: 4}, {}, 2)
@@ -191,3 +196,122 @@ def test_iterations_sizes_hold_the_rows_of_a_state():
 
     assert sizes.nodes == 5
     assert sizes.dict_elements_sizes[ElemType.TRI3] == 2
+
+
+# ----------------------------------------------
+# Over the ranks, `make test-mpi`
+# ----------------------------------------------
+
+
+def _entries(simu) -> list:
+    return simu._Simu__list_results  # type: ignore [attr-defined]
+
+
+@pytest.mark.mpi
+@pytest.mark.usefixtures("petsc")
+def test_iterations_over_the_ranks_keep_each_rank_state_in_its_folder_and_scalars_on_rank_0(
+    folder,
+):
+    simu = _ranks.RUNS["plastic"](folder)
+    comm = simu.mesh.comm
+    entry = _entries(simu)[-1]
+
+    assert entry.ranks == mpi.SIZE
+    assert _iterations.ranks(_entries(simu), -1) == mpi.SIZE
+    assert (entry.scalars is not None) == (mpi.RANK == 0)
+    assert os.path.exists(
+        os.path.join(folder, f"Rank{mpi.RANK}", "Results", entry.file)
+    )
+    # rank 0's scalars on every rank
+    scalars = _iterations.get_scalars(_entries(simu), -1, comm)
+    assert all(s.keys() == scalars.keys() for s in mpi.allgather(scalars, comm))
+
+
+@pytest.mark.mpi
+@pytest.mark.usefixtures("petsc")
+def test_iterations_over_the_ranks_read_back_the_state_saved_on_the_rank_mesh(folder):
+    simu = _ranks.RUNS["plastic"](folder)
+    mesh = simu.mesh
+    sizes = _iterations.Sizes(
+        {U: simu.get_num_dofs_per_node(U) * mesh.num_nodes}, {}, mesh.num_nodes
+    )
+    # the internal variables are checked against the groups' elements
+    sizes = _iterations.Sizes(
+        sizes.dict_dofs_values_sizes,
+        {g.elem_type: g.num_elements for g in mesh.dict_group_elem.values()},
+        mesh.num_nodes,
+    )
+
+    saved = _iterations.get_local(_entries(simu), -1, folder, mesh.comm, sizes)
+
+    assert saved.dict_dofs_values["u"][U].size == sizes.dict_dofs_values_sizes[U]
+
+
+@pytest.mark.mpi
+@pytest.mark.usefixtures("petsc")
+def test_iterations_over_the_ranks_refuse_a_serial_read(folder):
+    simu = _ranks.RUNS["plastic"](folder)
+    comm = simu.mesh.comm
+
+    with pytest.raises(ValueError, match="saved over 3 rank"):
+        _iterations.get_local(_entries(simu), -1, folder, None, SIZES)
+    assert comm.Get_size() == 3
+
+
+@pytest.mark.mpi
+@pytest.mark.usefixtures("petsc")
+def test_iterations_over_the_ranks_rank_paths_and_states_are_every_rank_own(folder):
+    simu = _ranks.RUNS["plastic"](folder)
+    entries = _entries(simu)
+    file = entries[-1].file
+
+    found = _iterations.rank_paths(entries, -1, folder, os.path.join("Results", file))
+    states = _iterations.get_rank_states(entries, -1, folder)
+
+    assert found == [
+        os.path.join(folder, f"Rank{r}", "Results", file) for r in range(mpi.SIZE)
+    ]
+    assert len(states) == mpi.SIZE
+    for r, saved in enumerate(states):
+        assert saved.dict_dofs_values["u"][simu.problem_type].size > 0, r
+    # the rank's own state is the one of its file
+    own = states[mpi.RANK].dict_dofs_values["u"][simu.problem_type]
+    assert own.size == simu.get_num_dofs_per_node() * simu.mesh.num_nodes
+
+
+@pytest.mark.mpi
+@pytest.mark.usefixtures("petsc")
+def test_iterations_over_the_ranks_rank_paths_fall_back_to_the_moved_folder(folder):
+    simu = _ranks.RUNS["plastic"](folder)
+    entries = _entries(simu)
+    entries[-1] = entries[-1]._replace(folder=os.path.join(folder, "gone"))
+
+    found = _iterations.rank_paths(
+        entries, -1, folder, os.path.join("Results", entries[-1].file)
+    )
+
+    assert found[mpi.RANK] == os.path.join(
+        folder, f"Rank{mpi.RANK}", "Results", entries[-1].file
+    )
+
+
+@pytest.mark.mpi
+@pytest.mark.usefixtures("petsc")
+def test_iterations_over_the_ranks_memory_states_are_not_rank_states():
+    simu = _ranks.RUNS["plastic"]("")
+    entries = _entries(simu)
+
+    assert _iterations.memory(entries) == list(range(len(entries)))
+    with pytest.raises(ValueError, match="gather the simulation"):
+        _iterations.get_rank_states(entries, -1, "")
+
+
+@pytest.mark.mpi
+def test_iterations_collectively_raise_on_every_rank_when_one_failed():
+    def fail_on_rank_1():
+        if mpi.RANK == 1:
+            raise ValueError("boom")
+        return mpi.RANK
+
+    with pytest.raises(ValueError, match="Rank 1: ValueError: boom"):
+        _iterations._collectively(mpi.COMM, fail_on_rank_1)
