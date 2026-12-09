@@ -54,7 +54,9 @@ This document describes the changes made to the project.
   `get_results_dir` and `get_rank_dir`; `integrate_e` is `integrate_over_elements`;
   `interpolate_e_q` is `interpolate_at_quadrature_points`; `Behavior.virgin_internals`
   is `create_virgin_internals`; `FeArray.from_q` and `from_e` are
-  `from_quadrature_values` and `from_element_values`.
+  `from_quadrature_values` and `from_element_values`; `measure_e`, `length_e`, `area_e`
+  and `volume_e` are `element_measures`, `element_lengths`, `element_areas` and
+  `element_volumes`.
 - **Breaking:** classes spell "hyperelastic" and "inelastic" as one word, like the
   modules: `HyperElastic` is `Hyperelastic`, `IncompressibleHyperElastic` is
   `IncompressibleHyperelastic`, `InElastic` is `Inelastic`, `hyper_elastic_potential` is
