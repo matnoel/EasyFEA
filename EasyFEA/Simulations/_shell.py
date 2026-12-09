@@ -35,7 +35,8 @@ class Shell(_Simu):
 
     - ``Formulations.DKQ`` (default): ITW membrane with drilling rotations (Ibrahimbegović, Taylor & Wilson, 1990) + discrete-Kirchhoff plate DKQ (Batoz & Ben Tahar, 1982), thin shells, no transverse shear;
     - ``Formulations.MITC4``: the same membrane + Mindlin-Reissner plate MITC4 (Dvorkin & Bathe, 1984), transverse shear assumed from the edge mid-points, thick and thin shells without shear locking.
-    - ``Formulations.DKT``, on triangles: the triangular membrane with drilling rotations of Allman (1984) + discrete-Kirchhoff triangle DKT (Batoz, Bathe & Ho, 1980), thin shells.
+    - ``Formulations.DKT``, on triangles: the triangular membrane with drilling rotations of Allman (1984) + discrete-Kirchhoff triangle DKT (Batoz, Bathe & Ho, 1980), thin shells;
+    - ``Formulations.MITC3``, on triangles: the same membrane + Mindlin-Reissner plate MITC3 (Lee & Bathe, 2004), transverse shear assumed from the mid-sides, thick shells.
 
     The normal rotation is a genuine dof of the membrane, stiff on its own: folded plates and shell/beam junctions need no artificial spring. The local matrices are rotated to the global axes block-diagonally, one :math:`3 \times 3` frame block per translation and per rotation triplet, as for the beams.
 

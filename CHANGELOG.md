@@ -25,6 +25,9 @@ This document describes the changes made to the project.
 - `Models.Shell.Formulations.DKT`: Allman membrane + discrete-Kirchhoff triangle DKT
   (Batoz, Bathe & Ho, 1980), the DKQ construction on the 6-node triangle; thin shells on
   `TRI3` meshes.
+- `Models.Shell.Formulations.MITC3`: Allman membrane + Mindlin-Reissner MITC3 (Lee &
+  Bathe, 2004), transverse shear tied at the mid-sides; thick shells on `TRI3` meshes,
+  too stiff in the thin limit (MITC3+ of Lee, Lee & Bathe, 2014, not included).
 - Results: membrane forces, moments and transverse shear forces `Nxx` … `Qy`, the
   generalized strains `exx` … `gyz`, reactions, rotations.
 - `add_surfLoad` integrates a load per unit area of the mid-surface.

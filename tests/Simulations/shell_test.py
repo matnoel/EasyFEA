@@ -144,7 +144,7 @@ def test_Shell_add_surfLoad_of_node_values():
 
 def test_Shell_Solve_passes_the_membrane_and_bending_patch_test(subtests):
     """The exact field on the boundary nodes of 4 distorted, tilted elements: the free centre node recovers all six dofs."""
-    for name in ["DKQ", "MITC4", "DKT"]:
+    for name in ["DKQ", "MITC4", "DKT", "MITC3"]:
         with subtests.test(formulation=name):
             _Solve_patch_test(_shell(getattr(Models.Shell.Formulations, name)))
 
@@ -188,7 +188,7 @@ def test_Shell_Results_translations_and_rotations():
 
 def test_Shell_Results_internal_forces_of_a_uniform_bending(subtests):
     """The patch-test field: element resultants N = t C ε, M = t³/12 C κ (frame invariants), no shear."""
-    for name in ["DKQ", "MITC4", "DKT"]:
+    for name in ["DKQ", "MITC4", "DKT", "MITC3"]:
         with subtests.test(formulation=name):
             simu = _shell(getattr(Models.Shell.Formulations, name))
             simu._Set_dofsValues(
@@ -305,4 +305,18 @@ def test_Shell_DKT_thin_plate_converges_to_the_Kirchhoff_solution(clamped, coeff
         for N in (8, 16)
     ]
     assert errors[1] < 0.01
+    assert 3.5 < errors[0] / errors[1] < 4.5  # O(h²)
+
+
+def test_Shell_MITC3_thick_plate_converges_to_the_Mindlin_solution():
+    """t/a = 1/10: MITC3 tends to the Navier series with shear in O(h²), within 1.5 % on 16 × 16 squares (512 triangles)."""
+    t_ = 0.1
+    D = 1e7 * t_**3 / (12 * (1 - 0.3**2))
+    kGt = 5 / 6 * 1e7 / 2.6 * t_
+    reference = _Navier_center_deflection(1.0, 1.0, D, kGt)
+    errors = [
+        abs(_Solve_square_plate(Models.Shell.Formulations.MITC3, t_, N) / reference - 1)
+        for N in (8, 16)
+    ]
+    assert errors[1] < 0.015
     assert 3.5 < errors[0] / errors[1] < 4.5  # O(h²)

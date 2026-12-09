@@ -31,6 +31,9 @@ References
 - K.-J. Bathe, E. N. Dvorkin, *A four-node plate bending element based on Mindlin/Reissner plate theory and a mixed interpolation*, IJNME 21 (1985) 367-383.
 - T. J. R. Hughes, F. Brezzi, *On drilling degrees of freedom*, CMAME 72 (1989) 105-121.
 - J.-L. Batoz, K.-J. Bathe, L.-W. Ho, *A study of three-node triangular plate bending elements*, IJNME 15 (1980) 1771-1812.
+- P.-S. Lee, K.-J. Bathe, *Development of MITC isotropic triangular shell finite elements*, Comput. Struct. 82 (2004) 945-962.
+- Y. Lee, P.-S. Lee, K.-J. Bathe, *The MITC3+ shell element and its performance*, Comput. Struct. 138 (2014) 12-23.
+- Y. Lee, H.-M. Jeon, P.-S. Lee, K.-J. Bathe, *The modal behavior of the MITC3+ triangular shell element*, Comput. Struct. 153 (2015) 148-164.
 """
 
 import sys
@@ -669,6 +672,33 @@ MITC4_PLATE = PlateFormulation(
 
 
 # --------------------------------------------
+# plate: MITC3, Lee & Bathe (2004)
+# --------------------------------------------
+
+_MITC3_TYING = np.array([[0.5, 0.0], [0.0, 0.5], [0.5, 0.5]])
+"""tying points (1), (2), (3): the mid-sides of the edges 1-2, 3-1 and 2-3"""
+
+
+def _MITC3_Bs(groupElem, xi_pg, x_e, y_e) -> np.ndarray:
+    r"""MITC3 assumed transverse shear (Ne, nPg, 2, 9), Lee & Bathe (2004): :math:`\tilde{\gamma}_r = \gamma_r^{(1)} + c \, s`, :math:`\tilde{\gamma}_s = \gamma_s^{(2)} - c \, r` with :math:`c = \gamma_r^{(3)} - \gamma_r^{(1)} - \gamma_s^{(3)} + \gamma_s^{(2)}`, the covariant shear tied at the mid-sides (1) ``(½, 0)``, (2) ``(0, ½)`` and (3) ``(½, ½)``. The tangential shear is then constant along each edge and equal to its mid-side value; :math:`oldsymbol{\gamma} = \mathbf{J}^{-1} [\tilde{\gamma}_r, \tilde{\gamma}_s]`."""
+    g1, g2, g3 = np.moveaxis(_Covariant_shear(groupElem, _MITC3_TYING, x_e, y_e), 1, 0)
+    c = g3[:, None, 0] - g1[:, None, 0] - g3[:, None, 1] + g2[:, None, 1]
+    r, s = xi_pg[:, 0, None], xi_pg[:, 1, None]
+    g_r = g1[:, None, 0] + c * s
+    g_s = g2[:, None, 1] - c * r
+    return _Covariant_to_cartesian(groupElem, xi_pg, x_e, y_e, g_r, g_s)
+
+
+MITC3_PLATE = PlateFormulation(
+    _Linear_rotations_Bb, _MITC3_Bs, topology="TRI", matrixType=MatrixType.mass
+)
+"""Mindlin-Reissner MITC3 plate of Lee & Bathe (2004): linear deflection and rotations, transverse shear assumed from the three mid-sides (mixed interpolation of tensorial components), spatially isotropic; 3 points.
+
+For thick plates. With linear rotations the thin limit cannot meet one Kirchhoff constraint per edge and the element is too stiff, the more so on structured meshes: on an organised 8 × 8 simply supported square (128 triangles, diagonals one way) it gives 0.95 of the Mindlin deflection at t/a = 1/10 but 0.22 at t/a = 1/1000 (0.90 with 32 × 32). This is the element's own behaviour: its eigenvalues equal those published by Lee, Jeon, Lee & Bathe (2015), tables 2 and 5, among them a linear bending mode of a two-triangle square as stiff as its shear modes. Use ``DKT`` for thin plates; Lee, Lee & Bathe (2014) cure the stiffness with the bubble-enriched MITC3+.
+"""
+
+
+# --------------------------------------------
 # shells
 # --------------------------------------------
 
@@ -680,3 +710,6 @@ MITC4 = ShellFormulation(ITW, MITC4_PLATE)
 
 DKT = ShellFormulation(ALLMAN, DKT_PLATE)
 """Thin flat triangular shell: Allman membrane with drilling + DKT plate (Kirchhoff-Love, no transverse shear)."""
+
+MITC3 = ShellFormulation(ALLMAN, MITC3_PLATE)
+"""Thick flat triangular shell: Allman membrane with drilling + MITC3 plate (Mindlin-Reissner, assumed transverse shear; too stiff in the thin limit, see ``MITC3_PLATE``)."""

@@ -33,7 +33,7 @@ class Isotropic(_IModel):
         thickness : float
             shell thickness
         formulation : ShellFormulation, optional
-            shell element, by default Formulations.DKQ (thin); Formulations.MITC4 for thick and thin shells; on triangles Formulations.DKT (thin)
+            shell element, by default Formulations.DKQ (thin); Formulations.MITC4 for thick and thin shells; on triangles Formulations.DKT (thin) or Formulations.MITC3 (thick)
         drillingPenalty : float, optional
             ratio γ/G of the drilling penalty modulus to the shear modulus, by default 1 as in Ibrahimbegović, Taylor & Wilson (1990)
         shearFactor : float, optional

@@ -18,6 +18,8 @@ from EasyFEA.Models.Shell.Formulations import (
     DKQ_PLATE,
     DKT,
     ITW,
+    MITC3,
+    MITC3_PLATE,
     MITC4,
     MITC4_PLATE,
     PlateFormulation,
@@ -33,7 +35,7 @@ E, v, t = 210.0, 0.3, 0.1
 G = E / (2 * (1 + v))
 AREA = 4.0
 ORIGIN = np.array([0.3, -0.2, 0.5])
-SHELLS = {"DKQ": DKQ, "MITC4": MITC4, "DKT": DKT}
+SHELLS = {"DKQ": DKQ, "MITC4": MITC4, "DKT": DKT, "MITC3": MITC3}
 
 
 def _patch(formulation: ShellFormulation):
@@ -151,9 +153,11 @@ def test_Compute_K_e_bending_patch_test(subtests):
             )
 
 
-def test_MITC4_Compute_K_e_energy_of_a_constant_transverse_shear():
-    """A tilted plane w = gx·x + gy·y without rotations is a constant shear γ = ∇w: k G t · |γ|² · area; DKQ has no shear energy."""
-    mesh = shell_patch_mesh()
+@pytest.mark.parametrize("name", ["MITC4", "MITC3"])
+def test_MITC_Compute_K_e_energy_of_a_constant_transverse_shear(name):
+    """A tilted plane w = gx·x + gy·y without rotations is a constant shear γ = ∇w: k G t · |γ|² · area."""
+    formulation = SHELLS[name]
+    mesh = _patch(formulation)
     gx, gy = 0.03, -0.02
     u = _field(
         mesh,
@@ -161,7 +165,9 @@ def test_MITC4_Compute_K_e_energy_of_a_constant_transverse_shear():
         lambda x, y: np.zeros((x.size, 3)),
     )
     for k in (5 / 6, 1.0):
-        energy = quadratic_form(mesh.groupElem, _K_e(MITC4, mesh, shearFactor=k), u)
+        energy = quadratic_form(
+            mesh.groupElem, _K_e(formulation, mesh, shearFactor=k), u
+        )
         assert rel_error(energy, k * G * t * (gx**2 + gy**2) * AREA) < 1e-12
 
 
@@ -187,6 +193,23 @@ def test_MITC4_assumed_shear_is_constant_along_each_edge():
     for s in (-1.0, 0.2, 1.0):
         # along r = 1 (edge D), γ_s is the tied value
         assert abs(covariant(1.0, s)[1] - covariant(1.0, 0.0)[1]) < 1e-12
+
+
+def test_MITC3_assumed_shear_is_tangentially_constant_along_each_edge():
+    """Lee-Bathe: the tangential shear along each edge is the value tied at its mid-side, whatever the rotations and deflections."""
+    groupElem = element_mesh(2, ElemType.TRI3).groupElem
+    rng = np.random.default_rng(2)
+    x_e = np.array([[0.0, 3.0, 0.8]]) + 0.1 * rng.normal(size=(1, 3))
+    y_e = np.array([[0.0, 0.4, 2.5]]) + 0.1 * rng.normal(size=(1, 3))
+    u = rng.normal(size=9)
+    corners = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]])
+    for i, j in ((0, 1), (1, 2), (2, 0)):
+        tangent = np.array([x_e[0, j] - x_e[0, i], y_e[0, j] - y_e[0, i]])
+        tangent /= np.linalg.norm(tangent)
+        points = corners[i] + np.linspace(0, 1, 5)[:, None] * (corners[j] - corners[i])
+        shear = MITC3_PLATE.Bs(groupElem, points, x_e, y_e)[0] @ u  # (5, 2)
+        along = shear @ tangent
+        assert np.ptp(along) < 1e-12 * np.abs(along).max()
 
 
 def test_Compute_K_e_drilling_penalty_only_stiffens_the_normal_rotation():
@@ -304,6 +327,7 @@ def test_Compute_InternalForces_of_the_patch_test_fields(subtests):
 def test_Formulations_module_exposes_the_shells():
     assert Formulations.DKQ is DKQ and Formulations.MITC4 is MITC4
     assert Formulations.DKT is DKT and DKT.topology == "TRI" and not DKT.isThick
+    assert Formulations.MITC3 is MITC3 and MITC3.topology == "TRI" and MITC3.isThick
 
 
 def _Membrane_K_e(membrane, groupElem, gamma):
@@ -349,3 +373,29 @@ def test_ALLMAN_membrane_patch_test():
         )
         assert rel_error(energy, t * eps @ _plane_stress() @ eps * area) < 1e-12
         assert rel_error(area.sum(), AREA) < 1e-12
+
+
+def test_MITC3_eigenvalues_equal_the_published_ones():
+    """Plate part of one right-angled MITC3 element and of two forming a square (L = 1, t = 1e-4, E = 1.7472e7, v = 0.3, no shear correction): the nonzero eigenvalues of Lee, Jeon, Lee & Bathe (2015), tables 2 and 5, including the stiff bending mode 34.167 of the pair."""
+    groupElem = element_mesh(2, ElemType.TRI3).groupElem
+    E_, v_, t_ = 1.7472e7, 0.3, 1e-4
+    C = E_ / (1 - v_**2) * np.array([[1, v_, 0], [v_, 1, 0], [0, 0, (1 - v_) / 2]])
+    Db, Ds = t_**3 / 12 * C, E_ / (2 * (1 + v_)) * t_ * np.eye(2)
+    X = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
+    for elements, published in [
+        ([(0, 1, 3)], [6.6764e-7, 8.1455e-7, 2.4924e-6, 36.928, 467.07, 1176.0]),
+        (
+            [(0, 1, 2), (0, 2, 3)],
+            [9.9556e-7, 1.12e-6, 2.08e-6, 3.2e-6, 34.167, 56.0, 840.0, 917.83, 1512.0],
+        ),
+    ]:
+        K = np.zeros((12, 12))
+        for nodes in elements:
+            x_e, y_e = X[list(nodes), 0][None], X[list(nodes), 1][None]
+            dofs = (3 * np.array(nodes)[:, None] + np.arange(3)).ravel()
+            K[np.ix_(dofs, dofs)] += MITC3_PLATE.Compute_K_e(
+                groupElem, x_e, y_e, Db, Ds
+            )[0]
+        eigenvalues = np.linalg.eigvalsh(K)
+        eigenvalues = eigenvalues[eigenvalues > 1e-12 * eigenvalues.max()]
+        assert np.all(np.abs(eigenvalues / published - 1) < 5e-5)
