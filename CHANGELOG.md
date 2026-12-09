@@ -70,9 +70,9 @@ This document describes the changes made to the project.
 - **Breaking:** `Gauss` is `Quadrature`, `get_gauss` is `get_quadrature`,
   `Gauss.gauss_factory` is `Quadrature.create`, and the boundary-condition evaluation
   option `"gauss"` is `"quadrature"`: the rule is not always a Gauss rule.
-- **Breaking:** `get_reference_shape_derivatives` and `get_shape_derivatives` take an `order`
-  in place of one getter per order. `_Simu.Get_u_v_a` and `Results_Reshape_*` are
-  private. `Niter` is `num_iterations`, the number of saved iterations.
+- **Breaking:** `get_reference_shape_derivatives` and `get_shape_derivatives` take an
+  `order` in place of one getter per order. `_Simu.Get_u_v_a` and `Results_Reshape_*`
+  are private. `Niter` is `num_iterations`, the number of saved iterations.
 - **Breaking:** `FeArray.broadcast` always returns a FeArray, a scalar included; a
   scalar coefficient that may stay a float is `FeArray.broadcast_coef(value, ne, nq)`.
 - Ruff `N` (pep8-naming) is on; `import-linter` forbids `mpi4py` outside
