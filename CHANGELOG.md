@@ -6,27 +6,31 @@ This document describes the changes made to the project.
 
 ### Shell formulations (issue #41)
 
-- `Simulations.Shell`: linear flat shells on `QUAD4` mid-surface meshes in 3D, 6 dofs
-  per node `[x, y, z, rx, ry, rz]`, from a
+- `Simulations.Shell`: linear flat shells on `QUAD4` or `TRI3` mid-surface meshes in 3D,
+  6 dofs per node `[x, y, z, rx, ry, rz]`, from a
   `Models.Shell.Isotropic(E, v, thickness, formulation)` model. Each element is flat in
   its own frame and rotated to the global axes block-diagonally, as the beams.
 - The element is chosen as a `ShellFormulation` value, a membrane plus a plate, built
-  from module-level functions of reference points; as for the beams, the node count,
-  the quadrature (a `MatrixType`) and the shape functions come from the element group of
-  the formulation's topology: `Models.Shell.Formulations.DKQ`
-  (default, thin) and `Models.Shell.Formulations.MITC4` (thick and thin). Both share the
-  membrane with Allman-type drilling rotations of Ibrahimbegović, Taylor & Wilson (1990,
+  from module-level functions of reference points; as for the beams, the node count, the
+  quadrature (a `MatrixType`) and the shape functions come from the element group of the
+  formulation's topology: `Models.Shell.Formulations.DKQ` (default, thin) and
+  `Models.Shell.Formulations.MITC4` (thick and thin). Both share the membrane with
+  Allman-type drilling rotations of Ibrahimbegović, Taylor & Wilson (1990,
   `drillingPenalty` = γ/G, 1 by default); the plate is the discrete-Kirchhoff DKQ (Batoz
   & Ben Tahar, 1982) or the Mindlin-Reissner MITC4 with assumed transverse shear strains
   (Dvorkin & Bathe, 1984; `shearFactor`, 5/6 by default).
 - `Models.Shell.Formulations.ALLMAN`: the triangular membrane with drilling rotations of
-  Allman (1984), its mode of equal normal rotations removed by the same drilling penalty.
+  Allman (1984), its mode of equal normal rotations removed by the same drilling
+  penalty.
+- `Models.Shell.Formulations.DKT`: Allman membrane + discrete-Kirchhoff triangle DKT
+  (Batoz, Bathe & Ho, 1980), the DKQ construction on the 6-node triangle; thin shells on
+  `TRI3` meshes.
 - Results: membrane forces, moments and transverse shear forces `Nxx` … `Qy`, the
   generalized strains `exx` … `gyz`, reactions, rotations.
 - `add_surfLoad` integrates a load per unit area of the mid-surface.
 - Examples `Shell1` (square plates vs Navier and Timoshenko), `Shell2` (Scordelis-Lo
-  roof), `Shell3` (Cook's membrane) and `Shell4` (thick and thin plates, MITC4 vs the
-  Mindlin-Reissner Navier series).
+  roof), `Shell3` (Cook's membrane), `Shell4` (thick and thin plates, MITC4 vs the
+  Mindlin-Reissner Navier series) and `Shell5` (triangles: plates, Scordelis-Lo, Cook).
 
 ### Simulation state (issue #79)
 

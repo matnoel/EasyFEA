@@ -16,6 +16,7 @@ from EasyFEA.Models.Shell.Formulations import (
     ALLMAN,
     DKQ,
     DKQ_PLATE,
+    DKT,
     ITW,
     MITC4,
     MITC4_PLATE,
@@ -32,7 +33,14 @@ E, v, t = 210.0, 0.3, 0.1
 G = E / (2 * (1 + v))
 AREA = 4.0
 ORIGIN = np.array([0.3, -0.2, 0.5])
-SHELLS = {"DKQ": DKQ, "MITC4": MITC4}
+SHELLS = {"DKQ": DKQ, "MITC4": MITC4, "DKT": DKT}
+
+
+def _patch(formulation: ShellFormulation):
+    """The distorted, tilted patch of the formulation's topology."""
+    return shell_patch_mesh(
+        ElemType.TRI3 if formulation.topology == "TRI" else ElemType.QUAD4
+    )
 
 
 def _plane_stress() -> np.ndarray:
@@ -49,7 +57,7 @@ def _field(mesh, u_local, theta_local) -> np.ndarray:
 
 
 def _K_e(formulation: ShellFormulation, mesh=None, **kwargs) -> np.ndarray:
-    mesh = shell_patch_mesh() if mesh is None else mesh
+    mesh = _patch(formulation) if mesh is None else mesh
     return formulation.Compute_K_e(mesh.groupElem, E, v, t, **kwargs)
 
 
@@ -74,20 +82,21 @@ def test_ShellFormulation_membrane_and_plate_share_their_topology():
 
 def test_Compute_K_e_rigid_motions_are_its_only_kernel(subtests):
     """Rigid translations and rotations (u = ω × x, θ = ω) store no energy, and no other element mode is free."""
-    groupElem = shell_patch_mesh().groupElem
-    coord_e = groupElem.coord[groupElem._nodesIdx[groupElem.connect]]
     for name, formulation in SHELLS.items():
         with subtests.test(formulation=name):
+            groupElem = _patch(formulation).groupElem
+            coord_e = groupElem.coord[groupElem._nodesIdx[groupElem.connect]]
+            nPe = groupElem.nPe
             K_e = formulation.Compute_K_e(groupElem, E, v, t)
 
             assert rel_error(K_e, np.swapaxes(K_e, 1, 2)) < 1e-12
             scale = np.abs(K_e).max()
             for axis in np.eye(3):
-                translation = np.tile(np.concatenate([axis, np.zeros(3)]), 4)
+                translation = np.tile(np.concatenate([axis, np.zeros(3)]), nPe)
                 rotation = np.concatenate(
                     [np.cross(axis, coord_e), np.broadcast_to(axis, coord_e.shape)],
                     axis=-1,
-                ).reshape(groupElem.Ne, 24)
+                ).reshape(groupElem.Ne, 6 * nPe)
                 assert np.abs(K_e @ translation).max() < 1e-12 * scale
                 assert (
                     np.abs(np.einsum("eij,ej->ei", K_e, rotation)).max() < 1e-10 * scale
@@ -98,17 +107,17 @@ def test_Compute_K_e_rigid_motions_are_its_only_kernel(subtests):
 
 def test_Compute_K_e_membrane_patch_test(subtests):
     """An affine in-plane field, its normal rotation the infinitesimal rotation ω, stores t · εᵀ C ε · area."""
-    mesh = shell_patch_mesh()
-    a, b, c, d = 0.3, -0.2, 0.5, 0.1
-    u = _field(
-        mesh,
-        lambda x, y: np.column_stack([a * x + b * y, c * x + d * y, 0 * x]),
-        lambda x, y: np.column_stack([0 * x, 0 * x, 0.5 * (c - b) + 0 * x]),
-    )
-    eps = np.array([a, d, b + c])
-    expected = t * eps @ _plane_stress() @ eps * AREA
     for name, formulation in SHELLS.items():
         with subtests.test(formulation=name):
+            mesh = _patch(formulation)
+            a, b, c, d = 0.3, -0.2, 0.5, 0.1
+            u = _field(
+                mesh,
+                lambda x, y: np.column_stack([a * x + b * y, c * x + d * y, 0 * x]),
+                lambda x, y: np.column_stack([0 * x, 0 * x, 0.5 * (c - b) + 0 * x]),
+            )
+            eps = np.array([a, d, b + c])
+            expected = t * eps @ _plane_stress() @ eps * AREA
             assert (
                 rel_error(
                     quadratic_form(mesh.groupElem, _K_e(formulation, mesh), u), expected
@@ -119,19 +128,21 @@ def test_Compute_K_e_membrane_patch_test(subtests):
 
 def test_Compute_K_e_bending_patch_test(subtests):
     """A quadratic deflection, θx = ∂w/∂y and θy = -∂w/∂x, stores t³/12 · κᵀ C κ · area: no transverse shear, also for MITC4."""
-    mesh = shell_patch_mesh()
-    kxx, kyy, kxy = 0.4, -0.3, 0.25
-    u = _field(
-        mesh,
-        lambda x, y: np.column_stack(
-            [0 * x, 0 * x, 0.5 * kxx * x**2 + 0.5 * kyy * y**2 + kxy * x * y]
-        ),
-        lambda x, y: np.column_stack([kyy * y + kxy * x, -(kxx * x + kxy * y), 0 * x]),
-    )
-    kappa = np.array([kxx, kyy, 2 * kxy])
-    expected = t**3 / 12 * kappa @ _plane_stress() @ kappa * AREA
     for name, formulation in SHELLS.items():
         with subtests.test(formulation=name):
+            mesh = _patch(formulation)
+            kxx, kyy, kxy = 0.4, -0.3, 0.25
+            u = _field(
+                mesh,
+                lambda x, y: np.column_stack(
+                    [0 * x, 0 * x, 0.5 * kxx * x**2 + 0.5 * kyy * y**2 + kxy * x * y]
+                ),
+                lambda x, y: np.column_stack(
+                    [kyy * y + kxy * x, -(kxx * x + kxy * y), 0 * x]
+                ),
+            )
+            kappa = np.array([kxx, kyy, 2 * kxy])
+            expected = t**3 / 12 * kappa @ _plane_stress() @ kappa * AREA
             assert (
                 rel_error(
                     quadratic_form(mesh.groupElem, _K_e(formulation, mesh), u), expected
@@ -239,28 +250,32 @@ def test_Compute_M_e_of_rigid_motions():
 
 def test_Compute_InternalForces_of_the_patch_test_fields(subtests):
     """Constant membrane strain and curvature give N = t C ε and M = t³/12 C κ at every point, κ = -∇∇w; no shear."""
-    mesh = shell_patch_mesh()
-    a, b, c, d = 0.3, -0.2, 0.5, 0.1
-    kxx, kyy, kxy = 0.4, -0.3, 0.25
-    u = _field(
-        mesh,
-        lambda x, y: np.column_stack(
-            [
-                a * x + b * y,
-                c * x + d * y,
-                0.5 * kxx * x**2 + 0.5 * kyy * y**2 + kxy * x * y,
-            ]
-        ),
-        lambda x, y: np.column_stack(
-            [kyy * y + kxy * x, -(kxx * x + kxy * y), 0.5 * (c - b) + 0 * x]
-        ),
-    )
-    u_e = u[mesh.groupElem.Get_assembly_e(6)]
-    # every element of the patch shares its frame's normal; in-plane axes may turn, so compare invariants
     for name, formulation in SHELLS.items():
         with subtests.test(formulation=name):
+            mesh = _patch(formulation)
+            a, b, c, d = 0.3, -0.2, 0.5, 0.1
+            kxx, kyy, kxy = 0.4, -0.3, 0.25
+            u = _field(
+                mesh,
+                lambda x, y: np.column_stack(
+                    [
+                        a * x + b * y,
+                        c * x + d * y,
+                        0.5 * kxx * x**2 + 0.5 * kyy * y**2 + kxy * x * y,
+                    ]
+                ),
+                lambda x, y: np.column_stack(
+                    [kyy * y + kxy * x, -(kxx * x + kxy * y), 0.5 * (c - b) + 0 * x]
+                ),
+            )
+            u_e = u[mesh.groupElem.Get_assembly_e(6)]
+            # every element of the patch shares its frame's normal; in-plane axes may turn, so compare invariants
             forces = formulation.Compute_InternalForces(mesh.groupElem, u_e, E, v, t)
-            assert forces.shape == (mesh.groupElem.Ne, 4, 8)
+            assert forces.shape == (
+                mesh.groupElem.Ne,
+                mesh.groupElem.Get_gauss(MatrixType.mass).nPg,
+                8,
+            )
             N, M, Q = forces[..., :3], forces[..., 3:6], forces[..., 6:]
             eps = np.array([a, d, b + c])
             # κ = [β_x,x, β_y,y, β_x,y + β_y,x] with β = (θy, -θx) = -∇w: κ = -(w,xx, w,yy, 2 w,xy)
@@ -286,8 +301,9 @@ def test_Compute_InternalForces_of_the_patch_test_fields(subtests):
             assert np.abs(Q).max() < 1e-10 * np.abs(M_ref).max() / t
 
 
-def test_Formulations_module_exposes_both_shells():
+def test_Formulations_module_exposes_the_shells():
     assert Formulations.DKQ is DKQ and Formulations.MITC4 is MITC4
+    assert Formulations.DKT is DKT and DKT.topology == "TRI" and not DKT.isThick
 
 
 def _Membrane_K_e(membrane, groupElem, gamma):

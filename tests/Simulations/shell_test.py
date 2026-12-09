@@ -18,9 +18,13 @@ ORIGIN = np.array([0.3, -0.2, 0.5])
 UNKNOWNS = ["x", "y", "z", "rx", "ry", "rz"]
 
 
+_ELEMTYPES = {"QUAD": ElemType.QUAD4, "TRI": ElemType.TRI3}
+
+
 def _shell(formulation=Models.Shell.Formulations.DKQ) -> Simulations.Shell:
     simu = Simulations.Shell(
-        shell_patch_mesh(), Models.Shell.Isotropic(E, v, t, formulation)
+        shell_patch_mesh(_ELEMTYPES[formulation.topology]),
+        Models.Shell.Isotropic(E, v, t, formulation),
     )
     simu.rho = rho
     return simu
@@ -45,10 +49,12 @@ def _exact_field(coord: np.ndarray) -> np.ndarray:
     return np.hstack([u @ SHELL_FRAME, theta @ SHELL_FRAME])
 
 
-def test_Shell_needs_a_QUAD4_mesh_and_a_shell_model():
+def test_Shell_needs_a_mesh_of_its_formulation_and_a_shell_model():
     shell = Models.Shell.Isotropic(E, v, t)
     with pytest.raises(NotImplementedError):
         Simulations.Shell(element_mesh(2, ElemType.TRI3), shell)
+    with pytest.raises(NotImplementedError):
+        Simulations.Shell(element_mesh(2, ElemType.QUAD8), shell)
     with pytest.raises(ValueError):
         Simulations.Shell(element_mesh(3, ElemType.HEXA8), shell)
     with pytest.raises(TypeError):
@@ -72,8 +78,10 @@ def test_Shell_thickness_is_carried_by_the_operators():
     assert simu.shell.thickness == t
 
 
-def test_Shell_mass_is_rho_t_area():
-    assert rel_error(_shell().mass, rho * t * PATCH_AREA) < 1e-12
+@pytest.mark.parametrize("formulation", ["DKQ", "DKT"])
+def test_Shell_mass_is_rho_t_area(formulation):
+    simu = _shell(getattr(Models.Shell.Formulations, formulation))
+    assert rel_error(simu.mass, rho * t * PATCH_AREA) < 1e-12
 
 
 def test_Shell_model_changes_flag_reassembly(subtests, assert_change_flags_reassembly):
@@ -94,8 +102,9 @@ def test_Shell_model_changes_flag_reassembly(subtests, assert_change_flags_reass
         _shell().shell.drillingPenalty = 0.0
 
 
-def test_Shell_Assembly_is_symmetric_with_six_rigid_modes():
-    simu = _shell()
+@pytest.mark.parametrize("formulation", ["DKQ", "DKT"])
+def test_Shell_Assembly_is_symmetric_with_six_rigid_modes(formulation):
+    simu = _shell(getattr(Models.Shell.Formulations, formulation))
 
     K, _, M, _ = simu.Assembly()
 
@@ -135,7 +144,7 @@ def test_Shell_add_surfLoad_of_node_values():
 
 def test_Shell_Solve_passes_the_membrane_and_bending_patch_test(subtests):
     """The exact field on the boundary nodes of 4 distorted, tilted elements: the free centre node recovers all six dofs."""
-    for name in ["DKQ", "MITC4"]:
+    for name in ["DKQ", "MITC4", "DKT"]:
         with subtests.test(formulation=name):
             _Solve_patch_test(_shell(getattr(Models.Shell.Formulations, name)))
 
@@ -179,7 +188,7 @@ def test_Shell_Results_translations_and_rotations():
 
 def test_Shell_Results_internal_forces_of_a_uniform_bending(subtests):
     """The patch-test field: element resultants N = t C ε, M = t³/12 C κ (frame invariants), no shear."""
-    for name in ["DKQ", "MITC4"]:
+    for name in ["DKQ", "MITC4", "DKT"]:
         with subtests.test(formulation=name):
             simu = _shell(getattr(Models.Shell.Formulations, name))
             simu._Set_dofsValues(
@@ -217,15 +226,24 @@ def _Navier_center_deflection(a, q, D, kGt=np.inf, terms=199) -> float:
     return w
 
 
-def _Solve_square_plate(formulation, thickness: float, N: int = 8) -> float:
-    """Center deflection of the unit square plate, hard simple support, unit pressure."""
-    mesh = Domain((0, 0), (1, 1), 1 / N).Mesh_2D([], ElemType.QUAD4, isOrganised=True)
+def _Solve_square_plate(
+    formulation, thickness: float, N: int = 8, clamped: bool = False
+) -> float:
+    """Center deflection of the unit square plate, hard simple support (or clamped), unit pressure."""
+    mesh = Domain((0, 0), (1, 1), 1 / N).Mesh_2D(
+        [], _ELEMTYPES[formulation.topology], isOrganised=True
+    )
     simu = Simulations.Shell(
         mesh, Models.Shell.Isotropic(1e7, 0.3, thickness, formulation)
     )
     x, y = mesh.coord[:, 0], mesh.coord[:, 1]
-    simu.add_dirichlet(np.where((x < 1e-9) | (x > 1 - 1e-9))[0], [0, 0], ["z", "rx"])
-    simu.add_dirichlet(np.where((y < 1e-9) | (y > 1 - 1e-9))[0], [0, 0], ["z", "ry"])
+    sides_x = np.where((x < 1e-9) | (x > 1 - 1e-9))[0]
+    sides_y = np.where((y < 1e-9) | (y > 1 - 1e-9))[0]
+    if clamped:
+        for sides in (sides_x, sides_y):
+            simu.add_dirichlet(sides, [0, 0, 0], ["z", "rx", "ry"])
+    simu.add_dirichlet(sides_x, [0, 0], ["z", "rx"])
+    simu.add_dirichlet(sides_y, [0, 0], ["z", "ry"])
     simu.add_dirichlet(mesh.nodes, [0, 0, 0], ["x", "y", "rz"])
     simu.add_surfLoad(mesh.nodes, [-1.0], ["z"])
     simu.Solve()
@@ -263,3 +281,28 @@ def test_Shell_MITC4_does_not_lock_as_the_plate_gets_thin():
     dkq = _Solve_square_plate(Models.Shell.Formulations.DKQ, 1e-5)
     mitc4 = _Solve_square_plate(Models.Shell.Formulations.MITC4, 1e-5)
     assert abs(mitc4 / dkq - 1) < 0.01
+
+
+@pytest.mark.parametrize(
+    "clamped, coefficient",
+    # Timoshenko & Woinowsky-Krieger, w = α q a⁴ / D: Navier series, table 35
+    [(False, None), (True, 0.00126532)],
+)
+def test_Shell_DKT_thin_plate_converges_to_the_Kirchhoff_solution(clamped, coefficient):
+    """t/a = 1/1000, uniform pressure: DKT tends to the Kirchhoff center deflection in O(h²), within 1 % on 16 × 16 squares (512 triangles): from below simply supported, from above clamped, as DKQ."""
+    t_ = 1e-3
+    D = 1e7 * t_**3 / (12 * (1 - 0.3**2))
+    if coefficient is None:
+        reference = _Navier_center_deflection(1.0, 1.0, D)
+    else:
+        reference = coefficient / D
+    errors = [
+        abs(
+            _Solve_square_plate(Models.Shell.Formulations.DKT, t_, N, clamped)
+            / reference
+            - 1
+        )
+        for N in (8, 16)
+    ]
+    assert errors[1] < 0.01
+    assert 3.5 < errors[0] / errors[1] < 4.5  # O(h²)

@@ -55,7 +55,8 @@ With this module, you can construct:
 
 - Elastic flat shells with {py:class}`~EasyFEA.Models.Shell.Isotropic`, with their
   formulation from {py:mod}`~EasyFEA.Models.Shell.Formulations` (DKQ or MITC4 plate +
-  drilling membrane), in {py:class}`Models.Shell <EasyFEA.Models.Shell>`.
+  drilling membrane on quadrilaterals, DKT on triangles), in
+  {py:class}`Models.Shell <EasyFEA.Models.Shell>`.
 - Phase-field materials with {py:class}`~EasyFEA.Models.PhaseField`.
 - Thermal materials with {py:class}`~EasyFEA.Models.Thermal`.
 - Weak forms with {py:class}`~EasyFEA.Models.WeakForms`.

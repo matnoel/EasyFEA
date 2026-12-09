@@ -30,6 +30,7 @@ References
 - E. N. Dvorkin, K.-J. Bathe, *A continuum mechanics based four-node shell element for general non-linear analysis*, Eng. Comput. 1 (1984) 77-88.
 - K.-J. Bathe, E. N. Dvorkin, *A four-node plate bending element based on Mindlin/Reissner plate theory and a mixed interpolation*, IJNME 21 (1985) 367-383.
 - T. J. R. Hughes, F. Brezzi, *On drilling degrees of freedom*, CMAME 72 (1989) 105-121.
+- J.-L. Batoz, K.-J. Bathe, L.-W. Ho, *A study of three-node triangular plate bending elements*, IJNME 15 (1980) 1771-1812.
 """
 
 import sys
@@ -625,7 +626,7 @@ def _DK_H(dN, a, b, c, d, e):
 
 
 def _DK_Bb(groupElem, xi_pg, x_e, y_e) -> np.ndarray:
-    """Discrete-Kirchhoff curvatures (Ne, nPg, 3, 3·nPe) on ``[w_i, θx_i, θy_i]``: ``[β_x,x, β_y,y, β_x,y + β_y,x]``, the rotations quadratic on the topology's quadratic element."""
+    """Discrete-Kirchhoff curvatures (Ne, nPg, 3, 3·nPe) on ``[w_i, θx_i, θy_i]``: ``[β_x,x, β_y,y, β_x,y + β_y,x]``, the rotations quadratic on the topology's quadratic element (``QUAD8``: DKQ, ``TRI6``: DKT)."""
     coefs = _DK_edges(x_e, y_e)
     invJ = _Jacobian(groupElem, xi_pg, x_e, y_e)[1]
     dN = _Eval(_QUADRATIC[groupElem.elemType.topology], xi_pg, derivative=True)
@@ -638,6 +639,10 @@ def _DK_Bb(groupElem, xi_pg, x_e, y_e) -> np.ndarray:
 
 DKQ_PLATE = PlateFormulation(_DK_Bb, None, topology="QUAD", matrixType=MatrixType.rigi)
 """Discrete-Kirchhoff quadrilateral of Batoz & Ben Tahar (1982): quadratic rotations on the 8-node serendipity functions, the Kirchhoff constraint enforced at the corners and along the edges, then the mid-side rotations eliminated. No transverse shear, hence no shear locking: a thin-plate (Kirchhoff-Love) element. 2 × 2 Gauss points (exact)."""
+
+
+DKT_PLATE = PlateFormulation(_DK_Bb, None, topology="TRI", matrixType=MatrixType.mass)
+"""Discrete-Kirchhoff triangle of Batoz, Bathe & Ho (1980): the same construction on the 6-node quadratic triangle, the Kirchhoff constraint enforced at the corners and at the mid-sides, the normal rotation linear along the edges, then the mid-side rotations eliminated. Thin plates, no transverse shear; linear curvatures, 3 points (exact)."""
 
 
 # --------------------------------------------
@@ -672,3 +677,6 @@ DKQ = ShellFormulation(ITW, DKQ_PLATE)
 
 MITC4 = ShellFormulation(ITW, MITC4_PLATE)
 """Thick or thin flat shell: ITW membrane with drilling + MITC4 plate (Mindlin-Reissner, assumed transverse shear, locking-free)."""
+
+DKT = ShellFormulation(ALLMAN, DKT_PLATE)
+"""Thin flat triangular shell: Allman membrane with drilling + DKT plate (Kirchhoff-Love, no transverse shear)."""

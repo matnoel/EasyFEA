@@ -31,10 +31,11 @@ _FORCES = Formulations.ShellFormulation.FORCES
 class Shell(_Simu):
     r"""Linear flat-shell simulation: plates and shells embedded in 3D.
 
-    Solves the static or dynamic response of a mid-surface mesh of ``QUAD4`` elements, each carrying 6 dofs per node ``[u_x, u_y, u_z, \theta_x, \theta_y, \theta_z]`` in the global axes. Every element is flat in its own mid-surface frame, where it superimposes a membrane and a plate; the shell's ``formulation`` picks them:
+    Solves the static or dynamic response of a mid-surface mesh of ``QUAD4`` or ``TRI3`` elements, each carrying 6 dofs per node ``[u_x, u_y, u_z, \theta_x, \theta_y, \theta_z]`` in the global axes. Every element is flat in its own mid-surface frame, where it superimposes a membrane and a plate; the shell's ``formulation`` picks them:
 
     - ``Formulations.DKQ`` (default): ITW membrane with drilling rotations (Ibrahimbegović, Taylor & Wilson, 1990) + discrete-Kirchhoff plate DKQ (Batoz & Ben Tahar, 1982), thin shells, no transverse shear;
     - ``Formulations.MITC4``: the same membrane + Mindlin-Reissner plate MITC4 (Dvorkin & Bathe, 1984), transverse shear assumed from the edge mid-points, thick and thin shells without shear locking.
+    - ``Formulations.DKT``, on triangles: the triangular membrane with drilling rotations of Allman (1984) + discrete-Kirchhoff triangle DKT (Batoz, Bathe & Ho, 1980), thin shells.
 
     The normal rotation is a genuine dof of the membrane, stiff on its own: folded plates and shell/beam junctions need no artificial spring. The local matrices are rotated to the global axes block-diagonally, one :math:`3 \times 3` frame block per translation and per rotation triplet, as for the beams.
 
@@ -64,7 +65,7 @@ class Shell(_Simu):
         Parameters
         ----------
         mesh : Mesh
-            mid-surface mesh of ``QUAD4`` elements, flat or curved, in 2D or 3D.
+            mid-surface mesh of the formulation's elements (``QUAD4`` or ``TRI3``), flat or curved, in 2D or 3D.
         shell : Models.Shell.Isotropic
             shell material, thickness and formulation.
         folder : str, optional
