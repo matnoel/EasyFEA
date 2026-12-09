@@ -7,16 +7,17 @@ This document describes the changes made to the project.
 ### PEP 8 naming (issue #80)
 
 - **Breaking:** every name follows PEP 8, with no deprecation alias: `PascalCase`
-  classes, `snake_case` everything else, `UPPER_CASE` enum members
-  (`SolverType.PETSC`), lower-case result strings (`"stress"`, `"strain_energy"`; symbols
-  such as `"Svm"` and `"ux"` keep their notation). Methods are verbs (`Solve()` is
-  `solve()`, `Calc_Energy` is `compute_energy`), booleans start with `is_` or `has_`,
-  counts are `num_*` (`Ne` is `num_elements`), the Gauss-point suffix `_pg` is `_q`, and
-  keywords follow (`planeStress` is `plane_stress`, `nodeValues` is `at_nodes`). An old
-  string or keyword raises.
-- **Breaking:** modules are lower case in a `src` layout (`from easyfea import fem,
-  simulations, io, viz`); `Folder` is `paths`, `Terminal` is `terminal`, `_mpi` is the
-  public `utilities.mpi`, the only module that imports `mpi4py`.
+  classes, `snake_case` everything else, `UPPER_CASE` enum members (`SolverType.PETSC`),
+  lower-case result strings (`"stress"`, `"strain_energy"`; symbols such as `"Svm"` and
+  `"ux"` keep their notation). Methods are verbs (`Solve()` is `solve()`, `Calc_Energy`
+  is `compute_energy`), booleans start with `is_` or `has_`, counts are `num_*` (`Ne` is
+  `num_elements`), the Gauss-point suffix `_pg` is `_q`, and keywords follow
+  (`planeStress` is `plane_stress`, `nodeValues` is `at_nodes`). An old string or
+  keyword raises.
+- **Breaking:** modules are lower case in a `src` layout
+  (`from easyfea import fem, simulations, io, viz`); `Folder` is `paths`, `Terminal` is
+  `terminal`, `_mpi` is the public `utilities.mpi`, the only module that imports
+  `mpi4py`.
 - **Breaking:** renamed beyond case: `Gauss` is `Quadrature` (`"gauss"` is
   `"quadrature"`), `HyperElastic` is `Hyperelastic`, `Bc_Neuman` is `bc_neumann`,
   `Mesher.mesh_2d` is `create_mesh_2d`, `Mesh.nodes_line` is `get_nodes_line`,

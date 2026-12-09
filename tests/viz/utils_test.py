@@ -220,7 +220,9 @@ def test_get_arrow_tails_end_an_inward_arrow_on_the_point_and_start_an_outward_o
     points = simu.mesh.coord[right, :2]
     pulling_out = np.tile([1.0, 0.0], (right.size, 1))
 
-    out = _utils._get_arrow_tails(simu, simu.list_bc_neumann[0], right, points, pulling_out)
+    out = _utils._get_arrow_tails(
+        simu, simu.list_bc_neumann[0], right, points, pulling_out
+    )
     into = _utils._get_arrow_tails(
         simu, simu.list_bc_neumann[0], right, points, -pulling_out
     )
