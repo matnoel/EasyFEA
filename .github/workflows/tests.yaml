@@ -74,7 +74,7 @@ jobs:
         uses: prefix-dev/setup-pixi@v0.11.3
 
       - name: Check PETSc
-        run: pixi run python -c "from petsc4py import PETSc; print(PETSc.Sys.getVersion(), [(p, PETSc.Sys.hasExternalPackage(p)) for p in ('mumps', 'superlu_dist')])"
+        run: pixi run python -c "from petsc4py import PETSc; print(PETSc.Sys.getVersion()); missing = [p for p in ('mumps', 'superlu', 'superlu_dist') if not PETSc.Sys.hasExternalPackage(p)]; assert not missing, missing"
 
       - name: Run MPI tests
         run: pixi run test-mpi
