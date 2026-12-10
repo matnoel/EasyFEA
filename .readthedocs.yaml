@@ -22,8 +22,7 @@ build:
     pre_build:
       - git lfs pull
     build:
-      # RTD's command has no -j, which "parallel": True follows: 2 gallery workers,
-      # one BLAS thread each so they don't fight over the cores
+      # RTD's command has no -j, which "parallel": True follows: 2 gallery workers
       html:
         - python -m sphinx -T -j 2 -b html -d docs/_build/doctrees -D language=en docs $READTHEDOCS_OUTPUT/html
 
