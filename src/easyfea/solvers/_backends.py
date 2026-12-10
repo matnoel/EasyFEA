@@ -55,6 +55,13 @@ def _get_petsc() -> ModuleType | None:
         return None
 
 
+@cache
+def _has_petsc_package(package: str) -> bool:
+    """Whether petsc4py is usable and its PETSc build ships `package`."""
+    petsc = _get_petsc()
+    return petsc is not None and petsc.Sys.hasExternalPackage(package)
+
+
 class SolverType(str, Enum):
     r"""Solver type used to solve the linear system :math:`\Arm \, \mathrm{x} = \brm`"""
 

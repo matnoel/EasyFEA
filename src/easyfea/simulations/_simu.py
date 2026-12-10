@@ -14,7 +14,6 @@ from typing import Any, Callable, Iterator
 import numpy as np
 from scipy import sparse
 import textwrap
-from functools import cache
 
 from ..__about__ import __version__
 
@@ -64,7 +63,12 @@ from ..solvers import (
     Backend,
     NonlinearStrategy,
 )
-from ..solvers._backends import CAN_USE_PYPARDISO, get_backend, _get_petsc
+from ..solvers._backends import (
+    CAN_USE_PYPARDISO,
+    get_backend,
+    _get_petsc,
+    _has_petsc_package,
+)
 
 
 UnknownValues = dict[ProblemType, _types.FloatArray]
@@ -1754,12 +1758,12 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         # ── External package availability ─────────────────────────────────────
         _external_pc = {"hypre", "ml"}
         if (solver_type != "petsc" or pc_type in _external_pc) and _get_petsc():
-            if solver_type != "petsc" and not _Simu.__has_petsc_package(solver_type):
+            if solver_type != "petsc" and not _has_petsc_package(solver_type):
                 raise ValueError(
                     f"solver_type='{solver_type}' is not available in this PETSc build. "
                     "Check your PETSc installation or use solver_type='petsc'."
                 )
-            if pc_type in _external_pc and not _Simu.__has_petsc_package(pc_type):
+            if pc_type in _external_pc and not _has_petsc_package(pc_type):
                 raise ValueError(
                     f"pc_type='{pc_type}' requires the '{pc_type}' package but it is not "
                     "available in this PETSc build. "
@@ -1805,32 +1809,36 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def __get_default_petsc4py_options(
         self, problem_types: tuple[ProblemType, ...]
     ) -> tuple[str, str, str]:
-        """Best available (ksp_type, pc_type, solver_type) for the monolithic problem."""
-        if len(problem_types) > 1:
-            # several fields side by side, possibly a saddle point: an external LU, the ones a saddle point is accepted with under MPI
-            if _Simu.__has_petsc_package("mumps"):
-                return "preonly", "lu", "mumps"
-            return (
-                "preonly",
-                "lu",
-                "superlu_dist"
-                if _Simu.__has_petsc_package("superlu_dist")
-                else "petsc",
-            )
-        if self.get_num_dofs_per_node(problem_types[0]) == 1:
-            # Scalar problems
-            # cg+gamg: works in serial and MPI, no external packages needed.
-            # Good default for scalar SPD problems
+        """Best available (ksp_type, pc_type, solver_type) for the monolithic problem.
+
+        - One scalar field (symmetric positive definite): cg + gamg, built in.
+        - A vector field or several fields, possibly a saddle point (Lagrange
+          multipliers, a zero diagonal block): the first available direct LU,
+          those that pivot first.
+
+        ======  ==========================================
+        serial  mumps, superlu, petsc
+        MPI     mumps, superlu_dist, else cg + gamg
+        ======  ==========================================
+        """
+        is_scalar = (
+            len(problem_types) == 1
+            and self.get_num_dofs_per_node(problem_types[0]) == 1
+        )
+        if is_scalar:
             return "cg", "gamg", "petsc"
-        # Vector problems
-        if _Simu.__has_petsc_package("superlu_dist"):
-            return "preonly", "lu", "superlu_dist"
-        if _Simu.__has_petsc_package("mumps"):
-            return "preonly", "lu", "mumps"
+
+        # mumps and superlu pivot; superlu_dist's static pivoting stops on a zero
+        # diagonal; petsc's own LU does not pivot and is serial only
         if mpi.SIZE == 1:
-            # No external direct solver: built-in LU (serial only).
+            packages = ("mumps", "superlu")
+        else:
+            packages = ("mumps", "superlu_dist")
+        for package in packages:
+            if _has_petsc_package(package):
+                return "preonly", "lu", package
+        if mpi.SIZE == 1:
             return "preonly", "lu", "petsc"
-        # MPI context without any parallel direct solver: iterative fallback.
         return "cg", "gamg", "petsc"
 
     def get_dofs(
@@ -2938,13 +2946,6 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             terminal.print_color(f"Saved simulation and summary in:\n{path}\n", "green")
 
         return path_simu
-
-    @staticmethod
-    @cache
-    def __has_petsc_package(package: str) -> bool:
-        """Whether petsc4py is usable and its PETSc build ships `package`."""
-        petsc = _get_petsc()
-        return petsc is not None and petsc.Sys.hasExternalPackage(package)
 
     @staticmethod
     def __place_per_element(
