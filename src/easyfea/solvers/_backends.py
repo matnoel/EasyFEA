@@ -5,7 +5,6 @@
 
 """Backends solving `A x = b`: scipy, pypardiso and PETSc."""
 
-import os
 import sys
 import warnings
 from enum import Enum
@@ -35,18 +34,13 @@ except ModuleNotFoundError:
 @cache
 def _get_petsc() -> ModuleType | None:
     """Returns the initialized `petsc4py.PETSc` module, or None if petsc4py is unusable."""
-    had_btl = "OMPI_MCA_btl" in os.environ
     try:
         import petsc4py
 
-        # Single-process (no mpirun): avoid OpenMPI TCP BTL hangs on some setups.
-        # Only while MPI starts: a later `mpirun` from this process must not inherit it
-        if mpi.COMM is None:
-            os.environ.setdefault("OMPI_MCA_btl", "self")
-
         # must precede `from petsc4py import PETSc`, which would initialize PETSc with an empty command line
         petsc4py.init(
-            [sys.argv[0], "-options_left", "no", *sys.argv[1:]], comm=mpi.COMM
+            [sys.argv[0], "-options_left", "no", *sys.argv[1:]],
+            comm=mpi.COMM,
         )
 
         from petsc4py import PETSc
@@ -62,10 +56,6 @@ def _get_petsc() -> ModuleType | None:
             f"petsc4py is installed but PETSc failed to initialize: {error!r}"
         )
         return None
-
-    finally:
-        if not had_btl:
-            os.environ.pop("OMPI_MCA_btl", None)
 
 
 @cache
