@@ -53,7 +53,9 @@ def _get_petsc() -> ModuleType | None:
     except Exception as error:
         # installed but unusable, e.g. MPI fails to start: say why, once (cached)
         warnings.warn(
-            f"petsc4py is installed but PETSc failed to initialize: {error!r}"
+            f"petsc4py is installed but PETSc failed to initialize: {error!r}",
+            RuntimeWarning,
+            stacklevel=2,
         )
         return None
 
