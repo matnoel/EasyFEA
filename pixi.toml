@@ -12,9 +12,9 @@ python = ">=3.10"
 pip = "*"
 numpy = "*"
 scipy = "*"
-python-gmsh = ">=4.12" # brings libGLU: no apt libglu1-mesa
 
 [target.unix.dependencies] # no PETSc on Windows
+python-gmsh = ">=4.12" # brings libGLU (no apt); win-64 keeps the PyPI wheel, conda's breaks a revolve
 openmpi = "*"
 mpi4py = "*"
 petsc4py = ">=3.23" # Mat.setPreallocationCOOLocal
@@ -61,7 +61,7 @@ python = "3.13.*"
 python = "3.14.*"
 
 # `pip install easyfea`, gmsh aside
-[feature.core.dependencies]
+[feature.core.target.unix.dependencies]
 python-gmsh = ">=4.12"
 
 [feature.core.pypi-dependencies]
