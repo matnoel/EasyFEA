@@ -1796,6 +1796,28 @@ def test_simu__solver_get_petsc4py_options_defaults_per_problem_size():
     assert _elastic_bar()._get_solver_petsc4py_options()[:2] == ("preonly", "lu")
 
 
+@pytest.mark.parametrize(
+    "size, available, expected",
+    [
+        (1, {"mumps", "superlu"}, ("preonly", "lu", "mumps")),
+        (1, {"superlu", "superlu_dist"}, ("preonly", "lu", "superlu")),
+        (1, {"superlu_dist"}, ("preonly", "lu", "petsc")),
+        (2, {"mumps", "superlu_dist"}, ("preonly", "lu", "mumps")),
+        (2, {"superlu", "superlu_dist"}, ("preonly", "lu", "superlu_dist")),
+        (2, {"superlu"}, ("cg", "gamg", "petsc")),
+    ],
+)
+def test_simu__solver_get_petsc4py_options_picks_the_first_pivoting_lu(
+    monkeypatch, size, available, expected
+):
+    simu = _elastic_bar()
+    monkeypatch.setattr(mpi, "SIZE", size)
+    monkeypatch.setattr(
+        "easyfea.simulations._simu._has_petsc_package", available.__contains__
+    )
+    assert simu._get_solver_petsc4py_options() == expected
+
+
 def test_simu_get_dofs_are_every_dof_in_serial():
     simu = _phasefield()
 

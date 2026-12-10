@@ -1830,16 +1830,12 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         # mumps and superlu pivot; superlu_dist's static pivoting stops on a zero
         # diagonal; petsc's own LU does not pivot and is serial only
-        if mpi.SIZE == 1:
-            packages = ("mumps", "superlu")
-        else:
-            packages = ("mumps", "superlu_dist")
+        serial = mpi.SIZE == 1
+        packages = ("mumps", "superlu") if serial else ("mumps", "superlu_dist")
         for package in packages:
             if _has_petsc_package(package):
                 return "preonly", "lu", package
-        if mpi.SIZE == 1:
-            return "preonly", "lu", "petsc"
-        return "cg", "gamg", "petsc"
+        return ("preonly", "lu", "petsc") if serial else ("cg", "gamg", "petsc")
 
     def get_dofs(
         self, problem_type: ProblemType | tuple[ProblemType, ...] | None = None
