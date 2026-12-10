@@ -6,7 +6,9 @@ build-backend = "setuptools.build_meta"
 name = "easyfea"
 version = "8.1.0"
 description = "User-friendly Python library that simplifies finite element analysis."
-authors = [{ name = "Matthieu Noel", email = "matthieu.noel@inria.fr" }]
+authors = [
+    { name = "Matthieu Noel", email = "matthieu.noel@inria.fr" },
+]
 readme = "README.md"
 requires-python = ">=3.10"
 keywords = [
@@ -64,7 +66,10 @@ io = [
 ]
 jax = ["jax"]
 # parallel runs; petsc4py has no wheel: take both from conda-forge (pixi.toml, docs/howto/use_mpi.md)
-mpi = ["mpi4py", "petsc4py>=3.23"]
+mpi = [
+    "mpi4py",
+    "petsc4py>=3.23", # >=3.23: Mat.setPreallocationCOOLocal
+]
 
 [dependency-groups]
 # Read the Docs builds with these, plus the viz, io and jax extras (.readthedocs.yaml)
@@ -93,7 +98,10 @@ Changelog = "https://github.com/matnoel/easyfea/blob/main/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["easyfea", "easyfea.*"]
+include = [
+    "easyfea",
+    "easyfea.*",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -114,7 +122,10 @@ source_pkgs = ["easyfea"]
 
 [tool.coverage.paths]
 # CI imports the installed package: report it as the repo files
-source = ["src/easyfea/", "*/site-packages/easyfea/"]
+source = [
+    "src/easyfea/",
+    "*/site-packages/easyfea/",
+]
 
 [tool.coverage.report]
 fail_under = 74
