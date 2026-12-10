@@ -28,7 +28,8 @@ libblas = { version = "*", build = "*accelerate" } # faster, avoids the gmsh seg
 libblas = { version = "*", build = "*openblas" } # not whichever BLAS the solver picks (blis)
 
 [target.win-64.dependencies]
-libblas = { version = "*", build = "*openblas" }
+# conda-forge's OpenBLAS crashes (access violation) in a dense scipy.linalg.solve
+libblas = { version = "*", build = "*mkl" }
 
 # everything else: the pyproject.toml extras, from PyPI
 [pypi-dependencies]
