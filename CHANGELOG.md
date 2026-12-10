@@ -54,9 +54,25 @@ This document describes the changes made to the project.
 - Fix: the Timoshenko `"Strain"` γ equals `Ty / kGA`; it was off on `SEG3` under a
   distributed load.
 
+### Development environment: pixi
+
+- Contributors use [pixi](https://pixi.sh) instead of uv: `pixi shell`, then `pytest`,
+  `pixi run test-mpi`, `pixi run format`, `pixi run lint`. PETSc (MUMPS, SuperLU,
+  SuperLU_DIST), petsc4py, mpi4py and Open MPI come prebuilt from conda-forge: no more
+  PETSc source build. The Makefile is removed.
+- Users still `pip install easyfea`. A new `mpi` extra installs `mpi4py` and
+  `petsc4py >= 3.23`.
+- PETSc's default direct solver is the first available of mumps, then superlu in serial
+  or superlu_dist under MPI, falling back to PETSc's LU in serial and cg + gamg under
+  MPI. For a vector field superlu_dist used to come first; it stops on a zero diagonal
+  (Lagrange multipliers).
+- PETSc that is installed but fails to initialize now emits a `RuntimeWarning` with the
+  error, instead of failing silently.
+
 ### Fixes
 
-- A serial run (no `mpirun`) with PETSc no longer hangs on some OpenMPI setups.
+- A failed mesh generation finalizes gmsh, so the next mesh in the same process is not
+  empty.
 
 ## 8.1.0 (December 1, 2026):
 
