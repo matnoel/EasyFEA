@@ -2151,6 +2151,9 @@ class Mesher:
 
         names = ", ".join(geom.name for geom in self._geoms)
         message = str(error) or type(error).__name__
+        # a failed generate can leave gmsh unable to mesh again: every later mesh would be empty
+        if gmsh.isInitialized():
+            gmsh.finalize()
 
         raise MeshError(
             f"gmsh could not mesh the geometry ({names}): {message}", self._geoms

@@ -891,6 +891,19 @@ def test_mesher__raise_mesh_error_names_the_geoms(subtests):
             assert (message or "ValueError") in str(error.value)
 
 
+def test_mesher__raise_mesh_error_finalizes_gmsh_so_the_next_mesh_is_whole():
+    mesher = Mesher()
+    mesher._create_surfaces(Domain((0, 0), (1, 1)))
+
+    with pytest.raises(Exception):
+        mesher._raise_mesh_error(ValueError("bad loop"))
+
+    assert not gmsh.isInitialized()
+    contour = Domain((0, 0), (1, 1), 1 / 2)
+    mesh = contour.create_mesh_2d([], ElemType.TRI3)
+    assert rel_error(mesh.area, 1.0) < 1e-12
+
+
 def test_mesher__generate_mesh_writes_the_mesh(tmp_path):
     path = tmp_path / "out" / "square.msh"
     mesher = Mesher()
