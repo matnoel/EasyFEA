@@ -35,10 +35,12 @@ except ModuleNotFoundError:
 @cache
 def _get_petsc() -> ModuleType | None:
     """Returns the initialized `petsc4py.PETSc` module, or None if petsc4py is unusable."""
+    had_btl = "OMPI_MCA_btl" in os.environ
     try:
         import petsc4py
 
         # Single-process (no mpirun): avoid OpenMPI TCP BTL hangs on some setups.
+        # Only while MPI starts: a later `mpirun` from this process must not inherit it
         if mpi.COMM is None:
             os.environ.setdefault("OMPI_MCA_btl", "self")
 
@@ -51,8 +53,19 @@ def _get_petsc() -> ModuleType | None:
 
         return PETSc
 
-    except Exception:
+    except ImportError:
         return None
+
+    except Exception as error:
+        # installed but unusable, e.g. MPI fails to start: say why, once (cached)
+        warnings.warn(
+            f"petsc4py is installed but PETSc failed to initialize: {error!r}"
+        )
+        return None
+
+    finally:
+        if not had_btl:
+            os.environ.pop("OMPI_MCA_btl", None)
 
 
 @cache
