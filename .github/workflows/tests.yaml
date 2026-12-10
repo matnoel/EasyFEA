@@ -8,10 +8,11 @@ on:
     branches:
       - main
 
-# # Open MPI without UCX, which fails on some runners' network cards (mana_0)
-# env:
-#   OMPI_MCA_pml: ob1
-#   OMPI_MCA_osc: ^ucx
+# Open MPI without UCX: on GitHub runners it fails on the mana_0 network card and
+# mpirun ranks abort at their first exchange (MPI_ERR_OTHER)
+env:
+  OMPI_MCA_pml: ob1
+  OMPI_MCA_osc: ^ucx
 
 # no apt: gmsh's native libraries (libGLU...) come from conda-forge, see pixi.toml
 jobs:
