@@ -17,9 +17,15 @@ scipy = "*"
 openmpi = "*"
 mpi4py = "*"
 petsc4py = ">=3.23" # Mat.setPreallocationCOOLocal
+# real scalars on the CPU: the solver otherwise may pick a complex build, or a CUDA one
+# (linux-64) that fails to initialize without an NVIDIA driver
+petsc = { version = "*", build = "real_*" }
 
 [target.osx-arm64.dependencies]
 libblas = { version = "*", build = "*accelerate" } # faster, avoids the gmsh segfault
+
+[target.linux-64.dependencies]
+libblas = { version = "*", build = "*openblas" } # not whichever BLAS the solver picks (blis)
 
 [target.win-64.dependencies]
 libblas = { version = "*", build = "*openblas" }
