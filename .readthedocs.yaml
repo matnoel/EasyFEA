@@ -6,7 +6,7 @@ version: 2
 build:
   os: ubuntu-24.04
   tools:
-    python: "3.13"
+    python: "3.11"
   apt_packages:
     - libglu1-mesa
     - git-lfs
@@ -19,6 +19,11 @@ build:
       - uv pip install ".[viz,io,jax]" -r docs/requirements.txt
     pre_build:
       - git lfs pull
+    build:
+      # RTD's own command has no -j, and "parallel": True follows it: a serial gallery
+      # times out. 2 workers, as in 8.1.0 ("parallel": 2)
+      html:
+        - python -m sphinx -T -j 2 -b html -d docs/_build/doctrees -D language=en docs $READTHEDOCS_OUTPUT/html
 
 sphinx:
   configuration: docs/conf.py
