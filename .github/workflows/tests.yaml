@@ -8,20 +8,15 @@ on:
     branches:
       - main
 
-# ubuntu-24.04, not ubuntu-latest: the 26.04 image has no Ubuntu archive in apt (no libglu1-mesa)
+# no apt: gmsh's native libraries (libGLU...) come from conda-forge, see pixi.toml
 jobs:
   import-core:
     name: Import with core dependencies only
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libglu1-mesa
 
       - name: Install pixi and the environment
         uses: prefix-dev/setup-pixi@v0.11.3
@@ -35,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-latest, windows-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
         environment: [py310, py311, py312, py313, py314]
 
     name: Test
@@ -44,12 +39,6 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-
-      - name: Install system dependencies (Ubuntu)
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libglu1-mesa
 
       - name: Set up a headless display, so PyVista movies render
         uses: pyvista/setup-headless-display-action@v5
@@ -60,25 +49,20 @@ jobs:
           environments: ${{ matrix.environment }}
 
       - name: Run tests
-        if: ${{ !(matrix.os == 'ubuntu-24.04' && matrix.environment == 'py313') }}
+        if: ${{ !(matrix.os == 'ubuntu-latest' && matrix.environment == 'py313') }}
         run: pixi run -e ${{ matrix.environment }} pytest
 
       - name: Run tests with coverage
-        if: ${{ matrix.os == 'ubuntu-24.04' && matrix.environment == 'py313' }}
+        if: ${{ matrix.os == 'ubuntu-latest' && matrix.environment == 'py313' }}
         run: pixi run -e ${{ matrix.environment }} pytest --cov --cov-report=term-missing:skip-covered
 
   run-tests-mpi:
     name: Test MPI
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libglu1-mesa
 
       - name: Install pixi and the environment
         uses: prefix-dev/setup-pixi@v0.11.3

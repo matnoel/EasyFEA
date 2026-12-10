@@ -6,38 +6,35 @@ name = "easyfea"
 channels = ["conda-forge"]
 platforms = ["linux-64", "osx-arm64", "win-64"]
 
-# from conda-forge: fast BLAS and prebuilt PETSc
+# from conda-forge: native libraries the PyPI wheels would expect from the system
 [dependencies]
 python = ">=3.10"
 pip = "*"
 numpy = "*"
 scipy = "*"
+python-gmsh = ">=4.12" # brings libGLU: no apt libglu1-mesa
 
 [target.unix.dependencies] # no PETSc on Windows
 openmpi = "*"
 mpi4py = "*"
 petsc4py = ">=3.23" # Mat.setPreallocationCOOLocal
-# real scalars on the CPU: the solver otherwise may pick a complex build, or a CUDA one
-# (linux-64) that fails to initialize without an NVIDIA driver
-petsc = { version = "*", build = "real_*" }
+petsc = { build = "real_*" } # not a complex or a CUDA build
 
 [target.osx-arm64.dependencies]
-libblas = { version = "*", build = "*accelerate" } # faster, avoids the gmsh segfault
+libblas = { build = "*accelerate" } # faster, avoids the gmsh segfault
 
 [target.linux-64.dependencies]
-libblas = { version = "*", build = "*openblas" } # not whichever BLAS the solver picks (blis)
+libblas = { build = "*openblas" } # not blis
 
 [target.win-64.dependencies]
-# conda-forge's OpenBLAS crashes (access violation) in a dense scipy.linalg.solve
-libblas = { version = "*", build = "*mkl" }
+libblas = { build = "*mkl" } # OpenBLAS crashes in a dense scipy.linalg.solve
 
-# everything else: the pyproject.toml extras, from PyPI
+# the rest from PyPI
 [pypi-dependencies]
 easyfea = { path = ".", editable = true, extras = ["dev", "viz", "io", "lint"] }
-# the fork is also pinned in docs/requirements.txt, for Read the Docs
-meshio = { git = "https://github.com/matnoel/meshio.git", branch = "medit_higher_order_elements" }
+meshio = { git = "https://github.com/matnoel/meshio.git", branch = "medit_higher_order_elements" } # also in docs/requirements.txt
 
-[target.unix.pypi-dependencies] # + the mpi extra, satisfied by the conda-forge packages above
+[target.unix.pypi-dependencies]
 easyfea = { path = ".", editable = true, extras = ["dev", "viz", "io", "lint", "mpi"] }
 
 [tasks]
@@ -45,10 +42,9 @@ format = "ruff check --fix . && ruff format . && mdformat $(git ls-files '*.md')
 lint = "ruff format --check . && ruff check . && lint-imports && mdformat --check $(git ls-files '*.md')"
 test-structure = "pytest -m structure -n0 -p no:cacheprovider"
 
-[target.unix.tasks] # MPI and PETSc: Linux and macOS only
+[target.unix.tasks]
 test-mpi = "mpirun -n 3 --oversubscribe pytest -m mpi -n0 -p no:cacheprovider $(grep -rlF 'mark.mpi' tests --include='*_test.py' | sort)"
 
-# One feature per supported Python: CI runs each (`pixi run -e py310 pytest`)
 [feature.py310.dependencies]
 python = "3.10.*"
 
@@ -64,17 +60,16 @@ python = "3.13.*"
 [feature.py314.dependencies]
 python = "3.14.*"
 
+# `pip install easyfea`, gmsh aside
 [feature.core.dependencies]
-python = "3.13.*"
+python-gmsh = ">=4.12"
 
 [feature.core.pypi-dependencies]
 easyfea = { path = ".", editable = true }
 
 [environments]
-# `pixi shell`: Python 3.13, solved together with py313
 default = { features = ["py313"], solve-group = "py313" }
-# what `pip install easyfea` gives: core dependencies only, from PyPI (CI imports easyfea)
-core = { features = ["core"], no-default-feature = true }
+core = { features = ["py313", "core"], no-default-feature = true }
 py310 = ["py310"]
 py311 = ["py311"]
 py312 = ["py312"]
