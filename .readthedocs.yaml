@@ -25,8 +25,7 @@ build:
       # RTD's command has no -j, which "parallel": True follows: 2 gallery workers,
       # one BLAS thread each so they don't fight over the cores
       html:
-        # - OMP_NUM_THREADS=1 python -m sphinx -T -j 2 -b html -d docs/_build/doctrees -D language=en docs $READTHEDOCS_OUTPUT/html
-        - python -m sphinx -T -j 1 -b html -d docs/_build/doctrees -D language=en docs $READTHEDOCS_OUTPUT/html
+        - OMP_NUM_THREADS=1 python -m sphinx -T -j 2 -b html -d docs/_build/doctrees -D language=en docs $READTHEDOCS_OUTPUT/html
 
 # Build documentation in the "docs/" directory with Sphinx
 sphinx:
