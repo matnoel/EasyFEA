@@ -9,6 +9,7 @@ platforms = ["linux-64", "osx-arm64", "win-64"]
 # from conda-forge: fast BLAS and prebuilt PETSc
 [dependencies]
 python = ">=3.10"
+pip = "*"
 numpy = "*"
 scipy = "*"
 
@@ -26,7 +27,7 @@ libblas = { version = "*", build = "*openblas" }
 # everything else: the pyproject.toml extras, from PyPI
 [pypi-dependencies]
 easyfea = { path = ".", editable = true, extras = ["dev", "viz", "io", "lint"] }
-# the fork is also pinned in pyproject.toml [dependency-groups] docs, for Read the Docs
+# the fork is also pinned in docs/requirements.txt, for Read the Docs
 meshio = { git = "https://github.com/matnoel/meshio.git", branch = "medit_higher_order_elements" }
 
 [target.unix.pypi-dependencies] # + the mpi extra, satisfied by the conda-forge packages above

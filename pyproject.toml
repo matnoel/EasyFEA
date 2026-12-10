@@ -71,25 +71,6 @@ mpi = [
     "petsc4py>=3.23", # >=3.23: Mat.setPreallocationCOOLocal
 ]
 
-[dependency-groups]
-# Read the Docs builds with these, plus the viz, io and jax extras (.readthedocs.yaml)
-docs = [
-    "sphinx",
-    "sphinx-autodoc-typehints",
-    "pydata_sphinx_theme",
-    "sphinx-gallery==0.20.0",
-    "jupyter_sphinx",
-    "sphinx-design",
-    "sphinx-copybutton",
-    "myst-parser",
-    "scikit-learn",
-    "sympy",
-    "pyvista[all]>=0.49",  # interactive scenes come from the trame-pyvista plugin, checked in conf.py
-    "trame-vtk>=2.11.15",  # trame-pyvista refuses older trame-vtk with VTK 9.7, and the docs silently lose their interactive scenes
-    "meshio @ git+https://github.com/matnoel/meshio.git@medit_higher_order_elements",  # also in pixi.toml
-    "h5py",
-]
-
 [project.urls]
 Documentation = "https://easyfea.readthedocs.io/en/latest/"
 Repository = "https://github.com/matnoel/easyfea"
