@@ -29,7 +29,7 @@ import gltf_gallery  # noqa: E402
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
-project = "EasyFEA"
+project = "easyfea"
 copyright = "2026, Matthieu Noel"
 author = "Matthieu Noel"
 
