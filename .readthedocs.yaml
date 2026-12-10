@@ -1,33 +1,37 @@
 # Read the Docs configuration file
 # See https://docs.readthedocs.com/platform/stable/config-file/v2.html for details
 
+# Required
 version: 2
 
+# Set the OS, Python version, and other tools you might need
 build:
-  os: ubuntu-24.04
+  os: ubuntu-26.04
   tools:
-    python: "3.11"
+    python: "3.14"
   apt_packages:
     - libglu1-mesa
     - git-lfs
   jobs:
-    # uv pip install, not uv sync: sync resolves every extra, and the mpi extra's
-    # petsc4py (source only) would be built just to read its metadata
     pre_install:
       - pip install uv
     post_install:
-      - uv pip install ".[viz,io,jax]" -r docs/requirements.txt
+      - uv pip install .[viz,io,jax]
+      - uv pip install -r docs/requirements.txt
+      # - uv pip install pypardiso
     pre_build:
       - git lfs pull
     build:
-      # RTD's own command has no -j, and "parallel": True follows it: a serial gallery
-      # times out. 2 workers, as in 8.1.0 ("parallel": 2)
+      # RTD's command has no -j, which "parallel": True follows: 2 gallery workers,
+      # one BLAS thread each so they don't fight over the cores
       html:
-        - python -m sphinx -T -j 2 -b html -d docs/_build/doctrees -D language=en docs $READTHEDOCS_OUTPUT/html
+        # - OMP_NUM_THREADS=1 python -m sphinx -T -j 2 -b html -d docs/_build/doctrees -D language=en docs $READTHEDOCS_OUTPUT/html
+        - python -m sphinx -T -j 1 -b html -d docs/_build/doctrees -D language=en docs $READTHEDOCS_OUTPUT/html
 
+# Build documentation in the "docs/" directory with Sphinx
 sphinx:
   configuration: docs/conf.py
 
-# installed by build.jobs.post_install
+# Leave empty since we're handling installation in jobs.post_install
 python:
   install: []
